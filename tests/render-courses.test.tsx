@@ -18,6 +18,7 @@ import {
 	buildCourseView,
 	d2lCourse,
 	EMPTY_COURSE_PROGRESS,
+	type CourseProgress,
 	parseCourseDefinition,
 	parseCourseSections,
 	type CourseView,
@@ -71,6 +72,12 @@ describe("courses page", () => {
 		assert.match(html, /Bring back/);
 	});
 
+	it("links to the list importer beside Add a track", () => {
+		const html = renderList([summary({})]);
+		assert.match(html, /href="\/tracks\/import"[^>]*>[^<]*Import a list/);
+		assert.match(html, /href="\/tracks\/new"/);
+	});
+
 	it("invites you to add a first course when there are none", () => {
 		const html = renderList([]);
 		assert.match(html, /No tracks yet/);
@@ -88,9 +95,9 @@ const designed = parseCourseDefinition({
 	sections: [{ id: "1.1", chapter: 1, chapterTitle: "Vectors", title: "Vectors", isIntro: false, url: "https://mml-book.github.io/", words: 0, minutes: 40, materialId: "m1" }],
 });
 
-function renderCourse(view: CourseView) {
+function renderCourse(view: CourseView, extra: Partial<Parameters<typeof CourseBody>[0]> = {}) {
 	return renderToStaticMarkup(
-		<CourseBody view={view} today="2026-11-09" busyId={null} error={null} onToggle={noop} onStart={noop} onOpen={noop} onReview={noop} onEdit={noop} onDelete={noop} />,
+		<CourseBody view={view} today="2026-11-09" busyId={null} error={null} onToggle={noop} onStart={noop} onOpen={noop} onReview={noop} onEdit={noop} onDelete={noop} {...extra} />,
 	);
 }
 
@@ -118,6 +125,83 @@ describe("course page", () => {
 		assert.doesNotMatch(html, /Change the plan/);
 		assert.match(html, /Archive/);
 		assert.match(html, /Next in the book/);
+	});
+});
+
+const practice = parseCourseDefinition({
+	id: "imp-ab12cd",
+	code: "SS",
+	title: "Striver Sheet",
+	origin: "imported",
+	materials: [],
+	sections: [
+		{ id: "1.1", chapter: 1, chapterTitle: "Arrays", title: "Two Sum", isIntro: false, url: "https://leetcode.com/problems/two-sum/", words: 0, minutes: 15, kind: "problem", difficulty: "easy" },
+		{ id: "1.2", chapter: 1, chapterTitle: "Arrays", title: "Merge Intervals", isIntro: false, url: "https://leetcode.com/problems/merge-intervals/", words: 0, minutes: 25, kind: "problem", difficulty: "medium" },
+		{ id: "1.3", chapter: 1, chapterTitle: "Arrays", title: "Trapping Rain Water", isIntro: false, words: 0, minutes: 40, kind: "problem", difficulty: "hard" },
+	],
+});
+
+const solvedFirst: CourseProgress = {
+	version: 1,
+	sections: { "1.1": { done: true, doneAt: "2026-11-08T10:00:00.000Z", takeaway: "Look the complement up in a hash map." } },
+};
+
+describe("practice track page", () => {
+	const html = renderCourse(buildCourseView(practice, solvedFirst, [], "2026-11-09"));
+
+	it("reads as problems to solve, with the next problem to the fore", () => {
+		assert.match(html, /1 of 3 problems solved/);
+		assert.match(html, /Next problem/);
+		assert.doesNotMatch(html, /Next in your track/);
+		assert.match(html, /Merge Intervals/);
+		assert.match(html, /Solve with the tutor/);
+		assert.match(html, /Mark as solved/);
+		assert.match(html, /<a[^>]*href="https:\/\/leetcode\.com\/problems\/merge-intervals\/"[^>]*target="_blank"[^>]*>[^<]*Open problem/);
+		assert.match(html, /aria-label="Units"/);
+		assert.doesNotMatch(html, /chapter 1/);
+	});
+
+	it("gives each problem row a difficulty chip, an Open problem link and a solved tick", () => {
+		assert.match(html, /data-testid="difficulty-1\.1"[^>]*>Easy</);
+		assert.match(html, /data-testid="difficulty-1\.2"[^>]*>Medium</);
+		assert.match(html, /data-testid="difficulty-1\.3"[^>]*>Hard</);
+		assert.match(html, /aria-label="Problem 1\.1: Two Sum: solved"/);
+		assert.match(html, /aria-label="Problem 1\.2: Merge Intervals: not solved yet"/);
+		assert.match(html, /Open problem/);
+		assert.match(html, />Solve</);
+	});
+
+	it("offers Continue instead of Solve with the tutor once a session exists", () => {
+		const chats = [{ id: "s1", title: "SS 1.2: Merge Intervals", updatedAt: "2026-11-09T09:00:00.000Z" }];
+		const started = renderCourse(buildCourseView(practice, { version: 1, sections: { "1.1": { done: true }, "1.2": { chatIds: ["s1"] } } }, chats, "2026-11-09"));
+		assert.match(started, /data-testid="course-continue"[^>]*>Continue</);
+	});
+
+	it("shows a takeaway under its problem, with a way to edit it", () => {
+		assert.match(html, /data-testid="takeaway-1\.1"[^>]*>[^<]*Look the complement up in a hash map\./);
+		assert.match(html, /data-testid="edit-takeaway-1\.1"/);
+		assert.doesNotMatch(html, /data-testid="takeaway-1\.2"/);
+	});
+
+	it("opens the takeaway field under the section that was just finished", () => {
+		const open = renderCourse(buildCourseView(practice, solvedFirst, [], "2026-11-09"), { takeawayId: "1.2", onTakeaway: noop, onTakeawayEdit: noop });
+		assert.match(open, /Your takeaway \(optional\)/);
+		assert.match(open, /One line you want to remember\./);
+		assert.match(open, />Save</);
+		assert.match(open, />Skip</);
+	});
+
+	it("fills the field with the old takeaway when editing it", () => {
+		const open = renderCourse(buildCourseView(practice, solvedFirst, [], "2026-11-09"), { takeawayId: "1.1", onTakeaway: noop, onTakeawayEdit: noop });
+		assert.match(open, /value="Look the complement up in a hash map\."/);
+	});
+
+	it("shows takeaways on lesson tracks too, and keeps lesson wording", () => {
+		const lessons = renderCourse(
+			buildCourseView(designed, { version: 1, sections: { "1.1": { done: true, takeaway: "A vector is an arrow." } } }, [], "2026-11-09"),
+		);
+		assert.match(lessons, /A vector is an arrow\./);
+		assert.doesNotMatch(lessons, /problems? solved/);
 	});
 });
 

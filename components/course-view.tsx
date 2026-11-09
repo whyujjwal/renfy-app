@@ -16,7 +16,8 @@ import { TopBar } from "@/components/top-bar";
 import { Button } from "@/components/ui/button";
 import { BookStrip } from "@/components/book-strip";
 import { START_FAILURE, startCourseLesson, startCourseReview } from "@/components/course-actions";
-import { relativeDay, sectionLabel, type CourseSectionView, type CourseView } from "@/src/core";
+import { Input } from "@/components/ui/input";
+import { relativeDay, sectionLabel, TAKEAWAY_MAX, type CourseSectionView, type CourseView } from "@/src/core";
 
 export const COURSE_AUTHORS = "Aston Zhang, Zachary C. Lipton, Mu Li and Alexander J. Smola";
 
@@ -71,13 +72,20 @@ export function reviewLine(s: CourseSectionView, today: string): string {
 	return `${when}Review ${r.completed + 1} of ${r.total}.`;
 }
 
+/** A track whose sections are mostly problems to solve reads as a practice track. */
+export function isPracticeTrack(view: Pick<CourseView, "chapters">): boolean {
+	const sections = view.chapters.flatMap((c) => c.sections);
+	return sections.length > 0 && sections.filter((s) => s.kind === "problem").length * 2 > sections.length;
+}
+
 function DoneBox({ section, busy, onToggle }: { section: CourseSectionView; busy: boolean; onToggle: () => void }) {
+	const problem = section.kind === "problem";
 	return (
 		<button
 			type="button"
 			role="checkbox"
 			aria-checked={section.done}
-			aria-label={`${sectionLabel(section)}: ${section.done ? "read" : "not read yet"}`}
+			aria-label={`${sectionLabel(section)}: ${problem ? (section.done ? "solved" : "not solved yet") : section.done ? "read" : "not read yet"}`}
 			disabled={busy}
 			onClick={onToggle}
 			className={`flex size-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors disabled:opacity-50 ${
@@ -86,6 +94,59 @@ function DoneBox({ section, busy, onToggle }: { section: CourseSectionView; busy
 		>
 			{section.done && <CheckIcon className="size-3" strokeWidth={3} />}
 		</button>
+	);
+}
+
+const DIFFICULTY_LABEL = { easy: "Easy", medium: "Medium", hard: "Hard" } as const;
+
+function DifficultyChip({ section }: { section: Pick<CourseSectionView, "id" | "difficulty"> }) {
+	if (!section.difficulty) return null;
+	return (
+		<span data-testid={`difficulty-${section.id}`} className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[12px] font-medium text-secondary-foreground">
+			{DIFFICULTY_LABEL[section.difficulty]}
+		</span>
+	);
+}
+
+/** The optional one-line takeaway, asked for right where a section was finished. */
+export function TakeawayField({
+	initial,
+	busy,
+	onSave,
+	onCancel,
+}: {
+	initial: string;
+	busy: boolean;
+	onSave: (takeaway: string) => void;
+	onCancel: () => void;
+}) {
+	const [text, setText] = useState(initial);
+	const changed = text.trim() !== initial.trim();
+	return (
+		<form
+			className="space-y-2 py-2"
+			onSubmit={(e) => {
+				e.preventDefault();
+				if (changed && !busy) onSave(text.trim());
+			}}
+		>
+			<label htmlFor="takeaway" className="block text-sm">
+				<span className="font-medium">Your takeaway (optional).</span> <span className="text-muted-foreground">One line you want to remember.</span>
+			</label>
+			<div className="flex flex-wrap items-center gap-2">
+				<Input
+					id="takeaway"
+					data-testid="takeaway-input"
+					autoFocus
+					value={text}
+					maxLength={TAKEAWAY_MAX}
+					onChange={(e) => setText(e.target.value)}
+					className="h-9 min-w-0 flex-1"
+				/>
+				<Button type="submit" size="sm" disabled={busy || !changed}>{busy ? "Saving…" : "Save"}</Button>
+				<Button type="button" size="sm" variant="ghost" disabled={busy} onClick={onCancel}>{initial ? "Cancel" : "Skip"}</Button>
+			</div>
+		</form>
 	);
 }
 
@@ -218,6 +279,9 @@ export function CourseBody({
 	onReview,
 	onEdit,
 	onDelete,
+	takeawayId = null,
+	onTakeaway = () => {},
+	onTakeawayEdit = () => {},
 }: {
 	view: CourseView;
 	today: string;
@@ -229,6 +293,11 @@ export function CourseBody({
 	onReview: (s: CourseSectionView) => void;
 	onEdit: (change: CourseEdit) => void;
 	onDelete: () => void;
+	/** The section whose takeaway field is open (just finished, or being edited). */
+	takeawayId?: string | null;
+	onTakeaway?: (s: CourseSectionView, takeaway: string) => void;
+	/** Open a section's takeaway field, or close it with null. */
+	onTakeawayEdit?: (s: CourseSectionView | null) => void;
 }) {
 	if (!view.available) {
 		return (
@@ -238,12 +307,16 @@ export function CourseBody({
 			</div>
 		);
 	}
-	const isBook = view.origin !== "designed";
+	const isBook = view.origin !== "designed" && view.origin !== "imported";
+	const practice = isPracticeTrack(view);
 	const next = view.next;
+	const nextIsProblem = next?.kind === "problem";
 	const nextChapter = next?.chapter;
 	const pct = view.total === 0 ? 0 : (view.done / view.total) * 100;
 	const subtitle = view.origin === "book" ? COURSE_AUTHORS : view.summary;
 	const doneWord = isBook ? "read" : "done";
+	const progressLine = practice ? `${view.done} of ${view.total} problems solved` : `${view.done} of ${view.total} sections ${doneWord}`;
+	const nextHeading = isBook ? "Next in the book" : practice ? "Next problem" : "Next in your track";
 	return (
 		<div className="space-y-6">
 			<header className="space-y-1">
@@ -255,11 +328,11 @@ export function CourseBody({
 			<section aria-label="Progress" className="rounded-2xl border border-border bg-card p-6">
 				<div className="flex items-baseline justify-between gap-4">
 					<p data-testid="course-progress" className="text-sm font-medium">
-						{view.done} of {view.total} sections {doneWord}
+						{progressLine}
 					</p>
 					<p className="text-sm text-muted-foreground">
 						{view.done === view.total
-							? `Every section ${doneWord}`
+							? practice ? "Every problem solved" : `Every section ${doneWord}`
 							: `${readingLeft(view.minutesLeft).replace(/^a/, "A")} ${isBook ? "of reading" : "of study"} to go`}
 					</p>
 				</div>
@@ -271,14 +344,19 @@ export function CourseBody({
 				</div>
 			</section>
 
-			<section data-testid="course-next" aria-label={isBook ? "Next in the book" : "Next in your track"} className="rounded-2xl border border-border bg-card p-6 shadow-lh">
+			<section data-testid="course-next" aria-label={nextHeading} className="rounded-2xl border border-border bg-card p-6 shadow-lh">
 				{next ? (
 					<>
-						<p className="text-sm text-muted-foreground">{isBook ? "Next in the book" : "Next in your track"}</p>
-						<h2 className="mt-1 font-title text-[26px]">{sectionName(next)}</h2>
+						<p className="text-sm text-muted-foreground">{nextHeading}</p>
+						<h2 className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-title text-[26px]">
+							{sectionName(next)}
+							{nextIsProblem && next.difficulty && (
+								<span className="rounded-full bg-secondary px-2.5 py-0.5 font-sans text-[13px] font-medium text-secondary-foreground">{DIFFICULTY_LABEL[next.difficulty]}</span>
+							)}
+						</h2>
 						<p className="mt-2 text-sm text-muted-foreground">
 							{sectionContext(next, isBook)}
-							{next.sessions.length > 0 ? " You have a lesson open on it." : ""}
+							{next.sessions.length > 0 ? (nextIsProblem ? " You have a session open on it." : " You have a lesson open on it.") : ""}
 						</p>
 						{!isBook && sectionSource(view, next) && (
 							<p className="mt-1 text-sm text-muted-foreground">From {sectionSource(view, next)}.</p>
@@ -291,25 +369,32 @@ export function CourseBody({
 						<div className="mt-5 flex flex-wrap items-center gap-2">
 							{next.sessions.length > 0 ? (
 								<Button data-testid="course-continue" onClick={() => onOpen(next)}>
-									Continue lesson
+									{nextIsProblem ? "Continue" : "Continue lesson"}
 								</Button>
 							) : (
 								<Button data-testid="course-start" disabled={busyId === next.id} onClick={() => onStart(next)}>
-									{busyId === next.id ? "Starting…" : "Start lesson"}
+									{busyId === next.id ? "Starting…" : nextIsProblem ? "Solve with the tutor" : "Start lesson"}
 								</Button>
 							)}
 							{next.sessions.length > 0 && (
 								<Button variant="secondary" disabled={busyId === next.id} onClick={() => onStart(next)}>
-									{busyId === next.id ? "Starting…" : "Start a new lesson"}
+									{busyId === next.id ? "Starting…" : nextIsProblem ? "Start a new session" : "Start a new lesson"}
+								</Button>
+							)}
+							{nextIsProblem && next.url && (
+								<Button asChild variant="secondary">
+									<a href={next.url} target="_blank" rel="noreferrer">
+										Open problem <ExternalLinkIcon className="size-3.5" aria-hidden="true" />
+									</a>
 								</Button>
 							)}
 							<Button variant="ghost" disabled={busyId === next.id} onClick={() => onToggle(next)}>
-								{isBook ? "Mark as read" : "Mark as done"}
+								{nextIsProblem ? "Mark as solved" : isBook ? "Mark as read" : "Mark as done"}
 							</Button>
 						</div>
 					</>
 				) : (
-					<h2 className="font-title text-[26px]">{isBook ? "You’ve read the whole book." : "You’ve finished the track."}</h2>
+					<h2 className="font-title text-[26px]">{isBook ? "You’ve read the whole book." : practice ? "You’ve solved every problem." : "You’ve finished the track."}</h2>
 				)}
 				{error && <p role="alert" className="mt-4 text-sm text-destructive">{error}</p>}
 			</section>
@@ -331,7 +416,7 @@ export function CourseBody({
 			<section aria-label={isBook ? "Chapters" : "Units"} className="space-y-3 pt-2">
 				<h2 className="text-base font-semibold">{isBook ? "Chapters" : "Units"}</h2>
 				{view.chapters.map((ch) => (
-					<details key={ch.chapter} open={ch.chapter === nextChapter} className="group overflow-hidden rounded-2xl border border-border bg-card">
+					<details key={ch.chapter} open={ch.chapter === nextChapter || ch.sections.some((x) => x.id === takeawayId)} className="group overflow-hidden rounded-2xl border border-border bg-card">
 						<summary className="flex cursor-pointer list-none items-center gap-4 px-5 py-4 transition-colors hover:bg-accent/50 [&::-webkit-details-marker]:hidden">
 							<span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-sm font-semibold tabular-nums text-secondary-foreground">
 								{ch.chapter === 0 ? "–" : ch.chapter}
@@ -349,17 +434,16 @@ export function CourseBody({
 						<ul className="border-t border-border px-5 py-2">
 							{ch.sections.map((s) => {
 								const isNext = s.id === next?.id;
+								const problem = s.kind === "problem";
 								return (
-									<li
-										key={s.id}
-										data-testid={`course-section-${s.id}`}
-										className={`-mx-2 flex items-center gap-3 rounded-lg px-2 py-2 ${isNext ? "bg-accent" : ""}`}
-									>
+									<li key={s.id} data-testid={`course-section-${s.id}`} className={`-mx-2 rounded-lg px-2 py-2 ${isNext ? "bg-accent" : ""}`}>
+									<div className="flex items-center gap-3">
 										<DoneBox section={s} busy={busyId === s.id} onToggle={() => onToggle(s)} />
 										<span className="w-9 shrink-0 text-[13px] tabular-nums text-muted-foreground">{s.chapter === 0 ? "" : s.id}</span>
 										<span className={`min-w-0 flex-1 truncate text-sm ${s.done ? "text-muted-foreground" : isNext ? "font-medium text-accent-foreground" : ""}`}>
 											{s.isIntro ? "Introduction" : s.title}
 										</span>
+										{problem && <DifficultyChip section={s} />}
 										{s.review?.due && (
 											<span className="shrink-0 rounded-full bg-brand-soft px-2 py-0.5 text-[12px] font-medium text-primary">Review due</span>
 										)}
@@ -375,11 +459,21 @@ export function CourseBody({
 												</Button>
 											) : s.done ? null : (
 												<Button variant="ghost" size="xs" disabled={busyId === s.id} onClick={() => onStart(s)}>
-													{busyId === s.id ? "Starting…" : "Start"}
+													{busyId === s.id ? "Starting…" : problem ? "Solve" : "Start"}
 												</Button>
 											)}
 										</span>
-										{s.url ? (
+										{s.url && problem ? (
+											<a
+												href={s.url}
+												target="_blank"
+												rel="noreferrer"
+												aria-label={`Open problem: ${s.title}${hostOf(s.url) ? ` on ${hostOf(s.url)}` : ""}`}
+												className="flex shrink-0 items-center gap-1 text-[13px] text-muted-foreground transition-colors hover:text-primary"
+											>
+												Open problem <ExternalLinkIcon className="size-3.5" aria-hidden="true" />
+											</a>
+										) : s.url ? (
 											<a
 												href={s.url}
 												target="_blank"
@@ -392,6 +486,31 @@ export function CourseBody({
 										) : (
 											<span className="size-3.5 shrink-0" aria-hidden="true" />
 										)}
+									</div>
+									{takeawayId === s.id ? (
+										<div className="pl-8">
+											<TakeawayField
+												key={s.id}
+												initial={s.takeaway ?? ""}
+												busy={busyId === s.id}
+												onSave={(text) => onTakeaway(s, text)}
+												onCancel={() => onTakeawayEdit(null)}
+											/>
+										</div>
+									) : s.takeaway ? (
+										<p className="flex items-baseline gap-2 pl-8 pt-1 text-[13px] text-muted-foreground">
+											<span data-testid={`takeaway-${s.id}`} className="min-w-0 flex-1 italic">“{s.takeaway}”</span>
+											<button
+												type="button"
+												data-testid={`edit-takeaway-${s.id}`}
+												aria-label={`Edit the takeaway for ${sectionLabel(s)}`}
+												className="shrink-0 rounded text-[13px] text-muted-foreground underline-offset-2 hover:text-primary hover:underline"
+												onClick={() => onTakeawayEdit(s)}
+											>
+												Edit
+											</button>
+										</p>
+									) : null}
 									</li>
 								);
 							})}
@@ -410,6 +529,7 @@ export function CoursePage({ initial, today }: { initial: CourseView; today: str
 	const [view, setView] = useState(initial);
 	const [busyId, setBusyId] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
+	const [takeawayId, setTakeawayId] = useState<string | null>(null);
 	const api = `/api/courses/${encodeURIComponent(view.id)}`;
 
 	const toggle = async (s: CourseSectionView) => {
@@ -423,8 +543,29 @@ export function CoursePage({ initial, today }: { initial: CourseView; today: str
 			});
 			if (!res.ok) throw new Error();
 			setView((await res.json()) as CourseView);
+			// Ticking something done is the moment to ask for a takeaway; unticking closes it.
+			setTakeawayId(s.done ? null : s.id);
 		} catch {
 			setError("That tick wasn’t saved. Try again.");
+		} finally {
+			setBusyId(null);
+		}
+	};
+
+	const saveTakeaway = async (s: CourseSectionView, takeaway: string) => {
+		setBusyId(s.id);
+		setError(null);
+		try {
+			const res = await fetch(api, {
+				method: "PUT",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ sectionId: s.id, takeaway }),
+			});
+			if (!res.ok) throw new Error();
+			setView((await res.json()) as CourseView);
+			setTakeawayId(null);
+		} catch {
+			setError("That takeaway wasn’t saved. Try again.");
 		} finally {
 			setBusyId(null);
 		}
@@ -513,6 +654,9 @@ export function CoursePage({ initial, today }: { initial: CourseView; today: str
 						onReview={(s) => void launch(s, startCourseReview)}
 						onEdit={(change) => void edit(change)}
 						onDelete={() => void remove()}
+						takeawayId={takeawayId}
+						onTakeaway={(s, text) => void saveTakeaway(s, text)}
+						onTakeawayEdit={(s) => setTakeawayId(s?.id ?? null)}
 					/>
 				</div>
 			</main>

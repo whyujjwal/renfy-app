@@ -95,12 +95,17 @@ export function CoursesBody({
 							: `${active.length} ${active.length === 1 ? "track" : "tracks"}, ${readingLeft(minutes)} of study left.`}
 					</p>
 				</div>
-				<Button asChild>
-					<Link href="/tracks/new">
-						<PlusIcon className="size-4" />
-						Add a track
-					</Link>
-				</Button>
+				<div className="flex flex-wrap items-center gap-2">
+					<Button asChild variant="secondary">
+						<Link href="/tracks/import">Import a list</Link>
+					</Button>
+					<Button asChild>
+						<Link href="/tracks/new">
+							<PlusIcon className="size-4" />
+							Add a track
+						</Link>
+					</Button>
+				</div>
 			</header>
 
 			{error && <p role="alert" className="text-sm text-destructive">{error}</p>}

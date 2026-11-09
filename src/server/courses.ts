@@ -12,6 +12,7 @@ import d2lLibrary from "../../courses/library/d2l.json" with { type: "json" };
 import {
 	applyCourseUpdate,
 	buildCourseView,
+	EMPTY_COURSE_PROGRESS,
 	D2L_COURSE_ID,
 	d2lCourse,
 	isCourseId,
@@ -25,6 +26,7 @@ import {
 	type CourseView,
 } from "../core/course.ts";
 import { libraryEntryOf, type LibraryEntry } from "../core/course-library.ts";
+import { importToCourse, parseTrackList } from "../core/track-import.ts";
 import { writeFileAtomicSync } from "../store/atomic-write.ts";
 import { readCourseSections } from "../store/course.ts";
 import {
@@ -41,6 +43,7 @@ export type { CourseSummary } from "../core/course.ts";
 
 export type CourseUpdateOutcome = { ok: true; view: CourseView } | { ok: false; status: 400 | 404; error: string };
 export type CourseEditOutcome = { ok: true; course: CourseDefinition } | { ok: false; status: 400 | 404; error: string };
+export type CourseImportOutcome = { ok: true; course: CourseDefinition } | { ok: false; status: 400; error: string };
 export type CourseRemoveOutcome = { ok: true } | { ok: false; status: 400 | 404; error: string };
 
 // The ready-made courses, bundled with the app (courses/library/*.json).
@@ -225,4 +228,35 @@ export function addLibraryCourse(libraryId: string): CourseDefinition | null {
 	};
 	writeStoredCourse(course);
 	return course;
+}
+
+const IMPORT_TEXT_MAX_BYTES = 200 * 1024;
+
+/** Turn a pasted list into a saved track (POST /api/courses/import). Ticked items start out done. */
+export function importTrack(body: unknown): CourseImportOutcome {
+	const b = isRecord(body) ? body : {};
+	const fail = (error: string): CourseImportOutcome => ({ ok: false, status: 400, error });
+	const title = typeof b.title === "string" ? b.title.trim() : "";
+	if (!title || title.length > 120) return fail("Give the track a name of 1 to 120 characters.");
+	if (b.kind !== "problem" && b.kind !== "lesson") return fail("kind must be problem or lesson");
+	if (typeof b.text !== "string" || !b.text.trim()) return fail("Paste the list you want to import.");
+	if (Buffer.byteLength(b.text, "utf-8") > IMPORT_TEXT_MAX_BYTES) return fail("That list is too long. The most Renfy can read is 200 KB.");
+	const parsed = parseTrackList(b.text);
+	if (parsed.units.length === 0) return fail("Renfy found nothing to import. Paste one item per line.");
+	const now = new Date();
+	const { course, doneIds } = importToCourse(parsed, {
+		title,
+		kind: b.kind,
+		id: newCourseId("imp", 6),
+		existingCodes: availableCourses({ includeArchived: true }).map((c) => c.code),
+		now,
+	});
+	writeStoredCourse(course);
+	if (doneIds.length > 0) {
+		writeCourseProgressFor(
+			course.id,
+			doneIds.reduce((progress, sectionId) => applyCourseUpdate(progress, { sectionId, done: true }, now), EMPTY_COURSE_PROGRESS),
+		);
+	}
+	return { ok: true, course };
 }

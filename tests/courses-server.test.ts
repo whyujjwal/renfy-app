@@ -102,6 +102,53 @@ describe("courses server", () => {
 		assert.equal(server.libraryToAdd().some((e) => e.id === "d2l"), false, "the D2L book is already here");
 	});
 
+	it("imports a pasted list as a track, with the ticked items already done", () => {
+		const before = server.availableCourses({ includeArchived: true }).length;
+		const outcome = server.importTrack({
+			title: "  Striver Sheet ",
+			kind: "problem",
+			text: "# Arrays\n- [x] Two Sum - Easy\n- [ ] Three Sum (medium)\n# Graphs\n- Islands https://leetcode.com/problems/number-of-islands/",
+		});
+		assert.equal(outcome.ok, true);
+		if (!outcome.ok) return;
+		const { course } = outcome;
+		assert.match(course.id, /^imp-[a-z0-9]{6}$/);
+		assert.equal(course.origin, "imported");
+		assert.equal(course.title, "Striver Sheet");
+		assert.equal(course.sections.length, 3);
+		assert.equal(server.availableCourses({ includeArchived: true }).length, before + 1);
+		const view = server.courseViewById(course.id);
+		assert.equal(view?.done, 1);
+		assert.equal(view?.next?.id, "1.2");
+		const first = view?.chapters[0]?.sections[0];
+		assert.equal(first?.done, true);
+		assert.equal(first?.kind, "problem");
+		assert.equal(first?.difficulty, "easy");
+		assert.ok(first?.doneAt);
+		assert.equal(view?.chapters[1]?.sections[0]?.url, "https://leetcode.com/problems/number-of-islands/");
+	});
+
+	it("imports a list of things to study as lessons, and keeps codes apart", () => {
+		const a = server.importTrack({ title: "Reading list", kind: "lesson", text: "Chapter one\nChapter two" });
+		const b = server.importTrack({ title: "Reading list", kind: "lesson", text: "Chapter one" });
+		assert.ok(a.ok && b.ok);
+		if (!a.ok || !b.ok) return;
+		assert.ok(a.course.sections.every((s) => s.kind === undefined));
+		assert.notEqual(a.course.code, b.course.code);
+		assert.notEqual(a.course.id, b.course.id);
+	});
+
+	it("refuses an import with nothing in it, and a malformed one, in plain words", () => {
+		const nothing = "Renfy found nothing to import. Paste one item per line.";
+		assert.deepEqual(server.importTrack({ title: "T", kind: "problem", text: "---\n\n123" }), { ok: false, status: 400, error: nothing });
+		assert.deepEqual(server.importTrack({ title: "T", kind: "problem", text: "   " }), { ok: false, status: 400, error: "Paste the list you want to import." });
+		assert.deepEqual(server.importTrack({ title: " ", kind: "problem", text: "A" }), { ok: false, status: 400, error: "Give the track a name of 1 to 120 characters." });
+		assert.deepEqual(server.importTrack({ title: "x".repeat(121), kind: "problem", text: "A" }), { ok: false, status: 400, error: "Give the track a name of 1 to 120 characters." });
+		assert.deepEqual(server.importTrack({ title: "T", kind: "other", text: "A" }), { ok: false, status: 400, error: "kind must be problem or lesson" });
+		assert.deepEqual(server.importTrack({ title: "T", kind: "problem", text: "a".repeat(200 * 1024 + 1) }), { ok: false, status: 400, error: "That list is too long. The most Renfy can read is 200 KB." });
+		assert.equal(server.importTrack(null).ok, false);
+	});
+
 	it("makes course codes unique", () => {
 		assert.equal(uniqueCourseCode("LA", ["LA", "LA2"]), "LA3");
 		assert.equal(uniqueCourseCode("ML", ["LA"]), "ML");

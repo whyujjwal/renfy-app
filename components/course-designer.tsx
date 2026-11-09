@@ -9,6 +9,7 @@
  * CourseDesigner holds the state and talks to /api/courses/designs.
  */
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ExternalLinkIcon } from "lucide-react";
 import { TopBar } from "@/components/top-bar";
@@ -108,6 +109,10 @@ function FormView({ form, onForm, onDesign, busy, error }: Pick<DesignerBodyProp
 				<h1 className="font-title text-[34px]">Add a track</h1>
 				<p className="text-sm text-muted-foreground">
 					Tell Renfy what you want to learn. It looks for the best free books, courses and videos, checks the links, and plans the track around your time.
+				</p>
+				<p className="text-sm text-muted-foreground">
+					Already have a list?{" "}
+					<Link href="/tracks/import" className="font-medium text-primary hover:underline">Import it</Link>
 				</p>
 			</header>
 			<ErrorLine error={error} />
