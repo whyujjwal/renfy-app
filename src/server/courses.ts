@@ -1,0 +1,264 @@
+/**
+ * The courses surface (Renfy): the D2L book on this Mac plus every saved
+ * course, the ready-made library, progress updates, and archive / rename /
+ * remove. Composes src/core/course.ts with src/store/courses.ts and the live
+ * chat list.
+ */
+import { randomInt } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { PATHS, ROOT } from "../../config.ts";
+import {
+	applyCourseUpdate,
+	buildCourseView,
+	D2L_COURSE_ID,
+	d2lCourse,
+	isCourseId,
+	parseCourseDefinition,
+	uniqueCourseCode,
+	type CourseChatRef,
+	type CourseDefinition,
+	type CourseOrigin,
+	type CourseUpdate,
+	type CourseView,
+} from "../core/course.ts";
+import { libraryEntryOf, type LibraryEntry } from "../core/course-library.ts";
+import { writeFileAtomicSync } from "../store/atomic-write.ts";
+import { readCourseSections } from "../store/course.ts";
+import {
+	deleteStoredCourse,
+	listStoredCourses,
+	readCourseProgressFor,
+	readStoredCourse,
+	writeCourseProgressFor,
+	writeStoredCourse,
+} from "../store/courses.ts";
+import { stores } from "./stores.ts";
+
+/** One row of the courses list. */
+export interface CourseSummary {
+	id: string;
+	code: string;
+	title: string;
+	origin: CourseOrigin;
+	done: number;
+	total: number;
+	nextId: string | null;
+	nextTitle: string | null;
+	minutesLeft: number;
+	dueReviews: number;
+	/** The latest session or tick in this course (ISO), or null. */
+	lastActive: string | null;
+	archived: boolean;
+}
+
+export type CourseUpdateOutcome = { ok: true; view: CourseView } | { ok: false; status: 400 | 404; error: string };
+export type CourseEditOutcome = { ok: true; course: CourseDefinition } | { ok: false; status: 400 | 404; error: string };
+export type CourseRemoveOutcome = { ok: true } | { ok: false; status: 400 | 404; error: string };
+
+const LIBRARY_DIR = path.join(ROOT, "courses", "library");
+const SESSION_ID = /^[A-Za-z0-9_-]+$/;
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+	return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+// D2L lives in the book's sections.json, so its "archived" flag sits beside its progress.
+function d2lMetaFile(): string {
+	return path.join(PATHS.data, "course", "d2l-meta.json");
+}
+
+function d2lArchived(): boolean {
+	try {
+		return JSON.parse(fs.readFileSync(d2lMetaFile(), "utf-8")).archived === true;
+	} catch {
+		return false;
+	}
+}
+
+function setD2lArchived(archived: boolean): void {
+	fs.mkdirSync(path.dirname(d2lMetaFile()), { recursive: true });
+	writeFileAtomicSync(d2lMetaFile(), `${JSON.stringify({ archived }, null, "\t")}\n`);
+}
+
+/** The D2L book on this Mac, or null where its section list isn't readable. */
+function d2lDefinition(): CourseDefinition | null {
+	const { sections, error } = readCourseSections();
+	if (error) return null;
+	return { ...d2lCourse(sections), ...(d2lArchived() ? { archived: true } : {}) };
+}
+
+function courseById(id: string): CourseDefinition | null {
+	if (id === D2L_COURSE_ID) return d2lDefinition();
+	return isCourseId(id) ? readStoredCourse(id) : null;
+}
+
+/** D2L first (where it exists here), then saved courses newest first. */
+export function availableCourses(opts: { includeArchived?: boolean } = {}): CourseDefinition[] {
+	const all = [d2lDefinition(), ...listStoredCourses()].filter((c): c is CourseDefinition => c !== null);
+	return opts.includeArchived ? all : all.filter((c) => !c.archived);
+}
+
+function chatRefs(): CourseChatRef[] {
+	return stores.chatStore.listChats().map(({ id, title, updatedAt, kind }) => ({ id, title, updatedAt, kind }));
+}
+
+function viewOf(course: CourseDefinition, chats: readonly CourseChatRef[] = chatRefs()): CourseView {
+	return buildCourseView(course, readCourseProgressFor(course.id), chats);
+}
+
+export function courseViewById(id: string): CourseView | null {
+	const course = courseById(id);
+	return course ? viewOf(course) : null;
+}
+
+/** Views of every course (archived ones on request), sharing one chat listing. */
+export function courseViews(opts: { includeArchived?: boolean } = {}): CourseView[] {
+	const chats = chatRefs();
+	return availableCourses(opts).map((c) => viewOf(c, chats));
+}
+
+export function summaryOf(view: CourseView): CourseSummary {
+	let lastActive: string | null = null;
+	for (const section of view.chapters.flatMap((c) => c.sections)) {
+		for (const stamp of [...section.sessions.map((c) => c.updatedAt), ...section.practiceSessions.map((c) => c.updatedAt), section.doneAt]) {
+			if (stamp && (!lastActive || stamp > lastActive)) lastActive = stamp;
+		}
+	}
+	return {
+		id: view.id,
+		code: view.code,
+		title: view.title,
+		origin: view.origin,
+		done: view.done,
+		total: view.total,
+		nextId: view.next?.id ?? null,
+		nextTitle: view.next?.title ?? null,
+		minutesLeft: view.minutesLeft,
+		dueReviews: view.dueReviews.length,
+		lastActive,
+		archived: view.archived === true,
+	};
+}
+
+/** Every course for the courses list, archived ones flagged. */
+export function courseSummaries(): CourseSummary[] {
+	return courseViews({ includeArchived: true }).map(summaryOf);
+}
+
+/** Validate and apply one progress update from PUT /api/courses/<id>. */
+export function updateCourseById(id: string, body: unknown): CourseUpdateOutcome {
+	const course = courseById(id);
+	if (!course) return { ok: false, status: 404, error: "No such course" };
+	const b = isRecord(body) ? body : {};
+	if (typeof b.sectionId !== "string" || b.sectionId === "") return { ok: false, status: 400, error: "sectionId is required" };
+	if (b.done !== undefined && typeof b.done !== "boolean") return { ok: false, status: 400, error: "done must be true or false" };
+	for (const key of ["chatId", "reviewChatId", "practiceChatId"] as const) {
+		const value = b[key];
+		if (value !== undefined && (typeof value !== "string" || !SESSION_ID.test(value))) {
+			return { ok: false, status: 400, error: `${key} is not a session id` };
+		}
+	}
+	if (b.done === undefined && b.chatId === undefined && b.reviewChatId === undefined && b.practiceChatId === undefined) {
+		return { ok: false, status: 400, error: "nothing to update" };
+	}
+	if (!course.sections.some((s) => s.id === b.sectionId)) return { ok: false, status: 404, error: "No such section" };
+	for (const chatId of [b.chatId, b.reviewChatId, b.practiceChatId]) {
+		if (typeof chatId === "string" && !stores.chatStore.getChat(chatId)) return { ok: false, status: 404, error: "No such session" };
+	}
+	const update: CourseUpdate = {
+		sectionId: b.sectionId,
+		...(typeof b.done === "boolean" ? { done: b.done } : {}),
+		...(typeof b.chatId === "string" ? { chatId: b.chatId } : {}),
+		...(typeof b.reviewChatId === "string" ? { reviewChatId: b.reviewChatId } : {}),
+		...(typeof b.practiceChatId === "string" ? { practiceChatId: b.practiceChatId } : {}),
+	};
+	writeCourseProgressFor(course.id, applyCourseUpdate(readCourseProgressFor(course.id), update, new Date()));
+	return { ok: true, view: viewOf(course) };
+}
+
+/** Rename or archive a course (PATCH /api/courses/<id>). */
+export function editCourse(id: string, body: unknown): CourseEditOutcome {
+	const b = isRecord(body) ? body : {};
+	const { title, archived } = b;
+	if (title !== undefined && (typeof title !== "string" || !title.trim() || title.trim().length > 120)) {
+		return { ok: false, status: 400, error: "title must be 1 to 120 characters" };
+	}
+	if (archived !== undefined && typeof archived !== "boolean") return { ok: false, status: 400, error: "archived must be true or false" };
+	if (title === undefined && archived === undefined) return { ok: false, status: 400, error: "nothing to change" };
+	const course = courseById(id);
+	if (!course) return { ok: false, status: 404, error: "No such course" };
+	if (id === D2L_COURSE_ID) {
+		if (title !== undefined) return { ok: false, status: 400, error: "The D2L book course can't be renamed." };
+		setD2lArchived(archived === true);
+		const { archived: _was, ...rest } = course;
+		return { ok: true, course: archived ? { ...rest, archived: true } : rest };
+	}
+	const { archived: _was, ...rest } = course;
+	const next: CourseDefinition = {
+		...rest,
+		...(typeof title === "string" ? { title: title.trim() } : {}),
+		...((archived ?? course.archived) ? { archived: true } : {}),
+	};
+	writeStoredCourse(next);
+	return { ok: true, course: next };
+}
+
+/** Delete a saved course and its progress (DELETE /api/courses/<id>). */
+export function removeCourse(id: string): CourseRemoveOutcome {
+	if (id === D2L_COURSE_ID) return { ok: false, status: 400, error: "The D2L book course can't be removed. You can archive it." };
+	if (!isCourseId(id) || !readStoredCourse(id)) return { ok: false, status: 404, error: "No such course" };
+	deleteStoredCourse(id);
+	return { ok: true };
+}
+
+/** A fresh course id: "<prefix>-" plus random letters and digits. */
+export function newCourseId(prefix: string, length = 4): string {
+	for (;;) {
+		let tail = "";
+		while (tail.length < length) tail += randomInt(36).toString(36);
+		const id = `${prefix}-${tail}`;
+		if (isCourseId(id) && id !== D2L_COURSE_ID && !readStoredCourse(id)) return id;
+	}
+}
+
+function readLibrary(): CourseDefinition[] {
+	let names: string[];
+	try {
+		names = fs.readdirSync(LIBRARY_DIR);
+	} catch {
+		return [];
+	}
+	return names
+		.filter((name) => name.endsWith(".json"))
+		.sort()
+		.flatMap((name) => {
+			try {
+				return [parseCourseDefinition(JSON.parse(fs.readFileSync(path.join(LIBRARY_DIR, name), "utf-8")))];
+			} catch {
+				return [];
+			}
+		});
+}
+
+/** The ready-made courses shipped with the app. */
+export function listLibrary(): LibraryEntry[] {
+	return readLibrary().map(libraryEntryOf);
+}
+
+/** Add a ready-made course as the learner's own copy, or null when there is no such entry. */
+export function addLibraryCourse(libraryId: string): CourseDefinition | null {
+	const template = readLibrary().find((c) => c.id === libraryId);
+	if (!template) return null;
+	const taken = availableCourses({ includeArchived: true }).map((c) => c.code);
+	const { archived: _archived, ...rest } = template;
+	const course: CourseDefinition = {
+		...rest,
+		id: newCourseId(libraryId),
+		code: uniqueCourseCode(template.code, taken),
+		origin: "library",
+		createdAt: new Date().toISOString(),
+	};
+	writeStoredCourse(course);
+	return course;
+}

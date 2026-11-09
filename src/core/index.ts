@@ -24,6 +24,7 @@ export * from "./source-selection.ts";
 export * from "./source-label.ts";
 export * from "./render-settings.ts";
 export * from "./course.ts";
+export * from "./course-library.ts";
 export * from "./study.ts";
 export * from "./today.ts";
 

@@ -1,0 +1,98 @@
+/**
+ * The courses surface (Renfy platform, Task 3): D2L plus saved courses, the
+ * ready-made library, progress updates, archive/rename/remove. Runs on a temp
+ * data root and a temp D2L section list; never the learner's real data.
+ */
+import assert from "node:assert/strict";
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
+import { describe, it } from "node:test";
+
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "renfy-courses-server-"));
+process.env.LH_DATA_DIR = path.join(tmp, "data");
+const sectionsFile = path.join(tmp, "sections.json");
+fs.writeFileSync(sectionsFile, JSON.stringify([
+	{ id: "2", chapter: 2, chapterTitle: "Preliminaries", title: "Preliminaries", isIntro: true, framework: "PyTorch", file: "/b/02.md", url: "https://d2l.ai/chapter_preliminaries/index.html", words: 400 },
+	{ id: "2.1", chapter: 2, chapterTitle: "Preliminaries", title: "Data Manipulation", isIntro: false, framework: "PyTorch", file: "/b/02.01.md", url: "https://d2l.ai/chapter_preliminaries/ndarray.html", words: 2000 },
+]));
+process.env.LH_COURSE_FILE = sectionsFile;
+
+const server = await import("../src/server/courses.ts");
+const store = await import("../src/store/courses.ts");
+const { parseCourseDefinition, uniqueCourseCode } = await import("../src/core/course.ts");
+
+const designed = parseCourseDefinition({
+	id: "c-la000001",
+	code: "LA",
+	title: "Linear Algebra",
+	origin: "designed",
+	createdAt: "2026-11-09T00:00:00.000Z",
+	materials: [{ id: "m1", title: "Book", url: "https://example.com/book", kind: "book", free: true, why: "Good." }],
+	sections: [
+		{ id: "1.1", chapter: 1, chapterTitle: "Start", title: "Vectors", isIntro: false, url: "https://example.com/book", words: 0, minutes: 30, materialId: "m1" },
+		{ id: "1.2", chapter: 1, chapterTitle: "Start", title: "Matrices", isIntro: false, url: "https://example.com/book", words: 0, minutes: 40, materialId: "m1" },
+	],
+});
+store.writeStoredCourse(designed);
+
+describe("courses server", () => {
+	it("lists D2L first, then saved courses, with progress in each summary", () => {
+		const summaries = server.courseSummaries();
+		assert.deepEqual(summaries.map((c) => c.id), ["d2l", "c-la000001"]);
+		const la = summaries[1]!;
+		assert.equal(la.total, 2);
+		assert.equal(la.done, 0);
+		assert.equal(la.nextTitle, "Vectors");
+		assert.equal(la.minutesLeft, 70);
+		assert.equal(la.archived, false);
+	});
+
+	it("adds a ready-made course with its own id and a code that does not clash", () => {
+		const library = server.listLibrary();
+		const d2l = library.find((e) => e.id === "d2l");
+		assert.ok(d2l, "the D2L library course ships with the app");
+		assert.ok(d2l.sections > 100);
+		const added = server.addLibraryCourse("d2l");
+		assert.ok(added);
+		assert.match(added.id, /^d2l-[a-z0-9]{4}$/);
+		assert.equal(added.code, "D2L2");
+		assert.equal(added.origin, "library");
+		assert.ok(added.sections.every((s) => s.url?.startsWith("https://d2l.ai/") && !s.file));
+		assert.ok(server.courseSummaries().some((c) => c.id === added.id));
+		assert.equal(server.addLibraryCourse("nope"), null);
+	});
+
+	it("updates progress and refuses unknown sections", () => {
+		const missing = server.updateCourseById("c-la000001", { sectionId: "9.9", done: true });
+		assert.deepEqual(missing, { ok: false, status: 404, error: "No such section" });
+		const ok = server.updateCourseById("c-la000001", { sectionId: "1.1", done: true });
+		assert.equal(ok.ok, true);
+		assert.equal(ok.ok && ok.view.done, 1);
+		assert.equal(server.courseViewById("c-la000001")?.next?.id, "1.2");
+		assert.equal(server.updateCourseById("c-nothere", { sectionId: "1.1", done: true }).ok, false);
+	});
+
+	it("won't remove or rename D2L, but can archive it", () => {
+		assert.deepEqual(server.removeCourse("d2l"), { ok: false, status: 400, error: "The D2L book course can't be removed. You can archive it." });
+		assert.equal(server.editCourse("d2l", { title: "Mine" }).ok, false);
+		assert.equal(server.editCourse("d2l", { archived: true }).ok, true);
+		assert.equal(server.courseSummaries().find((c) => c.id === "d2l")?.archived, true);
+		assert.equal(server.availableCourses().some((c) => c.id === "d2l"), false);
+		assert.equal(server.editCourse("d2l", { archived: false }).ok, true);
+		assert.equal(server.availableCourses()[0]?.id, "d2l");
+	});
+
+	it("renames and removes a saved course", () => {
+		const renamed = server.editCourse("c-la000001", { title: "Linear Algebra, properly" });
+		assert.equal(renamed.ok && renamed.course.title, "Linear Algebra, properly");
+		assert.deepEqual(server.removeCourse("c-la000001"), { ok: true });
+		assert.equal(server.courseViewById("c-la000001"), null);
+	});
+
+	it("makes course codes unique", () => {
+		assert.equal(uniqueCourseCode("LA", ["LA", "LA2"]), "LA3");
+		assert.equal(uniqueCourseCode("ML", ["LA"]), "ML");
+		assert.equal(uniqueCourseCode("ABCDEFGHIJKL", ["ABCDEFGHIJKL"]), "ABCDEFGHIJK2");
+	});
+});

@@ -625,3 +625,16 @@ export function buildCourseView(
 		minutesLeft,
 	};
 }
+
+/** A course code no other course of the learner's uses ("LA", then "LA2", "LA3" …). */
+export function uniqueCourseCode(code: string, taken: readonly string[]): string {
+	let base = code.replace(/[^A-Za-z0-9]/g, "").slice(0, 12);
+	if (!/^[A-Za-z]/.test(base)) base = `C${base}`.slice(0, 12);
+	const used = new Set(taken.map((t) => t.toUpperCase()));
+	if (!used.has(base.toUpperCase())) return base;
+	for (let n = 2; ; n++) {
+		const suffix = String(n);
+		const candidate = `${base.slice(0, 12 - suffix.length)}${suffix}`;
+		if (!used.has(candidate.toUpperCase())) return candidate;
+	}
+}
