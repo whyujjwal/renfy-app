@@ -9,7 +9,7 @@ import { courseViewById, updateCourseById, type CourseUpdateOutcome } from "./co
 export function courseView(): CourseView {
 	const { error } = readCourseSections();
 	if (error) return unavailableCourseView(d2lCourse([]), error);
-	return courseViewById(D2L_COURSE_ID) ?? unavailableCourseView(d2lCourse([]), "The D2L course is not available.");
+	return courseViewById(D2L_COURSE_ID) ?? unavailableCourseView(d2lCourse([]), "The D2L track is not available.");
 }
 
 /** Validate and apply one update from PUT /api/course. */

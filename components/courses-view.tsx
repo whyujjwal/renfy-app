@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * THE COURSES PAGE (Renfy): every course the learner is taking, the way to
- * add a new one (the course designer), the ready-made courses, and the
+ * THE TRACKS PAGE (Renfy): every track the learner is on, the way to
+ * add a new one (the track designer), the ready-made tracks, and the
  * archived ones. Rows, not a card grid: title, progress, what's next.
  */
 import { useState } from "react";
@@ -36,7 +36,7 @@ function CourseLine({ course, busy, onRestore }: { course: CourseRow; busy: bool
 	return (
 		<li data-testid={`course-row-${course.id}`} className="flex items-center gap-4 px-5 py-4">
 			<span className="min-w-0 flex-1">
-				<Link href={`/courses/${encodeURIComponent(course.id)}`} className="block truncate text-[15px] font-semibold hover:text-primary">
+				<Link href={`/tracks/${encodeURIComponent(course.id)}`} className="block truncate text-[15px] font-semibold hover:text-primary">
 					{course.title}
 				</Link>
 				<span className="mt-0.5 block truncate text-[13px] text-muted-foreground">
@@ -58,7 +58,7 @@ function CourseLine({ course, busy, onRestore }: { course: CourseRow; busy: bool
 				</Button>
 			) : (
 				<Button asChild size="sm" variant="secondary">
-					<Link href={`/courses/${encodeURIComponent(course.id)}`}>{course.done === 0 ? "Open" : "Continue"}</Link>
+					<Link href={`/tracks/${encodeURIComponent(course.id)}`}>{course.done === 0 ? "Open" : "Continue"}</Link>
 				</Button>
 			)}
 		</li>
@@ -88,17 +88,17 @@ export function CoursesBody({
 		<div className="space-y-8">
 			<header className="flex flex-wrap items-end justify-between gap-4">
 				<div className="space-y-1">
-					<h1 className="font-title text-[34px]">Your courses</h1>
+					<h1 className="font-title text-[34px]">Your tracks</h1>
 					<p className="text-sm text-muted-foreground">
 						{active.length === 0
-							? "Tell Renfy what you want to learn. It finds the best material and plans the course with you."
-							: `${active.length} ${active.length === 1 ? "course" : "courses"}, ${readingLeft(minutes)} of study left.`}
+							? "Tell Renfy what you want to learn. It finds the best material and plans the track with you."
+							: `${active.length} ${active.length === 1 ? "track" : "tracks"}, ${readingLeft(minutes)} of study left.`}
 					</p>
 				</div>
 				<Button asChild>
-					<Link href="/courses/new">
+					<Link href="/tracks/new">
 						<PlusIcon className="size-4" />
-						Add a course
+						Add a track
 					</Link>
 				</Button>
 			</header>
@@ -106,25 +106,25 @@ export function CoursesBody({
 			{error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
 			{active.length > 0 ? (
-				<ul aria-label="Your courses" className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
+				<ul aria-label="Your tracks" className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
 					{active.map((c) => <CourseLine key={c.id} course={c} busy={busyId === c.id} />)}
 				</ul>
 			) : (
 				<div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center">
-					<p className="text-base font-semibold">No courses yet</p>
+					<p className="text-base font-semibold">No tracks yet</p>
 					<p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
 						Say what you want to learn and how much time you have. Renfy looks for the best books, courses and videos, and turns them into a plan.
 					</p>
 					<Button asChild className="mt-4">
-						<Link href="/courses/new">Design my first course</Link>
+						<Link href="/tracks/new">Design my first track</Link>
 					</Button>
 				</div>
 			)}
 
 			{library.length > 0 && (
-				<section aria-label="Ready-made courses" className="space-y-3">
+				<section aria-label="Ready-made tracks" className="space-y-3">
 					<div>
-						<h2 className="text-base font-semibold">Ready-made courses</h2>
+						<h2 className="text-base font-semibold">Ready-made tracks</h2>
 						<p className="text-sm text-muted-foreground">Planned already. Add one and start today.</p>
 					</div>
 					<ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
@@ -173,9 +173,9 @@ export function CoursesPage({ initial }: { initial: { courses: CourseRow[]; libr
 			const res = await fetch("/api/courses", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ libraryId }) });
 			if (!res.ok) throw new Error();
 			const { id } = (await res.json()) as { id: string };
-			router.push(`/courses/${encodeURIComponent(id)}`);
+			router.push(`/tracks/${encodeURIComponent(id)}`);
 		} catch {
-			setError("That course wasn’t added. Try again.");
+			setError("That track wasn’t added. Try again.");
 			setBusyId(null);
 		}
 	};
@@ -192,7 +192,7 @@ export function CoursesPage({ initial }: { initial: { courses: CourseRow[]; libr
 			if (!res.ok) throw new Error();
 			setCourses((list) => list.map((c) => (c.id === courseId ? { ...c, archived: false } : c)));
 		} catch {
-			setError("That course wasn’t brought back. Try again.");
+			setError("That track wasn’t brought back. Try again.");
 		} finally {
 			setBusyId(null);
 		}
@@ -201,7 +201,7 @@ export function CoursesPage({ initial }: { initial: { courses: CourseRow[]; libr
 	return (
 		<div className="flex h-dvh flex-col">
 			<TopBar>
-				<span className="text-sm font-medium text-muted-foreground">Courses</span>
+				<span className="text-sm font-medium text-muted-foreground">Tracks</span>
 			</TopBar>
 			<main className="min-h-0 flex-1 overflow-y-auto">
 				<div className="mx-auto max-w-[48rem] px-6 py-10">

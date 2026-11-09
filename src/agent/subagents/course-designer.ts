@@ -61,6 +61,7 @@ SHAPING THE COURSE
 - Add a practice idea to a section when there is a good exercise to do. Skip it when there is none.
 - Use 1 to 12 units and at most 80 sections in total. Name units and sections in plain words a learner would use.
 - Write the title in 3 to 80 characters. The code is 2 to 8 letters or digits that start session names ("LA", "RUST", "ML101"). The summary is up to 400 characters: what the course covers, who it suits, roughly how long it takes at their pace, and anything left out.
+- Renfy calls a learning path a "track", so in the title and summary say "track" and never "course".
 
 REVISING A PLAN
 - When you are given a plan to change, keep what works. Change only what the feedback asks for, and what must follow from it. Keep the same material ids where you keep the same materials. You may reuse the links in the old plan without opening them again.

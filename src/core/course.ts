@@ -240,7 +240,7 @@ function partOf(s: CourseSection): string {
 
 /** "the book Dive into Deep Learning (d2l.ai)" or `my course "…"`. */
 function courseRef(c: CoursePromptRef): string {
-	if (c.origin === "designed") return `my course "${c.title}"`;
+	if (c.origin === "designed") return `my learning track "${c.title}"`;
 	const host = hostOf(c.url);
 	return `the book ${c.title}${host ? ` (${host})` : ""}`;
 }

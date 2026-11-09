@@ -370,17 +370,17 @@ export function NavRow({
 	);
 }
 
-/** The sidebar's destinations (Renfy): Today, Courses, Practice, Knowledge graph. */
+/** The sidebar's destinations (Renfy): Today, Tracks, Practice, Knowledge graph. */
 export function MainNav({ pathname }: { pathname: string | null }) {
 	return (
 		<>
 			<NavRow href="/" icon={<SunIcon className="size-4" />} label="Today" testid="open-today" active={pathname === "/"} />
 			<NavRow
-				href="/courses"
+				href="/tracks"
 				icon={<BookOpenIcon className="size-4" />}
-				label="Courses"
-				testid="open-courses"
-				active={pathname === "/courses" || (pathname?.startsWith("/courses/") ?? false) || pathname === "/course"}
+				label="Tracks"
+				testid="open-tracks"
+				active={pathname === "/tracks" || (pathname?.startsWith("/tracks/") ?? false)}
 			/>
 			<NavRow
 				href="/chat/new?mode=practice"

@@ -1,7 +1,7 @@
 /**
  * The courses pages (Renfy platform, Task 4): the courses list with the
  * ready-made library, a designed course's page with its materials and
- * course options, the D2L book course (never deletable), and the sidebar's
+ * course options, the D2L book track (never deletable), and the sidebar's
  * Courses row. Pure bodies rendered with SSR, same classic-JSX shim as
  * render-cards.test.tsx.
  */
@@ -56,10 +56,10 @@ describe("courses page", () => {
 		assert.match(html, /data-testid="course-row-c-la01"/);
 		assert.match(html, /Linear Algebra for Machine Learning/);
 		assert.match(html, /Next: Matrices/);
-		assert.match(html, /href="\/courses\/c-la01"/);
-		assert.match(html, /href="\/courses\/new"/);
-		assert.match(html, /Add a course/);
-		assert.match(html, /Ready-made courses/);
+		assert.match(html, /href="\/tracks\/c-la01"/);
+		assert.match(html, /href="\/tracks\/new"/);
+		assert.match(html, /Add a track/);
+		assert.match(html, /Ready-made tracks/);
 		assert.match(html, /189 sections, about 60 hours/);
 	});
 
@@ -73,8 +73,8 @@ describe("courses page", () => {
 
 	it("invites you to add a first course when there are none", () => {
 		const html = renderList([]);
-		assert.match(html, /No courses yet/);
-		assert.match(html, /href="\/courses\/new"/);
+		assert.match(html, /No tracks yet/);
+		assert.match(html, /href="\/tracks\/new"/);
 	});
 });
 
@@ -101,19 +101,19 @@ describe("course page", () => {
 		assert.match(html, /Materials/);
 		assert.match(html, /Mathematics for Machine Learning/);
 		assert.match(html, /Free, and written for machine learning\./);
-		assert.match(html, /href="\/courses\/new\?revise=c-la01"/);
+		assert.match(html, /href="\/tracks\/new\?revise=c-la01"/);
 		assert.match(html, /Change the plan/);
 		assert.match(html, /Rename/);
-		assert.match(html, /Delete course/);
-		assert.match(html, /Next in your course/);
+		assert.match(html, /Delete track/);
+		assert.match(html, /Next in your track/);
 	});
 
-	it("never offers to delete or rename the D2L book course", () => {
+	it("never offers to delete or rename the D2L book track", () => {
 		const sections = parseCourseSections([
 			{ id: "2.1", chapter: 2, chapterTitle: "Preliminaries", title: "Data Manipulation", isIntro: false, framework: "PyTorch", file: "/b/02.01.md", url: "https://d2l.ai/x.html", words: 2000 },
 		]);
 		const html = renderCourse(buildCourseView(d2lCourse(sections), EMPTY_COURSE_PROGRESS, [], "2026-11-09"));
-		assert.doesNotMatch(html, /Delete course/);
+		assert.doesNotMatch(html, /Delete track/);
 		assert.doesNotMatch(html, /Rename/);
 		assert.doesNotMatch(html, /Change the plan/);
 		assert.match(html, /Archive/);
@@ -122,10 +122,22 @@ describe("course page", () => {
 });
 
 describe("sidebar", () => {
-	it("has a Courses row that lights up on any course page", () => {
-		const html = renderToStaticMarkup(<MainNav pathname="/courses/c-la01" />);
-		assert.match(html, /data-testid="open-courses"[^>]*aria-current="page"|aria-current="page"[^>]*data-testid="open-courses"/);
-		assert.match(html, /href="\/courses"/);
+	it("has a Tracks row that lights up on any course page", () => {
+		const html = renderToStaticMarkup(<MainNav pathname="/tracks/c-la01" />);
+		assert.match(html, /data-testid="open-tracks"[^>]*aria-current="page"|aria-current="page"[^>]*data-testid="open-tracks"/);
+		assert.match(html, /href="\/tracks"/);
 		assert.doesNotMatch(html, /D2L course/);
+	});
+});
+
+describe("old course addresses", () => {
+	it("redirect to the tracks pages", async () => {
+		const { default: config } = await import("../next.config.ts");
+		const rules = (await config.redirects?.()) ?? [];
+		const toTracks = rules.find((r) => r.source === "/courses/:path*");
+		assert.equal(toTracks?.destination, "/tracks/:path*");
+		assert.equal(rules.find((r) => r.source === "/courses")?.destination, "/tracks");
+		assert.equal(rules.find((r) => r.source === "/course")?.destination, "/tracks/d2l");
+		assert.ok(rules.every((r) => r.permanent === false));
 	});
 });

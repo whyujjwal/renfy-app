@@ -17,6 +17,6 @@ export default async function NewCourseRoute({ searchParams }: { searchParams: P
 	const designId = first(params.design);
 	const design = designId ? designById(designId) : null;
 	// A plan that was already started as a course goes to that course.
-	if (design?.status === "accepted" && design.courseId) redirect(`/courses/${encodeURIComponent(design.courseId)}`);
+	if (design?.status === "accepted" && design.courseId) redirect(`/tracks/${encodeURIComponent(design.courseId)}`);
 	return <CourseDesigner revise={course ?? null} initialDesign={design} />;
 }

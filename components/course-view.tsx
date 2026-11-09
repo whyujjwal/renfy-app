@@ -125,7 +125,7 @@ function MaterialsPanel({ view }: { view: CourseView }) {
 	return (
 		<section aria-label="Materials" className="rounded-2xl border border-border bg-card p-6">
 			<h2 className="text-base font-semibold">Materials</h2>
-			<p className="mt-1 text-sm text-muted-foreground">What this course draws on. Lessons open these for you.</p>
+			<p className="mt-1 text-sm text-muted-foreground">What this track draws on. Lessons open these for you.</p>
 			<ul className="mt-4 divide-y divide-border">
 				{view.materials.map((m) => (
 					<li key={m.id} data-testid={`material-${m.id}`} className="py-3 first:pt-0 last:pb-0">
@@ -155,8 +155,8 @@ function CourseOptions({ view, busy, onEdit, onDelete }: { view: CourseView; bus
 	const [title, setTitle] = useState(view.title);
 	const isD2LBook = view.origin === "book";
 	return (
-		<section aria-label="Course options" className="rounded-2xl border border-border bg-card p-6">
-			<h2 className="text-base font-semibold">This course</h2>
+		<section aria-label="Track options" className="rounded-2xl border border-border bg-card p-6">
+			<h2 className="text-base font-semibold">This track</h2>
 			{renaming ? (
 				<form
 					className="mt-4 flex flex-wrap items-center gap-2"
@@ -166,7 +166,7 @@ function CourseOptions({ view, busy, onEdit, onDelete }: { view: CourseView; bus
 						setRenaming(false);
 					}}
 				>
-					<label className="sr-only" htmlFor="course-title">Course name</label>
+					<label className="sr-only" htmlFor="course-title">Track name</label>
 					<input
 						id="course-title"
 						value={title}
@@ -181,7 +181,7 @@ function CourseOptions({ view, busy, onEdit, onDelete }: { view: CourseView; bus
 				<div className="mt-4 flex flex-wrap items-center gap-2">
 					{view.origin === "designed" && (
 						<Button asChild size="sm" variant="secondary">
-							<Link href={`/courses/new?revise=${encodeURIComponent(view.id)}`}>Change the plan</Link>
+							<Link href={`/tracks/new?revise=${encodeURIComponent(view.id)}`}>Change the plan</Link>
 						</Button>
 					)}
 					{!isD2LBook && (
@@ -192,15 +192,15 @@ function CourseOptions({ view, busy, onEdit, onDelete }: { view: CourseView; bus
 					</Button>
 					{!isD2LBook && (
 						<Button size="sm" variant="ghost" className="text-destructive hover:text-destructive" disabled={busy} onClick={onDelete}>
-							Delete course
+							Delete track
 						</Button>
 					)}
 				</div>
 			)}
 			<p className="mt-3 text-[13px] text-muted-foreground">
 				{isD2LBook
-					? "Archiving hides the book from Today and your courses. Your ticks and lessons stay."
-					: "Archiving hides the course from Today. Deleting removes its plan and ticks; your lessons stay in the sidebar."}
+					? "Archiving hides the book from Today and your tracks. Your ticks and lessons stay."
+					: "Archiving hides the track from Today. Deleting removes its plan and ticks; your lessons stay in the sidebar."}
 			</p>
 		</section>
 	);
@@ -271,10 +271,10 @@ export function CourseBody({
 				</div>
 			</section>
 
-			<section data-testid="course-next" aria-label={isBook ? "Next in the book" : "Next in your course"} className="rounded-2xl border border-border bg-card p-6 shadow-lh">
+			<section data-testid="course-next" aria-label={isBook ? "Next in the book" : "Next in your track"} className="rounded-2xl border border-border bg-card p-6 shadow-lh">
 				{next ? (
 					<>
-						<p className="text-sm text-muted-foreground">{isBook ? "Next in the book" : "Next in your course"}</p>
+						<p className="text-sm text-muted-foreground">{isBook ? "Next in the book" : "Next in your track"}</p>
 						<h2 className="mt-1 font-title text-[26px]">{sectionName(next)}</h2>
 						<p className="mt-2 text-sm text-muted-foreground">
 							{sectionContext(next, isBook)}
@@ -309,7 +309,7 @@ export function CourseBody({
 						</div>
 					</>
 				) : (
-					<h2 className="font-title text-[26px]">{isBook ? "You’ve read the whole book." : "You’ve finished the course."}</h2>
+					<h2 className="font-title text-[26px]">{isBook ? "You’ve read the whole book." : "You’ve finished the track."}</h2>
 				)}
 				{error && <p role="alert" className="mt-4 text-sm text-destructive">{error}</p>}
 			</section>
@@ -453,7 +453,7 @@ export function CoursePage({ initial, today }: { initial: CourseView; today: str
 			const res = await fetch(api, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(change) });
 			if (!res.ok) throw new Error();
 			if (change.archived === true) {
-				router.push("/courses");
+				router.push("/tracks");
 				return;
 			}
 			setView((v) => ({
@@ -475,9 +475,9 @@ export function CoursePage({ initial, today }: { initial: CourseView; today: str
 		try {
 			const res = await fetch(api, { method: "DELETE" });
 			if (!res.ok) throw new Error();
-			router.push("/courses");
+			router.push("/tracks");
 		} catch {
-			setError("The course wasn’t deleted. Try again.");
+			setError("The track wasn’t deleted. Try again.");
 			setBusyId(null);
 		}
 	};
@@ -486,7 +486,7 @@ export function CoursePage({ initial, today }: { initial: CourseView; today: str
 	return (
 		<div className="flex h-dvh flex-col">
 			<TopBar>
-				<Link href="/courses" className="text-sm font-medium text-muted-foreground hover:text-foreground">Courses</Link>
+				<Link href="/tracks" className="text-sm font-medium text-muted-foreground hover:text-foreground">Tracks</Link>
 				<span className="text-sm text-muted-foreground/60" aria-hidden="true">/</span>
 				<span className="min-w-0 truncate text-sm font-medium">{view.title}</span>
 				{host && (

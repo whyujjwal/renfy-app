@@ -197,7 +197,7 @@ export function planWeeks(course: Pick<CourseDefinition, "sections">, hoursPerWe
 }
 
 const PLAN_PROBLEM = "Renfy couldn't build a plan for this. Try again, or change what you asked for.";
-const OTHER_PROBLEM = "Something went wrong while designing your course. Try again.";
+const OTHER_PROBLEM = "Something went wrong while designing your track. Try again.";
 
 /**
  * The plain message for a failed design run. Never repeats the provider's own

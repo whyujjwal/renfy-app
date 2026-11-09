@@ -328,8 +328,8 @@ describe("designFailureMessage", () => {
 		["fetch failed", "fetch failed", "Renfy couldn't reach your AI provider. Check your internet and try again."],
 		["a timeout", "AbortError: The operation was aborted due to timeout", "Renfy couldn't reach your AI provider. Check your internet and try again."],
 		["no plan submitted", "the course designer never submitted a plan", "Renfy couldn't build a plan for this. Try again, or change what you asked for."],
-		["anything else", "kaboom", "Something went wrong while designing your course. Try again."],
-		["no reason", "", "Something went wrong while designing your course. Try again."],
+		["anything else", "kaboom", "Something went wrong while designing your track. Try again."],
+		["no reason", "", "Something went wrong while designing your track. Try again."],
 	];
 	for (const [name, reason, message] of cases) {
 		it(`says the right thing for ${name}`, () => {

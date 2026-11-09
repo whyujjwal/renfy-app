@@ -61,8 +61,8 @@ export function AiSection({ platform, agent, models, graph, compaction, initialR
 			</SettingsGroup>
 
 			<SettingsGroup
-				label="Web search for the course designer"
-				description="When you design a course, Renfy searches the web for the best books, courses and videos. Add a key for a search service so it can."
+				label="Web search for the track designer"
+				description="When you design a track, Renfy searches the web for the best books, courses and videos. Add a key for a search service so it can."
 				testid="group-web-search"
 			>
 				<KeysSection groups={["search"]} initialRow={initialRow} />

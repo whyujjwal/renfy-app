@@ -20,6 +20,6 @@ export async function POST(req: Request) {
 	const libraryId = typeof body === "object" && body !== null ? (body as Record<string, unknown>).libraryId : undefined;
 	if (typeof libraryId !== "string" || libraryId === "") return Response.json({ error: "libraryId is required" }, { status: 400 });
 	const course = addLibraryCourse(libraryId);
-	if (!course) return Response.json({ error: "No such ready-made course" }, { status: 404 });
+	if (!course) return Response.json({ error: "No such ready-made track" }, { status: 404 });
 	return Response.json(course, { status: 201, headers: NO_STORE });
 }

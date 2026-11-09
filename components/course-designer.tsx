@@ -56,7 +56,7 @@ export function phaseForDesign(design: DesignView | null, existing: CourseDefini
 /** The page address that holds a design (and the course being changed), so a reload comes back to it. */
 export function designUrl(designId: string | null, reviseCourseId: string | null): string {
 	const query = [reviseCourseId ? `revise=${encodeURIComponent(reviseCourseId)}` : "", designId ? `design=${encodeURIComponent(designId)}` : ""].filter(Boolean).join("&");
-	return query ? `/courses/new?${query}` : "/courses/new";
+	return query ? `/tracks/new?${query}` : "/tracks/new";
 }
 
 export interface DesignerBodyProps {
@@ -105,9 +105,9 @@ function FormView({ form, onForm, onDesign, busy, error }: Pick<DesignerBodyProp
 	return (
 		<div className="space-y-6">
 			<header className="space-y-1">
-				<h1 className="font-title text-[34px]">Add a course</h1>
+				<h1 className="font-title text-[34px]">Add a track</h1>
 				<p className="text-sm text-muted-foreground">
-					Tell Renfy what you want to learn. It looks for the best free books, courses and videos, checks the links, and plans the course around your time.
+					Tell Renfy what you want to learn. It looks for the best free books, courses and videos, checks the links, and plans the track around your time.
 				</p>
 			</header>
 			<ErrorLine error={error} />
@@ -153,7 +153,7 @@ function FormView({ form, onForm, onDesign, busy, error }: Pick<DesignerBodyProp
 					<Input data-testid="preferences" value={form.preferences} maxLength={1000} onChange={(e) => onForm({ preferences: e.target.value })} />
 				</Field>
 				<Button type="submit" disabled={!ready || busy}>
-					{busy ? "Starting…" : "Design my course"}
+					{busy ? "Starting…" : "Design my track"}
 				</Button>
 			</form>
 		</div>
@@ -165,7 +165,7 @@ function WorkingView({ design, onCancel, busy, error }: Pick<DesignerBodyProps, 
 	return (
 		<div className="space-y-6">
 			<header className="space-y-1">
-				<h1 className="font-title text-[34px]">Designing your course</h1>
+				<h1 className="font-title text-[34px]">Designing your track</h1>
 				<p className="text-sm text-muted-foreground">This takes a few minutes. You can leave this page and come back. Renfy keeps working.</p>
 			</header>
 			<ErrorLine error={error} />
@@ -267,7 +267,7 @@ function ReviewView(p: DesignerBodyProps) {
 	return (
 		<div className="space-y-6">
 			<header className="space-y-1">
-				<h1 className="font-title text-[34px]">{revising && !plan ? "Change the plan" : "Your course plan"}</h1>
+				<h1 className="font-title text-[34px]">{revising && !plan ? "Change the plan" : "Your track plan"}</h1>
 				<p className="text-sm text-muted-foreground">
 					{revising && !plan
 						? "Say what should be different. Renfy keeps what works and updates the rest. Your progress on sections that stay is kept."
@@ -289,7 +289,7 @@ function ReviewView(p: DesignerBodyProps) {
 			<div className="flex flex-wrap items-center gap-2">
 				{plan && (
 					<Button disabled={busy} onClick={p.onAccept}>
-						{revising ? "Save these changes" : "Start this course"}
+						{revising ? "Save these changes" : "Start this track"}
 					</Button>
 				)}
 				{!showFeedback && (
@@ -443,14 +443,14 @@ export function CourseDesigner({ revise, initialDesign }: { revise?: CourseDefin
 		try {
 			const res = await fetch(`/api/courses/designs/${encodeURIComponent(design.id)}/accept`, { method: "POST" });
 			if (!res.ok) {
-				setError(await messageOf(res, "The course wasn’t saved. Try again."));
+				setError(await messageOf(res, "The track wasn’t saved. Try again."));
 				setBusy(false);
 				return;
 			}
 			const course = (await res.json()) as { id: string };
-			router.push(`/courses/${encodeURIComponent(course.id)}`);
+			router.push(`/tracks/${encodeURIComponent(course.id)}`);
 		} catch {
-			setError("The course wasn’t saved. Try again.");
+			setError("The track wasn’t saved. Try again.");
 			setBusy(false);
 		}
 	};
@@ -490,7 +490,7 @@ export function CourseDesigner({ revise, initialDesign }: { revise?: CourseDefin
 	return (
 		<div className="flex h-dvh flex-col">
 			<TopBar>
-				<span className="text-sm font-medium text-muted-foreground">Courses</span>
+				<span className="text-sm font-medium text-muted-foreground">Tracks</span>
 			</TopBar>
 			<main className="min-h-0 flex-1 overflow-y-auto">
 				<div className="mx-auto max-w-[48rem] px-6 py-10">

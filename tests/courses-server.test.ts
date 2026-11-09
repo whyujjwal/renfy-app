@@ -74,7 +74,7 @@ describe("courses server", () => {
 	});
 
 	it("won't remove or rename D2L, but can archive it", () => {
-		assert.deepEqual(server.removeCourse("d2l"), { ok: false, status: 400, error: "The D2L book course can't be removed. You can archive it." });
+		assert.deepEqual(server.removeCourse("d2l"), { ok: false, status: 400, error: "The D2L book track can't be removed. You can archive it." });
 		assert.equal(server.editCourse("d2l", { title: "Mine" }).ok, false);
 		assert.equal(server.editCourse("d2l", { archived: true }).ok, true);
 		assert.equal(server.courseSummaries().find((c) => c.id === "d2l")?.archived, true);

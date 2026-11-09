@@ -85,12 +85,12 @@ function WorkoutPanel({
 			<Panel data-testid="today-workout" className="p-7 shadow-lh">
 				<h2 className="font-title text-[28px]">Your daily workout</h2>
 				<p className="mt-2 text-[15px] text-muted-foreground">
-					Add a course to get your first workout. Renfy finds the material, plans the course, and gives you a short session each day.
+					Add a track to get your first workout. Renfy finds the material, plans the track, and gives you a short session each day.
 				</p>
 				<Button asChild size="lg" className="mt-6">
-					<Link href="/courses/new">
+					<Link href="/tracks/new">
 						<PlusIcon className="size-4" />
-						Add a course
+						Add a track
 					</Link>
 				</Button>
 			</Panel>
@@ -163,7 +163,7 @@ function WorkoutPanel({
 							</div>
 						</>
 					) : (
-						<p className="mt-1 text-sm text-muted-foreground">You’ve finished every course you’re taking. Add another when you’re ready.</p>
+						<p className="mt-1 text-sm text-muted-foreground">You’ve finished every track you’re on. Add another when you’re ready.</p>
 					)}
 				</Step>
 
@@ -233,7 +233,7 @@ function CourseList({ view }: { view: TodayView }) {
 				const pct = c.total === 0 ? 0 : (c.done / c.total) * 100;
 				return (
 					<li key={c.id}>
-						<Link href={`/courses/${encodeURIComponent(c.id)}`} className="block rounded-lg px-2 py-2 transition-colors hover:bg-accent">
+						<Link href={`/tracks/${encodeURIComponent(c.id)}`} className="block rounded-lg px-2 py-2 transition-colors hover:bg-accent">
 							<span className="flex items-baseline justify-between gap-3">
 								<span className="truncate text-sm font-medium">{c.title}</span>
 								<span className="shrink-0 text-[12px] tabular-nums text-muted-foreground">{c.done} of {c.total}</span>
@@ -306,10 +306,10 @@ export function TodayBody({
 			{error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
 			<div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-				<Panel aria-label="Your courses" data-testid="today-courses">
+				<Panel aria-label="Your tracks" data-testid="today-courses">
 					<div className="flex items-baseline justify-between gap-2">
-						<h2 className="text-base font-semibold">Your courses</h2>
-						<Link href="/courses" className="text-sm font-medium text-primary hover:underline">All courses</Link>
+						<h2 className="text-base font-semibold">Your tracks</h2>
+						<Link href="/tracks" className="text-sm font-medium text-primary hover:underline">All tracks</Link>
 					</div>
 					<div className="mt-3">
 						{view.courses.length > 0 ? (

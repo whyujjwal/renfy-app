@@ -298,7 +298,7 @@ describe("course: any subject", () => {
 
 	it("reads a web section's review material with web_fetch", () => {
 		const prompt = courseReviewPrompt(designed, L(1));
-		assert.match(prompt, /^Give me a short review of Section 1\.2: Matrices from my course "Linear Algebra for Machine Learning"/);
+		assert.match(prompt, /^Give me a short review of Section 1\.2: Matrices from my learning track "Linear Algebra for Machine Learning"/);
 		assert.match(prompt, /web_fetch/);
 	});
 

@@ -114,7 +114,7 @@ export function courseSummaries(): CourseSummary[] {
 /** Validate and apply one progress update from PUT /api/courses/<id>. */
 export function updateCourseById(id: string, body: unknown): CourseUpdateOutcome {
 	const course = courseById(id);
-	if (!course) return { ok: false, status: 404, error: "No such course" };
+	if (!course) return { ok: false, status: 404, error: "No such track" };
 	const b = isRecord(body) ? body : {};
 	if (typeof b.sectionId !== "string" || b.sectionId === "") return { ok: false, status: 400, error: "sectionId is required" };
 	if (b.done !== undefined && typeof b.done !== "boolean") return { ok: false, status: 400, error: "done must be true or false" };
@@ -152,9 +152,9 @@ export function editCourse(id: string, body: unknown): CourseEditOutcome {
 	if (archived !== undefined && typeof archived !== "boolean") return { ok: false, status: 400, error: "archived must be true or false" };
 	if (title === undefined && archived === undefined) return { ok: false, status: 400, error: "nothing to change" };
 	const course = courseById(id);
-	if (!course) return { ok: false, status: 404, error: "No such course" };
+	if (!course) return { ok: false, status: 404, error: "No such track" };
 	if (id === D2L_COURSE_ID) {
-		if (title !== undefined) return { ok: false, status: 400, error: "The D2L book course can't be renamed." };
+		if (title !== undefined) return { ok: false, status: 400, error: "The D2L book track can't be renamed." };
 		setD2lArchived(archived === true);
 		const { archived: _was, ...rest } = course;
 		return { ok: true, course: archived ? { ...rest, archived: true } : rest };
@@ -171,8 +171,8 @@ export function editCourse(id: string, body: unknown): CourseEditOutcome {
 
 /** Delete a saved course and its progress (DELETE /api/courses/<id>). */
 export function removeCourse(id: string): CourseRemoveOutcome {
-	if (id === D2L_COURSE_ID) return { ok: false, status: 400, error: "The D2L book course can't be removed. You can archive it." };
-	if (!isCourseId(id) || !readStoredCourse(id)) return { ok: false, status: 404, error: "No such course" };
+	if (id === D2L_COURSE_ID) return { ok: false, status: 400, error: "The D2L book track can't be removed. You can archive it." };
+	if (!isCourseId(id) || !readStoredCourse(id)) return { ok: false, status: 404, error: "No such track" };
 	deleteStoredCourse(id);
 	return { ok: true };
 }

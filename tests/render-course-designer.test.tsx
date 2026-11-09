@@ -65,11 +65,11 @@ describe("the course designer page", () => {
 			"What do you already know?",
 			"Hours a week",
 			"Links or books you already have (optional)",
-			"Design my course",
+			"Design my track",
 		]) assert.ok(html.includes(text), text);
 		for (const h of ["2", "4", "6", "10"]) assert.ok(html.includes(`data-testid="hours-${h}"`), `hours ${h}`);
 		assert.ok(html.includes("disabled"), "the button waits for a goal");
-		assert.ok(!html.includes("Start this course"));
+		assert.ok(!html.includes("Start this track"));
 	});
 
 	it("shows a refusal from the server above the form", () => {
@@ -99,7 +99,7 @@ describe("the course designer page", () => {
 			"Elimination",
 			"about 6 hours of study",
 			"about 2 weeks at 4 hours a week",
-			"Start this course",
+			"Start this track",
 			"Change something",
 			"Start over",
 		]) assert.ok(html.includes(text), text);
@@ -124,7 +124,7 @@ describe("the course designer page", () => {
 		const html = render({ phase: "review", existing: plan, showFeedback: true });
 		assert.ok(html.includes("Linear Algebra for Machine Learning"));
 		assert.ok(html.includes("What should change?"));
-		assert.ok(!html.includes("Start this course"));
+		assert.ok(!html.includes("Start this track"));
 		const ready = render({ phase: "review", existing: plan, design: { id: "d-2", status: "ready", activity: [], plan } });
 		assert.ok(ready.includes("Save these changes"));
 	});
@@ -152,9 +152,9 @@ describe("resuming a design from its record", () => {
 		assert.equal(phaseForDesign(view("cancelled"), null), "form");
 		assert.equal(phaseForDesign(view("accepted"), plan), "review");
 		const running = render({ phase: phaseForDesign(view("running"), null), design: view("running") });
-		assert.ok(running.includes("Designing your course") && running.includes("Cancel"));
+		assert.ok(running.includes("Designing your track") && running.includes("Cancel"));
 		const ready = render({ phase: phaseForDesign(view("ready"), null), design: view("ready") });
-		assert.ok(ready.includes("Start this course"));
+		assert.ok(ready.includes("Start this track"));
 		const failed = render({ phase: phaseForDesign(view("error"), null), design: view("error") });
 		assert.ok(failed.includes("Your AI provider is busy.") && failed.includes("Try again"));
 	});
@@ -164,9 +164,9 @@ describe("resuming a design from its record", () => {
 		assert.ok(html.includes("Start over"));
 	});
 	it("designUrl puts the design in the address and keeps revise", () => {
-		assert.equal(designUrl("d-1", null), "/courses/new?design=d-1");
-		assert.equal(designUrl("d-1", "c-x"), "/courses/new?revise=c-x&design=d-1");
-		assert.equal(designUrl(null, "c-x"), "/courses/new?revise=c-x");
-		assert.equal(designUrl(null, null), "/courses/new");
+		assert.equal(designUrl("d-1", null), "/tracks/new?design=d-1");
+		assert.equal(designUrl("d-1", "c-x"), "/tracks/new?revise=c-x&design=d-1");
+		assert.equal(designUrl(null, "c-x"), "/tracks/new?revise=c-x");
+		assert.equal(designUrl(null, null), "/tracks/new");
 	});
 });

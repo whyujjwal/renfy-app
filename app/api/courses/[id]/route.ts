@@ -15,7 +15,7 @@ type Params = { params: Promise<{ id: string }> };
 
 export async function GET(_req: Request, { params }: Params) {
 	const view = courseViewById((await params).id);
-	if (!view) return Response.json({ error: "No such course" }, { status: 404 });
+	if (!view) return Response.json({ error: "No such track" }, { status: 404 });
 	return Response.json(view, { headers: NO_STORE });
 }
 

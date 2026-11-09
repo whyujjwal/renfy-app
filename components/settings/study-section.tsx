@@ -69,14 +69,14 @@ export function StudySectionBody({
 						})}
 					</div>
 				</SettingsRow>
-				<SettingsRow label="Course to focus on" hint="Today builds your main steps from this course." testid="row-focus-course">
+				<SettingsRow label="Track to focus on" hint="Today builds your main steps from this track." testid="row-focus-course">
 					<ThinSelect
 						value={current.focusCourseId ?? LAST_USED}
-						ariaLabel="Course to focus on"
+						ariaLabel="Track to focus on"
 						testid="select-focus-course"
 						onChange={(value) => onSave(composeStudy(study, { focusCourseId: value === LAST_USED ? null : value }))}
 					>
-						<option value={LAST_USED}>The course I used last</option>
+						<option value={LAST_USED}>The track I used last</option>
 						{offered.map((c) => (
 							<option key={c.id} value={c.id}>{c.title}</option>
 						))}

@@ -218,7 +218,7 @@ describe("course designs", () => {
 		store.writeDesign(orphan);
 		const seen = designs.designById("d-orphan");
 		assert.equal(seen?.status, "error");
-		assert.equal(seen?.error, "Renfy restarted while designing this course. Try again.");
+		assert.equal(seen?.error, "Renfy restarted while designing this track. Try again.");
 		assert.equal(store.readDesign("d-orphan")?.status, "error", "the correction is saved");
 		assert.equal(designs.designById("../etc/passwd"), null);
 	});

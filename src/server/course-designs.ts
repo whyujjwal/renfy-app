@@ -28,7 +28,7 @@ export type { DesignRecord } from "../store/course-designs.ts";
 /** At most this many designs run at once. */
 const MAX_RUNNING = 2;
 const ACTIVITY_LIMIT = 40;
-const RESTARTED = "Renfy restarted while designing this course. Try again.";
+const RESTARTED = "Renfy restarted while designing this track. Try again.";
 
 export interface DesignDeps {
 	run: typeof runCourseDesigner;
@@ -108,7 +108,7 @@ export function startDesign(body: unknown, deps: DesignDeps = defaultDeps): Star
 	let reviseCourseId: string | undefined;
 	if (b.reviseCourseId !== undefined) {
 		const old = isCourseId(b.reviseCourseId) ? readStoredCourse(b.reviseCourseId) : null;
-		if (!old || old.origin !== "designed") return { ok: false, status: 400, error: "That course can't be changed here." };
+		if (!old || old.origin !== "designed") return { ok: false, status: 400, error: "That track can't be changed here." };
 		const feedback = typeof b.feedback === "string" ? b.feedback.trim().slice(0, 1000) : "";
 		reviseCourseId = old.id;
 		previous = { course: old, feedback };
@@ -126,7 +126,7 @@ export function startDesign(body: unknown, deps: DesignDeps = defaultDeps): Star
 	if (engine === undefined) return { ok: false, status: 412, error: "Choose a tutor model in Settings → AI first." };
 	if (isEngineError(engine)) return { ok: false, status: 412, error: engine.error };
 	if (runningDesignCount() >= MAX_RUNNING) {
-		return { ok: false, status: 409, error: "Renfy is already designing two courses. Wait for one to finish." };
+		return { ok: false, status: 409, error: "Renfy is already designing two tracks. Wait for one to finish." };
 	}
 
 	const now = deps.now();
@@ -226,7 +226,7 @@ export function cancelDesign(id: string): DesignRecord | null {
 export function acceptDesign(id: string): CourseDefinition {
 	const record = designById(id);
 	if (!record) throw new DesignError(404, "No such design");
-	if (record.status === "accepted") throw new DesignError(409, "This plan was already started as a course.");
+	if (record.status === "accepted") throw new DesignError(409, "This plan was already started as a track.");
 	if (record.status !== "ready" || !record.plan) throw new DesignError(409, "This plan isn't ready yet.");
 	const old = record.reviseCourseId ? readStoredCourse(record.reviseCourseId) : null;
 	// The code is settled now, against the courses saved by now (a revision keeps its own).

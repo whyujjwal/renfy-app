@@ -114,7 +114,7 @@ describe("AI section", () => {
 		assert.ok(html.includes("More options"));
 	});
 	it("explains where to get a key in plain words", () => {
-		assert.ok(page(personal, "ai").includes("Web search for the course designer"));
+		assert.ok(page(personal, "ai").includes("Web search for the track designer"));
 	});
 });
 
@@ -167,7 +167,7 @@ describe("Study section", () => {
 	it("shows the lengths, the focus select and the review toggle with defaults", () => {
 		const html = renderToStaticMarkup(<StudySectionBody study={undefined} courses={courses} onSave={() => {}} />);
 		for (const m of [15, 30, 45, 60]) assert.ok(html.includes(`>${m} min<`), `${m} minutes`);
-		assert.ok(html.includes("The course I used last"));
+		assert.ok(html.includes("The track I used last"));
 		assert.ok(html.includes("Dive into Deep Learning"));
 		assert.ok(!html.includes("Old course"), "archived courses are not offered");
 		assert.ok(html.includes("Bring back finished sections for review"));

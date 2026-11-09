@@ -38,13 +38,13 @@ describe("today", () => {
 		assert.match(html, /Review 1\.1 Topic 1/);
 		assert.match(html, /1\.2 Topic 2/);
 		assert.match(html, /Start practice/);
-		assert.match(html, /Your courses/);
+		assert.match(html, /Your tracks/);
 		assert.match(html, /Linear Algebra/);
 	});
 
 	it("asks for a first course when there are none", () => {
 		const html = render([]);
-		assert.match(html, /Add a course to get your first workout/);
-		assert.match(html, /href="\/courses\/new"/);
+		assert.match(html, /Add a track to get your first workout/);
+		assert.match(html, /href="\/tracks\/new"/);
 	});
 });

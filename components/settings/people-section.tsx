@@ -164,7 +164,7 @@ export function PeopleSection() {
 							)}
 							{confirmId === m.id && (
 								<div role="alertdialog" aria-label="Remove this person" className="mt-2 rounded-lg border border-destructive/40 p-3">
-									<p className="text-sm">Remove {m.name || m.email}? This deletes all their courses and sessions for good. It can’t be undone.</p>
+									<p className="text-sm">Remove {m.name || m.email}? This deletes all their tracks and sessions for good. It can’t be undone.</p>
 									<div className="mt-2 flex gap-2">
 										<Button type="button" size="sm" variant="destructive" disabled={busy} onClick={() => void remove(m.id)}>Delete their account</Button>
 										<Button type="button" size="sm" variant="ghost" onClick={() => setConfirmId(null)}>Keep them</Button>

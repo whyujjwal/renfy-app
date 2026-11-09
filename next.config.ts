@@ -5,6 +5,15 @@ import { MAX_IMPORT_BODY_BYTES } from "./lib/notes-import-limits.ts";
 const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string; homepage: string };
 
 const nextConfig: NextConfig = {
+	// Courses were renamed to tracks (the learner-facing word). Old links and
+	// bookmarks keep working; /course was the original D2L page.
+	async redirects() {
+		return [
+			{ source: "/course", destination: "/tracks/d2l", permanent: false },
+			{ source: "/courses", destination: "/tracks", permanent: false },
+			{ source: "/courses/:path*", destination: "/tracks/:path*", permanent: false },
+		];
+	},
 	// LAMPLIGHT (redesign, learning fork): the app runs from `next dev` every
 	// day, and the dev badge sat over the sidebar's Settings entry. Errors
 	// still surface as overlays.
