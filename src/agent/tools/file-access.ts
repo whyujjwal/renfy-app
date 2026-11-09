@@ -1,4 +1,5 @@
 import * as fs from "node:fs";
+import * as os from "node:os";
 import * as path from "node:path";
 
 /** Learner-source policy seam, based on lickbot's #157. The server supplies
@@ -17,7 +18,13 @@ export interface ResolvedFileAccessPolicy {
 }
 
 const OPEN_POLICY: FileAccessPolicy = { restricted: false, folders: [] };
-let currentPolicy: () => FileAccessPolicy = () => OPEN_POLICY;
+/** Until a composition root installs a provider: open on a personal machine,
+ * but a hosted Renfy (RENFY_HOSTED=1) fails closed to the person's own HOME,
+ * so no route that skips the install can read beyond it. */
+function defaultPolicy(): FileAccessPolicy {
+	return process.env.RENFY_HOSTED === "1" ? { restricted: true, folders: [os.homedir()] } : OPEN_POLICY;
+}
+let currentPolicy: () => FileAccessPolicy = defaultPolicy;
 
 export function setFileAccessPolicy(provider: () => FileAccessPolicy): void { currentPolicy = provider; }
 
