@@ -84,9 +84,23 @@ import { NativeSubscriptionBackgroundAccess } from "./subscription-connections";
 /** One slot's display identity — the tier's roster as the row hint rides
  *  with the resolved default (owner: the hint ALWAYS names the default). */
 const SLOT_META: Record<ModelSlotName, { label: string; roster: string }> = {
-	strong: { label: "Strong", roster: "The main model for your sessions" },
-	cheap: { label: "Cheap", roster: "The assistants that research, build demos, and grade your work" },
-	vision: { label: "Vision", roster: "The assistants that draw and read PDFs" },
+	strong: { label: "Tutor model", roster: "Teaches you and checks your understanding in every session." },
+	cheap: { label: "Helper model", roster: "Looks things up, builds demos and grades your work. A faster, cheaper model is fine." },
+	vision: { label: "Images model", roster: "Draws figures and reads PDFs. It must be able to see images." },
+};
+
+/** Which parts of the tutor settings to draw (the Settings page places them
+ *  in different sections). Rows without a panel ("models", "modelDetails",
+ *  "search") are drawn bare so the page can wrap them. */
+export type AgentPart = "models" | "modelDetails" | "tools" | "fileAccess" | "search" | "context" | "prompts";
+const ALL_AGENT_PARTS: readonly AgentPart[] = ["models", "modelDetails", "tools", "fileAccess", "search", "context", "prompts"];
+
+/** Plain names for the tool switches. */
+const TOOL_LABEL: Record<string, string> = {
+	research: "Look things up on the web",
+	demo: "Build interactive demos",
+	visual: "Draw diagrams and figures",
+	pdf: "Read PDFs",
 };
 
 /** The owner's final toggleable-tool list (confirm with the user before
@@ -309,6 +323,7 @@ function MenuTrigger({
  * outside-click contract's exemption mark. */
 
 export function AgentSection({
+	parts = ALL_AGENT_PARTS,
 	agent,
 	fileAccessError,
 	models,
@@ -318,6 +333,7 @@ export function AgentSection({
 	onModelsChange,
 	onCompactionChange,
 }: {
+	parts?: readonly AgentPart[];
 	agent: AgentSettings | undefined;
 	fileAccessError?: string | null;
 	/** The `models` section (slot pins — engine-level, PUT /api/settings/models). */
@@ -353,7 +369,9 @@ export function AgentSection({
 	/** One open dropdown for the whole section: which slot (or the search
 	 *  row), which kind. */
 	const [openMenu, setOpenMenu] = useState<{ target: ModelSlotName | "search"; kind: "model" | "thinking" | "engine" | "cache" } | null>(null);
-	const [advancedModels, setAdvancedModels] = useState(false);
+	const has = (part: AgentPart) => parts.includes(part);
+	const advancedModels = has("modelDetails");
+	const showModelTrigger = has("models");
 	const menuAnchorRef = useRef<HTMLSpanElement>(null);
 
 	const refreshSearch = () =>
@@ -370,6 +388,7 @@ export function AgentSection({
 	 *  a remount. Keeps the last-good view on a failed re-read (the
 	 *  initial mount fetch below owns the loading/null state). */
 	const readPrompts = useCallback(() => {
+		if (!parts.includes("prompts")) return;
 		fetch("/api/settings/prompts")
 			.then((r) => r.json())
 			.then((body: PromptView) => setPrompts(body))
@@ -387,11 +406,11 @@ export function AgentSection({
 	});
 
 	useEffect(() => {
-		fetch("/api/settings/prompts")
+		if (has("prompts")) fetch("/api/settings/prompts")
 			.then((r) => r.json())
 			.then((body: PromptView) => setPrompts(body))
 			.catch(() => setPrompts(null));
-		fetch("/api/keys")
+		if (has("search")) fetch("/api/keys")
 			.then((r) => r.json())
 			.then((body: { keys: { id: string; present: boolean }[] }) => {
 				const present: Partial<Record<SearchEngineId, boolean>> = {};
@@ -408,7 +427,7 @@ export function AgentSection({
 	// keying on the pin avoids the race where the fetch beat the PUT and
 	// the hint contradicted the trigger it sits under.
 	useEffect(() => {
-		refreshSearch();
+		if (has("search")) refreshSearch();
 	}, [agent?.search?.engine]);
 
 	// The dropdown contract (the chat model selector's, mirrored): any
@@ -529,7 +548,7 @@ export function AgentSection({
 					// on disk unused), "Your version is in use" when the
 					// switch is on. The switch's meaning becomes legible
 					// through this line.
-					hint={[info.usageHint, info.enabled ? PROMPT_IN_USE_HINT : undefined].filter(Boolean).join(" · ") || undefined}
+					hint={[info.usageHint, info.enabled ? PROMPT_IN_USE_HINT : undefined].filter(Boolean).join(". ") || undefined}
 					testid={`prompt-row-${info.path}`}
 				>
 					{/* Graying ruling: ONLY the toggle dims without an
@@ -557,7 +576,7 @@ export function AgentSection({
 				{open && (
 					<div className="mt-1 flex flex-col gap-2">
 						<div>
-							<p className="mb-1 text-xs uppercase tracking-widest text-muted-foreground/70">Source</p>
+							<p className="mb-1 text-[13px] font-medium text-muted-foreground">Original instructions</p>
 							<textarea
 								readOnly
 								value={info.sourceText}
@@ -566,7 +585,7 @@ export function AgentSection({
 							/>
 						</div>
 						<div>
-							<p className="mb-1 text-xs uppercase tracking-widest text-muted-foreground/70">Override</p>
+							<p className="mb-1 text-[13px] font-medium text-muted-foreground">Your version</p>
 							<textarea
 								value={segmentDraft[info.path] ?? info.overrideText ?? ""}
 								onChange={(e) => setSegmentDraft({ ...segmentDraft, [info.path]: e.target.value })}
@@ -626,15 +645,8 @@ export function AgentSection({
 
 	return (
 		<>
-			<SettingsGroup label="Models" testid="group-models">
-				<button
-					type="button"
-					data-testid="models-advanced"
-					aria-expanded={advancedModels}
-					onClick={() => { setAdvancedModels(!advancedModels); setOpenMenu(null); }}
-					className="mb-1 self-start text-xs text-muted-foreground hover:text-foreground"
-				>{advancedModels ? "Hide advanced settings" : "Show advanced settings"}</button>
-				{catalogFailed && <p role="alert" className="text-xs text-red-400">Model catalog could not be loaded. Check the connection and retry. <button type="button" className="underline" onClick={refreshCatalog}>Retry</button></p>}
+			{(has("models") || has("modelDetails")) && <div data-testid={has("models") ? "group-models" : "group-model-details"} className="flex flex-col gap-2">
+				{catalogFailed && <p role="alert" className="text-sm text-red-500">The list of models could not be loaded. Check your connection. <button type="button" className="underline" onClick={refreshCatalog}>Try again</button></p>}
 				{MODEL_SLOTS.map((slot) => {
 					const override = models?.[slot];
 					const modelId = override?.model?.id ?? "";
@@ -656,8 +668,8 @@ export function AgentSection({
 					return (
 						<SettingsRow
 							key={slot}
-							label={SLOT_META[slot].label}
-							hint={SLOT_META[slot].roster}
+							label={advancedModels && !showModelTrigger ? `${SLOT_META[slot].label}: thinking and saving` : SLOT_META[slot].label}
+							hint={advancedModels && !showModelTrigger ? "How hard it thinks, and how long Renfy keeps its answers cached." : SLOT_META[slot].roster}
 							testid={`slot-row-${slot}`}
 						>
 							{/* The anchor for the outside-click contract is the
@@ -673,17 +685,17 @@ export function AgentSection({
 								}}
 							>
 								{slot !== "strong" && <><ChatGPTBackgroundAccess provider={coord?.provider} /><NativeSubscriptionBackgroundAccess provider={coord?.provider} /></>}
-								<MenuTrigger
+								{showModelTrigger && <MenuTrigger
 									value={modelId ? prettyModel(modelId) : ""}
 									hint={modelId ? `${provider}:${modelId}` : undefined}
 									emptyLabel="—"
-									ariaLabel={`${SLOT_META[slot].label} model`}
+									ariaLabel={SLOT_META[slot].label}
 									testid={`slot-model-${slot}`}
 									open={thisMenuOpen === "model"}
 									onClick={() => setOpenMenu(thisMenuOpen === "model" ? null : { target: slot, kind: "model" })}
 									widthClass="min-w-20"
-								/>
-								<MenuTrigger
+								/>}
+								{advancedModels && <MenuTrigger
 									// Legacy display (chunk 2 item 4): no stored level + a known
 									// model → the RESOLVED level (the ordering's first supported —
 									// what the engine build runs). Display-only until a pick writes.
@@ -694,7 +706,7 @@ export function AgentSection({
 									open={thisMenuOpen === "thinking"}
 									onClick={() => setOpenMenu(thisMenuOpen === "thinking" ? null : { target: slot, kind: "thinking" })}
 									widthClass="w-20"
-								/>
+								/>}
 								{advancedModels && <MenuTrigger
 									value={cacheRetentionLabel(override?.cacheRetention)}
 									emptyLabel="Cache: default"
@@ -738,13 +750,13 @@ export function AgentSection({
 											}}
 											footer={
 												catalog && catalog.length === 0
-													? "No models — add a provider key in Keys"
-													: "Runs every agent of this tier"
+													? "No models yet. Add a key under AI in Settings."
+													: "Used for every task of this kind"
 											}
 										/>
 									</MenuShell>
 								)}
-								{thisMenuOpen === "thinking" && (
+								{advancedModels && thisMenuOpen === "thinking" && (
 									<MenuShell
 										preferredSide="down"
 											anchorTestid={`slot-thinking-${slot}`}
@@ -767,9 +779,9 @@ export function AgentSection({
 						</SettingsRow>
 					);
 				})}
-			</SettingsGroup>
+			</div>}
 
-			<SettingsGroup label="Tools" testid="group-tools">
+			{has("tools") && <SettingsGroup label="What the tutor can use" testid="group-tools">
 				{/* The prober's graph tools (wave 7, owner ruling 2026-09-23):
 				    FIRST row of the group — its subject is the map, its
 				    mechanism is agent capability, so it lives in Tools but
@@ -781,8 +793,8 @@ export function AgentSection({
 					const graphOn = graph?.enabled ?? true;
 					return (
 						<SettingsRow
-							label="Graph tools"
-							hint={graphOn ? "Lets the tutor consult your knowledge map between sessions" : "Graph is disabled"}
+							label="Use my knowledge graph"
+							hint={graphOn ? "Lets the tutor look at what you already know from earlier sessions." : "Turn the knowledge graph on first."}
 							testid="graph-tools-row"
 							dimmed={!graphOn}
 						>
@@ -803,8 +815,8 @@ export function AgentSection({
 					const free = agent?.tools?.explain === true;
 					return (
 						<SettingsRow
-							label="Quizzing"
-							hint="How both tutors check your understanding"
+							label="How it quizzes you"
+							hint="How the tutor checks your understanding."
 							testid="quiz-mechanics-row"
 						>
 							<div
@@ -838,7 +850,7 @@ export function AgentSection({
 				{TOGGLE_TOOLS.map((id) => (
 					<SettingsRow
 						key={id}
-						label={`Tool · ${id}`}
+						label={TOOL_LABEL[id] ?? id}
 						testid={`tool-row-${id}`}
 					>
 						<Toggle
@@ -848,6 +860,9 @@ export function AgentSection({
 						/>
 					</SettingsRow>
 				))}
+			</SettingsGroup>}
+
+			{has("fileAccess") && <SettingsGroup label="File access" testid="group-file-access">
 				{(() => {
 					const folders = agent?.fileAccess?.folders ?? [];
 					const restricted = Boolean(fileAccessError) || agent?.fileAccess?.restricted === true;
@@ -861,8 +876,8 @@ export function AgentSection({
 					};
 					return (
 						<div data-testid="file-access-row" className="flex flex-col gap-2">
-							<SettingsRow label="File access" hint={!restricted
-								? "Broad local source access, except protected locations"
+							<SettingsRow label="Which folders can the tutor read?" hint={!restricted
+								? "Anywhere on this computer except protected places."
 								: folders.length ? "Only listed folders and subfolders."
 									: "Restricted: no folders allowed. Add a folder to enable access."}>
 								<div className="flex items-center gap-2 text-xs">
@@ -890,13 +905,16 @@ export function AgentSection({
 						</div>
 					);
 				})()}
+			</SettingsGroup>}
+
+			{has("search") && <>
 				{(() => {
 					const engine = agent?.search?.engine ?? null;
 					const anyKey = SEARCH_ENGINES.some(({ id }) => engineKeys[id] === true);
 					const open = openMenu?.target === "search";
 					return (
 						<SettingsRow
-							label="Search engine"
+							label="Which search to use"
 							hint={search?.reason ?? undefined}
 							testid="search-engine-row"
 							dimmed={!anyKey}
@@ -935,12 +953,12 @@ export function AgentSection({
 						</SettingsRow>
 					);
 				})()}
-			</SettingsGroup>
+			</>}
 
-			<SettingsGroup label="Context" testid="group-context">
+			{has("context") && <SettingsGroup label="Memory" testid="group-context" description="Long sessions are summarized so the tutor keeps going without losing the thread.">
 				<SettingsRow
-					label="Compaction threshold"
-					hint={`${resolvedCompaction.thresholdTokens} tok`}
+					label="Summarize a session once it is about this long"
+					hint={`${resolvedCompaction.thresholdTokens} tokens by default. Lower means earlier summaries.`}
 					testid="compaction-row-threshold"
 				>
 					<CommitInput
@@ -968,18 +986,18 @@ export function AgentSection({
 						}}
 					/>
 				</SettingsRow>
-			</SettingsGroup>
+			</SettingsGroup>}
 
-			<SettingsGroup label="System prompts" testid="group-prompts">
+			{has("prompts") && <SettingsGroup label="How it teaches" testid="group-prompts" description="The instructions the tutor follows. Write your own version of any of them.">
 				{prompts === null ? (
-					<p className="text-xs text-muted-foreground/70">Loading prompt segments…</p>
+					<p className="text-xs text-muted-foreground/70">Loading the instructions…</p>
 				) : (
 					<div className="flex flex-col gap-4">
 						{/* Teacher, Prober, Practice, Shared — shared chunks once,
 						    each agent's own section in prompt-assembly order. */}
 						{sectionedSegments(prompts).map((section) => (
 							<div key={section.id} data-testid={`prompt-section-${section.id}`}>
-								<p className="mb-1 text-xs uppercase tracking-widest text-muted-foreground/70">
+								<p className="mb-1 text-[13px] font-medium text-muted-foreground">
 									{section.label}
 								</p>
 								<div className="flex flex-col gap-2">
@@ -989,7 +1007,7 @@ export function AgentSection({
 						))}
 					</div>
 				)}
-			</SettingsGroup>
+			</SettingsGroup>}
 		</>
 	);
 }

@@ -66,8 +66,8 @@ export async function PUT(request: Request, ctx: { params: Promise<{ section: st
 	if (!parsed.ok) {
 		return Response.json({ error: parsed.error }, { status: 400 });
 	}
-	// Hosted Renfy: no Claude Code CLI, and no Ollama search (a local address).
-	if (section === "claudeCode" || (section === "agent" && (parsed.settings as AgentSettings).search?.engine === "ollama")) {
+	// Hosted Renfy: no Claude Code CLI (it is bound to this machine's login).
+	if (section === "claudeCode") {
 		const refusal = hostedRefusal();
 		if (refusal) return refusal;
 	}

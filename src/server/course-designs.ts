@@ -58,11 +58,11 @@ function defaultEngine(): PiEngine | undefined | { error: string } {
 	const label = AUTH_PROVIDER_KEYS.find((p) => p.id === provider)?.label ?? provider;
 	if (!providerKeyPresent(provider)) {
 		if (provider === CLAUDE_CODE_PROVIDER) return { error: providerKeyMissing(provider, ["strong"]).error };
-		if (isSubscriptionProvider(provider)) return { error: `Connect your ${label} account in Settings → Providers first.` };
+		if (isSubscriptionProvider(provider)) return { error: `Connect your ${label} account in Settings → AI first.` };
 		return { error: `Add your ${label} key in Settings → AI first.` };
 	}
 	if (!connectionBackgroundAllowed(provider)) {
-		return { error: `Allow background work for your ${label} sign-in in Settings → Providers first.` };
+		return { error: `Allow background work for your ${label} sign-in in Settings → AI first.` };
 	}
 	return engine;
 }

@@ -12,7 +12,9 @@ import { CoverageMenuBlock } from "@/components/extraction-coverage";
 import { LhMark } from "@/components/lh-mark";
 import { BrailleSpinner } from "@/components/braille-spinner";
 import { KeyboardShortcuts } from "@/components/keyboard-shortcuts";
-import { SettingsDialogProvider, useSettingsDialog } from "@/components/settings/settings-dialog.tsx";
+import { ChatGPTUIProvider } from "@/components/settings/chatgpt-connection.tsx";
+import { NativeSubscriptionUIProvider } from "@/components/settings/subscription-connections.tsx";
+import { settingsHref } from "@/components/settings/settings-nav.ts";
 import { Hint } from "@/components/ui/hint";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -463,7 +465,22 @@ function SessionsSidebar() {
 	}, []);
 	const pathname = usePathname();
 	const router = useRouter();
-	const { open: openSettings } = useSettingsDialog();
+	/* Hosted Renfy shows a Sign out beside Settings. The mode comes from
+	   /api/platform, asked once; until it answers (or if it fails) the
+	   sidebar is the personal one. */
+	const [hosted, setHosted] = useState(false);
+	useEffect(() => {
+		let live = true;
+		fetch("/api/platform")
+			.then((r) => (r.ok ? r.json() : null))
+			.then((info: { mode?: string } | null) => {
+				if (live && info?.mode === "hosted") setHosted(true);
+			})
+			.catch(() => {});
+		return () => {
+			live = false;
+		};
+	}, []);
 
 	/* New session (owner, 2026-09-13): NO POST — the button opens the
 	   sessionless draft view; the session is created only when the first
@@ -902,21 +919,30 @@ function SessionsSidebar() {
 					    learner opted out (no ambient signal, user decision). */}
 					<ActivitySection />
 
-					{/* Settings entry (settings-app wave): same row language as
-					    New session — quiet, bottom-pinned, opens the centered
-					    dialog (also mod+, in the keyboard registry). */}
-					<div className="px-3 pb-3 pt-1">
+					{/* Settings entry: a link to the Settings page (also mod+, in the
+					    keyboard registry). Hosted Renfy adds Sign out beside it. */}
+					<div className="flex items-center gap-1 px-3 pb-3 pt-1">
 						<Hint label="Settings" action="open-settings" side="right">
-							<button
-								type="button"
-								onClick={() => openSettings()}
+							<Link
+								href="/settings"
 								data-testid="settings-entry"
 								className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
 							>
 								<SettingsIcon className="size-4" />
 								Settings
-							</button>
+							</Link>
 						</Hint>
+						{hosted && (
+							<form method="post" action="/auth/sign-out" className="ml-auto">
+								<button
+									type="submit"
+									data-testid="sign-out"
+									className="rounded-md px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+								>
+									Sign out
+								</button>
+							</form>
+						)}
 					</div>
 				</div>
 
@@ -1000,14 +1026,17 @@ function SessionsSidebar() {
 
 /** The app frame: sidebar inline + content. Rendered once in the root layout. */
 export function AppShell({ children }: { children: React.ReactNode }) {
+	const router = useRouter();
+	// The desktop app's menu "Settings" (and update notices) open the page.
+	useEffect(() => window.lh?.onOpenSettings?.((section) => router.push(settingsHref(section))), [router]);
 	return (
-		<SettingsDialogProvider>
+		<ChatGPTUIProvider><NativeSubscriptionUIProvider>
 			<SessionsSidebar />
 			<FilePathDropZone className="relative min-w-0 flex-1">{children}</FilePathDropZone>
 			{/* The single document-level keydown listener (keyboard wave A) —
 			    after the content in the tree, but it's window-level so order only
 			    matters for the events it dispatches, never for DOM priority. */}
 			<KeyboardShortcuts />
-		</SettingsDialogProvider>
+		</NativeSubscriptionUIProvider></ChatGPTUIProvider>
 	);
 }

@@ -36,7 +36,6 @@ import {
 	KEYBOARD_ACTIONS,
 } from "@/src/core";
 import { isDictationActive } from "@/components/dictation";
-import { useSettingsDialog } from "@/components/settings/settings-dialog.tsx";
 
 // Re-exported for the contract pin (tests/keyboard-toggle-sidebar.test.ts):
 // the dispatcher composes event names through the ONE helper — a second
@@ -46,16 +45,14 @@ export { kbdEventForAction };
 export function KeyboardShortcuts() {
 	const router = useRouter();
 	const [cheatOpen, setCheatOpen] = useState(false);
-	const { open: openSettings } = useSettingsDialog();
 
 	// Router + cheat + settings state inside a ref so the keydown listener
 	// (attached once) never goes stale.
 	const handlersRef = useRef<{
 		router: ReturnType<typeof useRouter>;
 		setCheatOpen: (v: boolean) => void;
-		openSettings: () => void;
-	}>({ router, setCheatOpen, openSettings });
-	handlersRef.current = { router, setCheatOpen, openSettings };
+	}>({ router, setCheatOpen });
+	handlersRef.current = { router, setCheatOpen };
 
 	useEffect(() => {
 		const onKeyDown = (e: KeyboardEvent) => {
@@ -120,9 +117,8 @@ export function KeyboardShortcuts() {
 					handlersRef.current.router.push("/chat/new");
 					break;
 				case "open-settings":
-					// Settings-app wave: the dialog is the surface, the URL is
-					// gone — /settings redirects to the draft shell.
-					handlersRef.current.openSettings();
+					// Settings is a page now.
+					handlersRef.current.router.push("/settings");
 					break;
 				case "jump-graph":
 					// LAMPLIGHT: the graph moved to /graph ("/" is Today).

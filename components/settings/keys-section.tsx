@@ -35,11 +35,9 @@ import {
 	type CustomModelOverride,
 } from "@/src/core";
 import { SettingsGroup } from "./controls.tsx";
-import { SubscriptionConnections } from "./subscription-connections.tsx";
-import { ClaudeCodeInstallationStatus } from "./claude-code-status.tsx";
 import { ProviderMenuList } from "./model-menu.tsx";
 import { MenuShell } from "@/components/menu-shell";
-import { notifySettingsSaved } from "@/components/settings-signal";
+import { notifySettingsSaved, useSettingsSaved } from "@/components/settings-signal";
 import { DictationLanguageSetting } from "@/components/dictation-language";
 
 /** One pi-ai provider with plain API-key auth (the Platform seam —
@@ -205,8 +203,8 @@ function KeyTableRow({
 	if (expanded && !envOwned) {
 		return (
 			<div data-testid={testid}>
-				<div className="flex items-center gap-2 rounded-sm px-1 py-1.5" data-testid={`${testid}-editor`}>
-					<span className="shrink-0 font-ui text-xs text-foreground">{label}</span>
+				<div className="flex flex-wrap items-center gap-2 rounded-sm px-1 py-1.5" data-testid={`${testid}-editor`}>
+					<span className="shrink-0 text-sm text-foreground">{label}</span>
 					<input
 						type="text"
 						value={value}
@@ -219,7 +217,7 @@ function KeyTableRow({
 						data-testid={`${testid}-input`}
 						disabled={busy}
 						autoFocus
-						className="h-7 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50"
+						className="h-8 min-w-40 flex-1 rounded-lg border border-input bg-background px-2 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50"
 					/>
 					<button
 						type="button"
@@ -271,17 +269,17 @@ function KeyTableRow({
 					envOwned ? "cursor-default" : "cursor-pointer transition-colors hover:bg-accent/50"
 				}`}
 			>
-				<span className="font-ui text-xs text-foreground">{label}</span>
-				<span className="flex items-center gap-2">
+				<span className="text-sm text-foreground">{label}</span>
+				<span className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
 					{docsUrl && (
 						<a
 							href={docsUrl}
 							target="_blank"
 							rel="noreferrer"
 							onClick={(e) => e.stopPropagation()}
-							className="text-[10px] text-muted-foreground/60 underline-offset-2 hover:text-foreground hover:underline"
+							className="text-[13px] text-primary underline-offset-2 hover:underline"
 						>
-							key ↗
+							Where do I get a key?
 						</a>
 					)}
 					<span data-testid={`${testid}-status`} className="font-mono text-[11px] text-muted-foreground">
@@ -339,9 +337,9 @@ function AddProviderRow({
 				aria-expanded={open}
 				data-testid="add-provider"
 				onClick={() => setOpen((v) => !v)}
-				className="flex w-full items-center justify-between gap-3 rounded-sm px-1 py-1.5 text-left font-ui text-xs text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground"
+				className="flex w-full items-center justify-between gap-3 rounded-lg px-2 py-2 text-left text-sm text-primary transition-colors hover:bg-accent/50"
 			>
-				<span>+ Add a provider</span>
+				<span>Add another AI provider</span>
 				{addable.length > 0 && <span className="font-mono text-[11px]">{addable.length}</span>}
 			</button>
 			{open && (
@@ -366,15 +364,23 @@ function AddProviderRow({
 	);
 }
 
+/** The parts of the key list the Settings page places separately. */
+export type KeyGroupId = "providers" | "dictation" | "search" | "custom";
+const ALL_KEY_GROUPS: readonly KeyGroupId[] = ["providers", "search", "dictation", "custom"];
+
 export function KeysSection({
+	groups = ALL_KEY_GROUPS,
 	/** A deep-linked row to unfold on arrival (zero-keys wave): the
 	 *  dictation error's click lands here on DEEPGRAM_API_KEY. Followed
 	 *  while mounted too — the settings dialog's while-open retarget
 	 *  pattern. undefined = nothing seeded. */
 	initialRow,
 }: {
+	/** Which parts to show (default all). The page splits them across sections. */
+	groups?: readonly KeyGroupId[];
 	initialRow?: string;
 }) {
+	const show = (id: KeyGroupId) => groups.includes(id);
 	const [statuses, setStatuses] = useState<AuthKeyStatus[] | null>(null);
 	const [providers, setProviders] = useState<ProviderKeyInfo[] | undefined>(undefined);
 	const [loading, setLoading] = useState(true);
@@ -431,6 +437,10 @@ export function KeysSection({
 	useEffect(() => {
 		void reload();
 	}, []);
+	// Another copy of this list on the page saved or deleted a key.
+	useSettingsSaved((section) => {
+		if (section === "keys") void reload();
+	});
 
 	// The deep-link follow: a retarget while the section is open (the
 	// same while-open pattern the dialog's section nav uses) unfolds the
@@ -489,118 +499,109 @@ export function KeysSection({
 		}
 	}
 
+	const keyRow = (status: AuthKeyStatus, label: string) => (
+		<KeyTableRow
+			key={status.id}
+			label={label}
+			docsUrl={status.info?.docsUrl}
+			status={status}
+			expanded={openRow === status.id}
+			onToggle={() => setOpenRow(openRow === status.id ? null : status.id)}
+			onSave={async (v) => {
+				const err = await saveKey(status.id, v);
+				if (!err) setOpenRow(null); // fold on success — rest state
+				return err;
+			}}
+			onCancel={() => setOpenRow(null)}
+			onDelete={() => deleteKey(status.id)}
+			testid={`key-${status.id.toLowerCase()}`}
+		/>
+	);
+
 	return (
 		<>
-			<SettingsGroup label="Model API keys" testid="group-provider-keys">
-				{providerRows.map((status) => (
-					<KeyTableRow
-						key={status.id}
-						label={providerKeyLabel(status.id, providers) ?? status.info?.label ?? status.id}
-						docsUrl={status.info?.docsUrl}
-						status={status}
-						expanded={openRow === status.id}
-						onToggle={() => setOpenRow(openRow === status.id ? null : status.id)}
-						onSave={async (v) => {
-							const err = await saveKey(status.id, v);
-							if (!err) setOpenRow(null); // fold on success — rest state
-							return err;
-						}}
-						onCancel={() => setOpenRow(null)}
-						onDelete={() => deleteKey(status.id)}
-						testid={`key-${status.id.toLowerCase()}`}
-					/>
-				))}
-				{custom?.baseUrl && (
-					<CustomEndpointRow
-						status={custom}
-						expanded={addingCustom}
-						onToggle={() => setAddingCustom((v) => !v)}
-					/>
-				)}
-				{addingCustom && (
-					<CustomEndpointEditor
-						revision0={custom?.revision ?? ""}
-						authMode0={custom?.authMode ?? "keyless"}
-						keySource0={custom?.keySource ?? "none"}
-						keyReuseRequired0={custom?.keyReuseRequired ?? false}
-						onReload={async () => { await reload(); setAddingCustom(false); }}
-						baseUrl0={custom?.baseUrl ?? ""}
-						keyPresent={custom?.keyPresent ?? false}
-						models={custom?.models ?? []}
-						overrides={custom?.overrides ?? {}}
-						manualModels0={custom?.manualModels ?? []}
-						onSaved={async () => {
-							setAddingCustom(false);
-							await reload();
-							notifySettingsSaved("keys");
-						}}
-						onPinsSaved={async () => {
-							await reload();
-							notifySettingsSaved("keys");
-						}}
-						onDelete={disconnectCustom}
-						onCancel={() => setAddingCustom(false)}
-					/>
-				)}
-				{providers !== undefined && (
-					<AddProviderRow
-						addable={custom?.baseUrl ? addable : [...addable, CUSTOM_PROVIDER_INFO]}
-						onPick={(p) => {
-							setAddError(null);
-							if (p.id === CUSTOM_PROVIDER.id) {
-								setAdding(null);
-								setAddingCustom(true);
-							} else {
-								setAddingCustom(false);
+			{show("providers") && (
+				<div data-testid="group-provider-keys" className="flex flex-col gap-1">
+					{providerRows.map((status) => keyRow(status, providerKeyLabel(status.id, providers) ?? status.info?.label ?? status.id))}
+					{providers !== undefined && (
+						<AddProviderRow
+							addable={addable}
+							onPick={(p) => {
+								setAddError(null);
 								setAdding(p);
-							}
-						}}
-					/>
-				)}
-				{adding && (
-					<div className="flex items-center gap-2 rounded-sm px-1 py-1.5" data-testid={`key-${adding.id}-editor`}>
-						<span className="shrink-0 font-ui text-xs text-foreground">{adding.label}</span>
-						<AddProviderEditor provider={adding} onSave={(v) => void saveNewProvider(adding, v)} onCancel={() => setAdding(null)} error={addError} />
-					</div>
-				)}
-				{unknownRows.length > 0 && <div data-testid="group-unknown-keys">
-					{unknownRows.map((status) => <div key={status.id} data-testid={`unknown-${status.id}`} className="flex items-center justify-between gap-3 px-1 py-1.5 opacity-40">
-						<span className="font-mono text-xs text-foreground">{status.id}</span>
-						<span className="font-mono text-[11px] text-muted-foreground">{status.masked}</span>
-					</div>)}
-				</div>}
-			</SettingsGroup>
+							}}
+						/>
+					)}
+					{adding && (
+						<div className="flex flex-wrap items-center gap-2 rounded-sm px-1 py-1.5" data-testid={`key-${adding.id}-editor`}>
+							<span className="shrink-0 text-sm text-foreground">{adding.label}</span>
+							<AddProviderEditor provider={adding} onSave={(v) => void saveNewProvider(adding, v)} onCancel={() => setAdding(null)} error={addError} />
+						</div>
+					)}
+					{unknownRows.length > 0 && <div data-testid="group-unknown-keys">
+						{unknownRows.map((status) => <div key={status.id} data-testid={`unknown-${status.id}`} className="flex items-center justify-between gap-3 px-1 py-1.5 opacity-40">
+							<span className="font-mono text-xs text-foreground">{status.id}</span>
+							<span className="font-mono text-[11px] text-muted-foreground">{status.masked}</span>
+						</div>)}
+					</div>}
+				</div>
+			)}
 
-			<SettingsGroup label="Subscriptions" testid="group-subscriptions">
-				<SubscriptionConnections />
-			</SettingsGroup>
+			{show("custom") && (
+				<div data-testid="custom-endpoint-block" className="flex flex-col gap-2">
+					{custom?.baseUrl ? (
+						<CustomEndpointRow status={custom} expanded={addingCustom} onToggle={() => setAddingCustom((v) => !v)} />
+					) : !addingCustom && (
+						<div>
+							<button
+								type="button"
+								data-testid="custom-endpoint-connect"
+								onClick={() => { setAdding(null); setAddingCustom(true); }}
+								className="rounded-lg border border-input px-3 py-1.5 text-sm text-foreground transition-colors hover:bg-accent"
+							>
+								Connect a custom endpoint
+							</button>
+						</div>
+					)}
+					{addingCustom && (
+						<CustomEndpointEditor
+							revision0={custom?.revision ?? ""}
+							authMode0={custom?.authMode ?? "keyless"}
+							keySource0={custom?.keySource ?? "none"}
+							keyReuseRequired0={custom?.keyReuseRequired ?? false}
+							onReload={async () => { await reload(); setAddingCustom(false); }}
+							baseUrl0={custom?.baseUrl ?? ""}
+							keyPresent={custom?.keyPresent ?? false}
+							models={custom?.models ?? []}
+							overrides={custom?.overrides ?? {}}
+							manualModels0={custom?.manualModels ?? []}
+							onSaved={async () => {
+								setAddingCustom(false);
+								await reload();
+								notifySettingsSaved("keys");
+							}}
+							onPinsSaved={async () => {
+								await reload();
+								notifySettingsSaved("keys");
+							}}
+							onDelete={disconnectCustom}
+							onCancel={() => setAddingCustom(false)}
+						/>
+					)}
+				</div>
+			)}
 
-			<SettingsGroup label="External CLI" testid="group-external-cli">
-				<ClaudeCodeInstallationStatus />
-			</SettingsGroup>
+			{show("search") && (
+				<div data-testid="group-search" className="flex flex-col gap-1">
+					{toolRows.filter((status) => status.id !== "DEEPGRAM_API_KEY").map((status) => keyRow(status, status.info?.label ?? status.id))}
+				</div>
+			)}
 
-			{(["Dictation", "Search"] as const).map((label) => <SettingsGroup key={label} label={label} testid={label === "Dictation" ? "group-dictation" : "group-search"}>
-				{toolRows.filter((status) => label === "Dictation" ? status.id === "DEEPGRAM_API_KEY" : status.id !== "DEEPGRAM_API_KEY").map((status) => (
-					<KeyTableRow
-						key={status.id}
-						label={status.info?.label ?? status.id}
-						docsUrl={status.info?.docsUrl}
-						status={status}
-						expanded={openRow === status.id}
-						onToggle={() => setOpenRow(openRow === status.id ? null : status.id)}
-						onSave={async (v) => {
-							const err = await saveKey(status.id, v);
-							if (!err) setOpenRow(null);
-							return err;
-						}}
-						onCancel={() => setOpenRow(null)}
-						onDelete={() => deleteKey(status.id)}
-						testid={`key-${status.id.toLowerCase()}`}
-					/>
-				))}
-				{label === "Dictation" && <>
+			{show("dictation") && (
+				<div data-testid="group-dictation" className="flex flex-col gap-1">
+					{toolRows.filter((status) => status.id === "DEEPGRAM_API_KEY").map((status) => keyRow(status, "Deepgram key for dictation"))}
 					<DictationLanguageSetting />
-					<p data-testid="dictation-setup-hint" className="px-1 text-[11px] leading-relaxed text-muted-foreground/70">
+					<p data-testid="dictation-setup-hint" className="px-1 text-[13px] leading-relaxed text-muted-foreground">
 						Create a <a
 							href="https://console.deepgram.com/"
 							target="_blank"
@@ -608,9 +609,8 @@ export function KeysSection({
 							className="underline underline-offset-2 hover:text-foreground"
 						>Deepgram API key</a> with the Member role or higher, then add it above.
 					</p>
-				</>}
-			</SettingsGroup>)}
-
+				</div>
+			)}
 		</>
 	);
 }
@@ -642,7 +642,7 @@ function AddProviderEditor({
 				aria-label={`${provider.label} key`}
 				data-testid={`key-${provider.id}-input`}
 				autoFocus
-				className="h-7 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50"
+				className="h-8 min-w-40 flex-1 rounded-lg border border-input bg-background px-2 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50"
 			/>
 			<button
 				type="button"
@@ -888,7 +888,7 @@ function CustomEndpointEditor({
 					data-testid="custom-baseurl-input"
 					disabled={busy}
 					autoFocus
-					className="h-7 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50"
+					className="h-8 min-w-40 flex-1 rounded-lg border border-input bg-background px-2 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50"
 				/>
 			</div>
 			<input
@@ -921,7 +921,7 @@ function CustomEndpointEditor({
 					aria-label="Custom endpoint API key"
 					data-testid="custom-key-input"
 					disabled={busy || pinsBusy || keySource === "env"}
-					className="h-7 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50"
+					className="h-8 min-w-40 flex-1 rounded-lg border border-input bg-background px-2 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50"
 				/>}
 				<button
 					type="button"

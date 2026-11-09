@@ -308,7 +308,7 @@ describe("settings parsing and UI", () => {
 	it("SSR makes OFF, empty ON, editable folders and fail-closed errors explicit", () => {
 		const render = (agent?: Parameters<typeof AgentSection>[0]["agent"], fileAccessError?: string) => renderToStaticMarkup(React.createElement(AgentSection, { agent, fileAccessError, models: undefined, graph: undefined, compaction: undefined, onSectionChange: () => {}, onModelsChange: () => {}, onCompactionChange: () => {} }));
 		const off = render();
-		assert.match(off, /Broad local source access/);
+		assert.match(off, /Anywhere on this computer except protected places\./);
 		assert.match(off, /aria-checked="false"[^>]*aria-label="Restrict to listed folders"/);
 		const empty = render({ fileAccess: { restricted: true, folders: [] } });
 		assert.match(empty, /Restricted: no folders allowed/);

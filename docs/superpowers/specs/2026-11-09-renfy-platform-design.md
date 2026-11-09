@@ -53,7 +53,7 @@ Renfy becomes "a gym for thinking and learning" that other people can use (owner
 3. **AI in hosted mode.** *(my call)*
    - Each person connects their own AI key in Settings → AI.
    - The owner may share their own keys with everyone by listing them in `RENFY_SHARED_KEYS`. The deploy guide says to use a spend-limited key for this.
-   - Personal mode only: the Claude Code CLI, ChatGPT and native subscriptions, the custom OpenAI-compatible endpoint, and Ollama search. They are tied to one machine and one account, or they would let a person aim server requests at private addresses.
+   - Personal mode only: the Claude Code CLI, ChatGPT and native subscriptions, and the custom OpenAI-compatible endpoint. They are tied to one machine and one account, or they would let a person aim server requests at private addresses. Ollama search stays available everywhere: it is ollama.com's public web-search API, not a local address.
 4. **Course designer research.** *(my call)*
    - With a search key configured (Tavily, Brave, Exa or Firecrawl), it uses `web_search` and `web_fetch`.
    - Without one, it proposes well-known resources it is confident exist and checks each link with `web_fetch`.

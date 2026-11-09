@@ -327,13 +327,11 @@ test("cache retention is slot-specific, resettable, and preserved by model/think
 	assert.equal(changes.at(-1)?.strong?.cacheRetention, "long");
 	await click("slot-thinking-strong"); await click("thinking-option-off");
 	assert.equal(changes.at(-1)?.strong?.cacheRetention, "long");
-	await click("slot-cache-strong");
-	await click("models-advanced");
-	assert.equal(document.querySelector('[data-testid="slot-cache-menu-strong"]'), null, "collapse also closes the portaled menu");
-	await click("models-advanced");
-	assert.equal(element("slot-cache-strong").textContent, "Cache: long▾", "hiding did not reset the preference");
-	await render(<Settings key="new-open" />);
-	assert.equal(document.querySelector('[data-testid="slot-cache-strong"]'), null, "a new settings mount starts collapsed");
+	assert.equal(element("slot-cache-strong").textContent, "Cache: long▾", "the preference is intact after the edits");
+	// Without the "modelDetails" part (the page's Models group), the cache controls are not drawn.
+	await render(<AgentSection parts={["models"]} agent={undefined} models={initial} graph={undefined} compaction={undefined} onCompactionChange={() => {}} onSectionChange={() => {}} onModelsChange={() => {}} />);
+	assert.equal(document.querySelector('[data-testid="slot-cache-strong"]'), null, "the Models group keeps cache retention out of sight");
+	assert.equal(document.querySelector('[data-testid="slot-thinking-strong"]'), null);
 });
 
 test("initial setup exposes no advanced controls and preserves all saved retention preferences on Save", async () => {

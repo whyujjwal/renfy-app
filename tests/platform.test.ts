@@ -76,7 +76,7 @@ describe("platformInfo", () => {
 		const info = platformInfo({});
 		assert.equal(info.mode, "personal");
 		assert.equal(info.sourceUrl, "https://github.com/amosblomqvist/learnharness");
-		assert.deepEqual(info.features, { subscriptions: true, claudeCode: true, customProvider: true, fileAccess: true, localSearch: true });
+		assert.deepEqual(info.features, { subscriptions: true, claudeCode: true, customProvider: true, fileAccess: true });
 		assert.equal(typeof info.busy, "boolean");
 	});
 	it("hosted", () => {
@@ -84,7 +84,7 @@ describe("platformInfo", () => {
 		assert.equal(platformMode({ RENFY_HOSTED: "1" }), "hosted");
 		assert.equal(info.mode, "hosted");
 		assert.equal(info.sourceUrl, "https://example.org/src");
-		assert.deepEqual(info.features, { subscriptions: false, claudeCode: false, customProvider: false, fileAccess: false, localSearch: false });
+		assert.deepEqual(info.features, { subscriptions: false, claudeCode: false, customProvider: false, fileAccess: false });
 	});
 });
 
@@ -126,12 +126,12 @@ describe("hosted refusals", () => {
 			await expectRefused(await cc.GET(new Request("http://x/api/claude-code")));
 		});
 	});
-	it("settings refuse claudeCode and the Ollama engine, allow other writes", async () => {
+	it("settings refuse claudeCode and allow other writes, Ollama search included (it is a public web API)", async () => {
 		const route = await import("../app/api/settings/[section]/route.ts");
 		const put = (section: string, body: unknown) => route.PUT(new Request(`http://x/api/settings/${section}`, { method: "PUT", body: JSON.stringify(body) }), { params: Promise.resolve({ section }) });
 		await hosted(async () => {
 			await expectRefused(await put("claudeCode", { enabled: true }));
-			await expectRefused(await put("agent", { search: { engine: "ollama" } }));
+			assert.equal((await put("agent", { search: { engine: "ollama" } })).status, 200);
 			assert.equal((await put("agent", { search: { engine: "tavily" } })).status, 200);
 		});
 	});

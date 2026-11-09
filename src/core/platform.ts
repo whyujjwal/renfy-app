@@ -16,8 +16,6 @@ export interface PlatformFeatures {
 	customProvider: boolean;
 	/** The tutor reading the learner's own files and folders. */
 	fileAccess: boolean;
-	/** Search engines that run on a local address (Ollama). */
-	localSearch: boolean;
 }
 
 export interface PlatformInfo {
@@ -33,5 +31,5 @@ export const DEFAULT_SOURCE_URL = "https://github.com/amosblomqvist/learnharness
 
 export function platformFeatures(mode: PlatformMode): PlatformFeatures {
 	const personal = mode === "personal";
-	return { subscriptions: personal, claudeCode: personal, customProvider: personal, fileAccess: personal, localSearch: personal };
+	return { subscriptions: personal, claudeCode: personal, customProvider: personal, fileAccess: personal };
 }

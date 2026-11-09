@@ -11,11 +11,15 @@ import { createRoot, type Root } from "react-dom/client";
 import { parseHTML } from "linkedom";
 import { UpdateSettings, updateStatusText, MANUAL_UPDATE_HINT, AUTO_UPDATE_HINT, type UpdateState } from "../components/settings/update-settings.tsx";
 import UpdateBanner from "../components/update-banner.tsx";
-import { SettingsDialogBody, SettingsDialogProvider } from "../components/settings/settings-dialog.tsx";
+import { SettingsPageBody } from "../components/settings/settings-page.tsx";
+import { putSettingsSection } from "../components/settings/settings-write.ts";
+import { settingsHref } from "../components/settings/settings-nav.ts";
+import { platformFeatures } from "../src/core/platform.ts";
+import type { UserSettings } from "../src/core/index.ts";
 import nextConfig from "../next.config.ts";
 
 const dom = parseHTML("<html><body></body></html>");
-Object.assign(globalThis, { window: dom.window, document: dom.document, CustomEvent: dom.window.CustomEvent });
+Object.assign(globalThis, { window: dom.window, document: dom.document, CustomEvent: dom.window.CustomEvent, self: dom.window });
 const originalFetch = globalThis.fetch;
 const roots: { root: Root; host: HTMLElement }[] = [];
 const state = (over: Partial<UpdateState> = {}): UpdateState => ({ status: "idle", version: null, revision: 0, ...over });
@@ -241,20 +245,32 @@ describe("Settings integration", () => {
 			}
 			return Response.json({ settings: record });
 		};
-		const host = await mount(<SettingsDialogBody initialSection="general" onClose={() => {}} />);
+		// The page's own wiring: load the record, save a section through the
+		// same helper the page uses, follow what the server stored.
+		function Harness() {
+			const [stored, setStored] = React.useState<UserSettings | null>(null);
+			React.useEffect(() => { void fetch("/api/settings").then((r) => r.json()).then((b: { settings: UserSettings }) => setStored(b.settings)); }, []);
+			return <SettingsPageBody
+				platform={{ mode: "personal", sourceUrl: "https://example.org/src", features: platformFeatures("personal"), busy: false }}
+				role={null} active="about" record={stored ?? undefined} error={null} fileAccessError={null}
+				onNavigate={() => {}}
+				onWrite={(section, body) => { void putSettingsSection(section, body).then((r) => { if (r.ok) setStored(r.settings); }); }}
+			/>;
+		}
+		const host = await mount(<Harness />);
 		await click(q(host, "toggle-auto-update"));
 		assert.deepEqual(puts, [{ autoUpdate: false, futureSibling: "keep" }]);
 		assert.equal(q(host, "toggle-auto-update")!.getAttribute("aria-checked"), "false");
 	});
 
-	it("the shell's navigation request opens General, but opening alone never checks", async () => {
+	it("the desktop app's request to open General lands on the About page, and opening alone never checks", async () => {
 		const b = bridge();
 		globalThis.fetch = async () => Response.json({ settings: { version: 1 } });
-		const host = await mount(<SettingsDialogProvider><span>app</span></SettingsDialogProvider>);
-		assert.equal(q(document, "settings-dialog"), null);
-		await b.open();
-		assert.equal(q(document, "settings-nav-general")!.getAttribute("aria-current"), "true");
-		assert.ok(q(document, "row-version")); assert.equal(b.calls.check, 0);
-		assert.ok(host.textContent!.includes("app"));
+		assert.equal(settingsHref("general"), "/settings/about");
+		const host = await mount(<SettingsPageBody
+			platform={{ mode: "personal", sourceUrl: "https://example.org/src", features: platformFeatures("personal"), busy: false }}
+			role={null} active="about" record={{ version: 1 }} error={null} fileAccessError={null} onNavigate={() => {}} onWrite={() => {}} />);
+		assert.equal(q(host, "settings-nav-about")!.getAttribute("aria-current"), "page");
+		assert.ok(q(host, "row-version")); assert.equal(b.calls.check, 0);
 	});
 });

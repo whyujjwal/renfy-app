@@ -8,7 +8,8 @@ import { parseHTML } from "linkedom";
 import { createRequire } from "node:module";
 import { generateKeyPair, exportJWK, SignJWT } from "jose";
 import { ChatGPTBackgroundAccess, ChatGPTConnection, ChatGPTUIProvider, CHATGPT_NOTICE, CHATGPT_DISCONNECT_COPY } from "../components/settings/chatgpt-connection.tsx";
-import { SettingsDialogBody } from "../components/settings/settings-dialog.tsx";
+import { SettingsPageBody } from "../components/settings/settings-page.tsx";
+import { platformFeatures } from "../src/core/platform.ts";
 import { KeysSection } from "../components/settings/keys-section.tsx";
 import { ModelControl } from "../components/model-picker.tsx";
 import type { ChatGPTStatus, ChatGPTControlBridge } from "../src/core/index.ts";
@@ -69,24 +70,24 @@ async function begin() { await click(byTest("chatgpt-login")); await click(byTes
 async function confirmDisconnect() { await click(byTest("chatgpt-disconnect")); await click(byTest("chatgpt-confirm-disconnect")); }
 afterEach(async () => { await act(async () => root?.unmount()); host?.remove(); root = undefined; host = undefined; delete window.lh; globalThis.fetch = originalFetch; });
 
-test("Providers is the first/default page; General is last and other pages keep relative order", () => {
- const html = renderToStaticMarkup(<SettingsDialogBody onClose={() => {}} />);
+test("AI is the first page of a personal Settings; About is last and the others keep their order", () => {
+ const html = renderToStaticMarkup(<SettingsPageBody platform={{ mode: "personal", sourceUrl: "https://example.org/src", features: platformFeatures("personal"), busy: false }} role={null} active="ai" record={{ version: 1 }} error={null} fileAccessError={null} onWrite={() => {}} onNavigate={() => {}} />);
  const ids = [...html.matchAll(/data-testid="settings-nav-([^"]+)"/g)].map((m) => m[1]);
- assert.deepEqual(ids, ["keys", "agent", "appearance", "graph", "keyboard", "general"]);
- assert.match(html, /settings-nav-keys[^>]*aria-current="true"/); assert.match(html, />Providers<\/button>/);
- assert.doesNotMatch(html, />Model providers<\/button>/);
+ assert.deepEqual(ids, ["ai", "study", "tutor", "appearance", "graph", "keyboard", "about"]);
+ assert.match(html, /settings-nav-ai[^>]*aria-current="page"/);
 });
 
-test("Providers has five ordered sections including External CLI; unknown variables stay masked/read-only at the end of Model API keys", async () => {
+test("The key list splits into providers, custom endpoint, search and dictation; unknown variables stay masked/read-only at the end of the provider keys", async () => {
  globalThis.fetch = async (url) => {
-  if (url === "/api/claude-code") return Response.json({ state: "not-found", version: null, minimumVersion: "2.1.259" });
+  if (url === "/api/custom-provider") return Response.json({ baseUrl: "", models: [] });
   assert.equal(url, "/api/keys");
   return Response.json({ providers: [{ id: "openai", envVar: "OPENAI_API_KEY", label: "OpenAI" }], keys: [{ id: "FUTURE_VAR", info: null, present: true, masked: "…abcd", source: "file", shadowedByEnv: false }] });
  };
  fixture(); await mount(<KeysSection />);
- const headings = [...document.querySelectorAll('[data-testid^="group-"] > p')].map((el) => el.textContent);
- assert.deepEqual(headings, ["Model API keys", "Subscriptions", "External CLI", "Dictation", "Search"]);
- assert(byTest("claude-code-installation").closest('[data-testid="group-external-cli"]'));
+ const groups = [...document.querySelectorAll('[data-testid^="group-"]')].map((el) => el.getAttribute("data-testid"));
+ assert.deepEqual(groups, ["group-provider-keys", "group-unknown-keys", "group-search", "group-dictation"]);
+ assert(byTest("custom-endpoint-block"));
+ assert(!document.querySelector('[data-testid="claude-code-installation"]'), "Claude Code lives in the AI section now");
  assert(byTest("key-deepgram_api_key").closest('[data-testid="group-dictation"]'));
  assert(byTest("key-tavily_api_key").closest('[data-testid="group-search"]'));
  assert(byTest("key-brave_api_key").closest('[data-testid="group-search"]'));
@@ -98,6 +99,7 @@ test("Providers has five ordered sections including External CLI; unknown variab
  assert(byTest("group-unknown-keys").parentElement?.lastElementChild === byTest("group-unknown-keys"));
  assert.equal(byTest("unknown-FUTURE_VAR").textContent, "FUTURE_VAR…abcd"); assert(!byTest("unknown-FUTURE_VAR").querySelector("input, button"));
 });
+
 
 test("disconnected row uses shared Connect action; initial default is ON; cancel discards draft without OAuth/global mutation", async () => {
  const f = fixture(); await mount(<ChatGPTConnection setup />);
