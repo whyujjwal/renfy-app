@@ -3,17 +3,17 @@
  * section list, the saved progress and the live chat list into the course
  * view (src/core/course.ts), and applies tick / session updates.
  */
-import { applyCourseUpdate, buildCourseView, COURSE_TITLE, COURSE_URL, type CourseUpdate, type CourseView } from "../core/course.ts";
+import { applyCourseUpdate, buildCourseView, d2lCourse, unavailableCourseView, type CourseUpdate, type CourseView } from "../core/course.ts";
 import { readCourseProgress, readCourseSections, writeCourseProgress } from "../store/course.ts";
 import { stores } from "./stores.ts";
 
 export function courseView(): CourseView {
 	const { sections, error } = readCourseSections();
 	if (error) {
-		return { title: COURSE_TITLE, url: COURSE_URL, available: false, error, total: 0, done: 0, next: null, chapters: [], dueReviews: [], minutesLeft: 0 };
+		return unavailableCourseView(d2lCourse([]), error);
 	}
 	const chats = stores.chatStore.listChats().map(({ id, title, updatedAt, kind }) => ({ id, title, updatedAt, kind }));
-	return buildCourseView(sections, readCourseProgress(), chats);
+	return buildCourseView(d2lCourse(sections), readCourseProgress(), chats);
 }
 
 export type CourseUpdateOutcome = { ok: true; view: CourseView } | { ok: false; status: 400 | 404; error: string };

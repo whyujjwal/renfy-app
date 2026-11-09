@@ -12,12 +12,21 @@ import { describe, it } from "node:test";
 import {
 	applyCourseUpdate,
 	buildCourseView,
+	courseLessonPrompt,
+	coursePracticePrompt,
+	coursePracticeTitle,
+	courseReviewPrompt,
+	courseReviewTitle,
+	courseSessionTitle,
+	d2lCourse,
 	lessonPrompt,
 	lessonTitle,
+	parseCourseDefinition,
 	parseCourseProgress,
 	parseCourseSections,
 	sectionIdFromTitle,
 	sectionLabel,
+	type CourseDefinition,
 	type CourseProgress,
 	type CourseSection,
 } from "../src/core/course.ts";
@@ -102,7 +111,7 @@ describe("course: updates", () => {
 describe("course: the view", () => {
 	it("groups chapters in book order, counts ticks, and picks the first unticked section", () => {
 		const progress = applyCourseUpdate(applyCourseUpdate(empty, { sectionId: "0.1", done: true }, new Date()), { sectionId: "1", done: true }, new Date());
-		const view = buildCourseView(sections, progress, []);
+		const view = buildCourseView(d2lCourse(sections), progress, []);
 		assert.equal(view.available, true);
 		assert.equal(view.total, 5);
 		assert.equal(view.done, 2);
@@ -115,7 +124,7 @@ describe("course: the view", () => {
 	it("has no next section once everything is ticked", () => {
 		let p = empty;
 		for (const s of sections) p = applyCourseUpdate(p, { sectionId: s.id, done: true }, new Date());
-		assert.equal(buildCourseView(sections, p, []).next, null);
+		assert.equal(buildCourseView(d2lCourse(sections), p, []).next, null);
 	});
 
 	it("attaches saved sessions and title matches, newest first, and drops deleted or practice sessions", () => {
@@ -131,7 +140,7 @@ describe("course: the view", () => {
 			{ id: "practice", title: "D2L 2.1: Data Manipulation", updatedAt: "2026-11-06T00:00:00.000Z", kind: "practice" },
 			{ id: "other", title: "Why is the sky blue?", updatedAt: "2026-11-07T00:00:00.000Z", kind: "teach" },
 		];
-		const view = buildCourseView(sections, progress, chats);
+		const view = buildCourseView(d2lCourse(sections), progress, chats);
 		const s21 = view.chapters[2]!.sections[1]!;
 		assert.deepEqual(s21.sessions.map((c) => c.id), ["titled", "saved"]);
 		assert.deepEqual(view.chapters[1]!.sections[0]!.sessions.map((c) => c.id), ["legacy"]);
@@ -228,5 +237,110 @@ describe("lesson saving: the one-time move out of the code folder", () => {
 		} finally {
 			fs.rmSync(base, { recursive: true, force: true });
 		}
+	});
+});
+
+// ── Courses for any subject (Renfy platform, Task 1) ─────────────────────────
+
+const designedRaw = {
+	id: "c_la1",
+	code: "LA",
+	title: "Linear Algebra for Machine Learning",
+	origin: "designed",
+	createdAt: "2026-11-09T00:00:00.000Z",
+	summary: "From vectors to the singular value decomposition.",
+	background: "I know Python and school algebra",
+	hoursPerWeek: 4,
+	materials: [
+		{ id: "m1", title: "Mathematics for Machine Learning", author: "Deisenroth, Faisal and Ong", url: "https://mml-book.github.io/", kind: "book", free: true, why: "Free, and written for machine learning." },
+	],
+	sections: [
+		{ id: "1.1", chapter: 1, chapterTitle: "Vectors and matrices", title: "Vectors", isIntro: false, url: "https://mml-book.github.io/", words: 0, minutes: 40, objectives: ["Add and scale vectors", "Explain what a basis is"], where: "Chapter 2, sections 2.1 to 2.4", materialId: "m1", practice: "Write a vector as a combination of basis vectors" },
+		{ id: "1.2", chapter: 1, chapterTitle: "Vectors and matrices", title: "Matrices", isIntro: false, url: "https://mml-book.github.io/", words: 0, minutes: 45, objectives: ["Multiply matrices"], where: "Chapter 2, section 2.2", materialId: "m1" },
+		{ id: "2.1", chapter: 2, chapterTitle: "Decompositions", title: "Eigenvalues", isIntro: false, url: "https://mml-book.github.io/", words: 0, minutes: 50, objectives: ["Find eigenvalues of a 2x2 matrix"], where: "Chapter 4, section 4.2", materialId: "m1" },
+	],
+};
+const designed: CourseDefinition = parseCourseDefinition(designedRaw);
+const L = (i: number): CourseSection => designed.sections[i]!;
+
+describe("course: any subject", () => {
+	it("names sessions after the course code", () => {
+		assert.equal(courseSessionTitle(designed, L(0)), "LA 1.1: Vectors");
+		assert.equal(courseReviewTitle(designed, L(0)), "Review of LA 1.1: Vectors");
+		assert.equal(coursePracticeTitle(designed, L(0)), "Practice: LA 1.1: Vectors");
+		assert.equal(courseSessionTitle(d2lCourse(sections), S(3)), "D2L 2.1: Data Manipulation");
+	});
+
+	it("matches session titles only for its own course code", () => {
+		assert.equal(sectionIdFromTitle("LA 1.1: Vectors", "LA"), "1.1");
+		assert.equal(sectionIdFromTitle("D2L 2.1: Data Manipulation", "LA"), null);
+		assert.equal(sectionIdFromTitle("Teach me from the book Dive into Deep Learning (d2l.ai), Section 2.1: Data", "LA"), null);
+		assert.equal(sectionIdFromTitle("D2L2 2.1: Data Manipulation", "D2L"), null);
+		assert.equal(sectionIdFromTitle("D2L2 2.1: Data Manipulation", "D2L2"), "2.1");
+	});
+
+	it("tells the tutor to read a web lesson with web_fetch and cover its goals", () => {
+		const prompt = courseLessonPrompt(designed, L(0));
+		assert.match(prompt, /https:\/\/mml-book\.github\.io\//);
+		assert.match(prompt, /web_fetch/);
+		assert.match(prompt, /Add and scale vectors/);
+		assert.match(prompt, /Explain what a basis is/);
+		assert.match(prompt, /Chapter 2, sections 2\.1 to 2\.4/);
+		assert.match(prompt, /Linear Algebra for Machine Learning/);
+		assert.match(prompt, /about 40 minutes/);
+		assert.match(prompt, /I know Python and school algebra/);
+	});
+
+	it("keeps the D2L wording for the book on this Mac", () => {
+		assert.equal(courseLessonPrompt(d2lCourse(sections), S(3)), lessonPrompt(S(3)));
+		assert.match(courseReviewPrompt(d2lCourse(sections), S(3)), /^Give me a short review of Section 2\.1: Data Manipulation from the book Dive into Deep Learning \(d2l\.ai\)\. Material: \/b\/02\.01-data-manipulation\.md/);
+	});
+
+	it("reads a web section's review material with web_fetch", () => {
+		const prompt = courseReviewPrompt(designed, L(1));
+		assert.match(prompt, /^Give me a short review of Section 1\.2: Matrices from my course "Linear Algebra for Machine Learning"/);
+		assert.match(prompt, /web_fetch/);
+	});
+
+	it("asks for a practice workout on a section", () => {
+		const prompt = coursePracticePrompt(designed, L(0));
+		assert.match(prompt, /three problems/);
+		assert.match(prompt, /Write a vector as a combination of basis vectors/);
+		assert.match(prompt, /https:\/\/mml-book\.github\.io\//);
+	});
+
+	it("refuses a course file with a bad id, a repeated section, a missing material or a non-web link", () => {
+		assert.throws(() => parseCourseDefinition({ ...designedRaw, id: "../x" }), /course id/);
+		assert.throws(() => parseCourseDefinition({ ...designedRaw, sections: [designedRaw.sections[0], designedRaw.sections[0]] }), /appears twice/);
+		assert.throws(() => parseCourseDefinition({ ...designedRaw, sections: [{ ...designedRaw.sections[0], materialId: "m9" }] }), /m9/);
+		assert.throws(() => parseCourseDefinition({ ...designedRaw, materials: [{ ...designedRaw.materials[0], url: "ftp://example.com/book" }] }), /web link/);
+	});
+
+	it("records a practice session and the day it ran", () => {
+		const now = new Date("2026-11-09T10:00:00.000Z");
+		const p = applyCourseUpdate(empty, { sectionId: "1.1", practiceChatId: "p1" }, now);
+		assert.deepEqual(p.sections["1.1"]!.practiceChatIds, ["p1"]);
+		assert.deepEqual(p.sections["1.1"]!.practices, ["2026-11-09T10:00:00.000Z"]);
+		const again = applyCourseUpdate(p, { sectionId: "1.1", practiceChatId: "p1" }, now);
+		assert.deepEqual(again.sections["1.1"]!.practiceChatIds, ["p1"], "the same session is not counted twice");
+	});
+
+	it("builds the view of a designed course with its minutes, materials and practice sessions", () => {
+		const chats = [
+			{ id: "t", title: "LA 1.2: Matrices", updatedAt: "2026-11-08T00:00:00.000Z", kind: "teach" },
+			{ id: "p", title: "Practice: LA 1.1: Vectors", updatedAt: "2026-11-09T00:00:00.000Z", kind: "practice" },
+			{ id: "d2l", title: "D2L 2.1: Data Manipulation", updatedAt: "2026-11-09T00:00:00.000Z", kind: "teach" },
+		];
+		const view = buildCourseView(designed, empty, chats, "2026-11-09");
+		assert.equal(view.id, "c_la1");
+		assert.equal(view.code, "LA");
+		assert.equal(view.origin, "designed");
+		assert.equal(view.materials.length, 1);
+		assert.equal(view.total, 3);
+		assert.equal(view.minutesLeft, 135);
+		assert.equal(view.next?.id, "1.1");
+		assert.deepEqual(view.chapters[0]!.sections[1]!.sessions.map((c) => c.id), ["t"]);
+		assert.deepEqual(view.chapters[0]!.sections[0]!.practiceSessions.map((c) => c.id), ["p"]);
+		assert.equal(view.chapters.flatMap((c) => c.sections).some((s) => s.sessions.some((c) => c.id === "d2l")), false);
 	});
 });

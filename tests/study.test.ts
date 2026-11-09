@@ -14,7 +14,7 @@ import {
 	reviewState,
 	streakSummary,
 } from "../src/core/study.ts";
-import { applyCourseUpdate, buildCourseView, parseCourseProgress, parseCourseSections, reviewPrompt, reviewTitle } from "../src/core/course.ts";
+import { applyCourseUpdate, buildCourseView, d2lCourse, parseCourseProgress, parseCourseSections, reviewPrompt, reviewTitle } from "../src/core/course.ts";
 import { buildTodayView, sessionNeeds, type TodaySession } from "../src/core/today.ts";
 import { themeClassFor } from "../src/core/settings.ts";
 
@@ -104,7 +104,7 @@ describe("course: spaced-review bookkeeping", () => {
 	it("lists due reviews most overdue first, and adds up the reading left", () => {
 		let p = applyCourseUpdate({ version: 1, sections: {} }, { sectionId: "0.1", done: true }, new Date("2026-11-07T09:00:00"));
 		p = applyCourseUpdate(p, { sectionId: "2.1", done: true }, new Date("2026-11-03T09:00:00"));
-		const view = buildCourseView(sections, p, [], "2026-11-09");
+		const view = buildCourseView(d2lCourse(sections), p, [], "2026-11-09");
 		assert.deepEqual(view.dueReviews.map((s) => s.id), ["2.1", "0.1"]);
 		assert.equal(view.minutesLeft, 5);
 		assert.equal(view.next?.id, "2.2");
@@ -132,7 +132,7 @@ describe("today: the page model", () => {
 
 	it("continues the latest session with a conversation, ties sessions to their book section, then lists the rest", () => {
 		const progress = applyCourseUpdate({ version: 1, sections: {} }, { sectionId: "2.1", chatId: "latest" }, new Date());
-		const course = buildCourseView(sections, progress, [
+		const course = buildCourseView(d2lCourse(sections), progress, [
 			{ id: "latest", title: "Renamed lesson", updatedAt: "2026-11-08T10:00:00.000Z", kind: "teach" },
 		], "2026-11-09");
 		const view = buildTodayView({
