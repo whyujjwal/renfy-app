@@ -188,7 +188,7 @@ describe("buildProgressView", () => {
 		assert.equal(track.pacePerWeek, 1);
 		assert.equal(track.weeksToFinish, 7);
 		assert.equal(track.paceLine, "about 1 section a week lately");
-		assert.equal(track.estimateLine, "about 7 weeks to go at this pace");
+		assert.equal(track.estimateLine, "About 7 weeks to go at this pace");
 		assert.equal(track.nudge, null);
 	});
 

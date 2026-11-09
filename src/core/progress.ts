@@ -189,7 +189,7 @@ function trackRow(view: CourseView, log: readonly LogEntry[], today: string): Tr
 		pacePerWeek,
 		weeksToFinish: weeks,
 		paceLine: remaining > 0 ? trackPaceLine(finished, unit, false) : null,
-		estimateLine: weeks === null ? null : `about ${plural(weeks, "week", "weeks")} to go at this pace`,
+		estimateLine: weeks === null ? null : `About ${plural(weeks, "week", "weeks")} to go at this pace`,
 		nudge,
 		href: `/tracks/${encodeURIComponent(view.id)}`,
 	};
