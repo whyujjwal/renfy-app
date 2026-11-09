@@ -59,7 +59,6 @@ describe("parseTrackList lines", () => {
 	it("finds a difficulty word anywhere and removes it from the title", () => {
 		const cases: [string, string, string][] = [
 			["Two Sum - Easy", "Two Sum", "easy"],
-			["Easy: Two Sum", "Two Sum", "easy"],
 			["Merge Intervals [Medium]", "Merge Intervals", "medium"],
 			["Trapping Rain Water (HARD)", "Trapping Rain Water", "hard"],
 			["- [x] Two Sum (hard) https://leetcode.com/problems/two-sum/", "Two Sum", "hard"],
@@ -89,6 +88,65 @@ describe("parseTrackList lines", () => {
 		const parsed = parseTrackList("\n\nTwo Sum\n---\n\n123\n|---|---|\n");
 		assert.equal(parsed.units.flatMap((u) => u.items).length, 1);
 		assert.equal(parsed.skipped, 3);
+	});
+});
+
+describe("parseTrackList difficulty words", () => {
+	const titles = (text: string, kind: "problem" | "lesson") => parseTrackList(text, kind).units.flatMap((u) => u.items);
+
+	it("lessons keep every word and get no difficulty", () => {
+		for (const [line, title] of [["Hard Drives and Storage", "Hard Drives and Storage"], ["Easy Does It", "Easy Does It"], ["Sorting - Medium", "Sorting - Medium"], ["Graphs (Hard)", "Graphs (Hard)"]] as const) {
+			const [i] = titles(line, "lesson");
+			assert.equal(i!.title, line, line);
+			assert.equal(i!.title, title);
+			assert.equal(i!.difficulty, undefined, line);
+		}
+	});
+
+	it("problems strip only a bracketed or trailing difficulty", () => {
+		const cases: [string, string, string | undefined][] = [
+			["Two Sum (Medium)", "Two Sum", "medium"],
+			["Two Sum [Hard]", "Two Sum", "hard"],
+			["Two Sum - Easy", "Two Sum", "easy"],
+			["Two Sum | Medium", "Two Sum", "medium"],
+			["Two Sum: Hard", "Two Sum", "hard"],
+			["Two Sum Easy", "Two Sum", "easy"],
+			["Hard-coded values", "Hard-coded values", undefined],
+			["Hard Drives and Storage", "Hard Drives and Storage", undefined],
+			["Easy: Two Sum", "Easy: Two Sum", undefined],
+		];
+		for (const [line, title, difficulty] of cases) {
+			const [i] = titles(line, "problem");
+			assert.equal(i!.title, title, line);
+			assert.equal(i!.difficulty, difficulty, line);
+		}
+	});
+});
+
+describe("parseTrackList links and structure", () => {
+	it("understands every markdown link on a line", () => {
+		const i = one("[Two Sum](https://leetcode.com/problems/two-sum/) | [Solution](https://youtube.com/watch?v=abc)");
+		assert.equal(i.title, "Two Sum");
+		assert.equal(i.url, "https://leetcode.com/problems/two-sum/");
+		const j = one("- [x] [Two Sum](https://leetcode.com/problems/two-sum/) - [Video](https://youtube.com/x), [Notes](https://example.com/n) - Medium");
+		assert.equal(j.title, "Two Sum");
+		assert.equal(j.url, "https://leetcode.com/problems/two-sum/");
+		assert.equal(j.difficulty, "medium");
+		assert.equal(j.done, true);
+	});
+
+	it("treats indented sub-bullets as notes", () => {
+		const parsed = parseTrackList("- Two Sum\n  - use a hash map\n\t- watch the video\n    * more notes\n- Three Sum\n   1. a note");
+		assert.deepEqual(parsed.units.flatMap((u) => u.items.map((i) => i.title)), ["Two Sum", "Three Sum"]);
+	});
+
+	it("skips markdown table header and separator rows, and reads data rows", () => {
+		const table = "| # | Problem | Link |\n|---|:---:|---|\n| 1 | Two Sum | https://leetcode.com/problems/two-sum/ |\n| 2 | [Valid Anagram](https://leetcode.com/problems/valid-anagram/) | Easy |\n| 3 | Group Anagrams | |";
+		const all = items(table);
+		assert.deepEqual(all.map((i) => i.title), ["Two Sum", "Valid Anagram", "Group Anagrams"]);
+		assert.equal(all[0]!.url, "https://leetcode.com/problems/two-sum/");
+		assert.equal(all[1]!.url, "https://leetcode.com/problems/valid-anagram/");
+		assert.equal(all[2]!.url, undefined);
 	});
 });
 

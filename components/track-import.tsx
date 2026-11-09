@@ -12,9 +12,9 @@ import { TopBar } from "@/components/top-bar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { parseTrackList, trackNameFrom, type ImportItem } from "@/src/core";
+import { parseTrackList, trackNameFrom, type ImportItem, type ImportKind } from "@/src/core";
 
-export type ImportKind = "problem" | "lesson";
+export type { ImportKind };
 
 const PLACEHOLDER = `# Arrays
 - [x] Two Sum - Easy
@@ -23,6 +23,8 @@ const PLACEHOLDER = `# Arrays
 # Graphs
 - Number of Islands (Medium)`;
 
+const IMPORT_TEXT_MAX_BYTES = 200 * 1024; // matches src/server/courses.ts
+const TOO_LONG = "That list is too long. The most Renfy can read is 200 KB.";
 const NOTHING = "Renfy found nothing to import. Paste one item per line.";
 const SHOWN_UNITS = 3;
 const SHOWN_ITEMS = 4;
@@ -65,11 +67,13 @@ export interface TrackImportBodyProps {
 }
 
 export function TrackImportBody({ text, name, kind, busy, error, onText, onName, onKind, onCreate }: TrackImportBodyProps) {
-	const parsed = useMemo(() => parseTrackList(text), [text]);
+	const parsed = useMemo(() => parseTrackList(text, kind), [text, kind]);
 	const items = parsed.units.reduce((n, u) => n + u.items.length, 0);
 	const done = parsed.units.reduce((n, u) => n + u.items.filter((i) => i.done).length, 0);
 	const pasted = text.trim() !== "";
-	const ready = items > 0 && name.trim() !== "" && !busy;
+	const tooLong = new TextEncoder().encode(text).length > IMPORT_TEXT_MAX_BYTES;
+	const needsName = items > 0 && name.trim() === "";
+	const ready = items > 0 && name.trim() !== "" && !busy && !tooLong;
 	const summary = [plural(parsed.units.length, "unit", "units"), plural(items, "item", "items"), ...(done > 0 ? [`${done} already done`] : [])].join(", ");
 	return (
 		<div className="space-y-6">
@@ -89,7 +93,8 @@ export function TrackImportBody({ text, name, kind, busy, error, onText, onName,
 			>
 				<div className="space-y-1.5">
 					<label htmlFor="import-text" className="block text-sm font-medium">Your list</label>
-					<Textarea id="import-text" data-testid="import-text" value={text} rows={12} maxLength={200 * 1024} placeholder={PLACEHOLDER} onChange={(e) => onText(e.target.value)} />
+					<Textarea id="import-text" data-testid="import-text" value={text} rows={12} placeholder={PLACEHOLDER} aria-invalid={tooLong || undefined} onChange={(e) => onText(e.target.value)} />
+					{tooLong && <p role="alert" className="text-sm text-destructive">{TOO_LONG}</p>}
 				</div>
 				<div className="space-y-1.5">
 					<label htmlFor="import-name" className="block text-sm font-medium">Name</label>
@@ -133,7 +138,10 @@ export function TrackImportBody({ text, name, kind, busy, error, onText, onName,
 					)}
 				</section>
 
-				<Button type="submit" disabled={!ready}>{busy ? "Creating…" : "Create track"}</Button>
+				<div className="flex flex-wrap items-center gap-3">
+					<Button type="submit" disabled={!ready}>{busy ? "Creating…" : "Create track"}</Button>
+					{needsName && <span className="text-sm text-muted-foreground">Give your track a name.</span>}
+				</div>
 			</form>
 		</div>
 	);

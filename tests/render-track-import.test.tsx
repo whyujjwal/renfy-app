@@ -73,4 +73,30 @@ describe("import page", () => {
 		const html = render({ text: LIST, error: "That list is too long. The most Renfy can read is 200 KB." });
 		assert.match(html, /role="alert"[^>]*>That list is too long/);
 	});
+
+	it("keeps lesson titles whole in the preview", () => {
+		const html = render({ text: "Hard Drives and Storage\nAlgorithms - Hard", kind: "lesson", name: "Computers" });
+		assert.match(html, /Hard Drives and Storage/);
+		assert.match(html, /Algorithms - Hard/);
+	});
+
+	it("tells the learner why Create track is off when the name is empty", () => {
+		assert.match(render({ text: LIST, name: "" }), /Give your track a name\./);
+		assert.doesNotMatch(render({ text: LIST, name: "Arrays" }), /Give your track a name/);
+		assert.doesNotMatch(render({ text: "", name: "" }), /Give your track a name/);
+	});
+
+	it("says plainly when the list is over 200 KB, and never truncates it with maxLength", () => {
+		const big = "Problem\n".repeat(30_000);
+		assert.ok(Buffer.byteLength(big, "utf-8") > 200 * 1024);
+		const html = render({ text: big, name: "Big" });
+		assert.match(html, /That list is too long\. The most Renfy can read is 200 KB\./);
+		assert.match(html, /<button[^>]*disabled=""[^>]*>Create track<\/button>/);
+		assert.doesNotMatch(html, /<textarea[^>]*maxLength/i);
+		// Counted in bytes: 70,000 two-byte characters is over, though only 70,000 characters long.
+		const wide = "é".repeat(110_000);
+		assert.ok(wide.length < 200 * 1024);
+		assert.match(render({ text: wide, name: "Wide" }), /too long/);
+		assert.doesNotMatch(render({ text: LIST, name: "Small" }), /too long/);
+	});
 });

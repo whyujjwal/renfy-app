@@ -5,6 +5,8 @@
  */
 import { uniqueCourseCode, type CourseDefinition, type CourseSection, type Difficulty } from "./course.ts";
 
+export type ImportKind = "problem" | "lesson";
+
 export interface ImportItem {
 	title: string;
 	url?: string;
@@ -31,9 +33,13 @@ const HEADING = /^#{1,6}\s+(.*)$/;
 const BULLET = /^(?:[-*+]|\d+[.)])\s+/;
 const CHECKBOX = /^\[([ xX])\](?!\()\s*/;
 const MD_LINK = /\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)/;
+/** A further link, with the separator that led into it. */
+const EXTRA_LINK = /(?:\s*[|,;·•\-–—/]+)?\s*\[[^\]]*\]\(https?:\/\/[^)\s]+\)/g;
+const SUB_BULLET = /^(?: {2,}|\t)\s*(?:[-*+]|\d+[.)])\s/;
+const TABLE_SEPARATOR_CELL = /^:?-{1,}:?$/;
+const TRAILING_DIFFICULTY = /(?<![\p{L}\p{N}])(?:[-–—|:]\s*)?(easy|medium|hard)\s*$/iu;
 const BARE_URL = /https?:\/\/[^\s<>)\]]+/g;
 const BRACKETED_DIFFICULTY = /[[(]\s*(easy|medium|hard)\s*[\])]/i;
-const BARE_DIFFICULTY = /(?<![\p{L}\p{N}])(easy|medium|hard)(?![\p{L}\p{N}])/iu;
 const SLUG_NOISE = new Set(["description", "solutions", "solution", "editorial", "submissions", "problem", "index"]);
 
 function validUrl(raw: string): string | undefined {
@@ -85,16 +91,20 @@ function tidy(text: string): string {
 		.trim();
 }
 
-/** Remove the first difficulty word (bracketed or bare) and return it. */
+/** Problems only: take a bracketed difficulty, or one at the end of the title ("- Easy", "| Medium", ": Hard", "Easy"). */
 function takeDifficulty(text: string): { text: string; difficulty?: Difficulty } {
-	for (const pattern of [BRACKETED_DIFFICULTY, BARE_DIFFICULTY]) {
-		const m = pattern.exec(text);
-		if (m) return { text: text.slice(0, m.index) + " " + text.slice(m.index + m[0].length), difficulty: m[1]!.toLowerCase() as Difficulty };
+	const m = BRACKETED_DIFFICULTY.exec(text);
+	if (m) return { text: text.slice(0, m.index) + " " + text.slice(m.index + m[0].length), difficulty: m[1]!.toLowerCase() as Difficulty };
+	const tidied = tidy(text);
+	const t = TRAILING_DIFFICULTY.exec(tidied);
+	if (t) {
+		const rest = tidied.slice(0, t.index);
+		if (/\p{L}/u.test(rest)) return { text: rest, difficulty: t[1]!.toLowerCase() as Difficulty };
 	}
 	return { text };
 }
 
-function readItem(line: string): ImportItem | null {
+function readItem(line: string, kind: ImportKind): ImportItem | null {
 	let rest = line.replace(BULLET, "");
 	let done = false;
 	const box = CHECKBOX.exec(rest);
@@ -106,14 +116,16 @@ function readItem(line: string): ImportItem | null {
 	const link = MD_LINK.exec(rest);
 	if (link) {
 		url = validUrl(link[2]!);
-		rest = rest.replace(MD_LINK, link[1] ?? "");
+		const end = link.index + link[0].length;
+		// The first link gives the title and the URL; any later links (and their labels) are dropped.
+		rest = rest.slice(0, link.index) + (link[1] ?? "") + rest.slice(end).replace(EXTRA_LINK, "");
 	}
 	// Bare links: the first one is kept when there was no markdown link; all are removed from the text.
 	rest = rest.replace(BARE_URL, (m) => {
 		url ??= validUrl(m);
 		return " ";
 	});
-	const { text, difficulty } = takeDifficulty(rest);
+	const { text, difficulty } = kind === "problem" ? takeDifficulty(rest) : { text: rest, difficulty: undefined };
 	let title = tidy(text);
 	if (!title && url) title = tidy(titleFromUrl(url));
 	if (!/\p{L}/u.test(title)) return null;
@@ -123,6 +135,33 @@ function readItem(line: string): ImportItem | null {
 		...(difficulty ? { difficulty } : {}),
 		done,
 	};
+}
+
+/** The cells of a Markdown table row, or null when the line is not one. */
+function tableCells(line: string): string[] | null {
+	if (!line.startsWith("|")) return null;
+	const cells = line.split("|").map((c) => c.trim());
+	if (cells[0] === "") cells.shift();
+	if (cells[cells.length - 1] === "") cells.pop();
+	return cells;
+}
+
+const isSeparatorRow = (cells: string[] | null) => cells !== null && cells.length > 0 && cells.every((c) => TABLE_SEPARATOR_CELL.test(c));
+
+/** A table data row: the first cell with letters is the title, and any URL in the row is the link. */
+function readTableRow(cells: string[], kind: ImportKind): ImportItem | null {
+	const cell = cells.find((c) => /\p{L}/u.test(c.replace(/https?:\/\/\S+/g, "")));
+	if (cell === undefined) return null;
+	const item = readItem(cell, kind);
+	if (!item) return null;
+	if (!item.url) {
+		const row = cells.join(" ");
+		const md = MD_LINK.exec(row);
+		const url = md ? validUrl(md[2]!) : validUrl(BARE_URL.exec(row)?.[0] ?? "");
+		BARE_URL.lastIndex = 0;
+		if (url) item.url = url;
+	}
+	return item;
 }
 
 function headingTitle(raw: string): string {
@@ -141,24 +180,41 @@ export function trackNameFrom(text: string): string {
 	return "";
 }
 
-export function parseTrackList(text: string): ParsedTrackList {
+export function parseTrackList(text: string, kind: ImportKind = "problem"): ParsedTrackList {
 	const units: ImportUnit[] = [];
 	let current: ImportUnit | null = null;
 	let count = 0;
 	let skipped = 0;
-	for (const rawLine of text.split(/\r?\n/)) {
+	const lines = text.split(/\r?\n/);
+	let sawItem = false;
+	for (let n = 0; n < lines.length; n++) {
+		const rawLine = lines[n]!;
 		const line = rawLine.trim();
 		if (!line) continue;
+		// Indented sub-bullets under an item are the learner's notes, not more items.
+		if (sawItem && SUB_BULLET.test(rawLine)) {
+			skipped++;
+			continue;
+		}
 		const heading = HEADING.exec(line);
 		if (heading) {
 			const title = headingTitle(heading[1]!);
 			if (/\p{L}/u.test(title)) {
 				current = { title: title.slice(0, IMPORT_TITLE_MAX), items: [] };
 				units.push(current);
+				sawItem = false;
 			} else skipped++;
 			continue;
 		}
-		const item = readItem(line);
+		const cells = tableCells(line);
+		if (cells) {
+			const next = lines.slice(n + 1).find((l) => l.trim() !== "");
+			if (isSeparatorRow(cells) || (next !== undefined && isSeparatorRow(tableCells(next.trim())))) {
+				skipped++;
+				continue;
+			}
+		}
+		const item = cells ? readTableRow(cells, kind) : readItem(line, kind);
 		if (!item) {
 			skipped++;
 			continue;
@@ -172,6 +228,7 @@ export function parseTrackList(text: string): ParsedTrackList {
 			units.push(current);
 		}
 		current.items.push(item);
+		sawItem = true;
 		count++;
 	}
 	return { units: units.filter((u) => u.items.length > 0), skipped };
