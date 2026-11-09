@@ -151,6 +151,8 @@ export interface CourseView {
 	url: string;
 	origin: CourseOrigin;
 	summary?: string;
+	/** What the learner already knows (designed courses), for the lesson prompts. */
+	background?: string;
 	materials: CourseMaterial[];
 	archived?: boolean;
 	/** False when the section list could not be read; `error` says why. */
@@ -614,6 +616,7 @@ export function buildCourseView(
 		url: course.url ?? "",
 		origin: course.origin,
 		...(course.summary ? { summary: course.summary } : {}),
+		...(course.background ? { background: course.background } : {}),
 		materials: course.materials,
 		...(course.archived ? { archived: true } : {}),
 		available: true,

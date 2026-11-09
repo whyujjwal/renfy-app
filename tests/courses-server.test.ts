@@ -90,6 +90,11 @@ describe("courses server", () => {
 		assert.equal(server.courseViewById("c-la000001"), null);
 	});
 
+	it("only offers ready-made courses you don't already have", () => {
+		assert.equal(server.listLibrary().some((e) => e.id === "d2l"), true);
+		assert.equal(server.libraryToAdd().some((e) => e.id === "d2l"), false, "the D2L book is already here");
+	});
+
 	it("makes course codes unique", () => {
 		assert.equal(uniqueCourseCode("LA", ["LA", "LA2"]), "LA3");
 		assert.equal(uniqueCourseCode("ML", ["LA"]), "ML");

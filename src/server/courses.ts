@@ -239,6 +239,12 @@ export function listLibrary(): LibraryEntry[] {
 	return readLibrary().map(libraryEntryOf);
 }
 
+/** The ready-made courses the learner doesn't have yet (the D2L book counts as D2L). */
+export function libraryToAdd(): LibraryEntry[] {
+	const have = availableCourses({ includeArchived: true }).map((c) => c.id);
+	return listLibrary().filter((entry) => !have.some((id) => id === entry.id || id.startsWith(`${entry.id}-`)));
+}
+
 /** Add a ready-made course as the learner's own copy, or null when there is no such entry. */
 export function addLibraryCourse(libraryId: string): CourseDefinition | null {
 	const template = readLibrary().find((c) => c.id === libraryId);

@@ -368,6 +368,30 @@ export function NavRow({
 	);
 }
 
+/** The sidebar's destinations (Renfy): Today, Courses, Practice, Knowledge graph. */
+export function MainNav({ pathname }: { pathname: string | null }) {
+	return (
+		<>
+			<NavRow href="/" icon={<SunIcon className="size-4" />} label="Today" testid="open-today" active={pathname === "/"} />
+			<NavRow
+				href="/courses"
+				icon={<BookOpenIcon className="size-4" />}
+				label="Courses"
+				testid="open-courses"
+				active={pathname === "/courses" || (pathname?.startsWith("/courses/") ?? false) || pathname === "/course"}
+			/>
+			<NavRow
+				href="/chat/new?mode=practice"
+				icon={<DumbbellIcon className="size-4" />}
+				label="Practice"
+				testid="new-session-practice"
+				active={false}
+			/>
+			<NavRow href="/graph" icon={<WaypointsIcon className="size-4" />} label="Knowledge graph" testid="open-graph" active={pathname === "/graph"} />
+		</>
+	);
+}
+
 /** The inline-rename row (wave 6): same geometry as SessionRow, but the
  *  title line becomes a text input — select-all on entry (the click means
  *  "replace", the header rename's rule), Enter/blur commits, Esc discards.
@@ -748,16 +772,7 @@ function SessionsSidebar() {
 						New lesson
 						<span className="sr-only">create a new teaching session</span>
 					</button>
-					<NavRow href="/" icon={<SunIcon className="size-4" />} label="Today" testid="open-today" active={pathname === "/"} />
-					<NavRow href="/course" icon={<BookOpenIcon className="size-4" />} label="D2L course" testid="open-course" active={pathname === "/course"} />
-					<NavRow
-						href="/chat/new?mode=practice"
-						icon={<DumbbellIcon className="size-4" />}
-						label="Practice"
-						testid="new-session-practice"
-						active={false}
-					/>
-					<NavRow href="/graph" icon={<WaypointsIcon className="size-4" />} label="Knowledge graph" testid="open-graph" active={pathname === "/graph"} />
+					<MainNav pathname={pathname} />
 				</div>
 
 				<div className="mx-3 mb-2 flex items-center gap-2">

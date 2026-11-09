@@ -1,18 +1,18 @@
 /**
  * Courses (Renfy).
  *
- *   GET  → 200 {courses: CourseSummary[], library: LibraryEntry[]}
+ *   GET  → 200 {courses: CourseSummary[], library: LibraryEntry[] (the ones not added yet)}
  *   POST {libraryId} → 201 the learner's new copy of a ready-made course,
  *        400 a malformed body, 404 no such ready-made course.
  */
-import { addLibraryCourse, courseSummaries, listLibrary } from "@/src/server";
+import { addLibraryCourse, courseSummaries, libraryToAdd } from "@/src/server";
 
 export const dynamic = "force-dynamic";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
 export async function GET() {
-	return Response.json({ courses: courseSummaries(), library: listLibrary() }, { headers: NO_STORE });
+	return Response.json({ courses: courseSummaries(), library: libraryToAdd() }, { headers: NO_STORE });
 }
 
 export async function POST(req: Request) {

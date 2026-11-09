@@ -201,7 +201,7 @@ export function TodayBody({
 				<Panel aria-label="The book" data-testid="today-book">
 					<div className="flex flex-wrap items-baseline justify-between gap-2">
 						<h2 className="text-base font-semibold">Dive into Deep Learning</h2>
-						<Link href="/course" className="text-sm font-medium text-primary hover:underline">Open course</Link>
+						<Link href={`/courses/${encodeURIComponent(course.id)}`} className="text-sm font-medium text-primary hover:underline">Open course</Link>
 					</div>
 					<p className="mt-1 text-sm text-muted-foreground">
 						{course.done} of {course.total} sections read.{" "}
@@ -235,7 +235,7 @@ export function TodayPage({ initial }: { initial: TodayView }) {
 		setBusyId(s.id);
 		setError(null);
 		try {
-			router.push(await start(s));
+			router.push(await start(initial.course, s));
 		} catch (err) {
 			setError(err instanceof Error ? err.message : START_FAILURE);
 			setBusyId(null);
@@ -246,7 +246,7 @@ export function TodayPage({ initial }: { initial: TodayView }) {
 		setBusyId(s.id);
 		setError(null);
 		try {
-			const res = await fetch("/api/course", {
+			const res = await fetch(`/api/courses/${encodeURIComponent(initial.course.id)}`, {
 				method: "PUT",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({ sectionId: s.id, done: true }),

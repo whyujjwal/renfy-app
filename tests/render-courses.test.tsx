@@ -1,0 +1,131 @@
+/**
+ * The courses pages (Renfy platform, Task 4): the courses list with the
+ * ready-made library, a designed course's page with its materials and
+ * course options, the D2L book course (never deletable), and the sidebar's
+ * Courses row. Pure bodies rendered with SSR, same classic-JSX shim as
+ * render-cards.test.tsx.
+ */
+import React from "react";
+(globalThis as Record<string, unknown>).React = React;
+
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import { CourseBody } from "../components/course-view.tsx";
+import { CoursesBody } from "../components/courses-view.tsx";
+import { MainNav } from "../components/sidebar.tsx";
+import {
+	buildCourseView,
+	d2lCourse,
+	EMPTY_COURSE_PROGRESS,
+	parseCourseDefinition,
+	parseCourseSections,
+	type CourseView,
+} from "../src/core/index.ts";
+import type { CourseSummary } from "../src/server/courses.ts";
+
+const noop = () => {};
+
+function summary(overrides: Partial<CourseSummary>): CourseSummary {
+	return {
+		id: "c-la01",
+		code: "LA",
+		title: "Linear Algebra for Machine Learning",
+		origin: "designed",
+		done: 1,
+		total: 4,
+		nextId: "1.2",
+		nextTitle: "Matrices",
+		minutesLeft: 90,
+		dueReviews: 0,
+		lastActive: null,
+		archived: false,
+		...overrides,
+	};
+}
+
+const library = [{ id: "d2l", title: "Dive into Deep Learning", summary: "The open deep learning book.", sections: 189, hours: 60 }];
+
+function renderList(courses: CourseSummary[]) {
+	return renderToStaticMarkup(<CoursesBody courses={courses} library={library} busyId={null} error={null} onAdd={noop} onRestore={noop} />);
+}
+
+describe("courses page", () => {
+	it("lists your courses, the ready-made ones and the way to add one", () => {
+		const html = renderList([summary({}), summary({ id: "d2l", code: "D2L", title: "Dive into Deep Learning", origin: "book", nextTitle: "Data Manipulation" })]);
+		assert.match(html, /data-testid="course-row-c-la01"/);
+		assert.match(html, /Linear Algebra for Machine Learning/);
+		assert.match(html, /Next: Matrices/);
+		assert.match(html, /href="\/courses\/c-la01"/);
+		assert.match(html, /href="\/courses\/new"/);
+		assert.match(html, /Add a course/);
+		assert.match(html, /Ready-made courses/);
+		assert.match(html, /189 sections, about 60 hours/);
+	});
+
+	it("keeps archived courses apart, ready to bring back", () => {
+		const html = renderList([summary({}), summary({ id: "c-old1", title: "Old Statistics", archived: true })]);
+		const archivedAt = html.indexOf('data-testid="archived-courses"');
+		assert.ok(archivedAt > 0);
+		assert.ok(html.indexOf("Old Statistics") > archivedAt, "the archived course sits under Archived");
+		assert.match(html, /Bring back/);
+	});
+
+	it("invites you to add a first course when there are none", () => {
+		const html = renderList([]);
+		assert.match(html, /No courses yet/);
+		assert.match(html, /href="\/courses\/new"/);
+	});
+});
+
+const designed = parseCourseDefinition({
+	id: "c-la01",
+	code: "LA",
+	title: "Linear Algebra for Machine Learning",
+	origin: "designed",
+	summary: "From vectors to the singular value decomposition.",
+	materials: [{ id: "m1", title: "Mathematics for Machine Learning", author: "Deisenroth, Faisal and Ong", url: "https://mml-book.github.io/", kind: "book", free: true, why: "Free, and written for machine learning." }],
+	sections: [{ id: "1.1", chapter: 1, chapterTitle: "Vectors", title: "Vectors", isIntro: false, url: "https://mml-book.github.io/", words: 0, minutes: 40, materialId: "m1" }],
+});
+
+function renderCourse(view: CourseView) {
+	return renderToStaticMarkup(
+		<CourseBody view={view} today="2026-11-09" busyId={null} error={null} onToggle={noop} onStart={noop} onOpen={noop} onReview={noop} onEdit={noop} onDelete={noop} />,
+	);
+}
+
+describe("course page", () => {
+	it("shows a designed course's materials and lets you change the plan", () => {
+		const html = renderCourse(buildCourseView(designed, EMPTY_COURSE_PROGRESS, [], "2026-11-09"));
+		assert.match(html, /From vectors to the singular value decomposition\./);
+		assert.match(html, /Materials/);
+		assert.match(html, /Mathematics for Machine Learning/);
+		assert.match(html, /Free, and written for machine learning\./);
+		assert.match(html, /href="\/courses\/new\?revise=c-la01"/);
+		assert.match(html, /Change the plan/);
+		assert.match(html, /Rename/);
+		assert.match(html, /Delete course/);
+		assert.match(html, /Next in your course/);
+	});
+
+	it("never offers to delete or rename the D2L book course", () => {
+		const sections = parseCourseSections([
+			{ id: "2.1", chapter: 2, chapterTitle: "Preliminaries", title: "Data Manipulation", isIntro: false, framework: "PyTorch", file: "/b/02.01.md", url: "https://d2l.ai/x.html", words: 2000 },
+		]);
+		const html = renderCourse(buildCourseView(d2lCourse(sections), EMPTY_COURSE_PROGRESS, [], "2026-11-09"));
+		assert.doesNotMatch(html, /Delete course/);
+		assert.doesNotMatch(html, /Rename/);
+		assert.doesNotMatch(html, /Change the plan/);
+		assert.match(html, /Archive/);
+		assert.match(html, /Next in the book/);
+	});
+});
+
+describe("sidebar", () => {
+	it("has a Courses row that lights up on any course page", () => {
+		const html = renderToStaticMarkup(<MainNav pathname="/courses/c-la01" />);
+		assert.match(html, /data-testid="open-courses"[^>]*aria-current="page"|aria-current="page"[^>]*data-testid="open-courses"/);
+		assert.match(html, /href="\/courses"/);
+		assert.doesNotMatch(html, /D2L course/);
+	});
+});
