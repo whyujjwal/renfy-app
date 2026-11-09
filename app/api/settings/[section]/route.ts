@@ -38,6 +38,7 @@ import {
 	clampModelsLevels,
 	effectiveSettings,
 	fileAccessConfigurationError,
+	hostedRefusal,
 	promptOverrides,
 	readSettingsRecord,
 	validateChatSettings,
@@ -64,6 +65,11 @@ export async function PUT(request: Request, ctx: { params: Promise<{ section: st
 	const parsed = parser(body);
 	if (!parsed.ok) {
 		return Response.json({ error: parsed.error }, { status: 400 });
+	}
+	// Hosted Renfy: no Claude Code CLI, and no Ollama search (a local address).
+	if (section === "claudeCode" || (section === "agent" && (parsed.settings as AgentSettings).search?.engine === "ollama")) {
+		const refusal = hostedRefusal();
+		if (refusal) return refusal;
 	}
 	// Compare against the same record that this whole-section write replaces.
 	const record = readSettingsRecord() ?? { version: 1 };

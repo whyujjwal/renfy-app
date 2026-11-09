@@ -112,6 +112,16 @@ function deleteJobsForChat(chatId: string): number {
 	return removed;
 }
 
+/** True when any job in any chat is still running — one pass over the job
+ *  files (the hosted idle sweep asks this; never a per-chat scan). */
+export function anyRunningJob(): boolean {
+	try {
+		return fs.readdirSync(JOBS_DIR).some((f) => f.endsWith(".json") && getJob(f.slice(0, -5))?.status === "running");
+	} catch {
+		return false;
+	}
+}
+
 export const jobStore: JobStore = {
 	createJob,
 	getJob,

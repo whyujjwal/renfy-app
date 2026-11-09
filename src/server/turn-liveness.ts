@@ -75,3 +75,9 @@ export function isTurnRunning(chatId: string): boolean {
 	}
 	return true;
 }
+
+/** True while any chat's turn is in flight (the hosted idle sweep asks). */
+export function anyTurnRunning(): boolean {
+	for (const chatId of [...inFlight.keys()]) if (isTurnRunning(chatId)) return true;
+	return false;
+}

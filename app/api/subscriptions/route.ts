@@ -1,6 +1,6 @@
-import { subscriptionControlsResponse } from "@/src/server";
+import { hostedRefusal, subscriptionControlsResponse } from "@/src/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const GET = subscriptionControlsResponse;
-export const POST = subscriptionControlsResponse;
+export const GET = (request: Request) => hostedRefusal() ?? subscriptionControlsResponse(request);
+export const POST = (request: Request) => hostedRefusal() ?? subscriptionControlsResponse(request);

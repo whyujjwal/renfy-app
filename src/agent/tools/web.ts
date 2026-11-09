@@ -1,6 +1,7 @@
 import { Type } from "typebox";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import { serverExecute } from "../tool-execute.ts";
+import { assertPublicUrl, guardedFetch } from "./net-guard.ts";
 // The search-hit shape lives in the core port since the search wave
 // (2026-09-20); this alias keeps callers churn-free.
 import type { SearchHit as WebSearchResult, SearchProvider } from "../../core/search.ts";
@@ -43,6 +44,11 @@ const MAX_RESPONSE_BYTES = 5 * 1024 * 1024;
 const MAX_CONTENT_CHARS = 40_000;
 const MIN_USEFUL_CONTENT = 200;
 
+/** Hosted Renfy (RENFY_HOSTED=1): web fetches go through the private-network guard. */
+function hosted(): boolean {
+	return process.env.RENFY_HOSTED === "1";
+}
+
 const turndown = new TurndownService({ headingStyle: "atx", codeBlockStyle: "fenced" });
 
 function truncate(text: string): string {
@@ -53,6 +59,9 @@ function truncate(text: string): string {
 /** Jina Reader fallback for JS-rendered pages (no deps — plain fetch). */
 async function fetchViaJina(url: string): Promise<string | null> {
 	try {
+		// Hosted: r.jina.ai would fetch the target for us, so the target
+		// itself must pass the private-network check first.
+		if (hosted()) await assertPublicUrl(url);
 		const res = await fetch(`https://r.jina.ai/${url}`, {
 			headers: { Accept: "text/markdown", "X-No-Cache": "true" },
 			signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
@@ -80,7 +89,8 @@ function htmlToMarkdown(html: string): { title: string; content: string } | null
 }
 
 async function fetchAndExtract(url: string): Promise<string> {
-	const resp = await fetch(url, {
+	const doFetch = hosted() ? guardedFetch : fetch;
+	const resp = await doFetch(url, {
 		headers: {
 			"User-Agent": USER_AGENT,
 			Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
