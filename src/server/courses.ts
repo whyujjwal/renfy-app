@@ -7,7 +7,8 @@
 import { randomInt } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { PATHS, ROOT } from "../../config.ts";
+import { PATHS } from "../../config.ts";
+import d2lLibrary from "../../courses/library/d2l.json" with { type: "json" };
 import {
 	applyCourseUpdate,
 	buildCourseView,
@@ -56,7 +57,8 @@ export type CourseUpdateOutcome = { ok: true; view: CourseView } | { ok: false; 
 export type CourseEditOutcome = { ok: true; course: CourseDefinition } | { ok: false; status: 400 | 404; error: string };
 export type CourseRemoveOutcome = { ok: true } | { ok: false; status: 400 | 404; error: string };
 
-const LIBRARY_DIR = path.join(ROOT, "courses", "library");
+// The ready-made courses, bundled with the app (courses/library/*.json).
+const LIBRARY_SOURCES: readonly unknown[] = [d2lLibrary];
 const SESSION_ID = /^[A-Za-z0-9_-]+$/;
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -223,22 +225,13 @@ export function newCourseId(prefix: string, length = 4): string {
 }
 
 function readLibrary(): CourseDefinition[] {
-	let names: string[];
-	try {
-		names = fs.readdirSync(LIBRARY_DIR);
-	} catch {
-		return [];
-	}
-	return names
-		.filter((name) => name.endsWith(".json"))
-		.sort()
-		.flatMap((name) => {
-			try {
-				return [parseCourseDefinition(JSON.parse(fs.readFileSync(path.join(LIBRARY_DIR, name), "utf-8")))];
-			} catch {
-				return [];
-			}
-		});
+	return LIBRARY_SOURCES.flatMap((raw) => {
+		try {
+			return [parseCourseDefinition(raw)];
+		} catch {
+			return [];
+		}
+	});
 }
 
 /** The ready-made courses shipped with the app. */
