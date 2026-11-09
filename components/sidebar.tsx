@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { MenuShell } from "@/components/menu-shell";
 import { DeleteSessionDialog } from "@/components/delete-session-dialog";
 import type { ChatDeleteMode } from "@/src/core";
-import { BookOpenIcon, DumbbellIcon, PanelLeftCloseIcon, PanelLeftOpenIcon, PlusIcon, SearchIcon, SettingsIcon } from "lucide-react";
+import { BookOpenIcon, DumbbellIcon, PanelLeftCloseIcon, SunIcon, WaypointsIcon, PanelLeftOpenIcon, PlusIcon, SearchIcon, SettingsIcon } from "lucide-react";
 import { ActivitySection } from "@/components/activity-dock";
 import { CoverageMenuBlock } from "@/components/extraction-coverage";
 import { LhMark } from "@/components/lh-mark";
@@ -310,7 +310,7 @@ export function SessionRow({
 			onContextMenu={onContextMenu}
 			data-testid={kbdSelected ? "session-row-kbd" : "session-row"}
 			className={cn(
-				"relative mb-0.5 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left transition-colors hover:bg-accent",
+				"relative mb-0.5 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left transition-colors hover:bg-accent/60",
 				active && "bg-accent",
 				kbdSelected && !active && "bg-accent/60 ring-1 ring-border",
 			)}
@@ -322,7 +322,7 @@ export function SessionRow({
 				    the meta line below stays JetBrains Mono (machine data). One
 				    rule, finally applied to the picker too (owner, typography
 				    round): mono = chrome, Source Sans = human words. */}
-				<span className="block truncate font-prose text-(length:--lh-prose-size)">{chat.title}</span>
+				<span className="block truncate text-sm">{chat.title}</span>
 				<span className="block text-xs text-muted-foreground">{sessionMeta(chat)}</span>
 			</span>
 			{/* The dumbbell rides the FAR RIGHT (owner round 6, 2026-10-05) —
@@ -332,6 +332,39 @@ export function SessionRow({
 				<DumbbellIcon className="size-3.5 shrink-0 text-muted-foreground/70" aria-label="Practice session" />
 			)}
 		</button>
+	);
+}
+
+/** One sidebar destination (LAMPLIGHT navigation): icon + label, the
+ *  current page lit with the accent surface and an amber icon. */
+export function NavRow({
+	href,
+	icon,
+	label,
+	testid,
+	active,
+}: {
+	href: string;
+	icon: React.ReactNode;
+	label: string;
+	testid: string;
+	active: boolean;
+}) {
+	return (
+		<Link
+			href={href}
+			data-testid={testid}
+			aria-current={active ? "page" : undefined}
+			className={cn(
+				"flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors",
+				active
+					? "bg-accent font-medium text-accent-foreground [&_svg]:text-primary"
+					: "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+			)}
+		>
+			{icon}
+			{label}
+		</Link>
 	);
 }
 
@@ -652,7 +685,7 @@ function SessionsSidebar() {
 			className={cn("sidebar-motion shrink-0 overflow-hidden duration-200", open ? "w-72" : "w-0")}
 			aria-hidden={!open}
 		>
-			<div className="flex h-full w-72 flex-col border-r bg-background">
+			<div className="flex h-full w-72 flex-col border-r border-border bg-lh-sidebar">
 				{/* LH wordmark — the owner's header; close toggle sits at the edge.
 				    Merged chrome (2026-09-17): in Electron this band is the
 				    window's drag surface and starts after the traffic lights
@@ -678,9 +711,12 @@ function SessionsSidebar() {
 							aria-label="Home"
 							className="lh-no-drag flex size-9 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50"
 						>
-							<LhMark className="size-6" />
+							<LhMark size={28} />
 						</Link>
 					</Hint>
+					<span className="lh-no-drag mr-auto ml-2.5 select-none text-[18px] font-bold leading-none tracking-tight text-foreground">
+						Renfy
+					</span>
 					<Hint label="Close sidebar" action="toggle-sidebar">
 						<Button
 							variant="ghost"
@@ -698,43 +734,34 @@ function SessionsSidebar() {
 				    half/half row): full-width rows read cleaner and give the
 				    labels room; teaching keeps the original draft route,
 				    practice carries its mode. */}
-				<div className="mx-3 mb-2 flex flex-col gap-1.5">
+				{/* LAMPLIGHT navigation (redesign, learning fork): one amber call
+				    to action, then the places a learner goes. Test ids keep the
+				    original doors' names. */}
+				<div className="mx-3 mb-3 flex flex-col gap-1">
 					<button
 						type="button"
 						data-testid="new-session"
 						onClick={() => void newSession()}
-						className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-xs uppercase tracking-wider text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+						className="mb-3 flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground shadow-lh transition-colors hover:bg-primary/90"
 					>
-						<PlusIcon className="size-3" />
-						Teaching
+						<PlusIcon className="size-4" />
+						New lesson
 						<span className="sr-only">create a new teaching session</span>
 					</button>
-					<button
-						type="button"
-						data-testid="new-session-practice"
-						onClick={() => router.push("/chat/new?mode=practice")}
-						className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-xs uppercase tracking-wider text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-					>
-						<DumbbellIcon className="size-3" />
-						Practice
-						<span className="sr-only">create a new practice session</span>
-					</button>
-					{/* The D2L course (personal "learning" branch): the book, its
-					    ticks and the next lesson — app/course. */}
-					<button
-						type="button"
-						data-testid="open-course"
-						onClick={() => router.push("/course")}
-						className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-xs uppercase tracking-wider text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-					>
-						<BookOpenIcon className="size-3" />
-						D2L course
-						<span className="sr-only">open the Dive into Deep Learning course</span>
-					</button>
+					<NavRow href="/" icon={<SunIcon className="size-4" />} label="Today" testid="open-today" active={pathname === "/"} />
+					<NavRow href="/course" icon={<BookOpenIcon className="size-4" />} label="D2L course" testid="open-course" active={pathname === "/course"} />
+					<NavRow
+						href="/chat/new?mode=practice"
+						icon={<DumbbellIcon className="size-4" />}
+						label="Practice"
+						testid="new-session-practice"
+						active={false}
+					/>
+					<NavRow href="/graph" icon={<WaypointsIcon className="size-4" />} label="Knowledge graph" testid="open-graph" active={pathname === "/graph"} />
 				</div>
 
 				<div className="mx-3 mb-2 flex items-center gap-2">
-					<span className="text-xs uppercase tracking-widest text-muted-foreground/70">Sessions</span>
+					<span className="text-xs font-medium text-muted-foreground">Sessions</span>
 					<Hint label="Search sessions" action="sessions-search" side="bottom">
 					<span className="relative flex-1">
 						<Input
@@ -809,7 +836,7 @@ function SessionsSidebar() {
 							data-testid={`kind-filter-${f}`}
 							onClick={() => setFilter(f)}
 							className={cn(
-								"flex-1 rounded-sm px-2 py-1 text-[11px] uppercase tracking-wider transition-colors",
+								"flex-1 rounded-sm px-2 py-1 text-[13px] transition-colors",
 								kindFilter === f
 									? "bg-accent text-foreground"
 									: "text-muted-foreground hover:text-foreground",
@@ -869,9 +896,9 @@ function SessionsSidebar() {
 								type="button"
 								onClick={() => openSettings()}
 								data-testid="settings-entry"
-								className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs uppercase tracking-wider text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+								className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
 							>
-								<SettingsIcon className="size-3" />
+								<SettingsIcon className="size-4" />
 								Settings
 							</button>
 						</Hint>

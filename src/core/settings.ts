@@ -387,10 +387,19 @@ export interface MdRenderingSettings {
 	italicColor?: string | null;
 }
 
+/** The color mode (LAMPLIGHT redesign, learning fork: "system" added). */
+export type ThemeMode = "dark" | "light" | "system";
+
+/** The <html> class a mode renders with: "dark"/"light", or "lh-system",
+ *  which a pre-paint script resolves to dark/light from the OS setting. */
+export function themeClassFor(mode: unknown): "dark" | "light" | "lh-system" {
+	return mode === "light" ? "light" : mode === "system" ? "lh-system" : "dark";
+}
+
 /** Appearance settings — mode, colors, type, markdown emphasis. */
 export interface AppearanceSettings {
-	/** "dark" | "light" (default dark). */
-	mode?: "dark" | "light";
+	/** "dark" | "light" | "system" (default dark). "system" follows the OS. */
+	mode?: ThemeMode;
 	/** The one user-chosen color; everything else derives per-mode in code.
 	 *  null = the mode's default background. */
 	background?: string | null;
@@ -497,7 +506,7 @@ export interface FactorySettings {
 	general: Required<GeneralSettings>;
 	dictation: Required<DictationSettings>;
 	appearance: {
-		mode: "dark" | "light";
+		mode: ThemeMode;
 		background: string | null;
 		fontFamily: string | null;
 		proseFontSize: number;
@@ -750,7 +759,7 @@ function sanitizeMdRendering(raw: unknown): MdRenderingSettings {
 
 function sanitizeAppearance(raw: Record<string, unknown>): AppearanceSettings {
 	const out: AppearanceSettings = {};
-	if (raw.mode === "dark" || raw.mode === "light") out.mode = raw.mode;
+	if (raw.mode === "dark" || raw.mode === "light" || raw.mode === "system") out.mode = raw.mode;
 	if (raw.background !== undefined) out.background = sanitizeHexOrNull(raw.background);
 	if (raw.fontFamily !== undefined) {
 		out.fontFamily = typeof raw.fontFamily === "string" && raw.fontFamily.trim() ? raw.fontFamily : null;

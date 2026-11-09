@@ -647,6 +647,17 @@ async function main() {
 
 	await app.whenReady();
 
+	// LAMPLIGHT (redesign, learning fork): a source run shows the lamp mark
+	// in the Dock instead of Electron's default icon (packaged builds carry
+	// build/icon.icns). Cosmetic: a failure changes nothing else.
+	if (!app.isPackaged && process.platform === "darwin") {
+		try {
+			app.dock?.setIcon(path.join(__dirname, "dev-icon.png"));
+		} catch {
+			/* keep the default icon */
+		}
+	}
+
 	// Dev mode: point at a running `next dev` server (LH_DEV_URL) — no
 	// spawn, no packaging, full HMR. The rest of this shell still applies
 	// (guards, menu, single instance).

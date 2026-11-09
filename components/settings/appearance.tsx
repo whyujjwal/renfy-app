@@ -39,7 +39,8 @@ export function resolveAppearance(delta: AppearanceSettings | undefined) {
 	};
 }
 
-/** One channel clamped on the dark curve: additive offsets matching today's
+/** Shift every channel of a hex color by `add` (negative darkens), clamped
+ *  to 0–255. The dark curve's additive offsets match the original
  *  hand-picked palette (#141414 → card #1c1c1c (+8) → accent #2a2a2a (+22)
  *  → border #434343 (+47)) — the "per-mode derivation in code" the schema
  *  promises, as the thinnest curve that keeps the palette's relationships. */
@@ -47,14 +48,31 @@ function raise(hex: string, add: number): string {
 	const n = hex.length === 4
 		? hex.slice(1).split("").map((c) => parseInt(c + c, 16))
 		: [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
-	return `#${n.map((c) => Math.min(255, c + add).toString(16).padStart(2, "0")).join("")}`;
+	return `#${n.map((c) => Math.max(0, Math.min(255, c + add)).toString(16).padStart(2, "0")).join("")}`;
 }
 
-/** The derived palette a chosen background implies (dark curve): background
- *  itself, the raised surfaces (card/popover/secondary/muted, +8), the
- *  accent (+22), the edges (border/input, +47), and primary-foreground
- *  (the inverted text on primary = the background's own color, as today). */
-export function derivedPalette(background: string): Record<string, string> {
+/** The derived palette a chosen background implies. Dark curve: raised
+ *  surfaces (card/popover/secondary/muted, +8), the accent (+22), the edges
+ *  (border/input, +47), and primary-foreground = the background (dark text
+ *  on the amber primary). Light curve (LAMPLIGHT light mode): cards lift
+ *  toward white, hovers and edges darken, and primary keeps its own white
+ *  text. The sidebar sits a step deeper than the page in both modes. */
+export function derivedPalette(background: string, mode: "dark" | "light" = "dark"): Record<string, string> {
+	if (mode === "light") {
+		const card = raise(background, 6);
+		const border = raise(background, -24);
+		return {
+			"--background": background,
+			"--card": card,
+			"--popover": card,
+			"--secondary": raise(background, -9),
+			"--muted": raise(background, -7),
+			"--accent": raise(background, -13),
+			"--border": border,
+			"--input": raise(background, -32),
+			"--lh-sidebar": raise(background, -7),
+		};
+	}
 	const card = raise(background, 8);
 	const accent = raise(background, 22);
 	const border = raise(background, 47);
@@ -68,15 +86,24 @@ export function derivedPalette(background: string): Record<string, string> {
 		"--border": border,
 		"--input": border,
 		"--primary-foreground": background,
+		"--lh-sidebar": raise(background, -3),
 	};
+}
+
+/** The mode actually shown: "system" resolves through the OS preference. */
+export function effectiveMode(mode: "dark" | "light" | "system", prefersDark: boolean): "dark" | "light" {
+	return mode === "system" ? (prefersDark ? "dark" : "light") : mode;
 }
 
 /** THE mapping: resolved appearance → the CSS variables to set on <html>.
  *  Absent entries = leave the factory stylesheet value in place. Pure —
  *  exported for tests. */
-export function appearanceVars(a: ReturnType<typeof resolveAppearance>): Record<string, string> {
+export function appearanceVars(
+	a: ReturnType<typeof resolveAppearance>,
+	shownMode: "dark" | "light" = "dark",
+): Record<string, string> {
 	const vars: Record<string, string> = {};
-	if (a.background !== null) Object.assign(vars, derivedPalette(a.background));
+	if (a.background !== null) Object.assign(vars, derivedPalette(a.background, shownMode));
 	if (a.fontFamily !== null) {
 		vars["--font-prose"] = `"${a.fontFamily}", var(--font-sans3), ui-sans-serif, system-ui, sans-serif`;
 	}
@@ -126,9 +153,34 @@ export function useAppearance() {
 export function AppearanceProvider({ children }: { children: React.ReactNode }) {
 	const [delta, setDelta] = useState<AppearanceSettings | undefined>(undefined);
 	const appliedRef = useRef<string>("");
+	const settingsLoadedRef = useRef(false);
+	const mode = resolveAppearance(delta).mode;
+	const [prefersDark, setPrefersDark] = useState(true);
+
+	// "system" follows the OS live (a sunset switch flips the app with it).
+	useEffect(() => {
+		const query = window.matchMedia("(prefers-color-scheme: dark)");
+		setPrefersDark(query.matches);
+		const onChange = (e: MediaQueryListEvent) => setPrefersDark(e.matches);
+		query.addEventListener("change", onChange);
+		return () => query.removeEventListener("change", onChange);
+	}, []);
+	const shown = effectiveMode(mode, prefersDark);
+
+	// LAMPLIGHT modes: the server renders the saved mode's class; a change
+	// made in Settings (or an OS flip under "system") swaps it live. Only
+	// after the record arrives, so the server-rendered class is never
+	// overwritten by the factory default first.
+	useEffect(() => {
+		if (delta === undefined && !settingsLoadedRef.current) return;
+		const root = document.documentElement;
+		root.classList.toggle("dark", shown === "dark");
+		root.classList.toggle("light", shown === "light");
+		root.classList.toggle("lh-system", mode === "system");
+	}, [delta, mode, shown]);
 
 	// The vars apply on every change — stringified as the change signal.
-	const vars = useMemo(() => appearanceVars(resolveAppearance(delta)), [delta]);
+	const vars = useMemo(() => appearanceVars(resolveAppearance(delta), shown), [delta, shown]);
 	const key = useMemo(() => JSON.stringify(vars), [vars]);
 	// REMOVAL is half the job (owner repro, fix wave): a later write that
 	// OMITS a var (empty field = factory, serif toggle back on) must clear
@@ -163,6 +215,7 @@ export function AppearanceProvider({ children }: { children: React.ReactNode }) 
 				// slice is unknown-shaped here, so it goes through the same
 				// resolve (absent/invalid fields = factory anyway).
 				const appearance = body.settings?.appearance;
+				settingsLoadedRef.current = true;
 				setDelta(
 					appearance && typeof appearance === "object" ? (appearance as AppearanceSettings) : undefined,
 				);

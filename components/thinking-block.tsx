@@ -110,7 +110,9 @@ export function ThinkingBlock({
 				// chevron law); the rail narrows (14px gap), padding 4px, pr-4
 				// keeps the text off the band's right edge. In-card rows take
 				// NO band — the accent lift read too light; rail only.
-				"lh-card-enter my-2 w-full border-l-[calc(3ch-14px)] border-muted-foreground/30 py-1 pl-[14px] pr-4 font-ui text-xs",
+				// Renfy (learning fork): no side rail — the same 3ch inset as
+				// plain padding keeps the chevrons aligned.
+				"lh-card-enter my-2 w-full rounded-sm py-1 pl-[3ch] pr-4 font-ui text-xs",
 				inCard ? "" : "bg-card",
 			)}
 		>

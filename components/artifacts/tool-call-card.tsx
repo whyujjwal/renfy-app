@@ -42,6 +42,30 @@ function headlineArg(tool: string, input: unknown): string {
 	return "";
 }
 
+/** Plain-language names for the tutor's tool steps (LAMPLIGHT redesign):
+ *  a learner reads "Read the book file", not "READ /Users/…". Unknown tools
+ *  fall back to their name in sentence case. */
+const TOOL_PHRASES: Record<string, string> = {
+	read: "Read",
+	ls: "Looked in",
+	find: "Searched for files",
+	grep: "Searched the text for",
+	show_image: "Showed",
+	list_sessions: "Checked your past sessions",
+	list_propositions: "Checked what you already know",
+};
+
+export function toolPhrase(tool: string): string {
+	return TOOL_PHRASES[tool] ?? `${tool.charAt(0).toUpperCase()}${tool.slice(1).replace(/_/g, " ")}`;
+}
+
+/** The last part of a path ("01.00-intro.md"); the full path stays in the
+ *  expanded view. */
+function shortPath(p: string): string {
+	const trimmed = p.replace(/\/+$/, "");
+	return trimmed.split("/").pop() || p;
+}
+
 /** Render a tool result body: plain strings verbatim, image-bearing read
  *  results show their text + an attachment note (the image itself is the
  *  model's — the learner sees only that it happened). */
@@ -73,11 +97,16 @@ export function ToolCallCard({ part }: ArtifactPartProps) {
 			data-tool={tool}
 			className="group my-1 w-full max-w-2xl select-none"
 		>
-			<summary className="flex cursor-pointer list-none items-center gap-2 text-xs text-muted-foreground [&::-webkit-details-marker]:hidden">
-				<span className={`font-medium uppercase tracking-wide ${failed ? "text-red-500" : ""}`}>
-					{tool}
+			<summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs text-muted-foreground [&::-webkit-details-marker]:hidden">
+				<span className={`font-medium ${failed ? "text-destructive" : ""}`}>
+					{toolPhrase(tool)}
 				</span>
-				{arg && <span className="truncate">{arg}</span>}
+				{arg && (
+					<span className={`truncate ${tool === "grep" || tool === "find" ? "rounded bg-muted px-1 font-mono text-[11px]" : ""}`} title={arg}>
+						{tool === "read" || tool === "ls" || tool === "show_image" ? shortPath(arg) : arg}
+					</span>
+				)}
+				{failed && <span className="text-destructive">· failed</span>}
 				<ChevronRight className="size-3 shrink-0 opacity-50 transition-transform group-open:rotate-90" />
 			</summary>
 			<div className="mt-2 space-y-2 rounded-xl border bg-card p-3 text-xs">

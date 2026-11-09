@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="rf-mark-grad" x1="10" y1="6" x2="54" y2="58" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0F203A"/>
+      <stop offset="1" stop-color="#3571F3"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#rf-mark-grad)"/>
+  <path d="M20 47V17h11.4c7.8 0 12.8 4.6 12.8 11.5 0 5.7-3.3 9.5-8.4 10.7L43.2 47" stroke="#fff" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="46.8" cy="47.2" r="5.2" fill="#B8D4FF"/>
+  <circle cx="46.8" cy="47.2" r="1.9" fill="#fff" fill-opacity="0.55"/>
+</svg>

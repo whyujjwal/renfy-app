@@ -7,7 +7,7 @@
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { appearanceVars, derivedPalette, resolveAppearance, staleVarNames } from "../components/settings/appearance.tsx";
+import { appearanceVars, derivedPalette, effectiveMode, resolveAppearance, staleVarNames } from "../components/settings/appearance.tsx";
 import {
 	PROMPT_IN_USE_HINT,
 	composePromptSwitch,
@@ -54,6 +54,7 @@ describe("derivedPalette — the dark curve keeps today's relationships", () => 
 			"--border": "#434343",
 			"--input": "#434343",
 			"--primary-foreground": "#141414",
+			"--lh-sidebar": "#111111",
 		});
 	});
 
@@ -66,6 +67,29 @@ describe("derivedPalette — the dark curve keeps today's relationships", () => 
 
 	it("3-digit hex expands", () => {
 		assert.equal(derivedPalette("#abc")["--card"], "#b2c3d4"); // aa bb cc each +8
+	});
+});
+
+describe("LAMPLIGHT light mode — the light curve and the shown mode", () => {
+	it("a light background lifts cards toward white and darkens hovers and edges, keeping primary's own text", () => {
+		const p = derivedPalette("#faf7f2", "light");
+		assert.equal(p["--background"], "#faf7f2");
+		assert.equal(p["--card"], "#fffdf8", "+6, clamped at 255");
+		assert.equal(p["--border"], "#e2dfda", "-24 per channel");
+		assert.equal(p["--primary-foreground"], undefined, "white text on the burnt-orange primary stays");
+	});
+
+	it("system follows the OS; explicit modes ignore it", () => {
+		assert.equal(effectiveMode("system", true), "dark");
+		assert.equal(effectiveMode("system", false), "light");
+		assert.equal(effectiveMode("light", true), "light");
+		assert.equal(effectiveMode("dark", false), "dark");
+	});
+
+	it("appearanceVars derives along the shown mode's curve", () => {
+		const vars = appearanceVars(resolveAppearance({ background: "#f0f0f0" }), "light");
+		assert.equal(vars["--card"], "#f6f6f6");
+		assert.equal(vars["--lh-sidebar"], "#e9e9e9");
 	});
 });
 

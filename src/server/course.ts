@@ -10,7 +10,7 @@ import { stores } from "./stores.ts";
 export function courseView(): CourseView {
 	const { sections, error } = readCourseSections();
 	if (error) {
-		return { title: COURSE_TITLE, url: COURSE_URL, available: false, error, total: 0, done: 0, next: null, chapters: [] };
+		return { title: COURSE_TITLE, url: COURSE_URL, available: false, error, total: 0, done: 0, next: null, chapters: [], dueReviews: [], minutesLeft: 0 };
 	}
 	const chats = stores.chatStore.listChats().map(({ id, title, updatedAt, kind }) => ({ id, title, updatedAt, kind }));
 	return buildCourseView(sections, readCourseProgress(), chats);
@@ -26,15 +26,23 @@ export function updateCourse(body: unknown): CourseUpdateOutcome {
 	if (b.chatId !== undefined && (typeof b.chatId !== "string" || !/^[A-Za-z0-9_-]+$/.test(b.chatId))) {
 		return { ok: false, status: 400, error: "chatId is not a session id" };
 	}
-	if (b.done === undefined && b.chatId === undefined) return { ok: false, status: 400, error: "nothing to update" };
+	if (b.reviewChatId !== undefined && (typeof b.reviewChatId !== "string" || !/^[A-Za-z0-9_-]+$/.test(b.reviewChatId))) {
+		return { ok: false, status: 400, error: "reviewChatId is not a session id" };
+	}
+	if (b.done === undefined && b.chatId === undefined && b.reviewChatId === undefined) {
+		return { ok: false, status: 400, error: "nothing to update" };
+	}
 	const { sections, error } = readCourseSections();
 	if (error) return { ok: false, status: 404, error };
 	if (!sections.some((s) => s.id === b.sectionId)) return { ok: false, status: 404, error: "No such section" };
-	if (typeof b.chatId === "string" && !stores.chatStore.getChat(b.chatId)) return { ok: false, status: 404, error: "No such session" };
+	for (const id of [b.chatId, b.reviewChatId]) {
+		if (typeof id === "string" && !stores.chatStore.getChat(id)) return { ok: false, status: 404, error: "No such session" };
+	}
 	const update: CourseUpdate = {
 		sectionId: b.sectionId,
 		...(typeof b.done === "boolean" ? { done: b.done } : {}),
 		...(typeof b.chatId === "string" ? { chatId: b.chatId } : {}),
+		...(typeof b.reviewChatId === "string" ? { reviewChatId: b.reviewChatId } : {}),
 	};
 	writeCourseProgress(applyCourseUpdate(readCourseProgress(), update, new Date()));
 	return { ok: true, view: courseView() };

@@ -12,6 +12,8 @@
  * as "Teach me from the book Dive into Deep Learning (d2l.ai), Chapter 1: …").
  */
 
+import { localDay, reviewState, type ReviewState } from "./study.ts";
+
 export const COURSE_TITLE = "Dive into Deep Learning";
 export const COURSE_URL = "https://d2l.ai";
 
@@ -36,6 +38,10 @@ export interface SectionProgress {
 	doneAt?: string;
 	/** Sessions the course started for this section, oldest first. */
 	chatIds?: string[];
+	/** When each spaced review started (ISO), oldest first (LAMPLIGHT). */
+	reviews?: string[];
+	/** The practice sessions those reviews ran in. */
+	reviewChatIds?: string[];
 }
 
 export interface CourseProgress {
@@ -60,6 +66,8 @@ export interface CourseSectionView extends CourseSection {
 	sessions: CourseChatRef[];
 	/** Reading time at 200 words a minute, at least 1. */
 	minutes: number;
+	/** Spaced-review state once ticked done (null while not done). */
+	review: ReviewState | null;
 }
 
 export interface CourseChapterView {
@@ -81,6 +89,10 @@ export interface CourseView {
 	/** The first section in reading order that is not ticked done. */
 	next: CourseSectionView | null;
 	chapters: CourseChapterView[];
+	/** Done sections due for a spaced review, most overdue first. */
+	dueReviews: CourseSectionView[];
+	/** Minutes of reading left across unfinished sections. */
+	minutesLeft: number;
 }
 
 /** PUT /api/course: tick or untick a section, or attach a session to it. */
@@ -88,6 +100,8 @@ export interface CourseUpdate {
 	sectionId: string;
 	done?: boolean;
 	chatId?: string;
+	/** A spaced review started in this practice session. */
+	reviewChatId?: string;
 }
 
 /** "Section 2.1: Data Manipulation", "Chapter 2: Preliminaries", "Preface". */
@@ -97,9 +111,22 @@ export function sectionLabel(s: Pick<CourseSection, "id" | "chapter" | "title" |
 	return `Section ${s.id}: ${s.title}`;
 }
 
-/** The session title the course gives a lesson: "D2L 2.1 · Data Manipulation". */
+/** The practice session title for a spaced review of a section. */
+export function reviewTitle(s: Pick<CourseSection, "id" | "title">): string {
+	return `Review of D2L ${s.id}: ${s.title}`;
+}
+
+/** The opening message of a spaced review: recall practice on the section. */
+export function reviewPrompt(s: CourseSection): string {
+	const part = s.chapter === 0 ? `the ${s.title} section` : sectionLabel(s);
+	return `Give me a short review of ${part} from the book ${COURSE_TITLE} (d2l.ai). ` +
+		`Material: ${s.file} - read it first. Ask me varied practice problems that make me recall and apply ` +
+		"its key ideas without naming them first, one at a time, starting easy.";
+}
+
+/** The session title the course gives a lesson: "D2L 2.1: Data Manipulation". */
 export function lessonTitle(s: Pick<CourseSection, "id" | "title">): string {
-	return `D2L ${s.id} · ${s.title}`;
+	return `D2L ${s.id}: ${s.title}`;
 }
 
 /** The opening message of a lesson: the book, the section, and its file. */
@@ -110,7 +137,8 @@ export function lessonPrompt(s: CourseSection): string {
 		"Show the book's figures from that file when they help.";
 }
 
-const COURSE_TITLE_ID = /^D2L (\d+(?:\.\d+)*) ·/;
+// "D2L 2.1: …" (and the earlier "D2L 2.1 · …" form).
+const COURSE_TITLE_ID = /^D2L (\d+(?:\.\d+)*)(?::| ·)/;
 const PROMPT_TITLE_ID = /Dive into Deep Learning\b.*?\b(?:Section|Chapter) (\d+(?:\.\d+)*)\b/;
 
 /** The section a session title names, or null. */
@@ -158,9 +186,11 @@ export function parseCourseProgress(raw: unknown): CourseProgress {
 		const entry: SectionProgress = {};
 		if (value.done === true) entry.done = true;
 		if (typeof value.doneAt === "string") entry.doneAt = value.doneAt;
-		if (Array.isArray(value.chatIds)) {
-			const ids = value.chatIds.filter((c): c is string => typeof c === "string");
-			if (ids.length > 0) entry.chatIds = ids;
+		for (const key of ["chatIds", "reviews", "reviewChatIds"] as const) {
+			const list = value[key];
+			if (!Array.isArray(list)) continue;
+			const strings = list.filter((c): c is string => typeof c === "string");
+			if (strings.length > 0) entry[key] = strings;
 		}
 		sections[id] = entry;
 	}
@@ -177,10 +207,20 @@ export function applyCourseUpdate(progress: CourseProgress, update: CourseUpdate
 	} else if (update.done === false) {
 		delete next.done;
 		delete next.doneAt;
+		// Unticking restarts the review schedule from the next tick.
+		delete next.reviews;
+		delete next.reviewChatIds;
 	}
 	if (update.chatId) {
 		const ids = current.chatIds ?? [];
 		if (!ids.includes(update.chatId)) next.chatIds = [...ids, update.chatId];
+	}
+	if (update.reviewChatId && next.done) {
+		const ids = next.reviewChatIds ?? [];
+		if (!ids.includes(update.reviewChatId)) {
+			next.reviewChatIds = [...ids, update.reviewChatId];
+			next.reviews = [...(next.reviews ?? []), now.toISOString()];
+		}
 	}
 	return { version: 1, sections: { ...progress.sections, [update.sectionId]: next } };
 }
@@ -190,6 +230,7 @@ export function buildCourseView(
 	sections: readonly CourseSection[],
 	progress: CourseProgress,
 	chats: readonly CourseChatRef[],
+	today: string = localDay(new Date()),
 ): CourseView {
 	const byId = new Map(chats.filter((c) => (c.kind ?? "teach") === "teach").map((c) => [c.id, c]));
 	const sessionsFor = new Map<string, Map<string, CourseChatRef>>();
@@ -210,7 +251,9 @@ export function buildCourseView(
 	}
 
 	const chapters: CourseChapterView[] = [];
+	const dueReviews: CourseSectionView[] = [];
 	let done = 0;
+	let minutesLeft = 0;
 	let next: CourseSectionView | null = null;
 	for (const s of sections) {
 		const entry = progress.sections[s.id] ?? {};
@@ -220,9 +263,14 @@ export function buildCourseView(
 			...(entry.doneAt ? { doneAt: entry.doneAt } : {}),
 			sessions: [...(sessionsFor.get(s.id)?.values() ?? [])].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
 			minutes: Math.max(1, Math.round(s.words / 200)),
+			review: entry.done ? reviewState(entry.doneAt, entry.reviews ?? [], today) : null,
 		};
 		if (view.done) done++;
-		else if (!next) next = view;
+		else {
+			minutesLeft += view.minutes;
+			if (!next) next = view;
+		}
+		if (view.review?.due) dueReviews.push(view);
 		let chapter = chapters.at(-1);
 		if (!chapter || chapter.chapter !== s.chapter) {
 			chapter = { chapter: s.chapter, title: s.chapterTitle, sections: [], done: 0, total: 0 };
@@ -232,5 +280,6 @@ export function buildCourseView(
 		chapter.total++;
 		if (view.done) chapter.done++;
 	}
-	return { title: COURSE_TITLE, url: COURSE_URL, available: true, total: sections.length, done, next, chapters };
+	dueReviews.sort((a, b) => (a.review!.dueOn ?? "").localeCompare(b.review!.dueOn ?? ""));
+	return { title: COURSE_TITLE, url: COURSE_URL, available: true, total: sections.length, done, next, chapters, dueReviews, minutesLeft };
 }

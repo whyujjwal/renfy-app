@@ -125,7 +125,8 @@ export function KeyboardShortcuts() {
 					handlersRef.current.openSettings();
 					break;
 				case "jump-graph":
-					handlersRef.current.router.push("/");
+					// LAMPLIGHT: the graph moved to /graph ("/" is Today).
+					handlersRef.current.router.push("/graph");
 					break;
 				case "cheat-sheet":
 					handlersRef.current.setCheatOpen(true);

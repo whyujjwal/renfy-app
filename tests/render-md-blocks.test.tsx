@@ -189,18 +189,19 @@ describe("mermaid expand — the context seam", () => {
 });
 
 describe("md-blocks — key-idea callouts (GitHub alerts, owner round 2026-10-07)", () => {
-	it("an [!IMPORTANT] callout renders as the sharp white-outline box, marker never leaks", () => {
+	it("an [!IMPORTANT] callout renders as the soft blue box, marker never leaks", () => {
 		const html = render("> [!IMPORTANT]\n> ALL X is done through Y.");
 		assert.ok(html.includes('data-testid="md-callout"'), "the callout box mounts");
 		assert.ok(html.includes('data-alert-kind="important"'), "the kind is recorded");
 		assert.match(html, /ALL X is done through Y\./, "the prose survives");
 		assert.ok(!html.includes("[!IMPORTANT]"), "the marker line never leaks as text");
-		// The owner's minimal law: sharp corners (no rounded), white stroke,
-		// no background, no label, no icon — and the box hugs its text.
-		assert.match(html, /border-white/, "white stroke");
+		// Renfy blue: a soft blue box with a faint blue edge, no label, no
+		// icon — and the box hugs its text.
+		assert.match(html, /border-primary\/25/, "faint blue edge");
+		assert.match(html, /bg-brand-soft/, "soft blue fill");
+		assert.match(html, /rounded-xl/, "soft corners");
 		assert.match(html, /w-fit/, "width: fit-content — the hug");
-		assert.ok(!html.includes("rounded"), "sharp corners — no rounding anywhere");
-		assert.ok(!html.includes("bg-card") && !html.includes("bg-background"), "transparent — no background");
+		assert.ok(!html.includes("bg-card") && !html.includes("bg-background"), "no card surface");
 	});
 
 	it("all five GitHub markers box identically — one device, one meaning", () => {
@@ -249,7 +250,8 @@ describe("md-blocks — the restored plain blockquote (owner round, 2026-10-07)"
 		const html = renderToStaticMarkup(
 			<MessageResponse mode="static">{"Before.\n\n> An ordinary quote.\n\nAfter."}</MessageResponse>,
 		);
-		assert.ok(html.includes("border-l-4"), "the left border is back");
+		assert.ok(!html.includes("border-l"), "no side bar (Renfy): the quote is an indent");
+		assert.ok(html.includes("pl-6"), "indented like a book quotation");
 		assert.ok(html.includes("text-muted-foreground italic"), "muted italic — the quote register");
 		assert.ok(!html.includes("md-callout"), "a plain quote is not a callout box");
 	});
@@ -259,8 +261,8 @@ describe("ThinkingBlock — the document band + ⌘T sync (owner rounds, 2026-10
 	it("the row is the document band — round four geometry (owner, 2026-10-07)", () => {
 		const html = renderToStaticMarkup(<ThinkingBlock text="banded" defaultOpen />);
 		assert.ok(html.includes("bg-card"), "the card-color band");
-		assert.ok(html.includes("border-l-[calc(3ch-14px)]"), "narrow rail — 14px gap inside the 3ch inset");
-		assert.ok(html.includes("py-1") && html.includes("pl-[14px]"), "4px band padding");
+		assert.ok(!html.includes("border-l"), "no side rail (Renfy)");
+		assert.ok(html.includes("py-1") && html.includes("pl-[3ch]"), "the 3ch inset, as padding"); 
 		assert.ok(html.includes("pr-4"), "the text wraps early — air at the band's right edge");
 		assert.ok(html.includes("w-full"), "full width — no chat side");
 		assert.match(html, /aria-expanded="true"/);
@@ -270,7 +272,7 @@ describe("ThinkingBlock — the document band + ⌘T sync (owner rounds, 2026-10
 	it("in-card rows take no band — the accent step read too light (owner round five)", () => {
 		const html = renderToStaticMarkup(<ThinkingBlock text="in card" inCard />);
 		assert.ok(!html.includes("bg-accent") && !html.includes("bg-card"), "transparent on the card");
-		assert.ok(html.includes("border-l-[calc(3ch-14px)]"), "rail only, same geometry");
+		assert.ok(html.includes("pl-[3ch]") && !html.includes("border-l"), "same inset, no rail");
 	});
 
 	it("⌘T sets every row — explicit sets stomp individual state, late mounts honor the last set", () => {

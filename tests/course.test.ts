@@ -50,7 +50,8 @@ describe("course: labels, titles and prompts", () => {
 	});
 
 	it("reads the section back from course titles and older hand-typed prompts", () => {
-		assert.equal(lessonTitle(S(3)), "D2L 2.1 · Data Manipulation");
+		assert.equal(lessonTitle(S(3)), "D2L 2.1: Data Manipulation");
+		assert.equal(sectionIdFromTitle("D2L 2.1 · Data Manipulation"), "2.1", "the earlier title form still matches");
 		assert.equal(sectionIdFromTitle(lessonTitle(S(3))), "2.1");
 		assert.equal(sectionIdFromTitle(lessonTitle(S(0))), "0.1");
 		assert.equal(sectionIdFromTitle("Teach me from the book Dive into Deep Learning (d2l.ai), Chapter 1:…"), "1");
@@ -125,9 +126,9 @@ describe("course: the view", () => {
 		);
 		const chats = [
 			{ id: "saved", title: "Renamed by me", updatedAt: "2026-11-01T00:00:00.000Z", kind: "teach" },
-			{ id: "titled", title: "D2L 2.1 · Data Manipulation", updatedAt: "2026-11-05T00:00:00.000Z", kind: "teach" },
+			{ id: "titled", title: "D2L 2.1: Data Manipulation", updatedAt: "2026-11-05T00:00:00.000Z", kind: "teach" },
 			{ id: "legacy", title: "Teach me from the book Dive into Deep Learning (d2l.ai), Chapter 1:…", updatedAt: "2026-11-02T00:00:00.000Z" },
-			{ id: "practice", title: "D2L 2.1 · Data Manipulation", updatedAt: "2026-11-06T00:00:00.000Z", kind: "practice" },
+			{ id: "practice", title: "D2L 2.1: Data Manipulation", updatedAt: "2026-11-06T00:00:00.000Z", kind: "practice" },
 			{ id: "other", title: "Why is the sky blue?", updatedAt: "2026-11-07T00:00:00.000Z", kind: "teach" },
 		];
 		const view = buildCourseView(sections, progress, chats);

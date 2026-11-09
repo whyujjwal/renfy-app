@@ -138,10 +138,13 @@ describe("the emphasis-ink factory ruling (globals.css)", () => {
 		assert.ok(!css.includes("--lh-ink-italic: #6fa9d6"), "italic factory is not the old blue");
 	});
 
-	it("both blocks default the inks to the regular text color", () => {
+	it("the theme block defaults the inks to the regular text color (light mode inherits it)", () => {
 		const css = fs.readFileSync("app/globals.css", "utf-8");
-		assert.equal((css.match(/--lh-ink-strong: var\(--foreground\)/g) ?? []).length, 2, "both theme blocks");
-		assert.equal((css.match(/--lh-ink-italic: var\(--foreground\)/g) ?? []).length, 2, "both theme blocks");
+		// LAMPLIGHT: one shared :root/.dark block; html.light only swaps the
+		// colors, so var(--foreground) resolves to the light text there.
+		assert.equal((css.match(/--lh-ink-strong: var\(--foreground\)/g) ?? []).length, 1, "the shared theme block");
+		assert.equal((css.match(/--lh-ink-italic: var\(--foreground\)/g) ?? []).length, 1, "the shared theme block");
+		assert.ok(!/html\.light \{[^}]*--lh-ink-/.test(css), "light mode never pins its own ink hexes");
 	});
 
 	it("the appearance rows' empty-state labels say 'same as text'", () => {

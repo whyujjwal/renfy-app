@@ -120,6 +120,7 @@ describe("SessionRow", () => {
 		const html = render(item({}), true);
 		assert.ok(html.includes("bg-accent"), "active background");
 		assert.ok(!html.includes("font-medium"), "weight is not a second channel doing the same job");
+		assert.ok(!html.includes("before:"), "no side bar (LAMPLIGHT: side accent bars are out)");
 	});
 });
 

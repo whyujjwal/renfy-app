@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { JetBrains_Mono, Source_Sans_3 } from "next/font/google";
+import { Inter, JetBrains_Mono, Source_Sans_3 } from "next/font/google";
+import Script from "next/script";
 import "katex/dist/katex.min.css";
 import "./globals.css";
 import { AppShell, SidebarProvider } from "@/components/sidebar";
@@ -7,21 +8,38 @@ import { ActivityProvider } from "@/components/activity-dock";
 import { ServerEventsProvider } from "@/components/server-events";
 import { AppearanceProvider } from "@/components/settings/appearance";
 import UpdateBanner from "@/components/update-banner";
+import { readSettingsRecord } from "@/src/server";
+import { themeClassFor } from "@/src/core";
 
-// Chrome = JetBrains Mono, teaching prose = Source Sans 3, titles = CMU
-// Serif (the bundled lh-cmu @font-face in globals.css — no CDN).
-const ui = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains" });
-const prose = Source_Sans_3({ subsets: ["latin"], variable: "--font-sans3" });
+// RENFY (renfy.org brand, learning fork): Inter for the interface and titles,
+// Source Sans 3 for lesson reading (the plan diagram's text metrics are
+// fitted to it), JetBrains Mono for code.
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+const reading = Source_Sans_3({ subsets: ["latin"], variable: "--font-sans3" });
+const code = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains" });
 
 export const metadata: Metadata = {
-	title: "Learning Harness",
-	description: "A teacher agent with a memory — sessions, quizzes, and a knowledge graph of what you know.",
+	title: "Renfy",
+	description: "Study hard things with an AI tutor that remembers what you know.",
 };
 
+/** Mode "system" follows the OS before first paint (no flash of the wrong theme). */
+const SYSTEM_MODE_SCRIPT =
+	"(function(){var d=document.documentElement;if(!d.classList.contains('lh-system'))return;" +
+	"var m=window.matchMedia('(prefers-color-scheme: dark)').matches;d.classList.add(m?'dark':'light');})();";
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+	// The mode is server-rendered from the settings record, so a light-mode
+	// learner never sees a dark flash on load.
+	const theme = themeClassFor(readSettingsRecord()?.appearance?.mode);
 	return (
-		<html lang="en" className={`dark ${ui.variable} ${prose.variable}`}>
+		<html
+			lang="en"
+			suppressHydrationWarning
+			className={`${theme} ${inter.variable} ${reading.variable} ${code.variable}`}
+		>
 			<body className="min-h-dvh antialiased">
+			<Script id="lh-system-mode" strategy="beforeInteractive">{SYSTEM_MODE_SCRIPT}</Script>
 			{/* The notification channel rides OUTSIDE everything: sidebar, dock,
 				 and pages all subscribe as the polls retire (push S3, 2026-10-02). */}
 			<ServerEventsProvider>
