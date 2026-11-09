@@ -195,3 +195,64 @@ export function planWeeks(course: Pick<CourseDefinition, "sections">, hoursPerWe
 	if (!hoursPerWeek || hoursPerWeek <= 0) return null;
 	return Math.max(1, Math.ceil(planMinutes(course) / 60 / hoursPerWeek));
 }
+
+const PLAN_PROBLEM = "Renfy couldn't build a plan for this. Try again, or change what you asked for.";
+const OTHER_PROBLEM = "Something went wrong while designing your course. Try again.";
+
+/**
+ * The plain message for a failed design run. Never repeats the provider's own
+ * text (it can name keys or accounts); the server logs that instead.
+ */
+export function designFailureMessage(reason: string): string {
+	const r = reason.toLowerCase();
+	if (/never submitted|plan has (a problem|problems)|not a valid course/.test(r)) return PLAN_PROBLEM;
+	if (/\b40[13]\b|invalid api key|invalid x-api-key|unauthori[sz]ed|authentication/.test(r)) {
+		return "Your AI provider refused the key. Check it in Settings → AI.";
+	}
+	if (/\b402\b|insufficient|credit|quota|billing/.test(r)) {
+		return "Your AI account is out of credit or over its limit. Check it with your provider.";
+	}
+	if (/\b429\b|rate.?limit/.test(r)) return "Your AI provider is busy right now. Try again in a minute.";
+	if (/model.{0,40}not found|not found.{0,40}model|\b404\b.{0,60}model|model.{0,60}\b404\b|no such model/.test(r)) {
+		return "The tutor model isn't available. Choose another in Settings → AI.";
+	}
+	if (/enotfound|econnrefused|etimedout|econnreset|fetch failed|aborterror|timed? ?out|timeout|network/.test(r)) {
+		return "Renfy couldn't reach your AI provider. Check your internet and try again.";
+	}
+	return OTHER_PROBLEM;
+}
+
+function titleKey(title: string): string {
+	return title.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+/**
+ * Pair each old section with the new section that is the same one: same
+ * title (case, spacing ignored) and same material, wherever it moved to.
+ * Repeated titles pair one to one, the same position first. Old ids with no
+ * partner are left out.
+ */
+export function matchSections(
+	oldSections: readonly { id: string; title: string; materialId?: string }[],
+	newSections: readonly { id: string; title: string; materialId?: string }[],
+): Map<string, string> {
+	const key = (s: { title: string; materialId?: string }) => `${titleKey(s.title)}\u0000${s.materialId ?? ""}`;
+	const result = new Map<string, string>();
+	const taken = new Set<string>();
+	for (const o of oldSections) {
+		const same = newSections.find((n) => n.id === o.id && key(n) === key(o));
+		if (same) {
+			result.set(o.id, same.id);
+			taken.add(same.id);
+		}
+	}
+	for (const o of oldSections) {
+		if (result.has(o.id)) continue;
+		const moved = newSections.find((n) => !taken.has(n.id) && key(n) === key(o));
+		if (moved) {
+			result.set(o.id, moved.id);
+			taken.add(moved.id);
+		}
+	}
+	return new Map(oldSections.filter((o) => result.has(o.id)).map((o) => [o.id, result.get(o.id)!]));
+}

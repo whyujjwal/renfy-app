@@ -9,7 +9,7 @@ import React from "react";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { CourseDesignerBody, EMPTY_FORM, type DesignerBodyProps } from "../components/course-designer.tsx";
+import { CourseDesignerBody, EMPTY_FORM, designUrl, phaseForDesign, type DesignerBodyProps, type DesignView } from "../components/course-designer.tsx";
 import { parseCourseDefinition } from "../src/core/index.ts";
 
 const noop = () => {};
@@ -133,5 +133,40 @@ describe("the course designer page", () => {
 		const html = render({ phase: "review", design: { id: "d-1", status: "ready", activity: [], plan } });
 		assert.ok(!html.includes("uppercase"));
 		assert.ok(!html.includes(" · "));
+	});
+
+	it("the working view says you can leave and come back", () => {
+		const html = render({ phase: "working", design: { id: "d-1", status: "running", activity: [] } });
+		assert.ok(html.includes("You can leave this page and come back"));
+	});
+});
+
+describe("resuming a design from its record", () => {
+	const view = (status: DesignView["status"]): DesignView => ({ id: "d-1", status, activity: [], ...(status === "ready" ? { plan } : {}), ...(status === "error" ? { error: "Your AI provider is busy." } : {}) });
+	it("running resumes the working view, ready the plan, error the failure", () => {
+		assert.equal(phaseForDesign(view("running"), null), "working");
+		assert.equal(phaseForDesign(view("ready"), null), "review");
+		assert.equal(phaseForDesign(view("error"), null), "failed");
+		assert.equal(phaseForDesign(null, null), "form");
+		assert.equal(phaseForDesign(null, plan), "review");
+		assert.equal(phaseForDesign(view("cancelled"), null), "form");
+		assert.equal(phaseForDesign(view("accepted"), plan), "review");
+		const running = render({ phase: phaseForDesign(view("running"), null), design: view("running") });
+		assert.ok(running.includes("Designing your course") && running.includes("Cancel"));
+		const ready = render({ phase: phaseForDesign(view("ready"), null), design: view("ready") });
+		assert.ok(ready.includes("Start this course"));
+		const failed = render({ phase: phaseForDesign(view("error"), null), design: view("error") });
+		assert.ok(failed.includes("Your AI provider is busy.") && failed.includes("Try again"));
+	});
+	it("a poll that cannot find the design shows a plain error with Start over", () => {
+		const html = render({ phase: "failed", design: view("running"), error: "Renfy lost track of this design. Start over." });
+		assert.ok(html.includes("Renfy lost track of this design. Start over."));
+		assert.ok(html.includes("Start over"));
+	});
+	it("designUrl puts the design in the address and keeps revise", () => {
+		assert.equal(designUrl("d-1", null), "/courses/new?design=d-1");
+		assert.equal(designUrl("d-1", "c-x"), "/courses/new?revise=c-x&design=d-1");
+		assert.equal(designUrl(null, "c-x"), "/courses/new?revise=c-x");
+		assert.equal(designUrl(null, null), "/courses/new");
 	});
 });

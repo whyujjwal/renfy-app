@@ -8,7 +8,7 @@
  * CourseDesignerBody is pure props in, markup out (the render-test seam);
  * CourseDesigner holds the state and talks to /api/courses/designs.
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ExternalLinkIcon } from "lucide-react";
 import { TopBar } from "@/components/top-bar";
@@ -40,6 +40,23 @@ export interface DesignView {
 	activity: { at: string; text: string }[];
 	plan?: CourseDefinition;
 	error?: string;
+	/** What the learner asked for, so a resumed page can refill the form. */
+	input?: { goal?: string; why?: string; background?: string; hoursPerWeek?: number; haveMaterials?: string; preferences?: string };
+	reviseCourseId?: string;
+}
+
+/** The view a design in this state belongs on. */
+export function phaseForDesign(design: DesignView | null, existing: CourseDefinition | null): DesignerPhase {
+	if (design?.status === "running") return "working";
+	if (design?.status === "ready") return "review";
+	if (design?.status === "error") return "failed";
+	return existing ? "review" : "form";
+}
+
+/** The page address that holds a design (and the course being changed), so a reload comes back to it. */
+export function designUrl(designId: string | null, reviseCourseId: string | null): string {
+	const query = [reviseCourseId ? `revise=${encodeURIComponent(reviseCourseId)}` : "", designId ? `design=${encodeURIComponent(designId)}` : ""].filter(Boolean).join("&");
+	return query ? `/courses/new?${query}` : "/courses/new";
 }
 
 export interface DesignerBodyProps {
@@ -149,7 +166,7 @@ function WorkingView({ design, onCancel, busy, error }: Pick<DesignerBodyProps, 
 		<div className="space-y-6">
 			<header className="space-y-1">
 				<h1 className="font-title text-[34px]">Designing your course</h1>
-				<p className="text-sm text-muted-foreground">This takes a few minutes. You can leave this page open and come back.</p>
+				<p className="text-sm text-muted-foreground">This takes a few minutes. You can leave this page and come back. Renfy keeps working.</p>
 			</header>
 			<ErrorLine error={error} />
 			<div className="rounded-2xl border border-border bg-card p-6">
@@ -320,7 +337,18 @@ export function CourseDesignerBody(p: DesignerBodyProps) {
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
 
-function formFor(course: CourseDefinition | null): FormValues {
+function formFor(course: CourseDefinition | null, design: DesignView | null = null): FormValues {
+	const i = design?.input;
+	if (i?.goal) {
+		return {
+			goal: i.goal,
+			why: i.why ?? "",
+			background: i.background ?? "",
+			hours: i.hoursPerWeek ?? EMPTY_FORM.hours,
+			haveMaterials: i.haveMaterials ?? "",
+			preferences: i.preferences ?? "",
+		};
+	}
 	if (!course) return EMPTY_FORM;
 	return {
 		...EMPTY_FORM,
@@ -336,17 +364,16 @@ async function messageOf(res: Response, fallback: string): Promise<string> {
 }
 
 /** The page: state, polling, and the calls to /api/courses/designs. */
-export function CourseDesigner({ revise }: { revise?: CourseDefinition | null }) {
+export function CourseDesigner({ revise, initialDesign }: { revise?: CourseDefinition | null; initialDesign?: DesignView | null }) {
 	const router = useRouter();
 	const existing = revise ?? null;
-	const [phase, setPhase] = useState<DesignerPhase>(existing ? "review" : "form");
-	const [form, setForm] = useState<FormValues>(formFor(existing));
-	const [design, setDesign] = useState<DesignView | null>(null);
+	const [phase, setPhase] = useState<DesignerPhase>(phaseForDesign(initialDesign ?? null, existing));
+	const [form, setForm] = useState<FormValues>(formFor(existing, initialDesign ?? null));
+	const [design, setDesign] = useState<DesignView | null>(initialDesign ?? null);
 	const [feedback, setFeedback] = useState("");
 	const [showFeedback, setShowFeedback] = useState(existing !== null);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
-	const designId = useRef<string | null>(null);
 
 	const inputOf = () => ({
 		goal: form.goal.trim(),
@@ -367,15 +394,16 @@ export function CourseDesigner({ revise }: { revise?: CourseDefinition | null })
 				return;
 			}
 			const record = (await res.json()) as DesignView;
-			designId.current = record.id;
 			setDesign(record);
 			setPhase("working");
+			// The address holds the design, so leaving or reloading comes back to it.
+			router.replace(designUrl(record.id, existing?.id ?? record.reviseCourseId ?? null));
 		} catch {
 			setError("Renfy couldn’t start. Try again.");
 		} finally {
 			setBusy(false);
 		}
-	}, []);
+	}, [router, existing]);
 
 	// Poll the design every 1.5 seconds while it works.
 	const workingId = phase === "working" ? design?.id : undefined;
@@ -386,7 +414,12 @@ export function CourseDesigner({ revise }: { revise?: CourseDefinition | null })
 		const tick = async () => {
 			try {
 				const res = await fetch(`/api/courses/designs/${encodeURIComponent(id)}`, { cache: "no-store" });
-				if (stopped || !res.ok) return;
+				if (stopped) return;
+				if (!res.ok) {
+					setError("Renfy lost track of this design. Start over.");
+					setPhase("failed");
+					return;
+				}
 				const next = (await res.json()) as DesignView;
 				setDesign(next);
 				if (next.status === "ready") setPhase("review");
@@ -431,13 +464,16 @@ export function CourseDesigner({ revise }: { revise?: CourseDefinition | null })
 			setBusy(false);
 		}
 		setPhase(existing ? "review" : "form");
+		router.replace(designUrl(null, existing?.id ?? null));
 	};
 
 	const revisePlan = () => {
 		const body: Record<string, unknown> = { input: inputOf(), feedback: feedback.trim() };
 		// A plan not yet started as a course is changed from its design; a saved one from the course.
 		if (design?.status === "ready") body.reviseDesignId = design.id;
-		else if (existing) body.reviseCourseId = existing.id;
+		// Always say which saved course this changes, so a second change still updates it.
+		const courseId = existing?.id ?? design?.reviseCourseId;
+		if (courseId) body.reviseCourseId = courseId;
 		setFeedback("");
 		void begin(body);
 	};
@@ -448,6 +484,7 @@ export function CourseDesigner({ revise }: { revise?: CourseDefinition | null })
 		setFeedback("");
 		setShowFeedback(false);
 		setPhase(existing ? "review" : "form");
+		router.replace(designUrl(null, existing?.id ?? null));
 	};
 
 	return (

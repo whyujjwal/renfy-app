@@ -8,6 +8,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { createFauxCore, fauxAssistantMessage, fauxToolCall, type FauxResponseStep } from "@earendil-works/pi-ai";
 import {
+	designFailureMessage,
+	matchSections,
 	normalizeUrl,
 	parseDesignInput,
 	planToCourse,
@@ -309,5 +311,47 @@ describe("runCourseDesigner", () => {
 		const previous = planToCourse(plan(), INPUT, { id: "c-la-1234", existingCodes: [], now: new Date() });
 		await runCourseDesigner({ input: INPUT, previous: { course: previous, feedback: "" }, engine: { model: faux.getModel(), streamFn: faux.streamSimple }, search: () => null });
 		assert.deepEqual(names.sort(), ["submit_course_plan", "web_fetch", "web_search"]);
+	});
+});
+
+
+describe("designFailureMessage", () => {
+	const cases: Array<[string, string, string]> = [
+		["a refused key", "401 Unauthorized: invalid api key sk-abc", "Your AI provider refused the key. Check it in Settings → AI."],
+		["a 403", "Request failed with status 403", "Your AI provider refused the key. Check it in Settings → AI."],
+		["no credit", "402 Payment Required: insufficient credits", "Your AI account is out of credit or over its limit. Check it with your provider."],
+		["a quota", "You exceeded your current quota, check billing", "Your AI account is out of credit or over its limit. Check it with your provider."],
+		["a rate limit", "429 Too Many Requests: rate limit reached", "Your AI provider is busy right now. Try again in a minute."],
+		["a missing model", "404 model not found: claude-x", "The tutor model isn't available. Choose another in Settings → AI."],
+		["a network failure", "request to https://api.example.com failed, reason: getaddrinfo ENOTFOUND api.example.com", "Renfy couldn't reach your AI provider. Check your internet and try again."],
+		["a refused connection", "connect ECONNREFUSED 127.0.0.1:443", "Renfy couldn't reach your AI provider. Check your internet and try again."],
+		["fetch failed", "fetch failed", "Renfy couldn't reach your AI provider. Check your internet and try again."],
+		["a timeout", "AbortError: The operation was aborted due to timeout", "Renfy couldn't reach your AI provider. Check your internet and try again."],
+		["no plan submitted", "the course designer never submitted a plan", "Renfy couldn't build a plan for this. Try again, or change what you asked for."],
+		["anything else", "kaboom", "Something went wrong while designing your course. Try again."],
+		["no reason", "", "Something went wrong while designing your course. Try again."],
+	];
+	for (const [name, reason, message] of cases) {
+		it(`says the right thing for ${name}`, () => {
+			assert.equal(designFailureMessage(reason), message);
+			assert.ok(!message.includes(reason) || reason === "");
+		});
+	}
+});
+
+describe("matchSections", () => {
+	const sec = (id: string, title: string, materialId = "m") => ({ id, title, materialId });
+	it("matches moved sections by title and material, ignoring case and spacing", () => {
+		const m = matchSections([sec("1.1", "Vectors")], [sec("1.1", "Prerequisites"), sec("1.2", "  vectors ")]);
+		assert.deepEqual([...m], [["1.1", "1.2"]]);
+	});
+	it("does not match a different material, and an unchanged plan maps to itself", () => {
+		assert.equal(matchSections([sec("1.1", "A", "x")], [sec("1.1", "A", "y")]).size, 0);
+		const same = [sec("1.1", "A"), sec("1.2", "B")];
+		assert.deepEqual([...matchSections(same, same)], [["1.1", "1.1"], ["1.2", "1.2"]]);
+	});
+	it("pairs repeated titles one to one, same id first", () => {
+		const m = matchSections([sec("1.2", "Review"), sec("2.1", "Review")], [sec("1.1", "Review"), sec("2.1", "Review")]);
+		assert.deepEqual([...m].sort(), [["1.2", "1.1"], ["2.1", "2.1"]]);
 	});
 });

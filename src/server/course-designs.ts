@@ -9,8 +9,8 @@
  */
 import { AUTH_PROVIDER_KEYS } from "../core/auth-keys.ts";
 import { CLAUDE_CODE_PROVIDER } from "../core/contracts/claude-code.ts";
-import { isCourseId, type CourseDefinition } from "../core/course.ts";
-import { parseDesignInput, planToCourse, type DesignInput } from "../core/course-design.ts";
+import { isCourseId, uniqueCourseCode, type CourseDefinition, type SectionProgress } from "../core/course.ts";
+import { designFailureMessage, matchSections, parseDesignInput, planToCourse, type DesignInput } from "../core/course-design.ts";
 import { providerKeyMissing } from "../core/settings.ts";
 import { connectionBackgroundAllowed, isSubscriptionProvider } from "../agent/subscription-connections.ts";
 import { runCourseDesigner } from "../agent/subagents/course-designer.ts";
@@ -29,7 +29,6 @@ export type { DesignRecord } from "../store/course-designs.ts";
 const MAX_RUNNING = 2;
 const ACTIVITY_LIMIT = 40;
 const RESTARTED = "Renfy restarted while designing this course. Try again.";
-const COULDNT = "Renfy couldn't build a plan for this. Try again, or change what you asked for.";
 
 export interface DesignDeps {
 	run: typeof runCourseDesigner;
@@ -120,6 +119,8 @@ export function startDesign(body: unknown, deps: DesignDeps = defaultDeps): Star
 		if (!earlier?.plan) return { ok: false, status: 400, error: "That plan can't be changed any more. Start over." };
 		const feedback = typeof b.feedback === "string" ? b.feedback.trim().slice(0, 1000) : "";
 		previous = { course: earlier.plan, feedback };
+		// A second change to a plan that was itself a change to a saved course still replaces that course.
+		reviseCourseId ??= earlier.reviseCourseId;
 	}
 	const engine = deps.engine();
 	if (engine === undefined) return { ok: false, status: 412, error: "Choose a tutor model in Settings → AI first." };
@@ -174,19 +175,25 @@ async function execute(
 		});
 		if (controller.signal.aborted) return;
 		const others = availableCourses({ includeArchived: true }).filter((c) => c.id !== reviseCourseId);
-		const course = planToCourse(plan, input, {
-			id: reviseCourseId ?? newCourseId("c", 8),
-			existingCodes: others.map((c) => c.code),
-			now: deps.now(),
-		});
+		let course: CourseDefinition;
+		try {
+			course = planToCourse(plan, input, {
+				id: reviseCourseId ?? newCourseId("c", 8),
+				existingCodes: others.map((c) => c.code),
+				now: deps.now(),
+			});
+		} catch (err) {
+			throw new Error(`not a valid course: ${err instanceof Error ? err.message : String(err)}`);
+		}
 		// A revision keeps the course's original start date.
 		const finished = reviseCourseId && previous?.course.createdAt ? { ...course, createdAt: previous.course.createdAt } : course;
 		update((r) => ({ ...r, status: "ready", plan: finished }));
 	} catch (err) {
 		if (controller.signal.aborted) return;
-		const reason = err instanceof Error ? err.message : "";
-		const known = /never submitted/.test(reason);
-		update((r) => ({ ...r, status: "error", error: known || !reason ? COULDNT : `${COULDNT.slice(0, -1)} (${reason.slice(0, 160)}).` }));
+		const reason = err instanceof Error ? err.message : String(err ?? "");
+		// The raw reason stays in the server log; the learner gets a plain message.
+		console.error(`[renfy] course design ${id} failed: ${reason}`);
+		update((r) => ({ ...r, status: "error", error: designFailureMessage(reason) }));
 	} finally {
 		registry().runs.delete(id);
 	}
@@ -214,19 +221,28 @@ export function cancelDesign(id: string): DesignRecord | null {
 
 /**
  * Save a ready plan as a course. A new course is written as is. A revision
- * replaces the definition but keeps progress for the section ids that remain.
+ * replaces the definition and moves progress to the matching sections.
  */
 export function acceptDesign(id: string): CourseDefinition {
 	const record = designById(id);
 	if (!record) throw new DesignError(404, "No such design");
 	if (record.status === "accepted") throw new DesignError(409, "This plan was already started as a course.");
 	if (record.status !== "ready" || !record.plan) throw new DesignError(409, "This plan isn't ready yet.");
-	const course = record.plan;
+	const old = record.reviseCourseId ? readStoredCourse(record.reviseCourseId) : null;
+	// The code is settled now, against the courses saved by now (a revision keeps its own).
+	const taken = availableCourses({ includeArchived: true }).filter((c) => c.id !== record.reviseCourseId).map((c) => c.code);
+	const code = old ? old.code : uniqueCourseCode(record.plan.code, taken);
+	const course = { ...record.plan, code };
 	writeStoredCourse(course);
 	if (record.reviseCourseId) {
-		const keep = new Set(course.sections.map((s) => s.id));
+		// Progress follows a section to wherever the same title and material landed.
+		const moved = old ? matchSections(old.sections, course.sections) : new Map<string, string>();
 		const progress = readCourseProgressFor(course.id);
-		const sections = Object.fromEntries(Object.entries(progress.sections).filter(([sectionId]) => keep.has(sectionId)));
+		const sections: Record<string, SectionProgress> = {};
+		for (const [oldId, entry] of Object.entries(progress.sections)) {
+			const to = moved.get(oldId);
+			if (to) sections[to] = entry;
+		}
 		writeCourseProgressFor(course.id, { version: 1, sections });
 	}
 	save({ ...record, status: "accepted", courseId: course.id }, new Date());

@@ -234,4 +234,88 @@ describe("course designs", () => {
 		assert.equal(ready.activity.length, 40);
 		assert.equal(ready.activity.at(-1)?.text, "Searching: topic 59");
 	});
+
+	it("changing a plan twice in a row updates the same course", async () => {
+		const old = parseCourseDefinition({
+			id: "c-twice0001", code: "TWI", title: "Old", origin: "designed", createdAt: "2026-10-01T00:00:00.000Z",
+			materials: [{ id: "mml", title: "MML", url: BOOK, kind: "book", free: true, why: "x" }],
+			sections: [{ id: "1.1", chapter: 1, chapterTitle: "Basics", title: "Vectors", isIntro: false, words: 0, minutes: 30, materialId: "mml" }],
+		});
+		courses.writeStoredCourse(old);
+		const before = courses.listStoredCourses().length;
+		const a = started(designs.startDesign({ input: INPUT, reviseCourseId: old.id, feedback: "one" }, deps()));
+		await until(a.id, "ready");
+		const b = started(designs.startDesign({ input: INPUT, reviseDesignId: a.id, feedback: "two" }, deps()));
+		assert.equal(b.reviseCourseId, old.id);
+		await until(b.id, "ready");
+		const c = started(designs.startDesign({ input: INPUT, reviseDesignId: b.id, feedback: "three" }, deps()));
+		await until(c.id, "ready");
+		const course = designs.acceptDesign(c.id);
+		assert.equal(course.id, old.id);
+		assert.equal(course.code, "TWI", "the course keeps its code");
+		assert.equal(courses.readStoredCourse(old.id)?.code, "TWI");
+		assert.equal(courses.listStoredCourses().length, before);
+	});
+
+	it("progress follows a section to its new place and is dropped when the section changes", async () => {
+		const sec = (id: string, title: string) => ({ id, chapter: 1, chapterTitle: "Basics", title, isIntro: false, words: 0, minutes: 30, materialId: "mml" });
+		const old = parseCourseDefinition({
+			id: "c-moved0001", code: "MOV", title: "Old", origin: "designed", createdAt: "2026-10-01T00:00:00.000Z",
+			materials: [{ id: "mml", title: "MML", url: BOOK, kind: "book", free: true, why: "x" }],
+			sections: [sec("1.1", "Vectors"), sec("1.2", "Gone")],
+		});
+		courses.writeStoredCourse(old);
+		courses.writeCourseProgressFor(old.id, { version: 1, sections: { "1.1": { done: true }, "1.2": { done: true } } });
+		const d = started(designs.startDesign({ input: INPUT, reviseCourseId: old.id }, deps({ run: async () => ({ plan: plan(["Prerequisites", " vectors"]), seen: [BOOK] }) })));
+		await until(d.id, "ready");
+		designs.acceptDesign(d.id);
+		const progress = courses.readCourseProgressFor(old.id).sections;
+		assert.equal(progress["1.2"]?.done, true);
+		assert.equal(progress["1.1"], undefined);
+		assert.deepEqual(Object.keys(progress), ["1.2"]);
+	});
+
+	it("an unchanged plan keeps every tick", async () => {
+		const old = parseCourseDefinition({
+			id: "c-same00001", code: "SAM", title: "Old", origin: "designed", createdAt: "2026-10-01T00:00:00.000Z",
+			materials: [{ id: "mml", title: "MML", url: BOOK, kind: "book", free: true, why: "x" }],
+			sections: [
+				{ id: "1.1", chapter: 1, chapterTitle: "Basics", title: "Vectors", isIntro: false, words: 0, minutes: 30, materialId: "mml" },
+				{ id: "1.2", chapter: 1, chapterTitle: "Basics", title: "Matrices", isIntro: false, words: 0, minutes: 30, materialId: "mml" },
+			],
+		});
+		courses.writeStoredCourse(old);
+		courses.writeCourseProgressFor(old.id, { version: 1, sections: { "1.1": { done: true }, "1.2": { done: true } } });
+		const d = started(designs.startDesign({ input: INPUT, reviseCourseId: old.id }, deps()));
+		await until(d.id, "ready");
+		designs.acceptDesign(d.id);
+		assert.deepEqual(Object.keys(courses.readCourseProgressFor(old.id).sections).sort(), ["1.1", "1.2"]);
+	});
+
+	it("a provider failure tells the learner what to fix and hides the raw text", async () => {
+		const logged: unknown[][] = [];
+		const orig = console.error;
+		console.error = (...a: unknown[]) => { logged.push(a); };
+		try {
+			const d = started(designs.startDesign({ input: INPUT }, deps({ run: async () => { throw new Error("401 invalid api key sk-secret-123"); } })));
+			const failed = await until(d.id, "error");
+			assert.equal(failed.error, "Your AI provider refused the key. Check it in Settings → AI.");
+			assert.ok(logged.some((a) => a.join(" ").includes("sk-secret-123")), "the raw reason is logged");
+		} finally {
+			console.error = orig;
+		}
+	});
+
+	it("two designs that finish with the same code get different codes when accepted", async () => {
+		const zq = () => ({ ...plan(), code: "ZQ" });
+		const run = async () => ({ plan: zq(), seen: [BOOK] });
+		const a = started(designs.startDesign({ input: INPUT }, deps({ run })));
+		const b = started(designs.startDesign({ input: INPUT }, deps({ run })));
+		const ra = await until(a.id, "ready");
+		const rb = await until(b.id, "ready");
+		assert.equal(ra.plan?.code, "ZQ");
+		assert.equal(rb.plan?.code, "ZQ");
+		assert.equal(designs.acceptDesign(a.id).code, "ZQ");
+		assert.equal(designs.acceptDesign(b.id).code, "ZQ2");
+	});
 });
