@@ -90,8 +90,8 @@ export function availableCourses(opts: { includeArchived?: boolean } = {}): Cour
 	return opts.includeArchived ? all : all.filter((c) => !c.archived);
 }
 
-function chatRefs(): CourseChatRef[] {
-	return stores.chatStore.listChats().map(({ id, title, updatedAt, kind }) => ({ id, title, updatedAt, kind }));
+function chatRefs(chats: readonly CourseChatRef[] = stores.chatStore.listChats()): CourseChatRef[] {
+	return chats.map(({ id, title, updatedAt, kind }) => ({ id, title, updatedAt, kind }));
 }
 
 function viewOf(course: CourseDefinition, chats: readonly CourseChatRef[] = chatRefs()): CourseView {
@@ -103,9 +103,12 @@ export function courseViewById(id: string): CourseView | null {
 	return course ? viewOf(course) : null;
 }
 
-/** Views of every course (archived ones on request), sharing one chat listing. */
-export function courseViews(opts: { includeArchived?: boolean } = {}): CourseView[] {
-	const chats = chatRefs();
+/**
+ * Views of every course (archived ones on request), sharing one chat listing.
+ * A caller that already listed the chats passes them, so the page reads them once.
+ */
+export function courseViews(opts: { includeArchived?: boolean } = {}, summaries?: readonly CourseChatRef[]): CourseView[] {
+	const chats = chatRefs(summaries);
 	return availableCourses(opts).map((c) => viewOf(c, chats));
 }
 
@@ -241,7 +244,7 @@ export function importTrack(body: unknown): CourseImportOutcome {
 	if (b.kind !== "problem" && b.kind !== "lesson") return fail("kind must be problem or lesson");
 	if (typeof b.text !== "string" || !b.text.trim()) return fail("Paste the list you want to import.");
 	if (Buffer.byteLength(b.text, "utf-8") > IMPORT_TEXT_MAX_BYTES) return fail("That list is too long. The most Renfy can read is 200 KB.");
-	const parsed = parseTrackList(b.text);
+	const parsed = parseTrackList(b.text, b.kind);
 	if (parsed.units.length === 0) return fail("Renfy found nothing to import. Paste one item per line.");
 	const now = new Date();
 	const { course, doneIds } = importToCourse(parsed, {

@@ -75,11 +75,56 @@ describe("log store", () => {
 		store.writeLogEntries([entry], root);
 		assert.deepEqual(store.readLogEntries(root), [entry]);
 		assert.ok(fs.existsSync(path.join(root, "log", "entries.json")));
-		fs.writeFileSync(path.join(root, "log", "entries.json"), "{not json");
-		assert.deepEqual(store.readLogEntries(root), []);
 	});
 
-	it("drops entries that are not valid", () => {
+	it("reads a missing file as an empty list and creates nothing", () => {
+		const root = path.join(tmp, "store-missing");
+		assert.deepEqual(store.readLogEntries(root), []);
+		assert.equal(fs.existsSync(path.join(root, "log")), false);
+	});
+
+	it("moves a damaged file aside before the next write, keeping its bytes", () => {
+		const root = path.join(tmp, "store-corrupt");
+		const file = path.join(root, "log", "entries.json");
+		fs.mkdirSync(path.dirname(file), { recursive: true });
+		fs.writeFileSync(file, "{not json");
+		assert.deepEqual(store.readLogEntries(root), []);
+		const errors: string[] = [];
+		const original = console.error;
+		console.error = (...args: unknown[]) => void errors.push(args.join(" "));
+		const entry = { id: "l-new", at: NOW.toISOString(), day: "2026-11-09", kind: "read" as const, what: "Fresh start" };
+		try {
+			server.createLogEntry({ what: "Fresh start" }, NOW, root);
+		} finally {
+			console.error = original;
+		}
+		const aside = fs.readdirSync(path.dirname(file)).filter((f) => /^entries\.corrupt-.*\.json$/.test(f));
+		assert.equal(aside.length, 1);
+		assert.ok(!aside[0]!.includes(":"));
+		assert.equal(fs.readFileSync(path.join(path.dirname(file), aside[0]!), "utf-8"), "{not json");
+		assert.deepEqual(store.readLogEntries(root).map((e) => e.what), [entry.what]);
+		assert.equal(errors.length, 1);
+		assert.ok(errors[0]!.includes(aside[0]!) && errors[0]!.includes("entries.json"));
+	});
+
+	it("keeps entries that are not valid on disk through a create and a delete", () => {
+		const root = path.join(tmp, "store-keep");
+		const file = path.join(root, "log", "entries.json");
+		fs.mkdirSync(path.dirname(file), { recursive: true });
+		const ok = { id: "ok", at: NOW.toISOString(), day: "2026-11-09", kind: "read", what: "Fine" };
+		const future = { id: "future", at: NOW.toISOString(), day: "2026-11-09", kind: "teleport", what: "From a newer build" };
+		fs.writeFileSync(file, JSON.stringify({ version: 1, entries: [ok, future, 5] }));
+		const created = server.createLogEntry({ what: "Second" }, NOW, root);
+		assert.ok(created.ok);
+		assert.equal(server.deleteLogEntry("ok", root).ok, true);
+		const raw = JSON.parse(fs.readFileSync(file, "utf-8")) as { entries: unknown[] };
+		assert.ok(raw.entries.some((e) => JSON.stringify(e) === JSON.stringify(future)));
+		assert.ok(raw.entries.includes(5));
+		assert.equal(raw.entries.length, 3);
+		assert.deepEqual(store.readLogEntries(root).map((e) => e.what), ["Second"]);
+	});
+
+	it("leaves entries that are not valid out of the views", () => {
 		const root = path.join(tmp, "store-bad");
 		fs.mkdirSync(path.join(root, "log"), { recursive: true });
 		fs.writeFileSync(
@@ -140,6 +185,9 @@ describe("log server and API", () => {
 		assert.match(((await noTrack.json()) as { error: string }).error, /track/i);
 		const badJson = await collection.POST(new Request("http://x/api/log", { method: "POST", body: "nope" }));
 		assert.equal(badJson.status, 400);
+		const badPatch = await item.PATCH(new Request("http://x", { method: "PATCH", body: "nope" }), { params: Promise.resolve({ id: "l-missing" }) });
+		assert.equal(badPatch.status, 400);
+		assert.deepEqual(await badPatch.json(), { error: "Send the changes as JSON." });
 		const missing = await item.PATCH(new Request("http://x", { method: "PATCH", body: JSON.stringify({ what: "x" }) }), { params: Promise.resolve({ id: "l-missing" }) });
 		assert.equal(missing.status, 404);
 		const missingDelete = await item.DELETE(new Request("http://x", { method: "DELETE" }), { params: Promise.resolve({ id: "l-missing" }) });

@@ -24,8 +24,8 @@ export function todayView(now = new Date()): TodayView {
 		pendingProblem: c.pendingProblem,
 	}));
 
-	const courses = courseViews();
-	const { activity, minutes } = collectStudyActivity(now, courses);
+	const courses = courseViews({}, summaries);
+	const { activity, minutes } = collectStudyActivity(now, courses, summaries);
 
 	const { study } = effectiveSettings();
 	return buildTodayView({ now, sessions, activity, courses, study, minutesByDay: minutes });
