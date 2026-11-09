@@ -16,10 +16,11 @@ import {
 	d2lCourse,
 	isCourseId,
 	parseCourseDefinition,
+	summarizeCourse,
 	uniqueCourseCode,
 	type CourseChatRef,
 	type CourseDefinition,
-	type CourseOrigin,
+	type CourseSummary,
 	type CourseUpdate,
 	type CourseView,
 } from "../core/course.ts";
@@ -36,22 +37,7 @@ import {
 } from "../store/courses.ts";
 import { stores } from "./stores.ts";
 
-/** One row of the courses list. */
-export interface CourseSummary {
-	id: string;
-	code: string;
-	title: string;
-	origin: CourseOrigin;
-	done: number;
-	total: number;
-	nextId: string | null;
-	nextTitle: string | null;
-	minutesLeft: number;
-	dueReviews: number;
-	/** The latest session or tick in this course (ISO), or null. */
-	lastActive: string | null;
-	archived: boolean;
-}
+export type { CourseSummary } from "../core/course.ts";
 
 export type CourseUpdateOutcome = { ok: true; view: CourseView } | { ok: false; status: 400 | 404; error: string };
 export type CourseEditOutcome = { ok: true; course: CourseDefinition } | { ok: false; status: 400 | 404; error: string };
@@ -120,32 +106,9 @@ export function courseViews(opts: { includeArchived?: boolean } = {}): CourseVie
 	return availableCourses(opts).map((c) => viewOf(c, chats));
 }
 
-export function summaryOf(view: CourseView): CourseSummary {
-	let lastActive: string | null = null;
-	for (const section of view.chapters.flatMap((c) => c.sections)) {
-		for (const stamp of [...section.sessions.map((c) => c.updatedAt), ...section.practiceSessions.map((c) => c.updatedAt), section.doneAt]) {
-			if (stamp && (!lastActive || stamp > lastActive)) lastActive = stamp;
-		}
-	}
-	return {
-		id: view.id,
-		code: view.code,
-		title: view.title,
-		origin: view.origin,
-		done: view.done,
-		total: view.total,
-		nextId: view.next?.id ?? null,
-		nextTitle: view.next?.title ?? null,
-		minutesLeft: view.minutesLeft,
-		dueReviews: view.dueReviews.length,
-		lastActive,
-		archived: view.archived === true,
-	};
-}
-
 /** Every course for the courses list, archived ones flagged. */
 export function courseSummaries(): CourseSummary[] {
-	return courseViews({ includeArchived: true }).map(summaryOf);
+	return courseViews({ includeArchived: true }).map(summarizeCourse);
 }
 
 /** Validate and apply one progress update from PUT /api/courses/<id>. */

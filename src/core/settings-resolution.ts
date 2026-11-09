@@ -98,6 +98,8 @@ export interface EffectiveSettings {
 	/** Compaction (owner round 14): resolved concrete — absent record
 	 *  section resolves to the factory 150k. */
 	compaction: Required<CompactionSettings>;
+	/** Study (Renfy): the daily workout, resolved concrete. */
+	study: { workoutMinutes: number; reviews: boolean; focusCourseId: string | null };
 	/** Custom endpoint, resolved concrete: baseUrl defaults "", models and
 	 *  user pins default to empty. */
 	customProvider: { baseUrl: string; models: CustomModel[]; overrides: Record<string, CustomModelOverride>; manualModels: string[] };
@@ -229,6 +231,11 @@ export function resolveSettings(record: UserSettings | null): EffectiveSettings 
 		},
 		compaction: {
 			thresholdTokens: record?.compaction?.thresholdTokens ?? FACTORY_SETTINGS.compaction.thresholdTokens,
+		},
+		study: {
+			workoutMinutes: record?.study?.workoutMinutes ?? FACTORY_SETTINGS.study.workoutMinutes,
+			reviews: record?.study?.reviews ?? FACTORY_SETTINGS.study.reviews,
+			focusCourseId: record?.study?.focusCourseId ?? null,
 		},
 		customProvider: {
 			baseUrl: record?.customProvider?.baseUrl ?? "",

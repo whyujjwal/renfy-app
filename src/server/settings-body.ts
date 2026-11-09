@@ -27,7 +27,8 @@ import type {
 	ModelSlot,
 	RoleModelOverride,
 } from "../core/settings.ts";
-import { BACKGROUND_MODEL_ROLES, CACHE_RETENTIONS, COMPACTION_THRESHOLD_FLOOR, CUSTOM_MODEL_PIN_FLOOR, EXTRACTION_CHUNK_TOKENS_FLOOR, MODEL_SLOTS } from "../core/settings.ts";
+import { BACKGROUND_MODEL_ROLES, CACHE_RETENTIONS, COMPACTION_THRESHOLD_FLOOR, CUSTOM_MODEL_PIN_FLOOR, EXTRACTION_CHUNK_TOKENS_FLOOR, MODEL_SLOTS, WORKOUT_MINUTES, type StudySettings } from "../core/settings.ts";
+import { isCourseId } from "../core/course.ts";
 import { WRITABLE_TOOL_KEYS } from "../core/pending.ts";
 import { isSearchEngineId, SEARCH_ENGINES } from "../core/search.ts";
 import { isDictationLanguage } from "../core/dictation.ts";
@@ -455,6 +456,29 @@ export function parseCustomModelOverridesBody(
 	return { ok: true, settings: out };
 }
 
+/** study (Renfy): { workoutMinutes?: 15|30|45|60, focusCourseId?: a course id
+ *  (null or "" clears it), reviews?: boolean }. Strict: anything else is a 400. */
+export function parseStudySettingsBody(body: unknown): SettingsBodyResult<StudySettings> {
+	const raw = asRecord(body);
+	if (!raw) return { ok: false, error: "Invalid JSON body" };
+	const settings: StudySettings = {};
+	if (raw.workoutMinutes !== undefined) {
+		if (!(WORKOUT_MINUTES as readonly unknown[]).includes(raw.workoutMinutes)) {
+			return { ok: false, error: `workoutMinutes must be one of ${WORKOUT_MINUTES.join(", ")}` };
+		}
+		settings.workoutMinutes = raw.workoutMinutes as number;
+	}
+	if (raw.focusCourseId !== undefined && raw.focusCourseId !== null && raw.focusCourseId !== "") {
+		if (!isCourseId(raw.focusCourseId)) return { ok: false, error: "focusCourseId is not a course id" };
+		settings.focusCourseId = raw.focusCourseId;
+	}
+	if (raw.reviews !== undefined) {
+		if (typeof raw.reviews !== "boolean") return { ok: false, error: "reviews must be true or false" };
+		settings.reviews = raw.reviews;
+	}
+	return { ok: true, settings };
+}
+
 /** The section→parser map for PUT /api/settings/[section]. The custom endpoint
  *  is NOT a section — it connects via POST /api/custom-provider. */
 export const SETTINGS_SECTIONS = {
@@ -467,6 +491,7 @@ export const SETTINGS_SECTIONS = {
 	models: parseModelsSettingsBody,
 	dictation: parseDictationSettingsBody,
 	claudeCode: parseClaudeCodeSettingsBody,
+	study: parseStudySettingsBody,
 } as const;
 
 export type SettingsSectionName = keyof typeof SETTINGS_SECTIONS;

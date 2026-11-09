@@ -33,6 +33,7 @@ import type { CacheRetention } from "@earendil-works/pi-ai";
 import { AUTH_PROVIDER_KEYS } from "./auth-keys.ts";
 import { CLAUDE_CODE_PROVIDER } from "./contracts/claude-code.ts";
 import type { ModelRole } from "../../config.ts";
+import { isCourseId } from "./course.ts";
 import type { ChatSettings } from "./contracts/chat.ts";
 import { isSearchEngineId, type SearchEngineId } from "./search.ts";
 import { isDictationLanguage, type DictationLanguage } from "./dictation.ts";
@@ -477,6 +478,18 @@ export interface CompactionSettings {
 	thresholdTokens?: number;
 }
 
+/** Workout lengths the Today page offers, in minutes (Renfy). */
+export const WORKOUT_MINUTES = [15, 30, 45, 60] as const;
+
+/** Study (Renfy): the daily workout's length, the course its main set comes
+ *  from, and whether finished sections come back for spaced reviews. */
+export interface StudySettings {
+	workoutMinutes?: number;
+	/** Absent: the course used most recently. */
+	focusCourseId?: string;
+	reviews?: boolean;
+}
+
 /** THE record. Every section optional (delta); unknown top-level keys are
  *  preserved verbatim by the sanitizer (forward-compat with newer records). */
 export interface UserSettings {
@@ -493,6 +506,7 @@ export interface UserSettings {
 	appearance?: AppearanceSettings;
 	graph?: GraphSettings;
 	compaction?: CompactionSettings;
+	study?: StudySettings;
 	[key: string]: unknown;
 }
 
@@ -519,6 +533,7 @@ export interface FactorySettings {
 	};
 	graph: Required<GraphSettings>;
 	compaction: Required<CompactionSettings>;
+	study: { workoutMinutes: number; reviews: boolean };
 }
 
 export const FACTORY_SETTINGS: FactorySettings = {
@@ -535,6 +550,7 @@ export const FACTORY_SETTINGS: FactorySettings = {
 	},
 	graph: { enabled: true, rendering: true, extractionChunkTokens: 4096 },
 	compaction: { thresholdTokens: 150_000 },
+	study: { workoutMinutes: 30, reviews: true },
 };
 
 /** The chunk budget's validated floor (GraphSettings.extractionChunkTokens
@@ -814,6 +830,15 @@ function sanitizeCompaction(raw: Record<string, unknown>): CompactionSettings {
 	return out;
 }
 
+/** Study (Renfy): keep an offered workout length, a course id and a boolean; drop the rest. */
+function sanitizeStudy(raw: Record<string, unknown>): StudySettings {
+	const out: StudySettings = {};
+	if ((WORKOUT_MINUTES as readonly unknown[]).includes(raw.workoutMinutes)) out.workoutMinutes = raw.workoutMinutes as number;
+	if (isCourseId(raw.focusCourseId)) out.focusCourseId = raw.focusCourseId;
+	if (typeof raw.reviews === "boolean") out.reviews = raw.reviews;
+	return out;
+}
+
 /**
  * Coerce arbitrary JSON (disk file, network body) into a valid delta record:
  * known fields validated strictly (invalid ones drop/clamp per module doc),
@@ -860,6 +885,9 @@ export function sanitizeUserSettings(raw: unknown): UserSettings | null {
 		if (r.compaction !== undefined && r.compaction !== null && typeof r.compaction === "object") {
 			out.compaction = sanitizeCompaction(r.compaction as Record<string, unknown>);
 		}
+	}
+	if (r.study !== null && typeof r.study === "object" && !Array.isArray(r.study)) {
+		out.study = sanitizeStudy(r.study as Record<string, unknown>);
 	}
 	// Unknown top-level keys ride along untouched (forward-compat). One
 	// known-DEAD key is stripped instead of riding: `chat` (the old

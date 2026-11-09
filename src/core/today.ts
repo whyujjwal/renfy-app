@@ -1,12 +1,13 @@
 /**
- * THE TODAY PAGE (Lamplight redesign, learning fork): what a learner sees
- * when they open the app — the next step (the lesson in progress, or the
- * next section of the book), the reviews due today, where they are in the
- * book, and the week so far. Pure: summaries, activity and the course view
- * in; the page model out.
+ * THE TODAY PAGE (Renfy): what a learner sees when they open the app — the
+ * day's workout across every course (warm-up reviews, the main set, a
+ * practice cool-down; src/core/workout.ts), the session they were in the
+ * middle of, their courses, the week so far, and recent sessions. Pure:
+ * summaries, activity and the course views in; the page model out.
  */
-import type { CourseSectionView, CourseView } from "./course.ts";
+import { summarizeCourse, type CourseSectionView, type CourseSummary, type CourseView } from "./course.ts";
 import { lastSevenDays, localDay, streakSummary, type StreakSummary, type WeekDay } from "./study.ts";
+import { buildWorkout, type Workout } from "./workout.ts";
 
 /** The slice of a chat summary the Today page shows. */
 export interface TodaySession {
@@ -19,9 +20,16 @@ export interface TodaySession {
 	pendingProblem: boolean;
 }
 
-/** A session as Today shows it, with the book section it teaches, if any. */
+/** A session as Today shows it, with the course section it belongs to, if any. */
 export interface TodayItem extends TodaySession {
 	section: CourseSectionView | null;
+	courseTitle: string | null;
+}
+
+export interface TodayStudy {
+	workoutMinutes: number;
+	reviews: boolean;
+	focusCourseId: string | null;
 }
 
 export interface TodayView {
@@ -34,7 +42,10 @@ export interface TodayView {
 	continueSession: TodayItem | null;
 	/** The next few recent sessions after it. */
 	recent: TodayItem[];
-	course: CourseView;
+	workout: Workout;
+	/** The courses being taken (not archived), most recently used first. */
+	courses: CourseSummary[];
+	study: TodayStudy;
 	counts: { lessons: number; practice: number; studyDays: number };
 }
 
@@ -50,19 +61,28 @@ export function buildTodayView(input: {
 	sessions: readonly TodaySession[];
 	/** Learner actions per local day. */
 	activity: ReadonlyMap<string, number>;
-	course: CourseView;
+	courses: readonly CourseView[];
+	study: TodayStudy;
 }): TodayView {
 	const today = localDay(input.now);
-	const sectionOf = new Map<string, CourseSectionView>();
-	for (const chapter of input.course.chapters) {
-		for (const section of chapter.sections) for (const s of section.sessions) sectionOf.set(s.id, section);
+	const sectionOf = new Map<string, { section: CourseSectionView; courseTitle: string }>();
+	for (const course of input.courses) {
+		for (const chapter of course.chapters) {
+			for (const section of chapter.sections) {
+				for (const s of [...section.sessions, ...section.practiceSessions]) sectionOf.set(s.id, { section, courseTitle: course.title });
+			}
+		}
 	}
-	const item = (s: TodaySession): TodayItem => ({ ...s, section: sectionOf.get(s.id) ?? null });
+	const item = (s: TodaySession): TodayItem => {
+		const owner = sectionOf.get(s.id);
+		return { ...s, section: owner?.section ?? null, courseTitle: owner?.courseTitle ?? null };
+	};
 	const active = [...input.sessions]
 		.filter((s) => s.messageCount > 0)
 		.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
 		.map(item);
 	const studyDays = [...input.activity.entries()].filter(([, n]) => n > 0).map(([day]) => day);
+	const taking = input.courses.filter((c) => c.available && !c.archived);
 	return {
 		dateLabel: input.now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }),
 		today,
@@ -70,7 +90,15 @@ export function buildTodayView(input: {
 		week: lastSevenDays(new Set(studyDays), today),
 		continueSession: active[0] ?? null,
 		recent: active.slice(1, 6),
-		course: input.course,
+		workout: buildWorkout({
+			courses: taking,
+			focusCourseId: input.study.focusCourseId,
+			workoutMinutes: input.study.workoutMinutes,
+			reviewsOn: input.study.reviews,
+			today,
+		}),
+		courses: taking.map(summarizeCourse).sort((a, b) => (b.lastActive ?? "").localeCompare(a.lastActive ?? "")),
+		study: input.study,
 		counts: {
 			lessons: input.sessions.filter((s) => s.kind === "teach").length,
 			practice: input.sessions.filter((s) => s.kind === "practice").length,

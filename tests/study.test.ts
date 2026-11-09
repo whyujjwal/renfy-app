@@ -144,11 +144,13 @@ describe("today: the page model", () => {
 				session("drill", "2026-11-05T10:00:00.000Z", { kind: "practice" }),
 			],
 			activity: new Map([["2026-11-08", 3], ["2026-11-09", 1]]),
-			course,
+			courses: [course],
+			study: { workoutMinutes: 30, reviews: true, focusCourseId: null },
 		});
 		assert.equal(view.today, "2026-11-09");
 		assert.equal(view.continueSession?.id, "latest");
 		assert.equal(view.continueSession?.section?.id, "2.1", "the lesson's place in the book");
+		assert.equal(view.continueSession?.courseTitle, "Dive into Deep Learning");
 		assert.deepEqual(view.recent.map((s) => s.id), ["drill", "old"]);
 		assert.equal(view.recent[0]!.section, null);
 		assert.deepEqual(view.counts, { lessons: 3, practice: 1, studyDays: 2 });

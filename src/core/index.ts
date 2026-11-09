@@ -27,6 +27,7 @@ export * from "./course.ts";
 export * from "./course-library.ts";
 export * from "./study.ts";
 export * from "./today.ts";
+export * from "./workout.ts";
 
 export * from "./question-core.ts";
 // The event bus (push architecture, 2026-10-02): vocabulary + emit/subscribe

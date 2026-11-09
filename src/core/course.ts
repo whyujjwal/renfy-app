@@ -133,6 +133,8 @@ export interface CourseSectionView extends CourseSection {
 	minutes: number;
 	/** Spaced-review state once ticked done (null while not done). */
 	review: ReviewState | null;
+	/** The local day the latest spaced review started, if any. */
+	lastReviewOn?: string;
 }
 
 export interface CourseChapterView {
@@ -592,6 +594,7 @@ export function buildCourseView(
 			practiceSessions: newestFirst(practiceFor.get(s.id)?.values()),
 			minutes: minutesOf(s),
 			review: entry.done ? reviewState(entry.doneAt, entry.reviews ?? [], today) : null,
+			...(entry.reviews?.length ? { lastReviewOn: localDay(entry.reviews.at(-1)!) } : {}),
 		};
 		if (view.done) done++;
 		else {
@@ -640,4 +643,44 @@ export function uniqueCourseCode(code: string, taken: readonly string[]): string
 		const candidate = `${base.slice(0, 12 - suffix.length)}${suffix}`;
 		if (!used.has(candidate.toUpperCase())) return candidate;
 	}
+}
+
+/** One row of the courses list: progress and what's next, without the sections. */
+export interface CourseSummary {
+	id: string;
+	code: string;
+	title: string;
+	origin: CourseOrigin;
+	done: number;
+	total: number;
+	nextId: string | null;
+	nextTitle: string | null;
+	minutesLeft: number;
+	dueReviews: number;
+	/** The latest session or tick in this course (ISO), or null. */
+	lastActive: string | null;
+	archived: boolean;
+}
+
+export function summarizeCourse(view: CourseView): CourseSummary {
+	let lastActive: string | null = null;
+	for (const section of view.chapters.flatMap((c) => c.sections)) {
+		for (const stamp of [...section.sessions.map((c) => c.updatedAt), ...section.practiceSessions.map((c) => c.updatedAt), section.doneAt]) {
+			if (stamp && (!lastActive || stamp > lastActive)) lastActive = stamp;
+		}
+	}
+	return {
+		id: view.id,
+		code: view.code,
+		title: view.title,
+		origin: view.origin,
+		done: view.done,
+		total: view.total,
+		nextId: view.next?.id ?? null,
+		nextTitle: view.next?.title ?? null,
+		minutesLeft: view.minutesLeft,
+		dueReviews: view.dueReviews.length,
+		lastActive,
+		archived: view.archived === true,
+	};
 }
