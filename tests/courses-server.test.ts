@@ -124,7 +124,9 @@ describe("courses server", () => {
 		assert.equal(first?.done, true);
 		assert.equal(first?.kind, "problem");
 		assert.equal(first?.difficulty, "easy");
-		assert.ok(first?.doneAt);
+		// Ticked before Renfy: done, but not dated today, not a study day and no review pile.
+		assert.equal(first?.doneAt, undefined);
+		assert.equal(first?.review, null);
 		assert.equal(view?.chapters[1]?.sections[0]?.url, "https://leetcode.com/problems/number-of-islands/");
 	});
 

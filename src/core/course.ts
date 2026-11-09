@@ -665,7 +665,8 @@ export function buildCourseView(
 			sessions: newestFirst(teachFor.get(s.id)?.values()),
 			practiceSessions: newestFirst(practiceFor.get(s.id)?.values()),
 			minutes: minutesOf(s),
-			review: entry.done ? reviewState(entry.doneAt, entry.reviews ?? [], today) : null,
+			// Undated ticks (imported as already done) have no review schedule.
+			review: entry.done && entry.doneAt ? reviewState(entry.doneAt, entry.reviews ?? [], today) : null,
 			...(entry.reviews?.length ? { lastReviewOn: localDay(entry.reviews.at(-1)!) } : {}),
 			...(entry.takeaway ? { takeaway: entry.takeaway, ...(entry.takeawayAt ? { takeawayAt: entry.takeawayAt } : {}) } : {}),
 		};

@@ -253,10 +253,12 @@ export function importTrack(body: unknown): CourseImportOutcome {
 	});
 	writeStoredCourse(course);
 	if (doneIds.length > 0) {
-		writeCourseProgressFor(
-			course.id,
-			doneIds.reduce((progress, sectionId) => applyCourseUpdate(progress, { sectionId, done: true }, now), EMPTY_COURSE_PROGRESS),
-		);
+		// Ticked before Renfy: done, but undated, so they are not counted as
+		// study today and do not all come back as reviews at once.
+		writeCourseProgressFor(course.id, {
+			version: 1,
+			sections: Object.fromEntries(doneIds.map((sectionId) => [sectionId, { done: true }])),
+		});
 	}
 	return { ok: true, course };
 }
