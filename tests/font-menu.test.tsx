@@ -147,11 +147,11 @@ describe("the emphasis-ink factory ruling (globals.css)", () => {
 		assert.ok(!/html\.light \{[^}]*--lh-ink-/.test(css), "light mode never pins its own ink hexes");
 	});
 
-	it("the appearance rows' empty-state labels say 'same as text'", () => {
+	it("the appearance rows' empty-state hints say to leave them empty to match normal text", () => {
 		const html = renderToStaticMarkup(
 			<AppearanceSection appearance={undefined} onSectionChange={() => {}} />,
 		);
-		assert.equal((html.match(/Empty = same as text/g) ?? []).length, 2, "bold + italic rows");
+		assert.equal((html.match(/Leave empty to match normal text\./g) ?? []).length, 2, "bold + italic rows");
 		assert.ok(!html.includes("#ee928c"));
 		assert.ok(!html.includes("#6fa9d6"));
 	});
