@@ -98,3 +98,6 @@ export * from "./platform.ts";
 export * from "./course-design.ts";
 
 export * from "./track-import.ts";
+export * from "./learning-log.ts";
+export * from "./study-time.ts";
+export * from "./progress.ts";

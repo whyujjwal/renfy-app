@@ -13,7 +13,7 @@ import { describe, it } from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SettingsPageBody, settingsNav, type SettingsSectionId } from "../components/settings/settings-page.tsx";
 import { putSettingsSection } from "../components/settings/settings-write.ts";
-import { StudySectionBody } from "../components/settings/study-section.tsx";
+import { composeStudy, StudySectionBody } from "../components/settings/study-section.tsx";
 import { platformFeatures, type PlatformInfo } from "../src/core/platform.ts";
 
 const platform = (mode: "personal" | "hosted"): PlatformInfo => ({
@@ -172,6 +172,18 @@ describe("Study section", () => {
 		assert.ok(!html.includes("Old course"), "archived courses are not offered");
 		assert.ok(html.includes("Bring back finished sections for review"));
 		assert.match(html, /aria-checked="true"[^>]*aria-label="reviews"|aria-label="reviews"[^>]*aria-checked="true"/);
+	});
+	it("offers the weekly goal in hours and marks the chosen one", () => {
+		const html = renderToStaticMarkup(<StudySectionBody study={{ weeklyHours: 7 }} courses={courses} onSave={() => {}} />);
+		assert.match(html, /Weekly goal/);
+		for (const h of [2, 3, 5, 7, 10, 15]) assert.ok(html.includes(`data-testid="weekly-${h}"`), `${h} hours`);
+		assert.match(html, /aria-checked="true"[^>]*data-testid="weekly-7"/);
+		const defaults = renderToStaticMarkup(<StudySectionBody study={undefined} courses={courses} onSave={() => {}} />);
+		assert.match(defaults, /aria-checked="true"[^>]*data-testid="weekly-5"/);
+	});
+	it("carries the weekly goal when another study setting changes", () => {
+		assert.equal(composeStudy({ weeklyHours: 10 }, { reviews: false }).weeklyHours, 10);
+		assert.equal(composeStudy(undefined, {}).weeklyHours, 5);
 	});
 	it("saves through PUT /api/settings/study with the whole section", async () => {
 		const calls: { url: string; init: RequestInit }[] = [];

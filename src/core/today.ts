@@ -7,6 +7,7 @@
  */
 import { summarizeCourse, type CourseSectionView, type CourseSummary, type CourseView } from "./course.ts";
 import { lastSevenDays, localDay, streakSummary, type StreakSummary, type WeekDay } from "./study.ts";
+import { weekMinutes } from "./study-time.ts";
 import { buildWorkout, type Workout } from "./workout.ts";
 
 /** The slice of a chat summary the Today page shows. */
@@ -48,6 +49,9 @@ export interface TodayView {
 	/** The courses being taken (not archived), most recently used first. */
 	courses: CourseSummary[];
 	study: TodayStudy;
+	/** Estimated minutes studied in the last 7 days, and the weekly goal in minutes. */
+	weekMinutes: number;
+	goalMinutes: number;
 	counts: { lessons: number; practice: number; studyDays: number };
 }
 
@@ -65,6 +69,8 @@ export function buildTodayView(input: {
 	activity: ReadonlyMap<string, number>;
 	courses: readonly CourseView[];
 	study: TodayStudy;
+	/** Estimated minutes per local day (sessions plus the learning log). */
+	minutesByDay?: ReadonlyMap<string, number>;
 }): TodayView {
 	const today = localDay(input.now);
 	const sectionOf = new Map<string, { section: CourseSectionView; courseTitle: string }>();
@@ -101,6 +107,8 @@ export function buildTodayView(input: {
 		}),
 		courses: taking.map(summarizeCourse).sort((a, b) => (b.lastActive ?? "").localeCompare(a.lastActive ?? "")),
 		study: input.study,
+		weekMinutes: weekMinutes(input.minutesByDay ?? new Map(), today),
+		goalMinutes: (input.study.weeklyHours ?? 5) * 60,
 		counts: {
 			lessons: input.sessions.filter((s) => s.kind === "teach").length,
 			practice: input.sessions.filter((s) => s.kind === "practice").length,

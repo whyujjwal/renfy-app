@@ -10,13 +10,15 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BookOpenIcon, CheckIcon, DumbbellIcon, PlusIcon } from "lucide-react";
+import { BookOpenIcon, CheckIcon, DumbbellIcon, ExternalLinkIcon, PlusIcon } from "lucide-react";
 import { TopBar } from "@/components/top-bar";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { LogDialog } from "@/components/log-dialog";
 import { readingLeft, sectionName } from "@/components/course-view";
 import { START_FAILURE, startCourseLesson, startCoursePractice, startCourseReview } from "@/components/course-actions";
 import { timeAgo } from "@/components/sidebar";
-import { sessionNeeds, type CourseSectionView, type TodayItem, type TodayView } from "@/src/core";
+import { sessionNeeds, TAKEAWAY_MAX, weekSentence, type CourseSectionView, type Difficulty, type TodayItem, type TodayView } from "@/src/core";
 
 /** The week, said plainly. */
 export function weekLine(view: Pick<TodayView, "streak">): string {
@@ -32,6 +34,37 @@ export function workoutLine(view: Pick<TodayView, "workout">): string {
 	const m = view.workout.minutes;
 	if (m === 0) return "Nothing planned yet.";
 	return `${readingLeft(m).replace(/^a/, "A")} today.`;
+}
+
+const DIFFICULTY_LABEL: Record<Difficulty, string> = { easy: "Easy", medium: "Medium", hard: "Hard" };
+
+function DifficultyChip({ difficulty }: { difficulty: Difficulty | undefined }) {
+	if (!difficulty) return null;
+	return <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground">{DIFFICULTY_LABEL[difficulty]}</span>;
+}
+
+/** The optional one-line takeaway asked for when something is marked done. */
+function TakeawayField({ busy, onSave, onSkip }: { busy: boolean; onSave: (takeaway: string) => void; onSkip: () => void }) {
+	const [text, setText] = useState("");
+	return (
+		<form
+			data-testid="takeaway-field"
+			className="mt-3 space-y-2"
+			onSubmit={(e) => {
+				e.preventDefault();
+				onSave(text.trim());
+			}}
+		>
+			<label className="block text-sm font-medium">
+				Your takeaway (optional)
+				<Input className="mt-1.5 font-normal" value={text} maxLength={TAKEAWAY_MAX} autoFocus placeholder="One line you want to remember" onChange={(e) => setText(e.target.value)} />
+			</label>
+			<div className="flex gap-2">
+				<Button type="submit" size="sm" disabled={busy}>Save</Button>
+				<Button type="button" size="sm" variant="ghost" disabled={busy} onClick={onSkip}>Skip</Button>
+			</div>
+		</form>
+	);
 }
 
 function Panel({ className = "", children, ...rest }: React.HTMLAttributes<HTMLElement>) {
@@ -63,6 +96,7 @@ function Step({ n, done, title, children, testid }: { n: number; done: boolean; 
 }
 
 type SectionAction = (courseId: string, s: CourseSectionView) => void;
+type SaveDone = (courseId: string, s: CourseSectionView, takeaway: string) => void;
 
 function WorkoutPanel({
 	view,
@@ -71,6 +105,8 @@ function WorkoutPanel({
 	onReview,
 	onPractice,
 	onMarkDone,
+	takeawayFor,
+	onSaveDone,
 }: {
 	view: TodayView;
 	busyId: string | null;
@@ -78,6 +114,8 @@ function WorkoutPanel({
 	onReview: SectionAction;
 	onPractice: SectionAction;
 	onMarkDone: SectionAction;
+	takeawayFor: string | null;
+	onSaveDone: SaveDone;
 }) {
 	const { workout } = view;
 	if (view.courses.length === 0) {
@@ -139,28 +177,65 @@ function WorkoutPanel({
 					)}
 				</Step>
 
-				<Step n={2} done={main?.done ?? false} title={main ? `Learn: ${sectionName(main.section)}` : "Learn something new"} testid="workout-main">
+				<Step
+					n={2}
+					done={main?.done ?? false}
+					title={main ? (main.kind === "problem" ? `Solve: ${main.section.title}` : `Learn: ${sectionName(main.section)}`) : "Learn something new"}
+					testid="workout-main"
+				>
 					{main ? (
 						<>
-							<p className="mt-1 text-sm text-muted-foreground">
-								{main.courseTitle}. About {main.minutes} {main.minutes === 1 ? "minute" : "minutes"}.
-								{main.finishedToday && ` You finished “${main.finishedToday}” today, so this one is a bonus.`}
-								{main.section.sessions.length > 0 && !main.finishedToday && " You have a lesson open on it."}
+							<p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+								{main.kind === "problem" && <DifficultyChip difficulty={main.section.difficulty} />}
+								<span>
+									{main.courseTitle}. About {main.minutes} {main.minutes === 1 ? "minute" : "minutes"}.
+									{main.finishedToday && ` You finished “${main.finishedToday}” today, so this one is a bonus.`}
+									{main.section.sessions.length > 0 && !main.finishedToday && (main.kind === "problem" ? " You have a session open on it." : " You have a lesson open on it.")}
+								</span>
 							</p>
-							<div className="mt-3 flex flex-wrap gap-2">
-								{main.section.sessions[0] ? (
-									<Button asChild size="sm">
-										<Link href={`/chat/${main.section.sessions[0].id}`} data-testid="today-continue-main">Continue lesson</Link>
+							{takeawayFor === main.section.id ? (
+								<TakeawayField busy={busy(main.section)} onSave={(t) => onSaveDone(main.courseId, main.section, t)} onSkip={() => onSaveDone(main.courseId, main.section, "")} />
+							) : (
+								<div className="mt-3 flex flex-wrap gap-2">
+									{main.section.sessions[0] ? (
+										<Button asChild size="sm">
+											<Link href={`/chat/${main.section.sessions[0].id}`} data-testid="today-continue-main">{main.kind === "problem" ? "Continue" : "Continue lesson"}</Link>
+										</Button>
+									) : (
+										<Button size="sm" data-testid="today-start-main" disabled={busy(main.section)} onClick={() => onStart(main.courseId, main.section)}>
+											{busy(main.section) ? "Starting…" : main.kind === "problem" ? "Solve with the tutor" : "Start lesson"}
+										</Button>
+									)}
+									{main.kind === "problem" && main.section.url && (
+										<Button asChild size="sm" variant="secondary">
+											<a href={main.section.url} target="_blank" rel="noopener noreferrer">
+												Open problem
+												<ExternalLinkIcon className="size-3.5" />
+											</a>
+										</Button>
+									)}
+									<Button size="sm" variant="ghost" disabled={busy(main.section)} onClick={() => onMarkDone(main.courseId, main.section)}>
+										{main.kind === "problem" ? "Mark as solved" : isBook(main.courseId) ? "Mark as read" : "Mark as done"}
 									</Button>
-								) : (
-									<Button size="sm" data-testid="today-start-main" disabled={busy(main.section)} onClick={() => onStart(main.courseId, main.section)}>
-										{busy(main.section) ? "Starting…" : "Start lesson"}
-									</Button>
-								)}
-								<Button size="sm" variant="ghost" disabled={busy(main.section)} onClick={() => onMarkDone(main.courseId, main.section)}>
-									{isBook(main.courseId) ? "Mark as read" : "Mark as done"}
-								</Button>
-							</div>
+								</div>
+							)}
+							{main.kind === "problem" && main.more.length > 0 && (
+								<div className="mt-4">
+									<p className="text-sm text-muted-foreground">Then, if you have time:</p>
+									<ul className="mt-2 space-y-1.5">
+										{main.more.map((p) => (
+											<li key={p.id} className="flex items-center gap-2 text-sm">
+												{p.url ? (
+													<a href={p.url} target="_blank" rel="noopener noreferrer" className="min-w-0 truncate font-medium hover:text-primary hover:underline">{p.title}</a>
+												) : (
+													<span className="min-w-0 truncate font-medium">{p.title}</span>
+												)}
+												<DifficultyChip difficulty={p.difficulty} />
+											</li>
+										))}
+									</ul>
+								</div>
+							)}
 						</>
 					) : (
 						<p className="mt-1 text-sm text-muted-foreground">You’ve finished every track you’re on. Add another when you’re ready.</p>
@@ -282,6 +357,9 @@ export function TodayBody({
 	onReview,
 	onPractice,
 	onMarkDone,
+	takeawayFor = null,
+	onSaveDone = () => {},
+	onLog = () => {},
 }: {
 	view: TodayView;
 	busyId: string | null;
@@ -290,19 +368,29 @@ export function TodayBody({
 	onReview: SectionAction;
 	onPractice: SectionAction;
 	onMarkDone: SectionAction;
+	/** The section whose "done" is waiting for an optional takeaway. */
+	takeawayFor?: string | null;
+	onSaveDone?: SaveDone;
+	onLog?: () => void;
 }) {
 	const mainSessionId = view.workout.main?.section.sessions[0]?.id;
 	const pickUp = view.continueSession && view.continueSession.id !== mainSessionId ? view.continueSession : null;
 	return (
 		<div className="space-y-6">
-			<header>
-				<p className="text-sm text-muted-foreground">{view.dateLabel}</p>
-				<h1 className="mt-1 font-title text-[34px]">Today</h1>
+			<header className="flex flex-wrap items-end justify-between gap-3">
+				<div>
+					<p className="text-sm text-muted-foreground">{view.dateLabel}</p>
+					<h1 className="mt-1 font-title text-[34px]">Today</h1>
+				</div>
+				<Button variant="secondary" onClick={onLog} data-testid="today-log">
+					<PlusIcon className="size-4" />
+					Log learning
+				</Button>
 			</header>
 
 			{pickUp && <ContinueLine item={pickUp} />}
 
-			<WorkoutPanel view={view} busyId={busyId} onStart={onStart} onReview={onReview} onPractice={onPractice} onMarkDone={onMarkDone} />
+			<WorkoutPanel view={view} busyId={busyId} onStart={onStart} onReview={onReview} onPractice={onPractice} onMarkDone={onMarkDone} takeawayFor={takeawayFor} onSaveDone={onSaveDone} />
 			{error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
 			<div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
@@ -326,6 +414,12 @@ export function TodayBody({
 						<WeekDots view={view} />
 					</div>
 					<p data-testid="today-week-line" className="mt-4 text-sm text-muted-foreground">{weekLine(view)}</p>
+					<p data-testid="today-goal-line" className="mt-3 text-sm">
+						{weekSentence({ days: view.streak.lastSevenDays, minutes: view.weekMinutes, goalHours: view.goalMinutes / 60 })}
+					</p>
+					<span data-testid="today-goal-bar" className="mt-2 block h-1.5 overflow-hidden rounded-full bg-border" aria-hidden="true">
+						<span className="block h-full rounded-full bg-primary" style={{ width: `${view.goalMinutes === 0 ? 0 : Math.min(100, (view.weekMinutes / view.goalMinutes) * 100)}%` }} />
+					</span>
 				</Panel>
 			</div>
 
@@ -343,6 +437,8 @@ export function TodayPage({ initial }: { initial: TodayView }) {
 	const router = useRouter();
 	const [busyId, setBusyId] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
+	const [takeawayFor, setTakeawayFor] = useState<string | null>(null);
+	const [logOpen, setLogOpen] = useState(false);
 
 	const launch = async (courseId: string, s: CourseSectionView, start: typeof startCourseLesson) => {
 		const course = initial.workout.courses[courseId];
@@ -357,16 +453,18 @@ export function TodayPage({ initial }: { initial: TodayView }) {
 		}
 	};
 
-	const markDone = async (courseId: string, s: CourseSectionView) => {
+	// Marking done first asks for an optional takeaway; Save or Skip then ticks it.
+	const saveDone = async (courseId: string, s: CourseSectionView, takeaway: string) => {
 		setBusyId(s.id);
 		setError(null);
 		try {
 			const res = await fetch(`/api/courses/${encodeURIComponent(courseId)}`, {
 				method: "PUT",
 				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ sectionId: s.id, done: true }),
+				body: JSON.stringify({ sectionId: s.id, done: true, ...(takeaway ? { takeaway } : {}) }),
 			});
 			if (!res.ok) throw new Error();
+			setTakeawayFor(null);
 			router.refresh();
 		} catch {
 			setError("That tick wasn’t saved. Try again.");
@@ -389,10 +487,14 @@ export function TodayPage({ initial }: { initial: TodayView }) {
 						onStart={(courseId, s) => void launch(courseId, s, startCourseLesson)}
 						onReview={(courseId, s) => void launch(courseId, s, startCourseReview)}
 						onPractice={(courseId, s) => void launch(courseId, s, startCoursePractice)}
-						onMarkDone={(courseId, s) => void markDone(courseId, s)}
+						onMarkDone={(_courseId, s) => setTakeawayFor(s.id)}
+						takeawayFor={takeawayFor}
+						onSaveDone={(courseId, s, takeaway) => void saveDone(courseId, s, takeaway)}
+						onLog={() => setLogOpen(true)}
 					/>
 				</div>
 			</main>
+			<LogDialog open={logOpen} onClose={() => setLogOpen(false)} onSaved={() => router.refresh()} />
 		</div>
 	);
 }

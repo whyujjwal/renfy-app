@@ -60,3 +60,5 @@ export * from "./custom-provider.ts";
 export { customProviderGet, customProviderMutation } from "./custom-provider-http.ts";
 export * from "./platform.ts";
 export * from "./course-designs.ts";
+export * from "./learning-log.ts";
+export * from "./progress.ts";

@@ -212,6 +212,14 @@ describe("sidebar", () => {
 		assert.match(html, /href="\/tracks"/);
 		assert.doesNotMatch(html, /D2L course/);
 	});
+
+	it("has a Progress row after Tracks that lights up on /progress", () => {
+		const html = renderToStaticMarkup(<MainNav pathname="/progress" />);
+		assert.match(html, /data-testid="open-progress"[^>]*aria-current="page"|aria-current="page"[^>]*data-testid="open-progress"/);
+		assert.match(html, /href="\/progress"/);
+		assert.ok(html.indexOf('open-tracks') < html.indexOf('open-progress'));
+		assert.doesNotMatch(renderToStaticMarkup(<MainNav pathname="/" />), /open-progress"[^>]*aria-current/);
+	});
 });
 
 describe("old course addresses", () => {

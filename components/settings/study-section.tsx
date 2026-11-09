@@ -1,11 +1,11 @@
 "use client";
 /**
  * Settings, Study: how long the daily workout is, which course it draws
- * from, and whether finished sections come back for review. Saves the whole
+ * from, and the weekly goal, and whether finished sections come back for review. Saves the whole
  * section on every change (PUT /api/settings/study).
  */
 import { useEffect, useState } from "react";
-import { WORKOUT_MINUTES, type StudySettings } from "@/src/core";
+import { WEEKLY_HOURS, WORKOUT_MINUTES, type StudySettings } from "@/src/core";
 import { SettingsGroup, SettingsRow, SettingsSection, ThinSelect, Toggle } from "./controls.tsx";
 
 export interface CourseChoice {
@@ -19,6 +19,7 @@ export interface StudyBody {
 	workoutMinutes: number;
 	focusCourseId: string | null;
 	reviews: boolean;
+	weeklyHours: number;
 }
 
 const LAST_USED = "";
@@ -30,6 +31,7 @@ export function composeStudy(study: StudySettings | undefined, change: Partial<S
 		workoutMinutes: study?.workoutMinutes ?? 30,
 		focusCourseId: study?.focusCourseId ?? null,
 		reviews: study?.reviews ?? true,
+		weeklyHours: study?.weeklyHours ?? 5,
 		...change,
 	};
 }
@@ -81,6 +83,28 @@ export function StudySectionBody({
 							<option key={c.id} value={c.id}>{c.title}</option>
 						))}
 					</ThinSelect>
+				</SettingsRow>
+			</SettingsGroup>
+			<SettingsGroup label="Weekly goal" testid="group-weekly-goal">
+				<SettingsRow label="How many hours a week?" hint="Today and Progress show your week against this. It is a guide, not a rule." testid="row-weekly-hours">
+					<div role="radiogroup" aria-label="Weekly goal in hours" className="flex flex-wrap gap-1 rounded-lg border border-border bg-muted/40 p-0.5">
+						{WEEKLY_HOURS.map((h) => {
+							const active = current.weeklyHours === h;
+							return (
+								<button
+									key={h}
+									type="button"
+									role="radio"
+									aria-checked={active}
+									data-testid={`weekly-${h}`}
+									onClick={() => onSave(composeStudy(study, { weeklyHours: h }))}
+									className={`h-8 rounded-md px-3 text-sm font-medium transition-colors ${active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+								>
+									{h} hours
+								</button>
+							);
+						})}
+					</div>
 				</SettingsRow>
 			</SettingsGroup>
 			<SettingsGroup label="Reviews" testid="group-reviews">

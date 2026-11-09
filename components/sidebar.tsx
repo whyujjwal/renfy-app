@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { MenuShell } from "@/components/menu-shell";
 import { DeleteSessionDialog } from "@/components/delete-session-dialog";
 import type { ChatDeleteMode } from "@/src/core";
-import { BookOpenIcon, DumbbellIcon, PanelLeftCloseIcon, SunIcon, WaypointsIcon, PanelLeftOpenIcon, PlusIcon, SearchIcon, SettingsIcon } from "lucide-react";
+import { BookOpenIcon, ChartNoAxesColumnIcon, DumbbellIcon, PanelLeftCloseIcon, SunIcon, WaypointsIcon, PanelLeftOpenIcon, PlusIcon, SearchIcon, SettingsIcon } from "lucide-react";
 import { ActivitySection } from "@/components/activity-dock";
 import { CoverageMenuBlock } from "@/components/extraction-coverage";
 import { LhMark } from "@/components/lh-mark";
@@ -382,6 +382,7 @@ export function MainNav({ pathname }: { pathname: string | null }) {
 				testid="open-tracks"
 				active={pathname === "/tracks" || (pathname?.startsWith("/tracks/") ?? false)}
 			/>
+			<NavRow href="/progress" icon={<ChartNoAxesColumnIcon className="size-4" />} label="Progress" testid="open-progress" active={pathname === "/progress"} />
 			<NavRow
 				href="/chat/new?mode=practice"
 				icon={<DumbbellIcon className="size-4" />}
