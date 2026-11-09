@@ -52,6 +52,7 @@ export const BACKGROUND_MODEL_ROLES = [
 	"visualMaker",
 	"extractor",
 	"auditor",
+	"courseDesigner",
 ] as const;
 
 export type BackgroundModelRole = (typeof BACKGROUND_MODEL_ROLES)[number];
@@ -327,6 +328,8 @@ export const ROLE_SLOT: Readonly<Record<ModelRole, ModelSlotName>> = {
 	demoBuilder: "cheap",
 	extractor: "cheap",
 	auditor: "cheap",
+	// Planning a whole course is judgement work: the tutor model.
+	courseDesigner: "strong",
 	visualMaker: "vision",
 	pdfReader: "vision",
 };

@@ -14,6 +14,7 @@ import {
 	FACTORY_SETTINGS,
 	BACKGROUND_MODEL_ROLES,
 	isHexColor,
+	ROLE_SLOT,
 	sanitizeUserSettings,
 } from "../src/core/settings.ts";
 
@@ -210,13 +211,20 @@ describe("sanitizeUserSettings", () => {
 		assert.deepEqual(out.agent?.tools, { quiz: false, demo: true });
 	});
 
-	it("BACKGROUND_MODEL_ROLES matches the five background roles (practice trio deleted 2026-10-04)", () => {
+	it("BACKGROUND_MODEL_ROLES matches the six background roles (practice trio deleted 2026-10-04; courseDesigner added 2026-11-09)", () => {
 		assert.deepEqual([...BACKGROUND_MODEL_ROLES], [
 			"researcher",
 			"demoBuilder",
 			"visualMaker",
 			"extractor",
 			"auditor",
+			"courseDesigner",
 		]);
+	});
+
+	it("the course designer's model override survives the sanitizer and draws on the strong slot", () => {
+		const out = sanitizeUserSettings({ agent: { models: { courseDesigner: { thinkingLevel: "high" } } } });
+		assert.deepEqual(out?.agent?.models?.courseDesigner, { thinkingLevel: "high" });
+		assert.equal(ROLE_SLOT.courseDesigner, "strong");
 	});
 });

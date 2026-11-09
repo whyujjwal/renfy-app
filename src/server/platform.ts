@@ -29,10 +29,18 @@ export function hostedRefusal(env: Record<string, string | undefined> = process.
 	return Response.json({ error: "Not available on the hosted Renfy." }, { status: 403, headers: { "Cache-Control": "no-store" } });
 }
 
-/** Work a restart would cut off: background jobs, extractions, live turns.
- *  (Course designs are added by the course-design work.) */
+/** Course designs in flight. src/server/course-designs.ts keeps them on
+ *  globalThis; read it there rather than import that module (it imports the
+ *  chat handler, which imports this one). */
+function designsRunning(): boolean {
+	const g = globalThis as typeof globalThis & { __renfyDesigns?: { runs: Map<string, unknown> } };
+	return (g.__renfyDesigns?.runs.size ?? 0) > 0;
+}
+
+/** Work a restart would cut off: background jobs, extractions, live turns
+ *  and course designs. */
 export function serverBusy(): boolean {
-	return extractionStatuses().length > 0 || anyTurnRunning() || anyRunningJob();
+	return extractionStatuses().length > 0 || anyTurnRunning() || anyRunningJob() || designsRunning();
 }
 
 export function platformInfo(env: Record<string, string | undefined> = process.env): PlatformInfo {

@@ -103,7 +103,8 @@ export type ModelRole =
 	| "visualMaker"
 	| "pdfReader"
 	| "extractor"
-	| "auditor";
+	| "auditor"
+	| "courseDesigner";
 
 /**
  * The LIVE graph store (src/store/graph.ts) — owned by the app's extraction

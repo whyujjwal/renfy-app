@@ -36,7 +36,7 @@ const b: ModelCatalogEntry = { ...a, id: "claude-opus-5-5", name: "Claude Opus 5
 function catalog(connected = true): ModelCatalogResponse {
 	return {
 		models: connected ? [a, b] : [], defaults: null,
-		rolePins: { researcher: null, demoBuilder: null, visualMaker: null, extractor: null, auditor: null },
+		rolePins: { researcher: null, demoBuilder: null, visualMaker: null, extractor: null, auditor: null, courseDesigner: null },
 		slots: { strong: { model: { provider: a.provider, id: a.id }, thinkingLevel: "low" }, cheap: { model: { provider: a.provider, id: a.id }, thinkingLevel: "high" }, vision: { model: { provider: a.provider, id: a.id }, thinkingLevel: "low" } },
 		providers: [{ ...provider, keyPresent: connected }],
 	};
@@ -289,7 +289,7 @@ test("shared refresh fences late failure as well as late success, and Retry clea
 	await answer(4, fresh);
 });
 
-test("cache retention is hidden by default, slot-specific, resettable, and preserved by model/thinking edits", async () => {
+test("cache retention is slot-specific, resettable, and preserved by model/thinking edits (it lives under More options on the page)", async () => {
 	installFetch(); await warm();
 	const changes: ModelsSettings[] = [];
 	const initial: ModelsSettings = {
@@ -302,12 +302,7 @@ test("cache retention is hidden by default, slot-specific, resettable, and prese
 		return <AgentSection agent={undefined} models={models} graph={undefined} compaction={undefined} onCompactionChange={() => {}} onSectionChange={() => {}} onModelsChange={(next) => { changes.push(next); setModels(next); }} />;
 	}
 	await render(<Settings />); await answer(1, catalog());
-	assert.equal(element("models-advanced").textContent, "Show advanced settings");
-	assert.equal(element("models-advanced").getAttribute("aria-expanded"), "false");
-	assert.equal(document.querySelector('[data-testid="slot-cache-strong"]'), null);
 	assert.equal(changes.length, 0, "mounting untouched controls writes nothing");
-	await click("models-advanced");
-	assert.equal(element("models-advanced").textContent, "Hide advanced settings");
 	assert.equal(element("slot-cache-strong").textContent, "Cache: long▾");
 	assert.equal(element("slot-cache-cheap").textContent, "Cache: default▾");
 	assert.equal(element("slot-cache-vision").textContent, "Cache: not requested▾");

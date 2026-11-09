@@ -12,6 +12,7 @@ import { describe, it } from "node:test";
 process.env.LH_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "renfy-busy-"));
 const { anyRunningJob, jobStore } = await import("../src/store/jobs.ts");
 const { anyTurnRunning, beginTurn, endTurn } = await import("../src/server/turn-liveness.ts");
+const { serverBusy } = await import("../src/server/platform.ts");
 
 describe("server busy", () => {
 	it("knows when any job in any chat is running", () => {
@@ -28,5 +29,14 @@ describe("server busy", () => {
 		assert.equal(anyTurnRunning(), true);
 		endTurn("c-live");
 		assert.equal(anyTurnRunning(), false);
+	});
+
+	it("counts a course design in flight as busy", () => {
+		assert.equal(serverBusy(), false);
+		const g = globalThis as typeof globalThis & { __renfyDesigns?: { runs: Map<string, unknown> } };
+		g.__renfyDesigns = { runs: new Map([["design-1", {}]]) };
+		assert.equal(serverBusy(), true);
+		g.__renfyDesigns.runs.clear();
+		assert.equal(serverBusy(), false);
 	});
 });
