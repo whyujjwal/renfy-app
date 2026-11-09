@@ -18,7 +18,7 @@ describe("study settings", () => {
 	});
 
 	it("resolves to a 30-minute workout with reviews on and no focus course", () => {
-		assert.deepEqual(resolveSettings(null).study, { workoutMinutes: 30, reviews: true, focusCourseId: null });
+		assert.deepEqual(resolveSettings(null).study, { workoutMinutes: 30, reviews: true, focusCourseId: null, weeklyHours: 5 });
 		assert.equal(resolveSettings({ version: 1, study: { workoutMinutes: 60 } }).study.workoutMinutes, 60);
 	});
 
@@ -31,5 +31,16 @@ describe("study settings", () => {
 		});
 		assert.deepEqual(parseStudySettingsBody({ focusCourseId: null }), { ok: true, settings: {} });
 		assert.equal(SETTINGS_SECTIONS.study, parseStudySettingsBody);
+	});
+});
+
+describe("study settings: weekly goal", () => {
+	it("keeps an offered weekly goal, defaults to 5 hours, and refuses others on write", () => {
+		assert.deepEqual(sanitizeUserSettings({ version: 1, study: { weeklyHours: 7 } })?.study, { weeklyHours: 7 });
+		assert.deepEqual(sanitizeUserSettings({ version: 1, study: { weeklyHours: 4 } })?.study, {});
+		assert.equal(resolveSettings(null).study.weeklyHours, 5);
+		assert.equal(resolveSettings({ version: 1, study: { weeklyHours: 10 } }).study.weeklyHours, 10);
+		assert.equal(parseStudySettingsBody({ weeklyHours: 4 }).ok, false);
+		assert.deepEqual(parseStudySettingsBody({ weeklyHours: 15 }), { ok: true, settings: { weeklyHours: 15 } });
 	});
 });

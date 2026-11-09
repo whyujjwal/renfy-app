@@ -5,17 +5,21 @@
  *   warm-up    spaced reviews that are due, most overdue first, at most a
  *              third of the workout (5 minutes each)
  *   main set   the focus course's (Settings → Study) open lesson, else its
- *              first unfinished section; with no focus, the course used last
+ *              first unfinished section; with no focus, the course used last.
+ *              On a practice track it is a Solve step: the next unsolved
+ *              problem plus up to two more that fit the time
  *   cool-down  practice problems on the section taught or finished last
  *
  * A step counts as done when it happened today. Pure: course views in, the
  * workout out.
  */
-import type { CourseMaterial, CourseOrigin, CourseSectionView, CourseView } from "./course.ts";
+import type { CourseMaterial, CourseOrigin, CourseSectionView, CourseView, SectionKind } from "./course.ts";
 import { localDay } from "./study.ts";
 
 export const REVIEW_MINUTES = 5;
 export const PRACTICE_MINUTES = 10;
+/** The most problems one Solve step offers. */
+export const MAX_PROBLEMS = 3;
 
 /** What starting a session needs to know about a course. */
 export interface WorkoutCourse {
@@ -44,8 +48,9 @@ export interface WorkoutStep {
 
 export interface Workout {
 	warmup: { items: WorkoutReview[]; /** Due reviews beyond today's warm-up. */ more: number; minutes: number; done: boolean };
-	/** finishedToday: the title of a section of this course ticked done today. */
-	main: (WorkoutStep & { finishedToday: string | null }) | null;
+	/** finishedToday: the title of a section of this course ticked done today.
+	 *  kind "problem": a Solve step; `more` holds the next problems that fit. */
+	main: (WorkoutStep & { finishedToday: string | null; kind: SectionKind; more: CourseSectionView[] }) | null;
 	cooldown: WorkoutStep | null;
 	/** Planned minutes in all. */
 	minutes: number;
@@ -70,6 +75,21 @@ function lastActivity(course: CourseView): string {
 		}
 	}
 	return latest;
+}
+
+/** Up to two more unsolved problems after `first`, in order, that fit the minutes left. */
+function moreProblems(course: CourseView, first: CourseSectionView, minutesLeft: number): CourseSectionView[] {
+	const more: CourseSectionView[] = [];
+	let left = minutesLeft;
+	const sections = sectionsOf(course);
+	for (const s of sections.slice(sections.findIndex((x) => x.id === first.id) + 1)) {
+		if (more.length >= MAX_PROBLEMS - 1) break;
+		if (s.done || s.kind !== "problem") continue;
+		if (s.minutes > left) break;
+		more.push(s);
+		left -= s.minutes;
+	}
+	return more;
 }
 
 export function buildWorkout(input: {
@@ -114,6 +134,7 @@ export function buildWorkout(input: {
 			.filter((s) => dayOf(s.doneAt) === today)
 			.sort((a, b) => (b.doneAt ?? "").localeCompare(a.doneAt ?? ""))[0];
 		const touched = next.sessions.some((c) => dayOf(c.updatedAt) === today);
+		const kind: SectionKind = next.kind === "problem" ? "problem" : "lesson";
 		main = {
 			courseId: course.id,
 			courseTitle: course.title,
@@ -121,6 +142,8 @@ export function buildWorkout(input: {
 			minutes: next.minutes,
 			done: Boolean(finished) || touched,
 			finishedToday: finished?.title ?? null,
+			kind,
+			more: kind === "problem" ? moreProblems(course, next, input.workoutMinutes - warmup.minutes - PRACTICE_MINUTES - next.minutes) : [],
 		};
 		break;
 	}

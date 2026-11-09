@@ -483,6 +483,8 @@ export interface CompactionSettings {
 
 /** Workout lengths the Today page offers, in minutes (Renfy). */
 export const WORKOUT_MINUTES = [15, 30, 45, 60] as const;
+/** Weekly study goals Settings offers, in hours (Renfy learning centre). */
+export const WEEKLY_HOURS = [2, 3, 5, 7, 10, 15] as const;
 
 /** Study (Renfy): the daily workout's length, the course its main set comes
  *  from, and whether finished sections come back for spaced reviews. */
@@ -491,6 +493,8 @@ export interface StudySettings {
 	/** Absent: the course used most recently. */
 	focusCourseId?: string;
 	reviews?: boolean;
+	/** The weekly study goal, in hours. */
+	weeklyHours?: number;
 }
 
 /** THE record. Every section optional (delta); unknown top-level keys are
@@ -536,7 +540,7 @@ export interface FactorySettings {
 	};
 	graph: Required<GraphSettings>;
 	compaction: Required<CompactionSettings>;
-	study: { workoutMinutes: number; reviews: boolean };
+	study: { workoutMinutes: number; reviews: boolean; weeklyHours: number };
 }
 
 export const FACTORY_SETTINGS: FactorySettings = {
@@ -553,7 +557,7 @@ export const FACTORY_SETTINGS: FactorySettings = {
 	},
 	graph: { enabled: true, rendering: true, extractionChunkTokens: 4096 },
 	compaction: { thresholdTokens: 150_000 },
-	study: { workoutMinutes: 30, reviews: true },
+	study: { workoutMinutes: 30, reviews: true, weeklyHours: 5 },
 };
 
 /** The chunk budget's validated floor (GraphSettings.extractionChunkTokens
@@ -839,6 +843,7 @@ function sanitizeStudy(raw: Record<string, unknown>): StudySettings {
 	if ((WORKOUT_MINUTES as readonly unknown[]).includes(raw.workoutMinutes)) out.workoutMinutes = raw.workoutMinutes as number;
 	if (isCourseId(raw.focusCourseId)) out.focusCourseId = raw.focusCourseId;
 	if (typeof raw.reviews === "boolean") out.reviews = raw.reviews;
+	if ((WEEKLY_HOURS as readonly unknown[]).includes(raw.weeklyHours)) out.weeklyHours = raw.weeklyHours as number;
 	return out;
 }
 

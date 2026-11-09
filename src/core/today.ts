@@ -30,6 +30,8 @@ export interface TodayStudy {
 	workoutMinutes: number;
 	reviews: boolean;
 	focusCourseId: string | null;
+	/** The weekly study goal in hours (Settings → Study). */
+	weeklyHours?: number;
 }
 
 export interface TodayView {

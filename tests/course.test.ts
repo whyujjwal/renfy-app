@@ -344,3 +344,70 @@ describe("course: any subject", () => {
 		assert.equal(view.chapters.flatMap((c) => c.sections).some((s) => s.sessions.some((c) => c.id === "d2l")), false);
 	});
 });
+
+// ── Learning centre groundwork: problems, imported tracks, takeaways ─────────
+
+const practiceRaw = {
+	id: "dsa-a2z",
+	code: "DSA",
+	title: "Striver A2Z DSA",
+	origin: "imported",
+	materials: [],
+	sections: [
+		{ id: "1.1", chapter: 1, chapterTitle: "Arrays", title: "Two Sum", isIntro: false, url: "https://leetcode.com/problems/two-sum/", words: 0, minutes: 20, kind: "problem", difficulty: "easy" },
+		{ id: "1.2", chapter: 1, chapterTitle: "Arrays", title: "3Sum", isIntro: false, url: "https://leetcode.com/problems/3sum/", words: 0, minutes: 30, kind: "problem", difficulty: "medium" },
+		{ id: "1.3", chapter: 1, chapterTitle: "Arrays", title: "Read: hashing basics", isIntro: false, url: "https://example.com/hashing", words: 0, minutes: 15, kind: "lesson", difficulty: "brutal" },
+	],
+};
+
+describe("course: practice tracks and takeaways", () => {
+	it("reads problem sections, their difficulty and an imported origin", () => {
+		const track = parseCourseDefinition(practiceRaw);
+		assert.equal(track.origin, "imported");
+		assert.equal(track.sections[0]!.kind, "problem");
+		assert.equal(track.sections[0]!.difficulty, "easy");
+		assert.equal(track.sections[2]!.kind, undefined, "lesson is the default and is not stored");
+		assert.equal(track.sections[2]!.difficulty, undefined, "an unknown difficulty is dropped");
+	});
+
+	it("labels a problem as a problem", () => {
+		const track = parseCourseDefinition(practiceRaw);
+		assert.equal(sectionLabel(track.sections[0]!), "Problem 1.1: Two Sum");
+		assert.equal(sectionLabel(track.sections[2]!), "Section 1.3: Read: hashing basics");
+	});
+
+	it("coaches a problem instead of teaching it, and asks it again in a review", () => {
+		const track = parseCourseDefinition(practiceRaw);
+		const coach = courseLessonPrompt(track, track.sections[0]!);
+		assert.match(coach, /Coach me through Problem 1\.1: Two Sum/);
+		assert.match(coach, /https:\/\/leetcode\.com\/problems\/two-sum\//);
+		assert.match(coach, /web_fetch/);
+		assert.match(coach, /one hint at a time/);
+		assert.match(coach, /Don't show me a full solution unless I ask/);
+		const again = courseReviewPrompt(track, track.sections[0]!);
+		assert.match(again, /^Give me Problem 1\.1: Two Sum \(easy\) again/);
+		const variations = coursePracticePrompt(track, track.sections[0]!);
+		assert.match(variations, /variations of Problem 1\.1: Two Sum/);
+	});
+
+	it("saves a takeaway with its time, shows it in the view, and clears it with an empty one", () => {
+		const now = new Date("2026-11-09T10:00:00.000Z");
+		let p = applyCourseUpdate(empty, { sectionId: "1.1", done: true }, now);
+		p = applyCourseUpdate(p, { sectionId: "1.1", takeaway: "  Hash maps turn the pair search into one pass.  " }, now);
+		assert.equal(p.sections["1.1"]!.takeaway, "Hash maps turn the pair search into one pass.");
+		assert.equal(p.sections["1.1"]!.takeawayAt, "2026-11-09T10:00:00.000Z");
+		assert.equal(parseCourseProgress(JSON.parse(JSON.stringify(p))).sections["1.1"]!.takeaway, "Hash maps turn the pair search into one pass.");
+		const view = buildCourseView(parseCourseDefinition(practiceRaw), p, [], "2026-11-09");
+		assert.equal(view.chapters[0]!.sections[0]!.takeaway, "Hash maps turn the pair search into one pass.");
+		p = applyCourseUpdate(p, { sectionId: "1.1", takeaway: "" }, now);
+		assert.equal(p.sections["1.1"]!.takeaway, undefined);
+		assert.equal(p.sections["1.1"]!.takeawayAt, undefined);
+		assert.equal(applyCourseUpdate(empty, { sectionId: "1.2", takeaway: "x".repeat(900) }, now).sections["1.2"]!.takeaway!.length, 500);
+	});
+
+	it("brings a takeaway back in the section's review", () => {
+		const track = parseCourseDefinition(designedRaw);
+		const prompt = courseReviewPrompt(track, { ...track.sections[0]!, takeaway: "A basis is a minimal spanning set." } as CourseSection & { takeaway: string });
+		assert.match(prompt, /When I finished this I wrote: "A basis is a minimal spanning set\."/);
+	});
+});

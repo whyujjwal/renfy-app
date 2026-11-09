@@ -25,6 +25,10 @@ export const D2L_COURSE_ID = "d2l";
 export const D2L_CODE = "D2L";
 
 export type MaterialKind = "book" | "course" | "video" | "article" | "docs" | "paper" | "exercises" | "other";
+/** A section to study (the default) or a problem to solve (practice tracks). */
+export type SectionKind = "lesson" | "problem";
+export type Difficulty = "easy" | "medium" | "hard";
+export const DIFFICULTIES: readonly Difficulty[] = ["easy", "medium", "hard"];
 export const MATERIAL_KINDS: readonly MaterialKind[] = ["book", "course", "video", "article", "docs", "paper", "exercises", "other"];
 
 /** A source a course draws on: a book, a lecture series, a docs site … */
@@ -66,9 +70,12 @@ export interface CourseSection {
 	materialId?: string;
 	/** Ideas for practice problems. */
 	practice?: string;
+	/** "problem" for a problem to solve; absent means a lesson. */
+	kind?: SectionKind;
+	difficulty?: Difficulty;
 }
 
-export type CourseOrigin = "book" | "designed" | "library";
+export type CourseOrigin = "book" | "designed" | "library" | "imported";
 
 /** A whole course: the plan, its materials and who it was made for. */
 export interface CourseDefinition {
@@ -105,6 +112,9 @@ export interface SectionProgress {
 	practiceChatIds?: string[];
 	/** When each of those workouts started (ISO). */
 	practices?: string[];
+	/** The learner's one-line takeaway, written when they finished it. */
+	takeaway?: string;
+	takeawayAt?: string;
 }
 
 export interface CourseProgress {
@@ -135,6 +145,9 @@ export interface CourseSectionView extends CourseSection {
 	review: ReviewState | null;
 	/** The local day the latest spaced review started, if any. */
 	lastReviewOn?: string;
+	/** The learner's one-line takeaway, and when they wrote it. */
+	takeaway?: string;
+	takeawayAt?: string;
 }
 
 export interface CourseChapterView {
@@ -180,7 +193,12 @@ export interface CourseUpdate {
 	reviewChatId?: string;
 	/** A practice workout started in this session. */
 	practiceChatId?: string;
+	/** The learner's one-line takeaway ("" clears it). */
+	takeaway?: string;
 }
+
+/** The longest takeaway kept. */
+export const TAKEAWAY_MAX = 500;
 
 /** What the prompt builders need to know about a course. */
 export type CoursePromptRef = Pick<CourseDefinition, "title" | "origin" | "materials"> &
@@ -194,10 +212,10 @@ export function d2lCourse(sections: CourseSection[]): CourseDefinition {
 const D2L_PROMPT_COURSE: CoursePromptRef = { title: COURSE_TITLE, url: COURSE_URL, origin: "book", materials: [] };
 
 /** "Section 2.1: Data Manipulation", "Chapter 2: Preliminaries", "Preface". */
-export function sectionLabel(s: Pick<CourseSection, "id" | "chapter" | "title" | "isIntro">): string {
+export function sectionLabel(s: Pick<CourseSection, "id" | "chapter" | "title" | "isIntro"> & { kind?: SectionKind }): string {
 	if (s.chapter === 0) return s.title;
 	if (s.isIntro) return `Chapter ${s.chapter}: ${s.title}`;
-	return `Section ${s.id}: ${s.title}`;
+	return `${s.kind === "problem" ? "Problem" : "Section"} ${s.id}: ${s.title}`;
 }
 
 /** The session title the course gives a lesson: "LA 1.1: Vectors". */
@@ -239,8 +257,12 @@ function partOf(s: CourseSection): string {
 }
 
 /** "the book Dive into Deep Learning (d2l.ai)" or `my course "…"`. */
+function isBookOrigin(c: CoursePromptRef): boolean {
+	return c.origin === "book" || c.origin === "library";
+}
+
 function courseRef(c: CoursePromptRef): string {
-	if (c.origin === "designed") return `my learning track "${c.title}"`;
+	if (!isBookOrigin(c)) return `my learning track "${c.title}"`;
 	const host = hostOf(c.url);
 	return `the book ${c.title}${host ? ` (${host})` : ""}`;
 }
@@ -256,7 +278,8 @@ function minutesOf(s: CourseSection): number {
 /** The opening message of a lesson: what to teach and where the material is. */
 export function courseLessonPrompt(c: CoursePromptRef, s: CourseSection): string {
 	const part = partOf(s);
-	if (c.origin !== "designed") {
+	if (s.kind === "problem") return problemCoachPrompt(c, s);
+	if (isBookOrigin(c)) {
 		const code = `its ${s.framework ?? "example"} code`;
 		const material = s.file
 			? `Lesson material: ${s.file} - read it first and follow its order, notation and ${code}. Show the book's figures from that file when they help.`
@@ -279,17 +302,51 @@ export function courseLessonPrompt(c: CoursePromptRef, s: CourseSection): string
 	return parts.join(" ");
 }
 
+/** "Problem 1.3: Two Sum (medium)" with its link, for the problem prompts. */
+function problemRef(c: CoursePromptRef, s: CourseSection): { part: string; link: string } {
+	const part = `${partOf(s)}${s.difficulty ? ` (${s.difficulty})` : ""}`;
+	return { part, link: s.url ?? materialFor(c, s)?.url ?? "" };
+}
+
+/** Solving a problem with the tutor as a coach, not a teacher. */
+function problemCoachPrompt(c: CoursePromptRef, s: CourseSection): string {
+	const { part, link } = problemRef(c, s);
+	return `Coach me through ${part} from ${courseRef(c)}.` +
+		(link ? ` The problem: ${link} - read it with web_fetch first.` : "") +
+		" Ask what I've tried, give me one hint at a time, and check my reasoning as I go." +
+		" Don't show me a full solution unless I ask for it." +
+		" When I've solved it, ask me to explain the key idea in one sentence.";
+}
+
+/** A takeaway the learner wrote, brought back into a review. */
+function takeawayLine(s: CourseSection & { takeaway?: string }): string {
+	return s.takeaway ? ` When I finished this I wrote: "${s.takeaway}". Check whether that still holds.` : "";
+}
+
 /** The opening message of a spaced review: recall practice on the section. */
-export function courseReviewPrompt(c: CoursePromptRef, s: CourseSection): string {
+export function courseReviewPrompt(c: CoursePromptRef, s: CourseSection & { takeaway?: string }): string {
+	if (s.kind === "problem") {
+		const { part, link } = problemRef(c, s);
+		return `Give me ${part} again, from ${courseRef(c)}, to solve from scratch.` +
+			(link ? ` The problem: ${link} - read it with web_fetch first.` : "") +
+			" Don't remind me of my old solution; hint only if I'm stuck." + takeawayLine(s);
+	}
 	const material = s.file
 		? `Material: ${s.file} - read it first.`
 		: `Material: ${s.url ?? materialFor(c, s)?.url ?? c.url ?? ""} - read it first with web_fetch.`;
 	return `Give me a short review of ${partOf(s)} from ${courseRef(c)}. ${material} ` +
-		"Ask me varied practice problems that make me recall and apply its key ideas without naming them first, one at a time, starting easy.";
+		"Ask me varied practice problems that make me recall and apply its key ideas without naming them first, one at a time, starting easy." +
+		takeawayLine(s);
 }
 
 /** The opening message of a section's workout (the cool-down). */
 export function coursePracticePrompt(c: CoursePromptRef, s: CourseSection): string {
+	if (s.kind === "problem") {
+		const { part, link } = problemRef(c, s);
+		return `Give me two or three variations of ${part} from ${courseRef(c)}, each a little harder, one at a time.` +
+			(link ? ` The original: ${link} - read it with web_fetch if you need it.` : "") +
+			" Wait for my answer before giving hints, and don't give the full solution until I've tried.";
+	}
 	const link = s.file ?? s.url ?? materialFor(c, s)?.url ?? c.url;
 	const read = s.file ? "read it first if you need it" : "read it with web_fetch if you need it";
 	return `Give me a short workout on ${partOf(s)} from ${courseRef(c)}: three problems that make me think, not just recall, ` +
@@ -420,6 +477,7 @@ function parseSection(raw: unknown, i: number, materials: ReadonlySet<string>, s
 	const practice = text(raw.practice, 600);
 	const framework = text(raw.framework, 40);
 	const file = text(raw.file, 1000);
+	const difficulty = DIFFICULTIES.includes(raw.difficulty as Difficulty) ? (raw.difficulty as Difficulty) : undefined;
 	return {
 		id,
 		chapter,
@@ -435,6 +493,8 @@ function parseSection(raw: unknown, i: number, materials: ReadonlySet<string>, s
 		...(where ? { where } : {}),
 		...(materialId ? { materialId } : {}),
 		...(practice ? { practice } : {}),
+		...(raw.kind === "problem" ? { kind: "problem" as const } : {}),
+		...(difficulty ? { difficulty } : {}),
 	};
 }
 
@@ -455,7 +515,7 @@ export function parseCourseDefinition(raw: unknown): CourseDefinition {
 	if (!Array.isArray(raw.sections) || raw.sections.length === 0) throw new Error(`course ${id} has no sections`);
 	const seen = new Set<string>();
 	const sections = raw.sections.map((row, i) => parseSection(row, i, materialIds, seen));
-	const origin: CourseOrigin = raw.origin === "book" || raw.origin === "library" ? raw.origin : "designed";
+	const origin: CourseOrigin = raw.origin === "book" || raw.origin === "library" || raw.origin === "imported" ? raw.origin : "designed";
 	const summary = text(raw.summary, 1000);
 	const goal = text(raw.goal, 1000);
 	const background = text(raw.background, 1000);
@@ -487,6 +547,8 @@ export function parseCourseProgress(raw: unknown): CourseProgress {
 		const entry: SectionProgress = {};
 		if (value.done === true) entry.done = true;
 		if (typeof value.doneAt === "string") entry.doneAt = value.doneAt;
+		if (typeof value.takeaway === "string" && value.takeaway.trim()) entry.takeaway = value.takeaway.trim().slice(0, TAKEAWAY_MAX);
+		if (entry.takeaway && typeof value.takeawayAt === "string") entry.takeawayAt = value.takeawayAt;
 		for (const key of ["chatIds", "reviews", "reviewChatIds", "practiceChatIds", "practices"] as const) {
 			const list = value[key];
 			if (!Array.isArray(list)) continue;
@@ -521,6 +583,16 @@ export function applyCourseUpdate(progress: CourseProgress, update: CourseUpdate
 		if (!ids.includes(update.reviewChatId)) {
 			next.reviewChatIds = [...ids, update.reviewChatId];
 			next.reviews = [...(next.reviews ?? []), now.toISOString()];
+		}
+	}
+	if (update.takeaway !== undefined) {
+		const takeaway = update.takeaway.trim().slice(0, TAKEAWAY_MAX);
+		if (takeaway) {
+			next.takeaway = takeaway;
+			next.takeawayAt = now.toISOString();
+		} else {
+			delete next.takeaway;
+			delete next.takeawayAt;
 		}
 	}
 	if (update.practiceChatId) {
@@ -595,6 +667,7 @@ export function buildCourseView(
 			minutes: minutesOf(s),
 			review: entry.done ? reviewState(entry.doneAt, entry.reviews ?? [], today) : null,
 			...(entry.reviews?.length ? { lastReviewOn: localDay(entry.reviews.at(-1)!) } : {}),
+			...(entry.takeaway ? { takeaway: entry.takeaway, ...(entry.takeawayAt ? { takeawayAt: entry.takeawayAt } : {}) } : {}),
 		};
 		if (view.done) done++;
 		else {

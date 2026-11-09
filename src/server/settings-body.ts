@@ -27,7 +27,7 @@ import type {
 	ModelSlot,
 	RoleModelOverride,
 } from "../core/settings.ts";
-import { BACKGROUND_MODEL_ROLES, CACHE_RETENTIONS, COMPACTION_THRESHOLD_FLOOR, CUSTOM_MODEL_PIN_FLOOR, EXTRACTION_CHUNK_TOKENS_FLOOR, MODEL_SLOTS, WORKOUT_MINUTES, type StudySettings } from "../core/settings.ts";
+import { BACKGROUND_MODEL_ROLES, CACHE_RETENTIONS, COMPACTION_THRESHOLD_FLOOR, CUSTOM_MODEL_PIN_FLOOR, EXTRACTION_CHUNK_TOKENS_FLOOR, MODEL_SLOTS, WEEKLY_HOURS, WORKOUT_MINUTES, type StudySettings } from "../core/settings.ts";
 import { isCourseId } from "../core/course.ts";
 import { WRITABLE_TOOL_KEYS } from "../core/pending.ts";
 import { isSearchEngineId, SEARCH_ENGINES } from "../core/search.ts";
@@ -475,6 +475,12 @@ export function parseStudySettingsBody(body: unknown): SettingsBodyResult<StudyS
 	if (raw.reviews !== undefined) {
 		if (typeof raw.reviews !== "boolean") return { ok: false, error: "reviews must be true or false" };
 		settings.reviews = raw.reviews;
+	}
+	if (raw.weeklyHours !== undefined) {
+		if (!(WEEKLY_HOURS as readonly unknown[]).includes(raw.weeklyHours)) {
+			return { ok: false, error: `weeklyHours must be one of ${WEEKLY_HOURS.join(", ")}` };
+		}
+		settings.weeklyHours = raw.weeklyHours as number;
 	}
 	return { ok: true, settings };
 }

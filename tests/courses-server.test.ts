@@ -73,6 +73,13 @@ describe("courses server", () => {
 		assert.equal(server.updateCourseById("c-nothere", { sectionId: "1.1", done: true }).ok, false);
 	});
 
+	it("saves a takeaway on its own and refuses one that isn't text", () => {
+		const saved = server.updateCourseById("c-la000001", { sectionId: "1.2", takeaway: "Matrices are linear maps." });
+		assert.equal(saved.ok, true);
+		assert.equal(saved.ok && saved.view.chapters[0]!.sections[1]!.takeaway, "Matrices are linear maps.");
+		assert.deepEqual(server.updateCourseById("c-la000001", { sectionId: "1.2", takeaway: 5 }), { ok: false, status: 400, error: "takeaway must be text" });
+	});
+
 	it("won't remove or rename D2L, but can archive it", () => {
 		assert.deepEqual(server.removeCourse("d2l"), { ok: false, status: 400, error: "The D2L book track can't be removed. You can archive it." });
 		assert.equal(server.editCourse("d2l", { title: "Mine" }).ok, false);

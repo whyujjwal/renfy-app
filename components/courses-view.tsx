@@ -12,14 +12,14 @@ import { PlusIcon } from "lucide-react";
 import { TopBar } from "@/components/top-bar";
 import { Button } from "@/components/ui/button";
 import { readingLeft } from "@/components/course-view";
-import type { LibraryEntry } from "@/src/core";
+import type { CourseOrigin, LibraryEntry } from "@/src/core";
 
 /** One row of the courses list (mirrors src/server/courses.ts CourseSummary). */
 export interface CourseRow {
 	id: string;
 	code: string;
 	title: string;
-	origin: "book" | "designed" | "library";
+	origin: CourseOrigin;
 	done: number;
 	total: number;
 	nextId: string | null;

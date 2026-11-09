@@ -109,3 +109,33 @@ describe("daily workout", () => {
 		assert.equal(w.main, null);
 	});
 });
+
+describe("daily workout: practice tracks", () => {
+	function practiceView(progress: CourseProgress = EMPTY_COURSE_PROGRESS): CourseView {
+		const track = parseCourseDefinition({
+			id: "c-dsa", code: "DSA", title: "DSA sheet", origin: "imported", materials: [],
+			sections: [
+				{ id: "1.1", chapter: 1, chapterTitle: "Arrays", title: "Two Sum", isIntro: false, url: "https://leetcode.com/problems/two-sum/", words: 0, minutes: 20, kind: "problem", difficulty: "easy" },
+				{ id: "1.2", chapter: 1, chapterTitle: "Arrays", title: "3Sum", isIntro: false, url: "https://leetcode.com/problems/3sum/", words: 0, minutes: 30, kind: "problem", difficulty: "medium" },
+				{ id: "1.3", chapter: 1, chapterTitle: "Arrays", title: "4Sum", isIntro: false, url: "https://leetcode.com/problems/4sum/", words: 0, minutes: 30, kind: "problem", difficulty: "medium" },
+				{ id: "1.4", chapter: 1, chapterTitle: "Arrays", title: "Trapping Rain Water", isIntro: false, url: "https://leetcode.com/problems/trapping-rain-water/", words: 0, minutes: 40, kind: "problem", difficulty: "hard" },
+			],
+		});
+		return buildCourseView(track, progress, [], TODAY);
+	}
+
+	it("makes the main step a Solve step with the next problems that fit the time", () => {
+		const w = buildWorkout({ courses: [practiceView()], workoutMinutes: 60, reviewsOn: true, today: TODAY });
+		assert.equal(w.main?.kind, "problem");
+		assert.equal(w.main?.section.id, "1.1");
+		assert.deepEqual(w.main?.more.map((s) => s.id), ["1.2"], "20 + 30 fit in the time left; 4Sum would not");
+	});
+
+	it("never offers more than three problems, and none on a lesson track", () => {
+		const long = buildWorkout({ courses: [practiceView()], workoutMinutes: 240, reviewsOn: true, today: TODAY });
+		assert.equal(1 + (long.main?.more.length ?? 0), 3);
+		const lesson = buildWorkout({ courses: [view("c-a", "A")], workoutMinutes: 240, reviewsOn: true, today: TODAY });
+		assert.equal(lesson.main?.kind, "lesson");
+		assert.deepEqual(lesson.main?.more, []);
+	});
+});

@@ -2,7 +2,7 @@
  * One course (Renfy).
  *
  *   GET    → 200 CourseView, 404 no such course
- *   PUT    {sectionId, done?, chatId?, reviewChatId?, practiceChatId?} → 200 the updated CourseView
+ *   PUT    {sectionId, done?, chatId?, reviewChatId?, practiceChatId?, takeaway?} → 200 the updated CourseView
  *   PATCH  {title?, archived?} → 200 the course definition
  *   DELETE → 204; the D2L book course can't be removed (400)
  */

@@ -99,7 +99,7 @@ export interface EffectiveSettings {
 	 *  section resolves to the factory 150k. */
 	compaction: Required<CompactionSettings>;
 	/** Study (Renfy): the daily workout, resolved concrete. */
-	study: { workoutMinutes: number; reviews: boolean; focusCourseId: string | null };
+	study: { workoutMinutes: number; reviews: boolean; focusCourseId: string | null; weeklyHours: number };
 	/** Custom endpoint, resolved concrete: baseUrl defaults "", models and
 	 *  user pins default to empty. */
 	customProvider: { baseUrl: string; models: CustomModel[]; overrides: Record<string, CustomModelOverride>; manualModels: string[] };
@@ -236,6 +236,7 @@ export function resolveSettings(record: UserSettings | null): EffectiveSettings 
 			workoutMinutes: record?.study?.workoutMinutes ?? FACTORY_SETTINGS.study.workoutMinutes,
 			reviews: record?.study?.reviews ?? FACTORY_SETTINGS.study.reviews,
 			focusCourseId: record?.study?.focusCourseId ?? null,
+			weeklyHours: record?.study?.weeklyHours ?? FACTORY_SETTINGS.study.weeklyHours,
 		},
 		customProvider: {
 			baseUrl: record?.customProvider?.baseUrl ?? "",

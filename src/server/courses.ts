@@ -124,7 +124,8 @@ export function updateCourseById(id: string, body: unknown): CourseUpdateOutcome
 			return { ok: false, status: 400, error: `${key} is not a session id` };
 		}
 	}
-	if (b.done === undefined && b.chatId === undefined && b.reviewChatId === undefined && b.practiceChatId === undefined) {
+	if (b.takeaway !== undefined && typeof b.takeaway !== "string") return { ok: false, status: 400, error: "takeaway must be text" };
+	if (b.done === undefined && b.chatId === undefined && b.reviewChatId === undefined && b.practiceChatId === undefined && b.takeaway === undefined) {
 		return { ok: false, status: 400, error: "nothing to update" };
 	}
 	if (!course.sections.some((s) => s.id === b.sectionId)) return { ok: false, status: 404, error: "No such section" };
@@ -137,6 +138,7 @@ export function updateCourseById(id: string, body: unknown): CourseUpdateOutcome
 		...(typeof b.chatId === "string" ? { chatId: b.chatId } : {}),
 		...(typeof b.reviewChatId === "string" ? { reviewChatId: b.reviewChatId } : {}),
 		...(typeof b.practiceChatId === "string" ? { practiceChatId: b.practiceChatId } : {}),
+		...(typeof b.takeaway === "string" ? { takeaway: b.takeaway } : {}),
 	};
 	writeCourseProgressFor(course.id, applyCourseUpdate(readCourseProgressFor(course.id), update, new Date()));
 	return { ok: true, view: viewOf(course) };
