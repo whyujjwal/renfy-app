@@ -133,4 +133,34 @@ describe("accounts", () => {
 		assert.equal(a.consumeReset(t1, Date.now()), null);
 		assert.equal(a.consumeReset(t2, Date.now()), u.id);
 	});
+
+	it("starts empty when the file does not exist yet", () => {
+		assert.deepEqual(openAccounts(file).list(), []);
+	});
+
+	it("refuses an unreadable accounts file and leaves it byte for byte alone", () => {
+		for (const content of ["{ not json", "", "null", "[]"]) {
+			fs.writeFileSync(file, content);
+			assert.throws(() => openAccounts(file), (err: Error) => err.message.includes(file) && /restore/i.test(err.message), `content ${JSON.stringify(content)}`);
+			assert.equal(fs.readFileSync(file, "utf8"), content);
+		}
+	});
+
+	it("refuses a file it has no permission to read", { skip: process.getuid?.() === 0 }, () => {
+		fs.writeFileSync(file, JSON.stringify({ version: 1, users: [], invites: [], resets: [] }));
+		fs.chmodSync(file, 0o000);
+		try {
+			assert.throws(() => openAccounts(file), (err: Error) => err.message.includes(file));
+		} finally {
+			fs.chmodSync(file, 0o600);
+		}
+	});
+
+	it("remembers a person's time zone", async () => {
+		const a = openAccounts(file);
+		const u = await a.createUser({ email: "a@b.co", name: "A", password: "a long password", role: "member" });
+		assert.equal(u.timeZone, undefined);
+		assert.equal(a.setTimeZone(u.id, "Asia/Kolkata")?.timeZone, "Asia/Kolkata");
+		assert.equal(openAccounts(file).byId(u.id)?.timeZone, "Asia/Kolkata");
+	});
 });

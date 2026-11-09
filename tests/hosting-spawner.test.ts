@@ -10,8 +10,9 @@ const STUB_DIR = path.resolve(import.meta.dirname, "fixtures", "stub-app");
 let usersDir = "";
 let spawner: ReturnType<typeof createSpawner>;
 
-function make(idleMs = 50) {
+function make(idleMs = 50, extra: { envFor?: (id: string) => Record<string, string> } = {}) {
 	spawner = createSpawner({
+		...extra,
 		appDir: STUB_DIR,
 		usersDir,
 		sharedEnv: { SHARED_TEST_KEY: "shared-value" },
@@ -35,6 +36,14 @@ afterEach(async () => {
 });
 
 describe("spawner", () => {
+	it("adds the extra environment asked for by envFor, for that person only", async () => {
+		const s = make(50, { envFor: (id): Record<string, string> => (id === "u1" ? { TZ: "Asia/Kolkata" } : {}) });
+		const a = await s.ensure("u1");
+		const b = await s.ensure("u2");
+		assert.equal(((await (await get(a, "/echo-env")).json()) as Record<string, unknown>).TZ, "Asia/Kolkata");
+		assert.equal(((await (await get(b, "/echo-env")).json()) as Record<string, unknown>).TZ, undefined);
+	});
+
 	it("starts a child with its own folders and a clean environment", async () => {
 		const s = make();
 		assert.equal(s.status("u1"), "stopped");

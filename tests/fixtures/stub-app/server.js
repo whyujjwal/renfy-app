@@ -42,6 +42,7 @@ const server = http.createServer((req, res) => {
 				PORT: process.env.PORT,
 				HOSTNAME: process.env.HOSTNAME,
 				NODE_ENV: process.env.NODE_ENV,
+				TZ: process.env.TZ,
 				SHARED: process.env.SHARED_TEST_KEY,
 				LEAK: process.env.RENFY_TEST_LEAK,
 				SECRET_SET: Boolean(process.env.LH_DESKTOP_API_SECRET),

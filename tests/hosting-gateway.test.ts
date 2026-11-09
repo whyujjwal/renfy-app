@@ -1,5 +1,6 @@
 /** Hosting gateway: sign-in, invites, members and proxying, over real HTTP with the stub app as each person's Renfy. */
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import type { AddressInfo } from "node:net";
 import * as os from "node:os";
@@ -10,6 +11,7 @@ import { createGateway } from "../hosting/gateway.ts";
 const STUB_DIR = path.resolve(import.meta.dirname, "fixtures", "stub-app");
 const OWNER = "owner@renfy.test";
 const PASSWORD = "a long password";
+const SETUP_CODE = "test-setup-code-1234";
 
 let dataDir = "";
 let gw: ReturnType<typeof createGateway>;
@@ -17,10 +19,13 @@ let base = "";
 
 class Client {
 	cookie = "";
+	/** Another gateway's address; empty means the main test gateway. */
+	baseUrl = "";
 	async req(method: string, url: string, opts: { body?: unknown; form?: Record<string, string>; headers?: Record<string, string>; origin?: string | null } = {}) {
+		const root = this.baseUrl || base;
 		const headers: Record<string, string> = { ...opts.headers };
 		if (this.cookie) headers.cookie = this.cookie;
-		if (opts.origin !== null) headers.origin = opts.origin ?? base;
+		if (opts.origin !== null) headers.origin = opts.origin ?? root;
 		let body: string | undefined;
 		if (opts.form) {
 			headers["content-type"] = "application/x-www-form-urlencoded";
@@ -29,7 +34,7 @@ class Client {
 			headers["content-type"] = "application/json";
 			body = JSON.stringify(opts.body);
 		}
-		const res = await fetch(base + url, { method, headers, body, redirect: "manual" });
+		const res = await fetch(root + url, { method, headers, body, redirect: "manual" });
 		for (const c of res.headers.getSetCookie()) {
 			const [pair] = c.split(";");
 			const [name, value] = (pair ?? "").split("=");
@@ -54,6 +59,7 @@ before(async () => {
 		idleMinutes: 30,
 		sharedEnv: {},
 		sourceUrl: "https://example.test/src",
+		setupCode: SETUP_CODE,
 	});
 	await new Promise<void>((r) => gw.server.listen(0, "127.0.0.1", r));
 	base = `http://127.0.0.1:${(gw.server.address() as AddressInfo).port}`;
@@ -88,12 +94,12 @@ describe("gateway", () => {
 		assert.equal((await fetch(`${base}/hosting-api/me`)).status, 401);
 	});
 
-	it("lets the owner join without a code, and refuses a stranger without one", async () => {
+	it("lets the owner join with the setup code, and refuses a stranger without an invite", async () => {
 		const stranger = await new Client().req("POST", "/auth/join", { form: { email: "stranger@x.test", name: "S", password: PASSWORD } });
 		assert.equal(stranger.status, 403);
 		const wrongEmail = await new Client().req("POST", "/auth/join", { form: { email: "other@x.test", name: "O", password: PASSWORD, code: "nope" } });
 		assert.equal(wrongEmail.status, 403);
-		const res = await owner.req("POST", "/auth/join", { form: { email: OWNER.toUpperCase(), name: "Olive", password: PASSWORD } });
+		const res = await owner.req("POST", "/auth/join", { form: { email: OWNER.toUpperCase(), name: "Olive", password: PASSWORD, code: SETUP_CODE } });
 		assert.equal(res.status, 303);
 		assert.equal(res.headers.get("location"), "/");
 		const set = res.headers.getSetCookie().join("\n");
@@ -106,7 +112,7 @@ describe("gateway", () => {
 		assert.equal(me.body.name, "Olive");
 		assert.equal(me.body.passwordHash, undefined);
 		// the owner spot is now taken
-		const again = await new Client().req("POST", "/auth/join", { form: { email: OWNER, name: "Twin", password: PASSWORD } });
+		const again = await new Client().req("POST", "/auth/join", { form: { email: OWNER, name: "Twin", password: PASSWORD, code: SETUP_CODE } });
 		assert.equal(again.status, 403);
 	});
 
@@ -344,5 +350,253 @@ describe("gateway start-up", () => {
 	it("refuses to start without an owner email, in plain words", async () => {
 		const { main } = await import("../hosting/gateway.ts");
 		await assert.rejects(main({ RENFY_DATA: dataDir }), /RENFY_OWNER_EMAIL/);
+	});
+});
+
+/** A second, separate gateway (own folder) for tests that need a fresh install or a trusted proxy header. */
+async function startExtra(overrides: Partial<Parameters<typeof createGateway>[0]> = {}) {
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), "renfy-gw2-"));
+	const g = createGateway({ dataDir: dir, ownerEmail: OWNER, signups: "invite", appDir: STUB_DIR, idleMinutes: 30, sharedEnv: {}, sourceUrl: "", ...overrides });
+	await new Promise<void>((r) => g.server.listen(0, "127.0.0.1", r));
+	const url = `http://127.0.0.1:${(g.server.address() as AddressInfo).port}`;
+	const client = () => Object.assign(new Client(), { baseUrl: url });
+	return {
+		g,
+		dir,
+		url,
+		client,
+		async stop() {
+			await g.close();
+			fs.rmSync(dir, { recursive: true, force: true });
+		},
+	};
+}
+const ipHeader = (ip: string) => ({ "x-forwarded-for": ip });
+const readAccounts = (dir: string) => JSON.parse(fs.readFileSync(path.join(dir, "accounts.json"), "utf8")) as { users: { email: string; timeZone?: string }[] };
+
+describe("sign-in redirect (next=)", () => {
+	let x: Awaited<ReturnType<typeof startExtra>>;
+	before(async () => {
+		x = await startExtra({ setupCode: SETUP_CODE });
+		assert.equal((await x.client().req("POST", "/auth/join", { form: { email: OWNER, name: "Olive", password: PASSWORD, code: SETUP_CODE } })).status, 303);
+	});
+	after(() => x.stop());
+	const cases: [string, string][] = [
+		["/\t/evil.com", "/"],
+		["//evil.com", "/"],
+		["/\\evil.com", "/"],
+		["https://evil.com", "/"],
+		["/\r\nSet-Cookie:x", "/"],
+		["/courses/new?revise=x", "/courses/new?revise=x"],
+		["/a/b?c=1#top", "/a/b?c=1#top"],
+	];
+	for (const [next, expected] of cases) {
+		it(`after sign-in, next=${JSON.stringify(next)} goes to ${expected}`, async () => {
+			const res = await x.client().req("POST", "/auth/sign-in", { form: { email: OWNER, password: PASSWORD, next } });
+			assert.equal(res.status, 303);
+			assert.equal(res.headers.get("location"), expected);
+		});
+	}
+	for (const next of ["/%09/evil.com", "/%0d%0aSet-Cookie:x", "/%5Cevil.com", "/%00x"]) {
+		it(`a signed-in visitor with ?next=${next} is not sent to another site`, async () => {
+			const c = x.client();
+			await c.req("POST", "/auth/sign-in", { form: { email: OWNER, password: PASSWORD } });
+			const res = await c.req("GET", `/auth/sign-in?next=${next}`);
+			assert.equal(res.status, 302);
+			assert.equal(res.headers.get("location"), "/");
+		});
+	}
+});
+
+describe("sign-in limits", () => {
+	let x: Awaited<ReturnType<typeof startExtra>>;
+	before(async () => {
+		x = await startExtra({ trustProxy: true, setupCode: SETUP_CODE });
+		const res = await x.client().req("POST", "/auth/join", { form: { email: OWNER, name: "Olive", password: PASSWORD, code: SETUP_CODE } });
+		assert.equal(res.status, 303);
+	});
+	after(() => x.stop());
+	const tryIn = (email: string, password: string, ip: string) => x.client().req("POST", "/auth/sign-in", { form: { email, password }, headers: ipHeader(ip) });
+
+	it("does not lock the owner out: 41 failures from other addresses, then the right password from a new one works", async () => {
+		for (let i = 0; i < 41; i++) assert.equal((await tryIn(OWNER, `wrong password ${i}`, `10.1.0.${i}`)).status, 401, `try ${i + 1}`);
+		const t0 = Date.now();
+		const ok = await tryIn(OWNER, PASSWORD, "10.1.1.1");
+		assert.equal(ok.status, 303);
+		assert.ok(Date.now() - t0 >= 900, "past 40 failures the answer waits about a second");
+	});
+
+	it("the 11th failure from one address and email is 429", async () => {
+		for (let i = 0; i < 10; i++) assert.equal((await tryIn("nobody@x.test", `wrong ${i}`, "10.2.0.1")).status, 401, `try ${i + 1}`);
+		assert.equal((await tryIn("nobody@x.test", "wrong 11", "10.2.0.1")).status, 429);
+	});
+
+	it("the 51st failure from one address across different emails is 429", async () => {
+		for (let i = 0; i < 50; i++) assert.equal((await tryIn(`n${i}@x.test`, "wrong password", "10.3.0.1")).status, 401, `try ${i + 1}`);
+		assert.equal((await tryIn("n50@x.test", "wrong password", "10.3.0.1")).status, 429);
+	});
+});
+
+describe("owner setup code", () => {
+	it("refuses owner sign-up without the code, or with a wrong one, and creates nothing", async () => {
+		const x = await startExtra({ setupCode: SETUP_CODE });
+		try {
+			for (const code of [undefined, "", "not-the-code-at-all"]) {
+				const form: Record<string, string> = { email: OWNER, name: "Olive", password: PASSWORD };
+				if (code !== undefined) form.code = code;
+				const res = await x.client().req("POST", "/auth/join", { form });
+				assert.equal(res.status, 403);
+			}
+			assert.equal(fs.existsSync(path.join(x.dir, "accounts.json")), false);
+		} finally {
+			await x.stop();
+		}
+	});
+
+	it("creates the owner with the code, then ignores the code", async () => {
+		const x = await startExtra({ setupCode: SETUP_CODE });
+		try {
+			const res = await x.client().req("POST", "/auth/join", { form: { email: OWNER, name: "Olive", password: PASSWORD, code: SETUP_CODE } });
+			assert.equal(res.status, 303);
+			assert.equal(readAccounts(x.dir).users[0]?.email, OWNER);
+			const again = await x.client().req("POST", "/auth/join", { form: { email: "other@x.test", name: "Eve", password: PASSWORD, code: SETUP_CODE } });
+			assert.equal(again.status, 403);
+		} finally {
+			await x.stop();
+		}
+	});
+
+	it("needs the owner email as well as the code", async () => {
+		const x = await startExtra({ setupCode: SETUP_CODE });
+		try {
+			const res = await x.client().req("POST", "/auth/join", { form: { email: "other@x.test", name: "Eve", password: PASSWORD, code: SETUP_CODE } });
+			assert.equal(res.status, 403);
+		} finally {
+			await x.stop();
+		}
+	});
+
+	it("the setup page asks for a code and never shows the owner email", async () => {
+		const x = await startExtra({ setupCode: SETUP_CODE });
+		try {
+			const html = await (await fetch(`${x.url}/auth/join`)).text();
+			assert.match(html, /name="code"/);
+			assert.equal(html.toLowerCase().includes(OWNER), false);
+			const bad = await (await x.client().req("POST", "/auth/join", { form: { email: "someone@x.test", name: "E", password: PASSWORD, code: "wrong" } })).text();
+			assert.equal(bad.toLowerCase().includes(OWNER), false);
+			assert.equal(bad.includes(SETUP_CODE), false);
+		} finally {
+			await x.stop();
+		}
+	});
+
+	it("makes a random code when none is set", async () => {
+		const x = await startExtra();
+		try {
+			assert.match(x.g.setupCode, /^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/);
+			const res = await x.client().req("POST", "/auth/join", { form: { email: OWNER, name: "Olive", password: PASSWORD, code: x.g.setupCode } });
+			assert.equal(res.status, 303);
+		} finally {
+			await x.stop();
+		}
+	});
+
+	it("main() prints a made-up code on a fresh install only, and takes RENFY_SETUP_CODE", async () => {
+		const { main } = await import("../hosting/gateway.ts");
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), "renfy-gw3-"));
+		const env = { RENFY_OWNER_EMAIL: OWNER, RENFY_DATA: dir, PORT: "0", HOST: "127.0.0.1", RENFY_APP_DIR: STUB_DIR };
+		const lines: string[] = [];
+		const realLog = console.log;
+		console.log = (...a: unknown[]) => void lines.push(a.join(" "));
+		try {
+			const first = await main({ ...env, RENFY_SETUP_CODE: "env-chosen-code-99" });
+			const url = `http://127.0.0.1:${(first.server.address() as AddressInfo).port}`;
+			assert.equal(lines.some((l) => l.includes("env-chosen-code-99")), false, "a code you chose is not printed");
+			const joined = await fetch(`${url}/auth/join`, { method: "POST", redirect: "manual", headers: { "content-type": "application/x-www-form-urlencoded", origin: url }, body: new URLSearchParams({ email: OWNER, name: "Olive", password: PASSWORD, code: "env-chosen-code-99" }) });
+			assert.equal(joined.status, 303);
+			await first.close();
+			lines.length = 0;
+			const second = await main(env);
+			assert.equal(lines.some((l) => /setup code/i.test(l)), false, "no code once an owner exists");
+			await second.close();
+			await assert.rejects(main({ ...env, RENFY_SETUP_CODE: "short" }), /RENFY_SETUP_CODE.*12/);
+			fs.rmSync(path.join(dir, "accounts.json"));
+			lines.length = 0;
+			const third = await main(env);
+			assert.ok(lines.some((l) => /^Renfy setup code \(needed once, to create the owner account\): [A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(l)));
+			await third.close();
+		} finally {
+			console.log = realLog;
+			fs.rmSync(dir, { recursive: true, force: true });
+		}
+	});
+});
+
+describe("unreadable accounts file", () => {
+	it("main() refuses to start, names the file and leaves it alone", async () => {
+		const { main } = await import("../hosting/gateway.ts");
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), "renfy-gw4-"));
+		const file = path.join(dir, "accounts.json");
+		fs.writeFileSync(file, "{ this is not json");
+		try {
+			await assert.rejects(main({ RENFY_OWNER_EMAIL: OWNER, RENFY_DATA: dir, PORT: "0", HOST: "127.0.0.1" }), (err: Error) => {
+				assert.ok(err.message.includes(file));
+				assert.match(err.message, /restore/i);
+				return true;
+			});
+			assert.equal(fs.readFileSync(file, "utf8"), "{ this is not json");
+		} finally {
+			fs.rmSync(dir, { recursive: true, force: true });
+		}
+	});
+});
+
+describe("time zones", () => {
+	let x: Awaited<ReturnType<typeof startExtra>>;
+	before(async () => {
+		x = await startExtra({ setupCode: SETUP_CODE });
+		await x.client().req("POST", "/auth/join", { form: { email: OWNER, name: "Olive", password: PASSWORD, code: SETUP_CODE, tz: "Asia/Kolkata" } });
+	});
+	after(() => x.stop());
+	const envOf = async (c: Client) => (await (await c.req("GET", "/echo-env", { headers: { accept: "application/json" } })).json()) as Record<string, string>;
+
+	it("the sign-in and join pages carry a tz field, a script, and a CSP that allows only that script", async () => {
+		for (const p of ["/auth/sign-in", "/auth/join"]) {
+			const res = await fetch(`${x.url}${p}`);
+			const html = await res.text();
+			assert.match(html, /<input type="hidden" name="tz"/);
+			const script = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1] ?? "";
+			assert.match(script, /resolvedOptions\(\)\.timeZone/);
+			const hash = createHash("sha256").update(script).digest("base64");
+			const csp = res.headers.get("content-security-policy") ?? "";
+			assert.ok(csp.includes(`script-src 'sha256-${hash}'`), csp);
+			assert.equal(csp.includes("unsafe-inline'") && /script-src[^;]*unsafe-inline/.test(csp), false);
+		}
+	});
+
+	it("saves the zone on join, and the person's Renfy starts with TZ set to it", async () => {
+		assert.equal(readAccounts(x.dir).users[0]?.timeZone, "Asia/Kolkata");
+		const c = x.client();
+		await c.req("POST", "/auth/sign-in", { form: { email: OWNER, password: PASSWORD, tz: "Asia/Kolkata" } });
+		assert.equal((await envOf(c)).TZ, "Asia/Kolkata");
+	});
+
+	it("an invalid zone is ignored", async () => {
+		for (const tz of ["Not/AZone", "x".repeat(65), "+05:30", "../../etc/passwd", ""]) {
+			const c = x.client();
+			assert.equal((await c.req("POST", "/auth/sign-in", { form: { email: OWNER, password: PASSWORD, tz } })).status, 303);
+			assert.equal(readAccounts(x.dir).users[0]?.timeZone, "Asia/Kolkata", `tz=${tz}`);
+		}
+	});
+
+	it("a changed zone is saved and restarts the running process", async () => {
+		const c = x.client();
+		await c.req("POST", "/auth/sign-in", { form: { email: OWNER, password: PASSWORD, tz: "Asia/Kolkata" } });
+		const before = await envOf(c);
+		assert.equal(before.TZ, "Asia/Kolkata");
+		const c2 = x.client();
+		await c2.req("POST", "/auth/sign-in", { form: { email: OWNER, password: PASSWORD, tz: "America/New_York" } });
+		assert.equal(readAccounts(x.dir).users[0]?.timeZone, "America/New_York");
+		assert.equal((await envOf(c2)).TZ, "America/New_York");
 	});
 });

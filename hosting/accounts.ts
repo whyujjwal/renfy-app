@@ -20,6 +20,8 @@ export interface User {
 	disabled?: boolean;
 	epoch: number;
 	lastActiveAt?: string;
+	/** An IANA name such as Asia/Kolkata; the person's own Renfy runs in it so "today" is their today. */
+	timeZone?: string;
 }
 
 export interface Invite {
@@ -57,18 +59,33 @@ export function normalizeEmail(email: string): string {
 	return email.trim().toLowerCase();
 }
 
+function unreadable(file: string, why: string): Error {
+	return new Error(`Renfy could not read the accounts file at ${file} (${why}). Nothing was changed. Restore the file from your backup, then start Renfy again.`);
+}
+
 export function openAccounts(file: string) {
 	let db: Db = { version: 1, users: [], invites: [], resets: [] };
+	let text: string | undefined;
 	try {
-		const parsed = JSON.parse(fs.readFileSync(file, "utf8")) as Partial<Db>;
+		text = fs.readFileSync(file, "utf8");
+	} catch (err) {
+		// Only a missing file means a first run. Anything else (permissions, a folder in the way) must not look like an empty install.
+		if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw unreadable(file, (err as Error).message);
+	}
+	if (text !== undefined) {
+		let parsed: Partial<Db> | null = null;
+		try {
+			parsed = JSON.parse(text) as Partial<Db> | null;
+		} catch (err) {
+			throw unreadable(file, (err as Error).message);
+		}
+		if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw unreadable(file, "it does not hold an accounts list");
 		db = {
 			version: 1,
 			users: Array.isArray(parsed.users) ? parsed.users : [],
 			invites: Array.isArray(parsed.invites) ? parsed.invites : [],
 			resets: Array.isArray(parsed.resets) ? parsed.resets : [],
 		};
-	} catch {
-		// First run, or an unreadable file: start empty. The file is only replaced on the first change.
 	}
 
 	function save(): void {
@@ -138,6 +155,7 @@ export function openAccounts(file: string) {
 				u.epoch += 1;
 			});
 		},
+		setTimeZone: (id: string, timeZone: string) => update(id, (u) => void (u.timeZone = timeZone)),
 		bumpEpoch: (id: string) => update(id, (u) => void (u.epoch += 1)),
 		setDisabled: (id: string, disabled: boolean) =>
 			update(id, (u) => {

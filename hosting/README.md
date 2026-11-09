@@ -51,7 +51,13 @@ The first start builds Renfy and can take 10 to 15 minutes. After that it starts
 
 ## Step 5: Create your account
 
-Open `https://learn.renfy.org/auth/join` in your browser. Sign up with the email you put in `RENFY_OWNER_EMAIL`. That account is the owner, and you can do this once without an invite.
+Renfy asks for a one-time setup code before it lets anyone create the owner account, so a stranger who finds your server cannot take it over.
+
+1. Find the code. Run `docker compose logs renfy` and look for the line that starts with `Renfy setup code`. The code looks like `K7QD-4MXA-92HV`. (If you set `RENFY_SETUP_CODE` in `.env`, use that instead. It is not printed.)
+2. Open `https://learn.renfy.org/auth/join` in your browser.
+3. Enter the setup code, then sign up with the email you put in `RENFY_OWNER_EMAIL`. That account is the owner.
+
+You do this once. After the owner exists, the code stops working and is never printed again. If you restart before signing up, a new code is made (unless you set `RENFY_SETUP_CODE`), so check the log again.
 
 ## Step 6: Invite people
 

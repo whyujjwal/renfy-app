@@ -4,12 +4,12 @@
  * Run it with `node hosting/gateway.ts` (Node built-ins only, erasable
  * TypeScript only).
  */
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import * as fs from "node:fs";
 import http from "node:http";
 import * as path from "node:path";
 import { openAccounts, normalizeEmail, type Invite, type User } from "./accounts.ts";
-import { errorPage, joinPage, resetPage, signInPage, waking } from "./pages.ts";
+import { TZ_SCRIPT_HASH, errorPage, joinPage, resetPage, signInPage, waking } from "./pages.ts";
 import { passwordProblem, verifyPasswordHash } from "./passwords.ts";
 import { proxyRequest } from "./proxy.ts";
 import { SESSION_COOKIE, clearSessionCookie, parseCookies, readSession, sessionCookie, signSession } from "./session.ts";
@@ -28,6 +28,8 @@ export interface GatewayConfig {
 	idleMinutes: number;
 	sharedEnv: Record<string, string>;
 	sourceUrl: string;
+	/** One-time code needed to create the owner account. Made up at start-up when left out. At least 12 characters. */
+	setupCode?: string;
 	/** Believe x-forwarded-for / x-forwarded-proto (only behind Caddy or another proxy you run). */
 	trustProxy?: boolean;
 }
@@ -35,7 +37,12 @@ export interface GatewayConfig {
 const MAX_BODY = 64 * 1024;
 const RATE_WINDOW_MS = 15 * 60 * 1000;
 const RATE_MAX_PER_EMAIL_IP = 10;
-const RATE_MAX_PER_EMAIL = 40;
+/** Failures for one email, from anywhere, after which answers slow down (the password is still checked). */
+const SLOW_AFTER_PER_EMAIL = 40;
+const SLOW_DELAY_MS = 1000;
+/** Failures from one address across all emails: scrypt costs CPU. */
+const RATE_MAX_PER_IP = 50;
+const SWEEP_ABOVE = 2000;
 const WAKE_WAIT_MS = 30_000;
 const OWNER_ONLY = { error: "Only the owner can do that." };
 const PAGE_HEADERS: http.OutgoingHttpHeaders = {
@@ -45,7 +52,7 @@ const PAGE_HEADERS: http.OutgoingHttpHeaders = {
 	"x-content-type-options": "nosniff",
 	"referrer-policy": "same-origin",
 	"content-security-policy":
-		"default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+		`default-src 'none'; script-src 'sha256-${TZ_SCRIPT_HASH}'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`,
 };
 
 class Limiter {
@@ -57,8 +64,13 @@ class Limiter {
 		return list.length;
 	}
 	fail(key: string, now: number): void {
+		if (this.hits.size > SWEEP_ABOVE) this.sweep(now);
 		this.recent(key, now);
 		this.hits.set(key, [...(this.hits.get(key) ?? []), now]);
+	}
+	/** Drops every entry whose hits are all older than the window, so the map cannot grow without bound. */
+	sweep(now: number): void {
+		for (const key of [...this.hits.keys()]) this.recent(key, now);
 	}
 	clear(key: string): void {
 		this.hits.delete(key);
@@ -112,15 +124,49 @@ async function readFields(req: http.IncomingMessage): Promise<Record<string, unk
 const str = (v: unknown): string => (typeof v === "string" ? v : "");
 
 /** Only addresses on this site; never another host. */
-function safeNext(next: string): string {
-	return next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") && !/[\r\n]/.test(next) ? next : "/";
+export function safeNext(next: string): string {
+	// Control characters (a tab survives into a Location header and browsers drop it, turning /<tab>/x into //x) and backslashes are never wanted.
+	if (/[\x00-\x1f\x7f\\]/.test(next)) return "/";
+	if (!next.startsWith("/") || next.startsWith("//")) return "/";
+	try {
+		const base = "http://renfy.invalid";
+		const url = new URL(next, base);
+		if (url.origin !== base) return "/";
+		return url.pathname + url.search + url.hash;
+	} catch {
+		return "/";
+	}
 }
+
+const SETUP_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const makeSetupCode = (): string => [0, 1, 2].map(() => Array.from({ length: 4 }, () => SETUP_ALPHABET[randomInt(SETUP_ALPHABET.length)]).join("")).join("-");
+
+/** Compares without leaking where the texts differ. */
+function sameText(a: string, b: string): boolean {
+	const ha = createHash("sha256").update(a).digest();
+	const hb = createHash("sha256").update(b).digest();
+	return timingSafeEqual(ha, hb);
+}
+
+const validTimeZone = (tz: string): boolean => {
+	if (!tz || tz.length > 64 || !/^[A-Za-z][A-Za-z0-9_+\-/]*$/.test(tz)) return false;
+	try {
+		new Intl.DateTimeFormat("en", { timeZone: tz });
+		return true;
+	} catch {
+		return false;
+	}
+};
 
 export function createGateway(config: GatewayConfig) {
 	fs.mkdirSync(config.dataDir, { recursive: true, mode: 0o700 });
 	const secret = loadSecret(config);
 	const accounts = openAccounts(path.join(config.dataDir, "accounts.json"));
 	const spawner = createSpawner({
+		envFor: (id): Record<string, string> => {
+			const timeZone = accounts.byId(id)?.timeZone;
+			return timeZone ? { TZ: timeZone } : {};
+		},
 		appDir: config.appDir,
 		usersDir: path.join(config.dataDir, "users"),
 		sharedEnv: config.sharedEnv,
@@ -129,6 +175,8 @@ export function createGateway(config: GatewayConfig) {
 	});
 	const limiter = new Limiter();
 	const ownerEmail = normalizeEmail(config.ownerEmail);
+	if (config.setupCode !== undefined && config.setupCode.length < 12) throw new Error("RENFY_SETUP_CODE is too short. Use at least 12 characters, or leave it out and Renfy will make one.");
+	const setupCode = config.setupCode ?? makeSetupCode();
 	const fixedOrigin = config.publicUrl ? new URL(config.publicUrl).origin : "";
 
 	const protoOf = (req: http.IncomingMessage): string => {
@@ -180,6 +228,14 @@ export function createGateway(config: GatewayConfig) {
 
 	const ownerExists = () => accounts.list().some((u) => u.role === "owner");
 
+	/** Saves the visitor's time zone if it is a real one; restarts their Renfy when it changed so "today" follows it. */
+	async function rememberTimeZone(user: User, raw: unknown): Promise<void> {
+		const tz = str(raw).trim();
+		if (!validTimeZone(tz) || tz === user.timeZone) return;
+		accounts.setTimeZone(user.id, tz);
+		if (spawner.status(user.id) !== "stopped") await spawner.stop(user.id);
+	}
+
 	// ---- /auth pages -------------------------------------------------------
 
 	async function signInPost(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
@@ -188,19 +244,24 @@ export function createGateway(config: GatewayConfig) {
 		const next = str(f.next);
 		const ipKey = `${clientIp(req)}|${email}`;
 		const emailKey = `email|${email}`;
+		const ipOnlyKey = `ip|${clientIp(req)}`;
 		const now = Date.now();
-		if (limiter.recent(ipKey, now) >= RATE_MAX_PER_EMAIL_IP || limiter.recent(emailKey, now) >= RATE_MAX_PER_EMAIL) {
+		if (limiter.recent(ipKey, now) >= RATE_MAX_PER_EMAIL_IP || limiter.recent(ipOnlyKey, now) >= RATE_MAX_PER_IP) {
 			sendHtml(res, 429, signInPage({ error: "Too many tries. Wait 15 minutes.", email, next }));
 			return;
 		}
+		// Many failures for one email from anywhere only slow answers down; they never turn the right password away.
+		if (limiter.recent(emailKey, now) > SLOW_AFTER_PER_EMAIL) await new Promise((r) => setTimeout(r, SLOW_DELAY_MS));
 		const user = await accounts.authenticate(email, str(f.password));
 		if (!user) {
 			limiter.fail(ipKey, now);
 			limiter.fail(emailKey, now);
+			limiter.fail(ipOnlyKey, now);
 			sendHtml(res, 401, signInPage({ error: "That email and password do not match. Check them and try again.", email, next }));
 			return;
 		}
 		limiter.clear(ipKey);
+		await rememberTimeZone(user, f.tz);
 		redirect(res, 303, safeNext(next), [cookieFor(user, req)]);
 	}
 
@@ -212,11 +273,22 @@ export function createGateway(config: GatewayConfig) {
 		const password = str(f.password);
 		const hasOwner = ownerExists();
 		const mode = hasOwner ? "invite" : "owner";
-		const show = (status: number, error: string) => sendHtml(res, status, joinPage({ mode, code, error, email, name, ownerEmail }));
+		const show = (status: number, error: string) => sendHtml(res, status, joinPage({ mode, code: hasOwner ? code : "", error, email, name }));
+
+		if (!hasOwner) {
+			// Guessing the setup code is limited like guessing a password.
+			const key = `setup|${clientIp(req)}`;
+			const now = Date.now();
+			if (limiter.recent(key, now) >= RATE_MAX_PER_EMAIL_IP) return show(429, "Too many tries. Wait 15 minutes.");
+			if (email !== ownerEmail || !sameText(code, setupCode)) {
+				limiter.fail(key, now);
+				return show(403, "The setup code or email does not match. Check the code in the server log and the email you set up for the owner, then try again.");
+			}
+		}
 
 		let role: "owner" | "member" | null = null;
 		let usesInvite = false;
-		if (!hasOwner && email === ownerEmail) role = "owner";
+		if (!hasOwner) role = "owner";
 		else if (config.signups === "open" && hasOwner) role = "member";
 		else if (config.signups !== "closed" && code && accounts.inviteUsable(code, Date.now())) {
 			role = "member";
@@ -241,6 +313,7 @@ export function createGateway(config: GatewayConfig) {
 			accounts.remove(user.id);
 			return show(403, "That invite link was just used. Ask the owner for a new one.");
 		}
+		await rememberTimeZone(user, f.tz);
 		redirect(res, 303, "/", [cookieFor(user, req)]);
 	}
 
@@ -273,7 +346,7 @@ export function createGateway(config: GatewayConfig) {
 		if (p === "/auth/join") {
 			if (get) {
 				const code = url.searchParams.get("code") ?? "";
-				return sendHtml(res, 200, joinPage({ mode: ownerExists() ? "invite" : "owner", code, ownerEmail }));
+				return sendHtml(res, 200, joinPage({ mode: ownerExists() ? "invite" : "owner", code: ownerExists() ? code : "" }));
 			}
 			if (method === "POST") return joinPost(req, res);
 		}
@@ -477,6 +550,9 @@ export function createGateway(config: GatewayConfig) {
 	return {
 		server,
 		spawner,
+		/** The one-time code for creating the owner account. Only meaningful until an owner exists. */
+		setupCode,
+		ownerExists,
 		async close(): Promise<void> {
 			clearInterval(sweeper);
 			server.closeAllConnections();
@@ -502,6 +578,10 @@ export async function main(env: Record<string, string | undefined> = process.env
 		const value = env[name];
 		if (value) sharedEnv[name] = value;
 	}
+	const setupCode = env.RENFY_SETUP_CODE?.trim() || undefined;
+	if (setupCode !== undefined && setupCode.length < 12) {
+		throw new Error("RENFY_SETUP_CODE is too short. Use at least 12 characters, or leave it out and Renfy will make one.");
+	}
 	const gateway = createGateway({
 		dataDir: path.resolve(env.RENFY_DATA ?? "./hosting-data"),
 		ownerEmail,
@@ -513,6 +593,7 @@ export async function main(env: Record<string, string | undefined> = process.env
 		sharedEnv,
 		sourceUrl: env.RENFY_SOURCE_URL?.trim() ?? "",
 		trustProxy: env.RENFY_TRUST_PROXY === "1",
+		setupCode,
 	});
 	const port = Number(env.PORT ?? 8080);
 	const host = env.HOST ?? "0.0.0.0";
@@ -521,6 +602,8 @@ export async function main(env: Record<string, string | undefined> = process.env
 		gateway.server.listen(port, host, resolve);
 	});
 	console.log(`Renfy gateway is listening on ${host}:${port}`);
+	// A code the owner chose themselves is not echoed into the log.
+	if (!setupCode && !gateway.ownerExists()) console.log(`Renfy setup code (needed once, to create the owner account): ${gateway.setupCode}`);
 	const quit = () => void gateway.close().then(() => process.exit(0));
 	process.once("SIGTERM", quit);
 	process.once("SIGINT", quit);

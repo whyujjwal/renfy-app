@@ -24,6 +24,8 @@ export interface SpawnerOptions {
 	/** Shared keys passed to every child (for example OPENAI_API_KEY). */
 	sharedEnv: Record<string, string>;
 	sourceUrl?: string;
+	/** Extra environment for one person's process (for example their TZ), read each time it starts. */
+	envFor?: (userId: string) => Record<string, string>;
 	idleMs: number;
 	startTimeoutMs?: number;
 	fetchImpl?: typeof fetch;
@@ -76,6 +78,7 @@ export function createSpawner(opts: SpawnerOptions) {
 		const child: Child = { port, secret: randomBytes(32).toString("hex"), lastUsed: Date.now() };
 		const env: NodeJS.ProcessEnv = {
 			...opts.sharedEnv,
+			...opts.envFor?.(userId),
 			NODE_ENV: "production",
 			PORT: String(port),
 			HOSTNAME: "127.0.0.1",

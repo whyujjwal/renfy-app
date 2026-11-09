@@ -4,6 +4,8 @@
  * Renfy look (blue #2F68EB, navy ink, cool white page, light and dark).
  */
 
+import { createHash } from "node:crypto";
+
 export function esc(text: string): string {
 	return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
@@ -30,12 +32,19 @@ a{color:var(--blue)}
 .msg{margin:0 0 16px;padding:10px 12px;border-radius:12px;font-size:14px}
 .msg.error{background:var(--err-bg);color:var(--err)}
 .msg.notice{background:var(--ok-bg);color:var(--ok)}
+.hint code{font-size:12px;word-break:break-all}
 .hint{margin:6px 0 0;font-size:13px;color:var(--muted)}
 .foot{margin:16px 0 0;font-size:14px;color:var(--muted);text-align:center}
 .spinner{width:28px;height:28px;margin:0 0 16px;border:3px solid var(--line);border-top-color:var(--blue);border-radius:50%;animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spinner{animation:none}}
 `;
+
+/** Fills the hidden tz field with the visitor's time zone. Inline, so the gateway allows exactly this text by hash. */
+export const TZ_SCRIPT = `for(const i of document.querySelectorAll('input[name="tz"]')){try{i.value=Intl.DateTimeFormat().resolvedOptions().timeZone||""}catch(e){}}`;
+export const TZ_SCRIPT_HASH = createHash("sha256").update(TZ_SCRIPT).digest("base64");
+const TZ_FIELD = `<input type="hidden" name="tz" value="">`;
+const TZ_TAG = `<script>${TZ_SCRIPT}</script>`;
 
 function layout(title: string, body: string, head = ""): string {
 	return `<!doctype html>
@@ -59,29 +68,34 @@ export function signInPage(opts: { error?: string; notice?: string; email?: stri
 		`<h1>Sign in</h1><p>Welcome back. Pick up where you left off.</p>
 ${message("error", opts.error)}${message("notice", opts.notice)}
 <form method="post" action="/auth/sign-in">
-<input type="hidden" name="next" value="${esc(opts.next ?? "")}">
+<input type="hidden" name="next" value="${esc(opts.next ?? "")}">${TZ_FIELD}
 <label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required value="${esc(opts.email ?? "")}">
 <label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required>
 <button type="submit">Sign in</button></form>
-<p class="foot">New here? Ask the owner for an invite link.</p>`,
+<p class="foot">New here? Ask the owner for an invite link.</p>${TZ_TAG}`,
 	);
 }
 
-export function joinPage(opts: { mode: "owner" | "invite"; code?: string; error?: string; email?: string; name?: string; ownerEmail?: string }): string {
+export function joinPage(opts: { mode: "owner" | "invite"; code?: string; error?: string; email?: string; name?: string }): string {
 	const owner = opts.mode === "owner";
+	// The owner's email is never printed here: whoever opens this page must already know it.
+	const codeField = owner
+		? `<label for="code">Setup code</label><input id="code" name="code" required autocomplete="off" spellcheck="false" aria-describedby="code-hint">
+<p class="hint" id="code-hint">Find it in the server log: run <code>docker compose logs renfy</code> and look for "setup code".</p>`
+		: `<label for="code">Invite code</label><input id="code" name="code" required autocomplete="off" value="${esc(opts.code ?? "")}">`;
 	return layout(
 		owner ? "Set up Renfy" : "Join Renfy",
 		`<h1>${owner ? "Set up Renfy" : "Join Renfy"}</h1>
-<p>${owner ? `Create the owner account. Use ${esc(opts.ownerEmail ?? "the owner email")}.` : "Create your account to start learning."}</p>
+<p>${owner ? "Create the owner account. You need the setup code and the owner email." : "Create your account to start learning."}</p>
 ${message("error", opts.error)}
-<form method="post" action="/auth/join">
-${owner ? "" : `<label for="code">Invite code</label><input id="code" name="code" required autocomplete="off" value="${esc(opts.code ?? "")}">`}
+<form method="post" action="/auth/join">${TZ_FIELD}
+${codeField}
 <label for="name">Your name</label><input id="name" name="name" autocomplete="name" required maxlength="80" value="${esc(opts.name ?? "")}">
-<label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required value="${esc(opts.email ?? (owner ? (opts.ownerEmail ?? "") : ""))}">
+<label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required value="${esc(opts.email ?? "")}">
 <label for="password">Password</label><input id="password" name="password" type="password" autocomplete="new-password" required minlength="10" aria-describedby="pw-hint">
 <p class="hint" id="pw-hint">Use at least 10 characters.</p>
 <button type="submit">${owner ? "Create owner account" : "Create account"}</button></form>
-<p class="foot">Already have an account? <a href="/auth/sign-in">Sign in</a></p>`,
+<p class="foot">Already have an account? <a href="/auth/sign-in">Sign in</a></p>${TZ_TAG}`,
 	);
 }
 
