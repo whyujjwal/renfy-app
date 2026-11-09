@@ -1,8 +1,57 @@
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** Repository root (this file is at <root>/config.ts). */
 export const ROOT = path.dirname(fileURLToPath(import.meta.url));
+
+/**
+ * LESSON SAVING (personal "learning" branch): a source run keeps the
+ * learner's records OUTSIDE the code folder, in ~/Learning/learnharness-data,
+ * so updating, re-cloning or cleaning the checkout can never take lessons
+ * with it. data/ holds chats, graph and settings; auth.json and the
+ * subscription credential files sit beside it (they follow AUTH_FILE's
+ * folder). Explicit LH_DATA_DIR / LH_AUTH_FILE still win (the packaged app,
+ * dev-fresh), and tests (NODE_ENV=test) keep the repo-local defaults so a
+ * test run never touches real lessons.
+ */
+export const LEARNING_HOME = path.join(os.homedir(), "Learning", "learnharness-data");
+const useLearningHome = process.env.NODE_ENV !== "test";
+
+/** Files that moved with the data: the key store and its credential siblings. */
+const MOVED_BESIDE_DATA = ["auth.json", "chatgpt-credentials.json", "github-copilot-credentials.json", "xai-credentials.json"];
+
+/**
+ * One-time move of an older repo-local data/ (and the key files beside it)
+ * into LEARNING_HOME. Runs only while LEARNING_HOME has no data/ yet, so it
+ * is a no-op after the first start. A rename never copies or deletes: on
+ * failure everything stays where it was, and the old folder keeps being used.
+ * Returns the data folder to use. Parameters exist for tests (temp folders).
+ */
+export function learningDataRoot(root = ROOT, learningHome = LEARNING_HOME): string {
+	const target = path.join(learningHome, "data");
+	const legacy = path.join(root, "data");
+	if (fs.existsSync(target) || !fs.existsSync(legacy)) return target;
+	try {
+		fs.mkdirSync(learningHome, { recursive: true });
+		fs.renameSync(legacy, target);
+	} catch (err) {
+		console.error(`[lh] could not move ${legacy} to ${target}; still using the old folder`, err);
+		return legacy;
+	}
+	for (const name of MOVED_BESIDE_DATA) {
+		const from = path.join(root, name);
+		const to = path.join(learningHome, name);
+		try {
+			if (fs.existsSync(from) && !fs.existsSync(to)) fs.renameSync(from, to);
+		} catch (err) {
+			console.error(`[lh] could not move ${from} to ${to}`, err);
+		}
+	}
+	console.log(`[lh] moved your learning data to ${learningHome}`);
+	return target;
+}
 
 /**
  * THE data-location seam (the Electron contract, 2026-09-17): LH_DATA_DIR
@@ -16,7 +65,9 @@ export const ROOT = path.dirname(fileURLToPath(import.meta.url));
  */
 const DATA_ROOT = process.env.LH_DATA_DIR
 	? path.resolve(process.env.LH_DATA_DIR)
-	: path.join(ROOT, "data");
+	: useLearningHome
+		? learningDataRoot()
+		: path.join(ROOT, "data");
 
 export const PATHS = {
 	root: ROOT,
@@ -144,4 +195,8 @@ export const PROMPTS_OVERRIDE_DIR = path.join(DATA_ROOT, "prompts");
  */
 export const AUTH_FILE = process.env.LH_AUTH_FILE
 	? path.resolve(process.env.LH_AUTH_FILE)
-	: path.join(ROOT, "auth.json");
+	// Lesson saving: keys live beside the moved data, unless the one-time
+	// move failed and the app is still on the repo-local data/.
+	: useLearningHome && DATA_ROOT !== path.join(ROOT, "data")
+		? path.join(LEARNING_HOME, "auth.json")
+		: path.join(ROOT, "auth.json");
