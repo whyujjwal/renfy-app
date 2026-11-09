@@ -1,0 +1,17 @@
+node_modules
+.next
+dist
+data
+auth.json
+*-credentials.json
+*-credentials.json.*
+.env
+.env.*
+.superpowers
+.git
+.memory
+.fresh-data
+*.log
+*.tsbuildinfo
+hosting-data
+docs

@@ -1,0 +1,218 @@
+/**
+ * Accounts, invites and password-reset links for the hosting gateway, in one
+ * JSON file (mode 0600, written atomically). Node built-ins only.
+ */
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { hashPassword, verifyPasswordHash } from "./passwords.ts";
+
+export type Role = "owner" | "member";
+
+export interface User {
+	id: string;
+	/** Lowercased. */
+	email: string;
+	name: string;
+	role: Role;
+	passwordHash: string;
+	createdAt: string;
+	disabled?: boolean;
+	epoch: number;
+	lastActiveAt?: string;
+}
+
+export interface Invite {
+	code: string;
+	createdBy: string;
+	note?: string;
+	createdAt: string;
+	expiresAt: string;
+	usedAt?: string;
+	usedBy?: string;
+}
+
+interface ResetRecord {
+	/** sha256 of the token; the token itself is never stored. */
+	hash: string;
+	userId: string;
+	expiresAt: string;
+}
+
+interface Db {
+	version: 1;
+	users: User[];
+	invites: Invite[];
+	resets: ResetRecord[];
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+/** A hash to compare against when the email is unknown, so timing does not reveal who has an account. */
+const DUMMY_HASH_PROMISE = hashPassword("renfy-dummy-password");
+
+const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
+
+export function normalizeEmail(email: string): string {
+	return email.trim().toLowerCase();
+}
+
+export function openAccounts(file: string) {
+	let db: Db = { version: 1, users: [], invites: [], resets: [] };
+	try {
+		const parsed = JSON.parse(fs.readFileSync(file, "utf8")) as Partial<Db>;
+		db = {
+			version: 1,
+			users: Array.isArray(parsed.users) ? parsed.users : [],
+			invites: Array.isArray(parsed.invites) ? parsed.invites : [],
+			resets: Array.isArray(parsed.resets) ? parsed.resets : [],
+		};
+	} catch {
+		// First run, or an unreadable file: start empty. The file is only replaced on the first change.
+	}
+
+	function save(): void {
+		fs.mkdirSync(path.dirname(file), { recursive: true });
+		const tmp = `${file}.${process.pid}.tmp`;
+		fs.writeFileSync(tmp, `${JSON.stringify(db, null, 2)}\n`, { mode: 0o600 });
+		fs.renameSync(tmp, file);
+	}
+
+	const byId = (id: string) => db.users.find((u) => u.id === id);
+	const byEmail = (email: string) => {
+		const e = normalizeEmail(email);
+		return db.users.find((u) => u.email === e);
+	};
+
+	async function createUser(input: { email: string; name: string; password: string; role: Role }): Promise<User> {
+		const email = normalizeEmail(input.email);
+		if (byEmail(email)) throw new Error("That email already has an account.");
+		const passwordHash = await hashPassword(input.password);
+		// Hashing is slow; look again in case someone else got in meanwhile.
+		if (byEmail(email)) throw new Error("That email already has an account.");
+		const user: User = {
+			id: randomUUID().replace(/-/g, ""),
+			email,
+			name: input.name.trim(),
+			role: input.role,
+			passwordHash,
+			createdAt: new Date().toISOString(),
+			epoch: 0,
+		};
+		db.users.push(user);
+		save();
+		return user;
+	}
+
+	async function authenticate(email: string, password: string): Promise<User | null> {
+		const user = byEmail(email);
+		if (!user) {
+			await verifyPasswordHash(password, await DUMMY_HASH_PROMISE);
+			return null;
+		}
+		const ok = await verifyPasswordHash(password, user.passwordHash);
+		if (!ok || user.disabled) return null;
+		return user;
+	}
+
+	function update(id: string, change: (u: User) => void): User | undefined {
+		const user = byId(id);
+		if (!user) return undefined;
+		change(user);
+		save();
+		return user;
+	}
+
+	return {
+		createUser,
+		authenticate,
+		byId,
+		byEmail,
+		list: (): User[] => [...db.users],
+		setName: (id: string, name: string) => update(id, (u) => void (u.name = name.trim())),
+		/** Changing a password also signs the person out everywhere else (epoch goes up). */
+		async setPassword(id: string, password: string): Promise<User | undefined> {
+			const passwordHash = await hashPassword(password);
+			return update(id, (u) => {
+				u.passwordHash = passwordHash;
+				u.epoch += 1;
+			});
+		},
+		bumpEpoch: (id: string) => update(id, (u) => void (u.epoch += 1)),
+		setDisabled: (id: string, disabled: boolean) =>
+			update(id, (u) => {
+				if (disabled) u.disabled = true;
+				else delete u.disabled;
+				u.epoch += 1;
+			}),
+		remove(id: string): boolean {
+			const before = db.users.length;
+			db.users = db.users.filter((u) => u.id !== id);
+			db.resets = db.resets.filter((r) => r.userId !== id);
+			if (db.users.length === before) return false;
+			save();
+			return true;
+		},
+		touch(id: string): void {
+			update(id, (u) => void (u.lastActiveAt = new Date().toISOString()));
+		},
+
+		createInvite(input: { createdBy: string; note?: string; days?: number }): Invite {
+			const now = Date.now();
+			const note = input.note?.trim();
+			const invite: Invite = {
+				code: randomBytes(18).toString("base64url"),
+				createdBy: input.createdBy,
+				...(note ? { note } : {}),
+				createdAt: new Date(now).toISOString(),
+				expiresAt: new Date(now + (input.days ?? 14) * DAY_MS).toISOString(),
+			};
+			db.invites.push(invite);
+			save();
+			return invite;
+		},
+		invites: (): Invite[] => [...db.invites].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+		revokeInvite(code: string): boolean {
+			const before = db.invites.length;
+			db.invites = db.invites.filter((i) => i.code !== code);
+			if (db.invites.length === before) return false;
+			save();
+			return true;
+		},
+		inviteUsable(code: string, now: number = Date.now()): boolean {
+			const invite = db.invites.find((i) => i.code === code);
+			return Boolean(invite && !invite.usedAt && Date.parse(invite.expiresAt) > now);
+		},
+		useInvite(code: string, userId: string, now: number = Date.now()): boolean {
+			const invite = db.invites.find((i) => i.code === code);
+			if (!invite || invite.usedAt || Date.parse(invite.expiresAt) <= now) return false;
+			invite.usedAt = new Date(now).toISOString();
+			invite.usedBy = userId;
+			save();
+			return true;
+		},
+
+		/** Returns the link token. Only its sha256 is stored, and older links for the same person stop working. */
+		createReset(userId: string, hours = 24): string {
+			const token = randomBytes(32).toString("base64url");
+			db.resets = db.resets.filter((r) => r.userId !== userId && Date.parse(r.expiresAt) > Date.now());
+			db.resets.push({ hash: sha256(token), userId, expiresAt: new Date(Date.now() + hours * HOUR_MS).toISOString() });
+			save();
+			return token;
+		},
+		resetUsable(token: string, now: number = Date.now()): boolean {
+			const hash = sha256(token);
+			return db.resets.some((r) => r.hash === hash && Date.parse(r.expiresAt) > now);
+		},
+		consumeReset(token: string, now: number = Date.now()): string | null {
+			const hash = sha256(token);
+			const record = db.resets.find((r) => r.hash === hash);
+			if (!record) return null;
+			db.resets = db.resets.filter((r) => r !== record);
+			save();
+			return Date.parse(record.expiresAt) > now ? record.userId : null;
+		},
+	};
+}
+
+export type Accounts = ReturnType<typeof openAccounts>;

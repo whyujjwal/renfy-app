@@ -1,0 +1,535 @@
+/**
+ * The Renfy sign-in gateway: accounts, invites, password resets and signed
+ * sessions, plus a reverse proxy to one private Renfy process per person.
+ * Run it with `node hosting/gateway.ts` (Node built-ins only, erasable
+ * TypeScript only).
+ */
+import { randomBytes } from "node:crypto";
+import * as fs from "node:fs";
+import http from "node:http";
+import * as path from "node:path";
+import { openAccounts, normalizeEmail, type Invite, type User } from "./accounts.ts";
+import { errorPage, joinPage, resetPage, signInPage, waking } from "./pages.ts";
+import { passwordProblem, verifyPasswordHash } from "./passwords.ts";
+import { proxyRequest } from "./proxy.ts";
+import { SESSION_COOKIE, clearSessionCookie, parseCookies, readSession, sessionCookie, signSession } from "./session.ts";
+import { createSpawner } from "./spawner.ts";
+
+export type Signups = "invite" | "open" | "closed";
+
+export interface GatewayConfig {
+	dataDir: string;
+	ownerEmail: string;
+	/** For example https://learn.renfy.org. When empty, links use the address the visitor used. */
+	publicUrl?: string;
+	secret?: string;
+	signups: Signups;
+	appDir: string;
+	idleMinutes: number;
+	sharedEnv: Record<string, string>;
+	sourceUrl: string;
+	/** Believe x-forwarded-for / x-forwarded-proto (only behind Caddy or another proxy you run). */
+	trustProxy?: boolean;
+}
+
+const MAX_BODY = 64 * 1024;
+const RATE_WINDOW_MS = 15 * 60 * 1000;
+const RATE_MAX_PER_EMAIL_IP = 10;
+const RATE_MAX_PER_EMAIL = 40;
+const WAKE_WAIT_MS = 30_000;
+const OWNER_ONLY = { error: "Only the owner can do that." };
+const PAGE_HEADERS: http.OutgoingHttpHeaders = {
+	"content-type": "text/html; charset=utf-8",
+	"cache-control": "no-store",
+	"x-frame-options": "DENY",
+	"x-content-type-options": "nosniff",
+	"referrer-policy": "same-origin",
+	"content-security-policy":
+		"default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+};
+
+class Limiter {
+	hits = new Map<string, number[]>();
+	recent(key: string, now: number): number {
+		const list = (this.hits.get(key) ?? []).filter((t) => now - t < RATE_WINDOW_MS);
+		if (list.length > 0) this.hits.set(key, list);
+		else this.hits.delete(key);
+		return list.length;
+	}
+	fail(key: string, now: number): void {
+		this.recent(key, now);
+		this.hits.set(key, [...(this.hits.get(key) ?? []), now]);
+	}
+	clear(key: string): void {
+		this.hits.delete(key);
+	}
+}
+
+function loadSecret(config: GatewayConfig): string {
+	if (config.secret) {
+		if (config.secret.length < 16) throw new Error("RENFY_SECRET is too short. Use at least 16 characters, or leave it empty and Renfy will make one.");
+		return config.secret;
+	}
+	const file = path.join(config.dataDir, "secret");
+	try {
+		const existing = fs.readFileSync(file, "utf8").trim();
+		if (existing.length >= 16) return existing;
+	} catch {
+		// make one below
+	}
+	const secret = randomBytes(48).toString("hex");
+	fs.writeFileSync(file, `${secret}\n`, { mode: 0o600 });
+	fs.chmodSync(file, 0o600);
+	return secret;
+}
+
+async function readBody(req: http.IncomingMessage): Promise<string> {
+	const chunks: Buffer[] = [];
+	let size = 0;
+	for await (const chunk of req) {
+		size += (chunk as Buffer).length;
+		if (size > MAX_BODY) throw Object.assign(new Error("Too big."), { status: 413 });
+		chunks.push(chunk as Buffer);
+	}
+	return Buffer.concat(chunks).toString("utf8");
+}
+
+/** Form or JSON body as a plain string map. */
+async function readFields(req: http.IncomingMessage): Promise<Record<string, unknown>> {
+	const text = await readBody(req);
+	if (!text) return {};
+	if ((req.headers["content-type"] ?? "").includes("application/json")) {
+		try {
+			const v = JSON.parse(text) as unknown;
+			return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+		} catch {
+			throw Object.assign(new Error("That request could not be read."), { status: 400 });
+		}
+	}
+	return Object.fromEntries(new URLSearchParams(text));
+}
+
+const str = (v: unknown): string => (typeof v === "string" ? v : "");
+
+/** Only addresses on this site; never another host. */
+function safeNext(next: string): string {
+	return next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") && !/[\r\n]/.test(next) ? next : "/";
+}
+
+export function createGateway(config: GatewayConfig) {
+	fs.mkdirSync(config.dataDir, { recursive: true, mode: 0o700 });
+	const secret = loadSecret(config);
+	const accounts = openAccounts(path.join(config.dataDir, "accounts.json"));
+	const spawner = createSpawner({
+		appDir: config.appDir,
+		usersDir: path.join(config.dataDir, "users"),
+		sharedEnv: config.sharedEnv,
+		sourceUrl: config.sourceUrl,
+		idleMs: config.idleMinutes * 60_000,
+	});
+	const limiter = new Limiter();
+	const ownerEmail = normalizeEmail(config.ownerEmail);
+	const fixedOrigin = config.publicUrl ? new URL(config.publicUrl).origin : "";
+
+	const protoOf = (req: http.IncomingMessage): string => {
+		if (fixedOrigin) return fixedOrigin.startsWith("https") ? "https" : "http";
+		if (config.trustProxy) {
+			const p = String(req.headers["x-forwarded-proto"] ?? "").split(",")[0]?.trim();
+			if (p === "https" || p === "http") return p;
+		}
+		return "http";
+	};
+	const originOf = (req: http.IncomingMessage): string => fixedOrigin || `${protoOf(req)}://${req.headers.host ?? "localhost"}`;
+	const secureOf = (req: http.IncomingMessage): boolean => protoOf(req) === "https";
+	const clientIp = (req: http.IncomingMessage): string => {
+		if (config.trustProxy) {
+			const parts = String(req.headers["x-forwarded-for"] ?? "").split(",").map((p) => p.trim()).filter(Boolean);
+			if (parts.length > 0) return parts[parts.length - 1] as string;
+		}
+		return req.socket.remoteAddress ?? "unknown";
+	};
+
+	function sendJson(res: http.ServerResponse, status: number, body?: unknown, headers: http.OutgoingHttpHeaders = {}): void {
+		if (body === undefined) {
+			res.writeHead(status, { "cache-control": "no-store", ...headers });
+			res.end();
+			return;
+		}
+		const text = JSON.stringify(body);
+		res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "content-length": Buffer.byteLength(text), ...headers });
+		res.end(text);
+	}
+	function sendHtml(res: http.ServerResponse, status: number, html: string, headers: http.OutgoingHttpHeaders = {}): void {
+		res.writeHead(status, { ...PAGE_HEADERS, "content-length": Buffer.byteLength(html), ...headers });
+		res.end(html);
+	}
+	function redirect(res: http.ServerResponse, status: number, location: string, cookies: string[] = []): void {
+		res.writeHead(status, { location, "cache-control": "no-store", ...(cookies.length ? { "set-cookie": cookies } : {}) });
+		res.end();
+	}
+
+	function currentUser(req: http.IncomingMessage): User | null {
+		const session = readSession(parseCookies(req.headers.cookie)[SESSION_COOKIE], secret);
+		if (!session) return null;
+		const user = accounts.byId(session.userId);
+		if (!user || user.disabled || user.epoch !== session.epoch) return null;
+		if (!user.lastActiveAt || Date.now() - Date.parse(user.lastActiveAt) > 60_000) accounts.touch(user.id);
+		return user;
+	}
+	const cookieFor = (user: User, req: http.IncomingMessage): string => sessionCookie(signSession({ userId: user.id, epoch: user.epoch }, secret), { secure: secureOf(req) });
+
+	const ownerExists = () => accounts.list().some((u) => u.role === "owner");
+
+	// ---- /auth pages -------------------------------------------------------
+
+	async function signInPost(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
+		const f = await readFields(req);
+		const email = normalizeEmail(str(f.email));
+		const next = str(f.next);
+		const ipKey = `${clientIp(req)}|${email}`;
+		const emailKey = `email|${email}`;
+		const now = Date.now();
+		if (limiter.recent(ipKey, now) >= RATE_MAX_PER_EMAIL_IP || limiter.recent(emailKey, now) >= RATE_MAX_PER_EMAIL) {
+			sendHtml(res, 429, signInPage({ error: "Too many tries. Wait 15 minutes.", email, next }));
+			return;
+		}
+		const user = await accounts.authenticate(email, str(f.password));
+		if (!user) {
+			limiter.fail(ipKey, now);
+			limiter.fail(emailKey, now);
+			sendHtml(res, 401, signInPage({ error: "That email and password do not match. Check them and try again.", email, next }));
+			return;
+		}
+		limiter.clear(ipKey);
+		redirect(res, 303, safeNext(next), [cookieFor(user, req)]);
+	}
+
+	async function joinPost(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
+		const f = await readFields(req);
+		const email = normalizeEmail(str(f.email));
+		const name = str(f.name).trim();
+		const code = str(f.code).trim();
+		const password = str(f.password);
+		const hasOwner = ownerExists();
+		const mode = hasOwner ? "invite" : "owner";
+		const show = (status: number, error: string) => sendHtml(res, status, joinPage({ mode, code, error, email, name, ownerEmail }));
+
+		let role: "owner" | "member" | null = null;
+		let usesInvite = false;
+		if (!hasOwner && email === ownerEmail) role = "owner";
+		else if (config.signups === "open" && hasOwner) role = "member";
+		else if (config.signups !== "closed" && code && accounts.inviteUsable(code, Date.now())) {
+			role = "member";
+			usesInvite = true;
+		}
+		if (!role) {
+			show(403, code ? "That invite link has expired or was already used. Ask the owner for a new one." : "Renfy is invite-only. Ask the owner for an invite link.");
+			return;
+		}
+		if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return show(400, "Enter a valid email address.");
+		if (!name || name.length > 80) return show(400, "Enter your name, up to 80 characters.");
+		const problem = passwordProblem(password);
+		if (problem) return show(400, problem);
+
+		let user: User;
+		try {
+			user = await accounts.createUser({ email, name, password, role });
+		} catch {
+			return show(400, "That email already has an account. Sign in instead.");
+		}
+		if (usesInvite && !accounts.useInvite(code, user.id, Date.now())) {
+			accounts.remove(user.id);
+			return show(403, "That invite link was just used. Ask the owner for a new one.");
+		}
+		redirect(res, 303, "/", [cookieFor(user, req)]);
+	}
+
+	async function resetPost(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
+		const f = await readFields(req);
+		const token = str(f.token);
+		const bad = () => sendHtml(res, 400, errorPage({ title: "This reset link does not work", message: "It has expired or was already used. Ask the owner for a new link.", action: { href: "/auth/sign-in", label: "Go to sign in" } }));
+		if (!accounts.resetUsable(token, Date.now())) return bad();
+		const problem = passwordProblem(str(f.password));
+		if (problem) return sendHtml(res, 400, resetPage({ token, error: problem }));
+		const userId = accounts.consumeReset(token, Date.now());
+		if (!userId) return bad();
+		await accounts.setPassword(userId, str(f.password));
+		redirect(res, 303, "/auth/sign-in?reset=1");
+	}
+
+	async function authRoute(req: http.IncomingMessage, res: http.ServerResponse, url: URL): Promise<void> {
+		const method = req.method ?? "GET";
+		const p = url.pathname;
+		const get = method === "GET" || method === "HEAD";
+		if (p === "/auth/sign-in") {
+			if (get) {
+				const user = currentUser(req);
+				const next = url.searchParams.get("next") ?? "";
+				if (user) return redirect(res, 302, safeNext(next));
+				return sendHtml(res, 200, signInPage({ next, notice: url.searchParams.get("reset") ? "Your password is changed. Sign in with the new one." : undefined }));
+			}
+			if (method === "POST") return signInPost(req, res);
+		}
+		if (p === "/auth/join") {
+			if (get) {
+				const code = url.searchParams.get("code") ?? "";
+				return sendHtml(res, 200, joinPage({ mode: ownerExists() ? "invite" : "owner", code, ownerEmail }));
+			}
+			if (method === "POST") return joinPost(req, res);
+		}
+		if (p === "/auth/reset") {
+			if (get) {
+				const token = url.searchParams.get("token") ?? "";
+				if (!accounts.resetUsable(token, Date.now())) {
+					return sendHtml(res, 400, errorPage({ title: "This reset link does not work", message: "It has expired or was already used. Ask the owner for a new link.", action: { href: "/auth/sign-in", label: "Go to sign in" } }));
+				}
+				return sendHtml(res, 200, resetPage({ token }));
+			}
+			if (method === "POST") return resetPost(req, res);
+		}
+		if (p === "/auth/sign-out" && method === "POST") {
+			await readBody(req).catch(() => "");
+			return redirect(res, 303, "/auth/sign-in", [clearSessionCookie({ secure: secureOf(req) })]);
+		}
+		sendHtml(res, 404, errorPage({ title: "Page not found", message: "There is nothing at this address.", action: { href: "/", label: "Go to Renfy" } }));
+	}
+
+	// ---- /hosting-api ------------------------------------------------------
+
+	const publicUser = (u: User) => ({ id: u.id, email: u.email, name: u.name, role: u.role });
+	const inviteView = (i: Invite, origin: string) => {
+		const usedBy = i.usedBy ? accounts.byId(i.usedBy) : undefined;
+		return {
+			code: i.code,
+			link: `${origin}/auth/join?code=${i.code}`,
+			...(i.note ? { note: i.note } : {}),
+			createdAt: i.createdAt,
+			expiresAt: i.expiresAt,
+			...(i.usedAt ? { usedAt: i.usedAt } : {}),
+			...(i.usedAt ? { usedByEmail: usedBy?.email ?? "(removed)" } : {}),
+		};
+	};
+	const memberView = (u: User) => ({
+		id: u.id,
+		email: u.email,
+		name: u.name,
+		role: u.role,
+		createdAt: u.createdAt,
+		...(u.lastActiveAt ? { lastActiveAt: u.lastActiveAt } : {}),
+		disabled: Boolean(u.disabled),
+		status: spawner.status(u.id),
+	});
+
+	async function apiRoute(req: http.IncomingMessage, res: http.ServerResponse, url: URL, user: User): Promise<void> {
+		const method = req.method ?? "GET";
+		const parts = url.pathname.replace(/^\/hosting-api\/?/, "").split("/").filter(Boolean);
+		const [a, b, c] = parts;
+		const origin = originOf(req);
+		const isOwner = user.role === "owner";
+
+		if (a === "me" && parts.length === 1) {
+			if (method === "GET") return sendJson(res, 200, publicUser(user));
+			if (method === "PATCH") {
+				const name = str((await readFields(req)).name).trim();
+				if (!name || name.length > 80) return sendJson(res, 400, { error: "Enter a name, up to 80 characters." });
+				return sendJson(res, 200, publicUser(accounts.setName(user.id, name) ?? user));
+			}
+		}
+		if (a === "password" && parts.length === 1 && method === "POST") {
+			const f = await readFields(req);
+			const key = `pw|${user.id}`;
+			const now = Date.now();
+			if (limiter.recent(key, now) >= RATE_MAX_PER_EMAIL_IP) return sendJson(res, 429, { error: "Too many tries. Wait 15 minutes." });
+			if (!(await verifyPasswordHash(str(f.current), user.passwordHash))) {
+				limiter.fail(key, now);
+				return sendJson(res, 400, { error: "That's not your current password." });
+			}
+			const problem = passwordProblem(str(f.next));
+			if (problem) return sendJson(res, 400, { error: problem });
+			const updated = await accounts.setPassword(user.id, str(f.next));
+			if (!updated) return sendJson(res, 401, { error: "Sign in again." });
+			return sendJson(res, 204, undefined, { "set-cookie": cookieFor(updated, req) });
+		}
+		if (a === "sign-out-everywhere" && parts.length === 1 && method === "POST") {
+			accounts.bumpEpoch(user.id);
+			return sendJson(res, 204, undefined, { "set-cookie": clearSessionCookie({ secure: secureOf(req) }) });
+		}
+
+		if (a === "invites" || a === "members") {
+			if (!isOwner) return sendJson(res, 403, OWNER_ONLY);
+		}
+		if (a === "invites") {
+			if (parts.length === 1 && method === "GET") return sendJson(res, 200, { invites: accounts.invites().map((i) => inviteView(i, origin)) });
+			if (parts.length === 1 && method === "POST") {
+				const note = str((await readFields(req)).note).trim().slice(0, 200);
+				const invite = accounts.createInvite({ createdBy: user.id, note: note || undefined });
+				return sendJson(res, 201, inviteView(invite, origin));
+			}
+			if (parts.length === 2 && method === "DELETE") {
+				return accounts.revokeInvite(b as string) ? sendJson(res, 204) : sendJson(res, 404, { error: "There is no invite with that code." });
+			}
+		}
+		if (a === "members") {
+			if (parts.length === 1 && method === "GET") return sendJson(res, 200, { members: accounts.list().map(memberView) });
+			const target = b ? accounts.byId(b) : undefined;
+			if (b && !target) return sendJson(res, 404, { error: "There is no member with that id." });
+			if (target && parts.length === 2 && method === "PATCH") {
+				if (target.id === user.id) return sendJson(res, 400, { error: "You cannot turn off your own account." });
+				const f = await readFields(req);
+				if (typeof f.disabled !== "boolean") return sendJson(res, 400, { error: "Say whether to turn the account off or on." });
+				const updated = accounts.setDisabled(target.id, f.disabled);
+				if (f.disabled) await spawner.stop(target.id);
+				return sendJson(res, 200, memberView(updated ?? target));
+			}
+			if (target && parts.length === 3 && c === "reset" && method === "POST") {
+				const token = accounts.createReset(target.id, 24);
+				return sendJson(res, 200, { link: `${origin}/auth/reset?token=${token}` });
+			}
+			if (target && parts.length === 2 && method === "DELETE") {
+				if (target.id === user.id) return sendJson(res, 400, { error: "You cannot remove your own account." });
+				await spawner.stop(target.id);
+				accounts.remove(target.id);
+				fs.rmSync(spawner.folder(target.id), { recursive: true, force: true });
+				return sendJson(res, 204);
+			}
+		}
+		sendJson(res, 404, { error: "Not found." });
+	}
+
+	// ---- proxying to the person's own Renfy --------------------------------
+
+	async function toPersonalRenfy(req: http.IncomingMessage, res: http.ServerResponse, url: URL, user: User): Promise<void> {
+		const isApi = url.pathname === "/api" || url.pathname.startsWith("/api/");
+		const readOnly = req.method === "GET" || req.method === "HEAD";
+		const wantsPage = readOnly && !isApi && String(req.headers.accept ?? "").includes("text/html");
+		const status = spawner.status(user.id);
+		if (status !== "running" && wantsPage) {
+			if (status === "stopped") {
+				const failure = spawner.lastFailure(user.id);
+				if (failure) {
+					spawner.clearFailure(user.id);
+					return sendHtml(res, 502, errorPage({ title: "Renfy did not start", message: "Your Renfy could not start. Wait a moment, then try again. If it keeps happening, tell the owner." }));
+				}
+				spawner.ensure(user.id).catch(() => undefined);
+			}
+			return sendHtml(res, 200, waking());
+		}
+		let child;
+		try {
+			let timer: NodeJS.Timeout | undefined;
+			const timeout = new Promise<never>((_, reject) => {
+				timer = setTimeout(() => reject(Object.assign(new Error("slow"), { slow: true })), WAKE_WAIT_MS);
+			});
+			child = await Promise.race([spawner.ensure(user.id), timeout]).finally(() => clearTimeout(timer));
+		} catch (err) {
+			const slow = (err as { slow?: boolean }).slow === true;
+			if (isApi || !wantsPage) return sendJson(res, slow ? 503 : 502, { error: slow ? "Your Renfy is still waking up. Try again in a moment." : "Your Renfy could not start. Try again in a moment." }, slow ? { "retry-after": "2" } : {});
+			return sendHtml(res, 502, errorPage({ title: "Renfy did not start", message: "Your Renfy could not start. Wait a moment, then try again." }));
+		}
+		proxyRequest(req, res, { port: child.port, secret: child.secret }, { stripCookieNames: [SESSION_COOKIE], clientIp: clientIp(req), proto: protoOf(req) });
+	}
+
+	// ---- the front door ----------------------------------------------------
+
+	const server = http.createServer(async (req, res) => {
+		try {
+			const url = new URL(req.url ?? "/", "http://gateway");
+			const method = req.method ?? "GET";
+			const p = url.pathname;
+			if (p === "/healthz") return sendJson(res, 200, { ok: true });
+
+			const mutating = !["GET", "HEAD", "OPTIONS"].includes(method);
+			if (mutating) {
+				const origin = req.headers.origin;
+				const crossSite = req.headers["sec-fetch-site"] === "cross-site";
+				if ((origin !== undefined && origin !== originOf(req)) || (origin === undefined && crossSite)) {
+					if (p.startsWith("/api") || p.startsWith("/hosting-api")) return sendJson(res, 403, { error: "That request came from another site." });
+					return sendHtml(res, 403, errorPage({ title: "Request blocked", message: "That request came from another site. Open Renfy directly and try again.", action: { href: "/", label: "Go to Renfy" } }));
+				}
+			}
+
+			if (p.startsWith("/auth/")) return await authRoute(req, res, url);
+
+			const user = currentUser(req);
+			if (!user) {
+				if (p === "/api" || p.startsWith("/api/") || p.startsWith("/hosting-api") || !(method === "GET" || method === "HEAD")) {
+					return sendJson(res, 401, { error: "Sign in to continue." });
+				}
+				return redirect(res, 302, `/auth/sign-in?next=${encodeURIComponent(p + url.search)}`);
+			}
+			if (p === "/hosting-api" || p.startsWith("/hosting-api/")) return await apiRoute(req, res, url, user);
+			return await toPersonalRenfy(req, res, url, user);
+		} catch (err) {
+			const status = (err as { status?: number }).status ?? 500;
+			if (res.headersSent) return void res.destroy();
+			if (status === 500) console.error("[gateway]", err);
+			sendJson(res, status, { error: status === 500 ? "Something went wrong. Try again." : (err as Error).message });
+		}
+	});
+	server.requestTimeout = 10 * 60_000;
+	server.on("upgrade", (_req, socket) => {
+		socket.end("HTTP/1.1 501 Not Implemented\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
+	});
+
+	const sweeper = setInterval(() => void spawner.sweep().catch(() => undefined), 60_000);
+	sweeper.unref();
+
+	return {
+		server,
+		spawner,
+		async close(): Promise<void> {
+			clearInterval(sweeper);
+			server.closeAllConnections();
+			await new Promise<void>((resolve) => server.close(() => resolve()));
+			await spawner.stopAll();
+		},
+	};
+}
+
+export type Gateway = ReturnType<typeof createGateway>;
+
+/** Reads the environment, checks it, and starts listening. */
+export async function main(env: Record<string, string | undefined> = process.env): Promise<Gateway> {
+	const ownerEmail = (env.RENFY_OWNER_EMAIL ?? "").trim();
+	if (!ownerEmail) {
+		throw new Error("Renfy cannot start yet. Set RENFY_OWNER_EMAIL to the email address you will sign up with, then start it again.");
+	}
+	const signups = (env.RENFY_SIGNUPS ?? "invite") as Signups;
+	if (!["invite", "open", "closed"].includes(signups)) throw new Error("RENFY_SIGNUPS must be invite, open or closed.");
+	const idle = Number(env.RENFY_IDLE_MINUTES ?? 30);
+	const sharedEnv: Record<string, string> = {};
+	for (const name of (env.RENFY_SHARED_KEYS ?? "").split(",").map((n) => n.trim()).filter(Boolean)) {
+		const value = env[name];
+		if (value) sharedEnv[name] = value;
+	}
+	const gateway = createGateway({
+		dataDir: path.resolve(env.RENFY_DATA ?? "./hosting-data"),
+		ownerEmail,
+		publicUrl: env.RENFY_PUBLIC_URL?.trim() || undefined,
+		secret: env.RENFY_SECRET?.trim() || undefined,
+		signups,
+		appDir: path.resolve(env.RENFY_APP_DIR ?? path.join(import.meta.dirname, "..", ".next", "standalone")),
+		idleMinutes: Number.isFinite(idle) && idle > 0 ? idle : 30,
+		sharedEnv,
+		sourceUrl: env.RENFY_SOURCE_URL?.trim() ?? "",
+		trustProxy: env.RENFY_TRUST_PROXY === "1",
+	});
+	const port = Number(env.PORT ?? 8080);
+	const host = env.HOST ?? "0.0.0.0";
+	await new Promise<void>((resolve, reject) => {
+		gateway.server.once("error", reject);
+		gateway.server.listen(port, host, resolve);
+	});
+	console.log(`Renfy gateway is listening on ${host}:${port}`);
+	const quit = () => void gateway.close().then(() => process.exit(0));
+	process.once("SIGTERM", quit);
+	process.once("SIGINT", quit);
+	return gateway;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
+	main().catch((err: Error) => {
+		console.error(err.message);
+		process.exit(1);
+	});
+}
