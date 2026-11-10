@@ -1,0 +1,201 @@
+/**
+ * THE LEARNER'S PROFILE, pure: what they know, how strong it is, how fresh it
+ * is and how well they judge themselves, built from track progress and review
+ * results. No dates are read here: every day is passed in.
+ */
+import type { CourseSectionView, CourseView } from "./course.ts";
+import type { ProgressView } from "./progress.ts";
+import { addDays, localDay, REVIEW_STEPS, type ReviewResult } from "./study.ts";
+
+export type TopicLabel = "solid" | "fading" | "building" | "just-started";
+export const TOPIC_LABELS: Record<TopicLabel, string> = {
+	solid: "Solid",
+	fading: "Fading",
+	building: "Building",
+	"just-started": "Just started",
+};
+
+export interface ProfileTopic {
+	/** `${trackId}:${chapter}` */
+	id: string;
+	trackId: string;
+	/** The chapter title, or the track title when it has no chapters. */
+	name: string;
+	sections: number;
+	finished: number;
+	/** 0..1 */
+	strength: number;
+	/** 0..1, null under three answers. */
+	marker: number | null;
+	/** As of the build day. */
+	label: TopicLabel;
+	/** The day it turns Fading with no more activity. */
+	fadesOn: string | null;
+}
+export interface ProfileTrack { id: string; title: string; done: number; total: number; line: string; lastActiveOn: string | null }
+export interface ProfileTakeaway { id: string; text: string; section: string; on: string | null }
+export interface ProfileView {
+	builtOn: string;
+	/** "2026-11" */
+	since: string | null;
+	/** Strongest first. */
+	topics: ProfileTopic[];
+	calibration: { sentence: string } | null;
+	calibrationHint: string | null;
+	tracks: ProfileTrack[];
+	/** Every section takeaway, newest first; sharing is applied later. */
+	takeaways: ProfileTakeaway[];
+	/** Studied days in the last 182. */
+	days: { day: string; level: 0 | 1 | 2 }[];
+	/** The last four weeks' average. */
+	hoursPerWeek: number;
+}
+
+const OVERDUE_AFTER_DAYS = 7;
+const DAYS_SHOWN = 182;
+const SURE_VALUE = { 1: 0.33, 2: 0.66, 3: 1 } as const;
+const CALIBRATION_MIN = 10;
+const CALIBRATION_HINT = "Answer 'how sure' on a few more reviews to see how well your confidence matches your results.";
+
+export function sectionStrength(s: Pick<CourseSectionView, "done" | "imported" | "worked" | "review">): number {
+	if (!s.done || s.imported) return 0;
+	return (7 * (s.review?.step ?? 0)) / (10 * REVIEW_STEPS) + (s.worked ? 0.3 : 0);
+}
+
+export function sectionOverdue(s: Pick<CourseSectionView, "done" | "review">, today: string): boolean {
+	const dueOn = s.review?.dueOn;
+	return s.done && !!dueOn && today > addDays(dueOn, OVERDUE_AFTER_DAYS);
+}
+
+export function labelOn(t: Pick<ProfileTopic, "label" | "fadesOn">, today: string): TopicLabel {
+	if (t.label !== "just-started" && t.fadesOn !== null && today >= t.fadesOn) return "fading";
+	return t.label;
+}
+
+export function calibration(results: readonly ReviewResult[]): { sentence: string } | null {
+	const sure = results.filter((r) => r !== null && r.sure === 3 && r.verdict !== undefined);
+	if (sure.length < CALIBRATION_MIN) return null;
+	const got = sure.filter((r) => r!.verdict === "got").length;
+	const n = Math.round((10 * got) / sure.length);
+	const prefix = n >= 8 ? "Well calibrated: " : n >= 5 ? "Fairly well calibrated: " : "Often surer than the results: ";
+	return { sentence: `${prefix}when I say I'm very sure, I'm right about ${n} times in 10.` };
+}
+
+export function showedUp(days: readonly { day: string }[], today: string): string {
+	const from = addDays(today, -20);
+	const n = new Set(days.filter((d) => d.day >= from && d.day <= today).map((d) => d.day)).size;
+	return `Showed up ${n} of the last 21 days.`;
+}
+
+export function hoursLine(hours: number): string {
+	if (hours < 1) return "Under an hour a week.";
+	const n = Math.round(hours);
+	return `About ${n} ${n === 1 ? "hour" : "hours"} a week.`;
+}
+
+function latestSure(s: CourseSectionView): number | null {
+	for (let i = s.reviewResults.length - 1; i >= 0; i--) {
+		const sure = s.reviewResults[i]?.sure;
+		if (sure) return SURE_VALUE[sure];
+	}
+	return null;
+}
+
+function buildTopic(track: CourseView, chapter: { chapter: number; title: string; sections: CourseSectionView[] }, today: string): ProfileTopic | null {
+	const secs = chapter.sections;
+	const finishedSecs = secs.filter((s) => s.done);
+	const finished = finishedSecs.length;
+	const strengths = secs.map(sectionStrength);
+	if (finished === 0 || !strengths.some((x) => x > 0)) return null;
+	const strength = strengths.reduce((a, b) => a + b, 0) / secs.length;
+
+	const answers = secs.map(latestSure).filter((x): x is number => x !== null);
+	const marker = answers.length < 3 ? null : Math.round((100 * answers.reduce((a, b) => a + b, 0)) / answers.length) / 100;
+
+	const turns = finishedSecs
+		.map((s) => s.review?.dueOn)
+		.filter((d): d is string => !!d)
+		.map((d) => addDays(d, OVERDUE_AFTER_DAYS + 1))
+		.sort();
+	const fadesOn = turns[Math.ceil(finished / 3) - 1] ?? null;
+
+	const overdue = secs.filter((s) => sectionOverdue(s, today)).length;
+	const label: TopicLabel =
+		finished < secs.length / 4 && finished < 3 ? "just-started"
+		: overdue >= finished / 3 ? "fading"
+		: strength >= 0.6 ? "solid"
+		: "building";
+
+	return {
+		id: `${track.id}:${chapter.chapter}`,
+		trackId: track.id,
+		name: chapter.title || track.title,
+		sections: secs.length,
+		finished,
+		strength,
+		marker,
+		label,
+		fadesOn,
+	};
+}
+
+export function buildProfile(input: {
+	courses: readonly CourseView[];
+	progress: ProgressView;
+	today: string;
+	firstDay: string | null;
+}): ProfileView {
+	const { today } = input;
+	const live = input.courses.filter((c) => c.available && !c.archived);
+	const allSections = (c: CourseView) => c.chapters.flatMap((ch) => ch.sections);
+
+	const topics: ProfileTopic[] = [];
+	for (const c of live) {
+		for (const ch of c.chapters) {
+			const t = buildTopic(c, ch, today);
+			if (t) topics.push(t);
+		}
+	}
+	topics.sort((a, b) => b.strength - a.strength);
+
+	const results = live.flatMap((c) => allSections(c).flatMap((s) => s.reviewResults));
+	const cal = calibration(results);
+
+	const paceOf = new Map(input.progress.tracks.map((t) => [t.summary.id, t]));
+	const tracks: ProfileTrack[] = live.map((c) => {
+		const secs = allSections(c);
+		const p = paceOf.get(c.id);
+		const practice = secs.length > 0 && secs.every((s) => s.kind === "problem");
+		const line = practice
+			? `${c.done} solved, ${secs.filter((s) => s.reviewResults.some((r) => r?.verdict === "got")).length} solved again from memory.`
+			: [`Section ${Math.min(c.done + 1, c.total)} of ${c.total}.`, p?.paceLine].filter(Boolean).join(" ");
+		return { id: c.id, title: c.title, done: c.done, total: c.total, line, lastActiveOn: p?.lastActivity ? localDay(p.lastActivity) : null };
+	});
+
+	const takeaways: ProfileTakeaway[] = live
+		.flatMap((c) => allSections(c).filter((s) => s.takeaway).map((s) => {
+			const at = s.takeawayAt ?? s.doneAt;
+			return { id: `${c.id}:${s.id}`, text: s.takeaway!, section: s.title, on: at ? localDay(at) : null };
+		}))
+		.sort((a, b) => (b.on ?? "").localeCompare(a.on ?? ""));
+
+	const calendar = input.progress.calendar.weeks.flat();
+	const from = addDays(today, -(DAYS_SHOWN - 1));
+	const days = calendar
+		.filter((d) => d.level > 0 && d.day >= from && d.day <= today)
+		.map((d) => ({ day: d.day, level: (d.level >= 3 ? 2 : 1) as 1 | 2 }));
+	const recent = addDays(today, -27);
+	const minutes = calendar.filter((d) => d.day >= recent && d.day <= today).reduce((a, d) => a + d.minutes, 0);
+
+	return {
+		builtOn: today,
+		since: input.firstDay ? input.firstDay.slice(0, 7) : null,
+		topics,
+		calibration: cal,
+		calibrationHint: cal ? null : CALIBRATION_HINT,
+		tracks,
+		takeaways,
+		days,
+		hoursPerWeek: minutes / 4 / 60,
+	};
+}
