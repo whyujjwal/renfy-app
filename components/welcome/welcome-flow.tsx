@@ -193,7 +193,8 @@ export function WelcomePanel({
 			)}
 			{step === 3 && (
 				<div className="mt-8 max-w-[34rem]">
-					<div role="radiogroup" aria-label="Workout length" className="flex flex-wrap gap-2">
+					{/* Equal cells: two by two on a phone, one row of four from there up, whatever the column's width. */}
+					<div role="radiogroup" aria-label="Workout length" className="grid max-w-[30rem] grid-cols-2 gap-2 sm:grid-cols-4">
 						{WORKOUT_MINUTES.map((m) => {
 							const active = minutes === m;
 							return (
@@ -204,7 +205,7 @@ export function WelcomePanel({
 									aria-checked={active}
 									data-testid={`welcome-minutes-${m}`}
 									onClick={() => onMinutes(m)}
-									className={`h-11 rounded-full border px-5 text-base font-semibold ${active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:bg-accent"}`}
+									className={`h-11 whitespace-nowrap rounded-full border px-3 text-base font-semibold ${active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:bg-accent"}`}
 								>
 									{m} minutes
 								</button>
