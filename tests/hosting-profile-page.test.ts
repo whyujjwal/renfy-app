@@ -52,12 +52,12 @@ describe("profilePage", () => {
 	it("a stale file drops the hours line and old tracks", () => {
 		const html = profilePage({ ...sample, builtOn: "2026-10-01", tracks: [{ ...sample.tracks![0]!, lastActiveOn: "2026-09-01" }] }, "2026-11-10", "u");
 		assert.ok(!/hours a week/.test(html));
-		assert.ok(!/What I'm working on/.test(html));
+		assert.ok(!/In the gym right now/.test(html));
 	});
 	it("leaves out absent optional blocks", () => {
 		const html = profilePage({ version: 1, builtOn: "2026-11-10", name: "Bare", bio: "", since: null, hoursPerWeek: null }, "2026-11-10", "bare");
 		assert.match(html, /Bare/);
-		for (const gone of ["What I know", "How it fits", "working on", "took away", "Showing up", "hours a week", "On Renfy since"]) assert.ok(!html.includes(gone), gone);
+		for (const gone of ["What I know", "My map", "In the gym right now", "In my own words", "Showing up", "Showed up", "hours a week", "Training here"]) assert.ok(!html.includes(gone), gone);
 	});
 	it("escapes every string", () => {
 		const bad = checkPublicProfile({
@@ -79,7 +79,71 @@ describe("profilePage", () => {
 	});
 });
 
+describe("page wording and the map", () => {
+	it("header has the initial, the training month, and the showed-up and hours lines together", () => {
+		const html = profilePage(sample, "2026-11-10", "ujjwal");
+		assert.match(html, /<span class="initial" aria-hidden="true">U<\/span>/);
+		assert.match(html, /Training here since March 2026\./);
+		assert.match(html, /Showed up 2 of the last 21 days\. About 5 hours a week\./);
+		assert.match(html, /In the gym right now/);
+		assert.match(html, /In my own words/);
+		assert.match(html, /My map/);
+		assert.match(html, /Joins<\/p>|Joins · 5 days ago/);
+	});
+	it("the initial is escaped", () => {
+		assert.match(profilePage({ ...sample, name: "<b>" }, "2026-11-10", "u"), /class="initial" aria-hidden="true">&lt;<\/span>/);
+	});
+	it("takeaway dates are relative", () => {
+		const html = profilePage({ ...sample, takeaways: [{ text: "a", section: "S", on: "2026-11-10" }, { text: "b", section: "S", on: "2026-11-09" }, { text: "c", section: "S", on: "2026-10-01" }] }, "2026-11-10", "u");
+		assert.match(html, /S · today/);
+		assert.match(html, /S · yesterday/);
+		assert.match(html, /S · 5 weeks ago/);
+	});
+	it("the map has one row per track, a size class, a label class and an accessible name per dot", () => {
+		const topics = [
+			{ name: "A", strength: 0.9, marker: null, label: "solid" as const, fadesOn: null, track: 0, sections: 1, trackName: "Python <x>" },
+			{ name: 'B"', strength: 0.5, marker: null, label: "building" as const, fadesOn: null, track: 0, sections: 4, trackName: "Python <x>" },
+			{ name: "C", strength: 0.2, marker: null, label: "solid" as const, fadesOn: "2026-11-01", track: 1, sections: 9 },
+			{ name: "D", strength: 0, marker: null, label: "just-started" as const, fadesOn: null, track: 1, sections: 3 },
+		];
+		const html = profilePage(checkPublicProfile({ ...sample, topics })!, "2026-11-10", "u");
+		assert.equal((html.match(/class="trk"/g) ?? []).length, 2);
+		assert.match(html, /<p>Python &lt;x&gt;<\/p>/);
+		assert.match(html, /class="d s1 solid"[^>]*aria-label="A: Solid"/);
+		assert.match(html, /class="d s2 building"[^>]*aria-label="B&quot;: Building"/);
+		assert.match(html, /class="d s3 fading"[^>]*aria-label="C: Fading"/);
+		assert.match(html, /class="d s2 just-started"/);
+		assert.ok(html.indexOf(">A:") < 0 && html.indexOf('aria-label="A: Solid"') < html.indexOf('aria-label="B&quot;: Building"'));
+	});
+	it("a hostile number or string in a style field is clamped or dropped, never printed", () => {
+		const topics = [
+			{ name: "x", strength: 1e99, marker: 1e99, label: "solid", fadesOn: null, track: 0, sections: 1 },
+			{ name: "y", strength: "50%;background:url(x)", marker: 0.5, label: "solid", fadesOn: null, track: 0, sections: 1 },
+			{ name: "z", strength: 0.5, marker: "9px;x:url(y)", label: "solid", fadesOn: null, track: 0, sections: 1 },
+			{ name: "w", strength: -5, marker: -1e99, label: "solid", fadesOn: null, track: 0, sections: 1 },
+		];
+		const html = profilePage(checkPublicProfile({ ...sample, topics })!, "2026-11-10", "u");
+		assert.ok(!html.includes("url("));
+		assert.ok(!html.includes("1e+99") && !html.includes("1e99"));
+		assert.match(html, /style="width:100\.0%"/);
+		assert.match(html, /style="width:0\.0%"/);
+		for (const m of html.matchAll(/style="([^"]*)"/g)) assert.match(m[1]!, /^(width|left):\d{1,3}\.\d%$/);
+		assert.ok(html.includes(">z<") && !html.includes(">y<"));
+	});
+});
+
 describe("checkPublicProfile", () => {
+	it("strips bidi and zero-width characters and counts code points", () => {
+		const p = checkPublicProfile({ ...sample, name: "Ev\u202Eil\u200B\uFEFF\u2066x\u2069" })!;
+		assert.equal(p.name, "Evilx");
+		const long = "😀".repeat(200);
+		const q = checkPublicProfile({ ...sample, topics: [{ ...sample.topics![0]!, name: long + "x" }], takeaways: [{ text: "t".repeat(600), section: long + "x", on: null }], tracks: [{ title: long + "x", done: 1, total: 2, line: long + "x", lastActiveOn: null }] })!;
+		assert.equal(Array.from(q.topics![0]!.name).length, 200);
+		assert.equal(Array.from(q.tracks![0]!.title).length, 200);
+		assert.equal(Array.from(q.tracks![0]!.line).length, 200);
+		assert.equal(Array.from(q.takeaways![0]!.section).length, 200);
+		assert.equal(q.takeaways![0]!.text.length, 500);
+	});
 	it("refuses non-objects, other versions and bad dates", () => {
 		for (const v of [null, 5, "x", [], {}, { ...sample, version: 2 }, { ...sample, builtOn: "2026-02-31" }, { ...sample, builtOn: 5 }]) assert.equal(checkPublicProfile(v), null);
 	});
@@ -283,18 +347,23 @@ describe("gateway /@name", () => {
 		assert.equal(r.status, 302);
 		assert.equal(r.headers["cache-control"], "no-store");
 	});
-	it("the 61st request in a minute from one address is refused", async () => {
-		const noProfile = noProfilePage();
-		const seen: number[] = [];
-		for (let i = 0; i < 62; i++) seen.push((await get("/@nobody")).status);
-		// the earlier tests used part of the allowance; some request before the 62nd must be 429, and all later ones too
-		const firstBlocked = seen.indexOf(429);
-		assert.ok(firstBlocked > 0 && firstBlocked <= 61, String(firstBlocked));
-		assert.ok(seen.slice(firstBlocked).every((s) => s === 429));
-		const blocked = await get("/@nobody");
-		assert.equal(blocked.status, 429);
-		assert.equal(blocked.headers["retry-after"], "60");
-		assert.ok(blocked.body.length > 0 && blocked.body !== noProfile);
-		assert.equal((await get("/healthz")).status, 200);
+});
+
+describe("gateway /@name rate limit", () => {
+	it("exactly 60 requests a minute pass and the 61st is refused", async () => {
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), "renfy-gw-rl-"));
+		const g = createGateway({ dataDir: dir, ownerEmail: "owner@renfy.test", signups: "invite", appDir: path.resolve(import.meta.dirname, "fixtures", "stub-app"), idleMinutes: 30, sharedEnv: {}, sourceUrl: "https://example.test/src", setupCode: "test-setup-code-1234" });
+		await new Promise<void>((r) => g.server.listen(0, "127.0.0.1", r));
+		const url = `http://127.0.0.1:${(g.server.address() as AddressInfo).port}/@nobody`;
+		try {
+			for (let i = 1; i <= 60; i++) assert.equal((await fetch(url)).status, 404, `request ${i}`);
+			const blocked = await fetch(url);
+			assert.equal(blocked.status, 429);
+			assert.equal(blocked.headers.get("retry-after"), "60");
+			assert.equal((await fetch(url)).status, 429);
+		} finally {
+			await g.close();
+			fs.rmSync(dir, { recursive: true, force: true });
+		}
 	});
 });

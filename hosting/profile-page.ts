@@ -21,6 +21,8 @@ export interface PublicTopic {
 	label: TopicLabel;
 	fadesOn: string | null;
 	track: number;
+	/** The track's title, when the writer includes it. */
+	trackName?: string;
 	sections: number;
 }
 export interface PublicTrack {
@@ -74,8 +76,9 @@ function day(v: unknown): string | null {
 /** Text with control characters dropped and a length cap; non-strings become "". */
 function text(v: unknown, max: number): string {
 	if (typeof v !== "string") return "";
-	const clean = v.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, "");
-	return clean.length > max ? clean.slice(0, max) : clean;
+	// Control, bidi and zero-width characters are dropped. Caps count code points, like the writer's.
+	const clean = v.slice(0, max * 2 + 2).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, "");
+	return clean.length > max ? Array.from(clean).slice(0, max).join("") : clean;
 }
 const unit = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : null);
 const count = (v: unknown, max: number): number => (typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(0, Math.floor(v))) : 0);
@@ -98,10 +101,11 @@ export function checkPublicProfile(raw: unknown): PublicProfileData | null {
 		const topics: PublicTopic[] = [];
 		for (const t of raw.topics.slice(0, MAX_TOPICS)) {
 			if (!isObject(t) || typeof t.label !== "string" || !LABELS.includes(t.label)) continue;
-			const name = text(t.name, 120).trim();
+			const name = text(t.name, 200).trim();
 			const strength = unit(t.strength);
+			const trackName = text(t.trackName, 200).trim();
 			if (!name || strength === null) continue;
-			topics.push({ name, strength, marker: unit(t.marker), label: t.label as TopicLabel, fadesOn: day(t.fadesOn), track: count(t.track, 50), sections: count(t.sections, 10000) });
+			topics.push({ name, strength, marker: unit(t.marker), label: t.label as TopicLabel, fadesOn: day(t.fadesOn), track: count(t.track, 50), sections: count(t.sections, 10000), ...(trackName ? { trackName } : {}) });
 		}
 		out.topics = topics;
 		const more = count(raw.moreTopics, 100000);
@@ -116,7 +120,7 @@ export function checkPublicProfile(raw: unknown): PublicProfileData | null {
 		const tracks: PublicTrack[] = [];
 		for (const t of raw.tracks.slice(0, MAX_TRACKS)) {
 			if (!isObject(t)) continue;
-			const title = text(t.title, 160).trim();
+			const title = text(t.title, 200).trim();
 			if (!title) continue;
 			const total = count(t.total, 100000);
 			tracks.push({ title, total, done: Math.min(total, count(t.done, 100000)), line: text(t.line, 200).trim(), lastActiveOn: day(t.lastActiveOn) });
@@ -127,8 +131,8 @@ export function checkPublicProfile(raw: unknown): PublicProfileData | null {
 		const list: PublicTakeaway[] = [];
 		for (const t of raw.takeaways.slice(0, MAX_TAKEAWAYS)) {
 			if (!isObject(t)) continue;
-			const body = text(t.text, 400).trim();
-			if (body) list.push({ text: body, section: text(t.section, 160).trim(), on: day(t.on) });
+			const body = text(t.text, 500).trim();
+			if (body) list.push({ text: body, section: text(t.section, 200).trim(), on: day(t.on) });
 		}
 		if (list.length > 0) out.takeaways = list;
 	}
@@ -161,6 +165,14 @@ export function readPublicProfile(file: string, root?: string): PublicProfileDat
 		fd = fs.openSync(file, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
 		const stat = fs.fstatSync(fd);
 		if (!stat.isFile() || stat.size > MAX_PROFILE_BYTES) return null;
+		// The folders could have been swapped between the checks above and the open: look again.
+		const now = fs.lstatSync(file);
+		if (now.isSymbolicLink() || now.dev !== stat.dev || now.ino !== stat.ino) return null;
+		if (root !== undefined) {
+			const real = fs.realpathSync(file);
+			const inside = fs.realpathSync(root);
+			if (real !== inside && !real.startsWith(inside + path.sep)) return null;
+		}
 		const buf = Buffer.alloc(MAX_PROFILE_BYTES + 1);
 		let n = 0;
 		for (;;) {
@@ -243,6 +255,18 @@ ul{list-style:none;margin:0;padding:0}
 .grp{display:flex;flex-wrap:wrap;gap:6px;padding:8px;border:1px solid var(--line);border-radius:12px;max-width:100%}
 .chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;font-size:14px}
 .dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--blue)}
+.head{display:flex;gap:14px;align-items:flex-start}
+.initial{flex:none;width:48px;height:48px;border-radius:50%;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700}
+.trk{margin:0 0 12px}
+.trk:last-child{margin:0}
+.trk p{margin:0 0 6px;font-size:14px}
+.dots{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.d{display:block;flex:none;border-radius:50%;background:var(--blue)}
+.d.s1{width:10px;height:10px}.d.s2{width:16px;height:16px}.d.s3{width:24px;height:24px}
+.d.building{background:var(--blue);opacity:.5}
+.d.fading{background:#b45309}
+.d.just-started{background:var(--muted);opacity:.6}
+@media (prefers-color-scheme:dark){.d.fading{background:#f59e0b}}
 .cal{display:grid;grid-template-columns:repeat(26,minmax(0,1fr));grid-auto-flow:column;grid-template-rows:repeat(7,auto);gap:2px;margin-top:10px}
 .cal i{display:block;aspect-ratio:1;border-radius:2px;background:var(--line)}
 .cal i.l1{background:var(--blue);opacity:.45}
@@ -282,15 +306,26 @@ function topicsBlock(p: PublicProfileData, today: string): string {
 	return `<section class="card"><h2>What I know, and how well it has stuck</h2><ul>${rows}</ul>${more}${hint}${calibration}</section>`;
 }
 
-function mapBlock(p: PublicProfileData): string {
+function mapBlock(p: PublicProfileData, today: string): string {
 	if (!p.map || !p.topics || p.topics.length === 0) return "";
 	const groups = new Map<number, PublicTopic[]>();
 	for (const t of p.topics) groups.set(t.track, [...(groups.get(t.track) ?? []), t]);
-	const html = [...groups.entries()]
+	const rows = [...groups.entries()]
 		.sort((a, b) => a[0] - b[0])
-		.map(([, list]) => `<div class="grp">${list.map((t) => `<span class="chip"><span class="dot" style="opacity:${(0.25 + 0.75 * t.strength).toFixed(2)}"></span>${esc(t.name)}</span>`).join("")}</div>`)
+		.map(([, list]) => {
+			const name = list.find((t) => t.trackName)?.trackName;
+			const dots = list
+				.map((t) => {
+					const label = labelOn(t, today);
+					const size = t.sections >= 6 ? "s3" : t.sections >= 3 ? "s2" : "s1";
+					const tip = esc(`${t.name}: ${LABEL_TEXT[label]}`);
+					return `<span class="d ${size} ${label}" role="img" title="${tip}" aria-label="${tip}"></span>`;
+				})
+				.join("");
+			return `<div class="trk">${name ? `<p>${esc(name)}</p>` : ""}<div class="dots">${dots}</div></div>`;
+		})
 		.join("");
-	return `<section class="card"><h2>How it fits together</h2><div class="map">${html}</div></section>`;
+	return `<section class="card"><h2>My map</h2>${rows}</section>`;
 }
 
 function tracksBlock(p: PublicProfileData, today: string): string {
@@ -304,25 +339,40 @@ function tracksBlock(p: PublicProfileData, today: string): string {
 			return `<li class="topic"><div class="row"><span>${esc(t.title)}</span><span class="muted small">${t.done} of ${t.total}</span></div><div class="bar"><span class="fill" style="width:${pct(share)}%"></span></div>${line}</li>`;
 		})
 		.join("");
-	return `<section class="card"><h2>What I'm working on</h2><ul>${items}</ul></section>`;
+	return `<section class="card"><h2>In the gym right now</h2><ul>${items}</ul></section>`;
 }
 
-function takeawaysBlock(p: PublicProfileData): string {
+/** "today", "yesterday", "3 days ago", "2 weeks ago", "4 months ago". */
+export function relativeDay(on: string, today: string): string {
+	const n = daysBetween(on, today);
+	if (n <= 0) return "today";
+	if (n === 1) return "yesterday";
+	if (n < 14) return `${n} days ago`;
+	if (n < 60) return `${Math.floor(n / 7)} weeks ago`;
+	if (n < 365) return `${Math.floor(n / 30)} months ago`;
+	const y = Math.floor(n / 365);
+	return y === 1 ? "a year ago" : `${y} years ago`;
+}
+
+function takeawaysBlock(p: PublicProfileData, today: string): string {
 	if (!p.takeaways || p.takeaways.length === 0) return "";
 	const items = p.takeaways
 		.map((t) => {
-			const meta = [t.section, t.on ?? ""].filter(Boolean).map(esc).join(" · ");
+			const meta = [t.section, t.on ? relativeDay(t.on, today) : ""].filter(Boolean).map(esc).join(" · ");
 			return `<li class="take"><p>${esc(t.text)}</p>${meta ? `<p class="muted small">${meta}</p>` : ""}</li>`;
 		})
 		.join("");
-	return `<section class="card"><h2>Things I took away</h2><ul>${items}</ul></section>`;
+	return `<section class="card"><h2>In my own words</h2><ul>${items}</ul></section>`;
+}
+
+function showedUp(days: { day: string }[], today: string): string {
+	const from = addDays(today, -20);
+	return `Showed up ${new Set(days.filter((d) => d.day >= from && d.day <= today).map((d) => d.day)).size} of the last 21 days.`;
 }
 
 function calendarBlock(p: PublicProfileData, today: string): string {
 	if (!p.days) return "";
 	const levels = new Map(p.days.map((d) => [d.day, d.level]));
-	const from = addDays(today, -20);
-	const n = [...levels.keys()].filter((d) => d >= from && d <= today).length;
 	// Weeks run Monday to Sunday; 26 of them, the last one holding today.
 	const dow = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7;
 	const first = addDays(today, -(dow + 25 * 7));
@@ -331,7 +381,7 @@ function calendarBlock(p: PublicProfileData, today: string): string {
 		const d = addDays(first, i);
 		cells.push(d > today ? `<i class="x"></i>` : `<i class="l${levels.get(d) ?? 0}"></i>`);
 	}
-	return `<section class="card"><h2>Showing up</h2><p>Showed up ${n} of the last 21 days.</p><div class="cal" role="img" aria-label="Calendar of the last 26 weeks">${cells.join("")}</div></section>`;
+	return `<section class="card"><h2>Showing up</h2><div class="cal" role="img" aria-label="Calendar of the last 26 weeks">${cells.join("")}</div></section>`;
 }
 
 /** The whole page. `p` should come from `readPublicProfile`; `today` is the member's own day; `handle` is already checked. */
@@ -340,13 +390,15 @@ export function profilePage(p: PublicProfileData, today: string, handle: string)
 	let since = "";
 	if (p.since) {
 		const [y, m] = p.since.split("-");
-		since = `On Renfy since ${MONTHS[Number(m) - 1]} ${y}. `;
+		since = `Training here since ${MONTHS[Number(m) - 1]} ${y}.`;
 	}
 	// A page that has not been refreshed in four weeks says nothing about hours.
 	const age = daysBetween(p.builtOn, today);
 	const hours = p.hoursPerWeek !== null && age <= 28 ? hoursLine(p.hoursPerWeek) : "";
+	const showed = p.days ? showedUp(p.days, today) : "";
+	const words = [showed, hours].filter(Boolean).join(" ");
 	const bio = p.bio ? `<p>${esc(p.bio)}</p>` : "";
-	const meta = `${since}${hours}`.trim();
-	const head = `<section class="card"><h1>${esc(name)}</h1><p class="muted small">@${esc(handle)}</p>${bio}${meta ? `<p class="muted">${esc(meta)}</p>` : ""}</section>`;
-	return shell(`${name} on Renfy`, head + topicsBlock(p, today) + mapBlock(p) + tracksBlock(p, today) + takeawaysBlock(p) + calendarBlock(p, today));
+	const initial = esc(Array.from(name)[0]?.toUpperCase() ?? "R");
+	const head = `<section class="card head"><span class="initial" aria-hidden="true">${initial}</span><div><h1>${esc(name)}</h1><p class="muted small">@${esc(handle)}</p>${bio}${since ? `<p class="muted">${esc(since)}</p>` : ""}${words ? `<p class="muted">${esc(words)}</p>` : ""}</div></section>`;
+	return shell(`${name} on Renfy`, head + topicsBlock(p, today) + mapBlock(p, today) + tracksBlock(p, today) + takeawaysBlock(p, today) + calendarBlock(p, today));
 }
