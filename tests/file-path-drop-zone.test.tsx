@@ -251,6 +251,10 @@ test("nested enter/leave depth keeps the drop overlay until the zone is left; no
 test("production AppShell places the sidebar outside its content-only drop zone", () => {
 	const source = readFileSync(new URL("../components/sidebar.tsx", import.meta.url), "utf8");
 	const shell = source.slice(source.indexOf("export function AppShell("));
-	assert.match(shell, /<SessionsSidebar\s*\/>\s*<FilePathDropZone\b[^>]*>\{children\}<\/FilePathDropZone>/);
+	// The page panel (the drop zone wrapping only the content) sits after the sidebar.
+	assert.match(shell, /<SessionsSidebar\s*\/>\s*<PagePanel>\{children\}<\/PagePanel>/);
+	const panel = source.slice(source.indexOf("function PagePanel("), source.indexOf("export function AppShell("));
+	assert.match(panel, /<FilePathDropZone\b[^>]*>\s*<div className="rf-panel">\{children\}<\/div>\s*<\/FilePathDropZone>/);
+	assert.doesNotMatch(panel, /SessionsSidebar/);
 	assert.doesNotMatch(shell, /<FilePathDropZone\b[^>]*>[\s\S]*<SessionsSidebar/);
 });

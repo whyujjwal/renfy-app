@@ -110,7 +110,7 @@ test("an initial load failure is visible and opening the menu again can retry", 
 test("the real picker searches by language, chooses with Arrow/Enter, and restores focus", async () => {
 	const f = await fixture();
 	assert.match(trigger().textContent!, /English/);
-	for (const token of ["h-8", "rounded-lg", "border-input", "bg-background", "text-sm"]) {
+	for (const token of ["h-9", "rounded-lg", "border-input", "bg-background", "text-sm"]) {
 		assert.ok(trigger().className.split(" ").includes(token), `shared settings trigger: ${token}`);
 	}
 	await click(trigger());
