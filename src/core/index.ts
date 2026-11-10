@@ -31,6 +31,8 @@ export * from "./welcome.ts";
 export * from "./today-sets.ts";
 export * from "./quick-search.ts";
 export * from "./lesson-link.ts";
+export * from "./set-complete.ts";
+export * from "./lesson-facts.ts";
 export * from "./workout.ts";
 
 export * from "./question-core.ts";

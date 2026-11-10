@@ -14,6 +14,7 @@ import { useEffect, useRef, useState } from "react";
 import { CheckIcon } from "lucide-react";
 import { Equipment } from "@/components/gym/equipment-img";
 import type { RackHandle, RackState } from "@/components/gym/rack-scene";
+import { takeJustFinished } from "@/components/gym/just-finished";
 import { cn } from "@/lib/utils";
 import type { SetKey, TodaySet } from "@/src/core";
 
@@ -33,14 +34,27 @@ export function WorkoutRack({
 	const [live, setLive] = useState(false);
 	const [hovered, setHovered] = useState<number | null>(null);
 
+	// The set the learner just finished (left a "Set complete" panel for Today): its tick pops in once.
+	const [popKey, setPopKey] = useState<SetKey | null>(null);
+	const taken = useRef<SetKey | null | undefined>(undefined);
+	useEffect(() => {
+		// Read once: development runs effects twice, and the second read would find the flag gone.
+		if (taken.current === undefined) taken.current = takeJustFinished();
+		setPopKey(taken.current);
+		if (!taken.current) return;
+		// The pop is an arrival's, played once; after it the set is an ordinary done set.
+		const t = setTimeout(() => setPopKey(null), 3000);
+		return () => clearTimeout(t);
+	}, []);
+
 	const state: RackState = {
-		slots: sets.map((s) => ({ equipment: s.equipment, state: s.state })),
+		slots: sets.map((s) => ({ equipment: s.equipment, state: s.state, ...(s.key === popKey ? { pop: true } : {}) })),
 		selected: sets.findIndex((s) => s.key === selected),
 		hovered,
 	};
 	const stateRef = useRef(state);
 	stateRef.current = state;
-	const stateKey = `${state.slots.map((s) => `${s.equipment}:${s.state}`).join("|")}/${state.selected}/${hovered ?? ""}`;
+	const stateKey = `${state.slots.map((s) => `${s.equipment}:${s.state}${s.pop ? "!" : ""}`).join("|")}/${state.selected}/${hovered ?? ""}`;
 
 	useEffect(() => {
 		const el = canvas.current;

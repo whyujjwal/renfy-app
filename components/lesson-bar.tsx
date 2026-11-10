@@ -12,7 +12,7 @@
  * The bar lays itself out by its own width (container queries), not the
  * window's: the sidebar and the plan panel both change how wide it is.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRightIcon, CheckIcon } from "lucide-react";
@@ -22,6 +22,10 @@ import type { EquipmentKind } from "@/components/gym/palette";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TAKEAWAY_MAX, type CourseView, type LessonLink } from "@/src/core";
+import { markJustFinished, setKeyAt } from "@/components/gym/just-finished";
+import { trackEquipment } from "@/components/gym/palette";
+import { SetCompleteDialog, type SetTakeaway } from "@/components/set-complete";
+import { lastSevenDays, localDay, notebookDay, streakSentence, type LessonFacts, type NextSetKind, type ProgressView, type SetFacts, type WeekDay } from "@/src/core";
 
 const TICK_FAILURE = "That tick wasn’t saved. Try again.";
 
@@ -121,6 +125,42 @@ function NextStep({ link, starting, onNext }: { link: LessonLink; starting: bool
 	);
 }
 
+/** What the finish panel is told about a session: its link, and the numbers the server adds. */
+export function factsOf(link: LessonLink, facts: LessonFacts | null, today = localDay(new Date())): SetFacts {
+	const states = link.workout?.states;
+	return {
+		role: link.role,
+		problem: link.section.kind === "problem",
+		label: link.section.label,
+		today: facts?.today ?? today,
+		nextReviewOn: facts?.nextReviewOn ?? null,
+		minutes: facts?.minutes ?? null,
+		checks: facts?.checks ?? 0,
+		rightFirst: facts?.rightFirst ?? 0,
+		firstEver: facts?.firstEver ?? false,
+		workoutDone: !link.next && !!states && states.every((s) => s === "done" || s === "rest"),
+	};
+}
+
+/** The link as it will read once this set is done, for the moment before the server says so. */
+export function justDone(link: LessonLink): LessonLink {
+	const w = link.workout;
+	return {
+		...link,
+		section: link.role === "lesson" ? { ...link.section, done: true } : link.section,
+		workout: w ? { ...w, states: w.states.map((s, i) => (i === w.index ? "done" : s)) as typeof w.states } : null,
+	};
+}
+
+const nextKind = (link: LessonLink): NextSetKind | null => (link.next ? (link.next.action === "practice" ? "practise" : "learn") : null);
+
+/** The week and the streak for the panel, from the progress the server counts after the save. */
+function weekOf(view: ProgressView): { week: WeekDay[]; streak: string } {
+	const studied = new Set<string>([view.today]);
+	for (const w of view.calendar.weeks) for (const d of w) if (d.level > 0) studied.add(d.day);
+	return { week: lastSevenDays(studied, view.today), streak: streakSentence(view.streak) };
+}
+
 /** The bar itself: pure props in, markup out (the render-test seam). Nothing for a null link. */
 export function LessonBarView({
 	link,
@@ -132,6 +172,7 @@ export function LessonBarView({
 	onSave = () => {},
 	onCancel = () => {},
 	onNext = () => {},
+	onFinishSet = () => {},
 }: {
 	link: LessonLink | null;
 	/** The takeaway step is showing. */
@@ -149,6 +190,8 @@ export function LessonBarView({
 	onCancel?: () => void;
 	/** Start the next step (practice). */
 	onNext?: () => void;
+	/** "Finish review" or "Finish practice" was pressed: open the finish panel (nothing is saved). */
+	onFinishSet?: () => void;
 }) {
 	if (!link) return null;
 	const problem = link.section.kind === "problem";
@@ -205,6 +248,10 @@ export function LessonBarView({
 						</>
 					) : (
 						<>
+							<Button variant="secondary" size="sm" data-testid="lesson-finish-set" onClick={onFinishSet}>
+								<CheckIcon className="size-4" />
+								{link.role === "review" ? "Finish review" : "Finish practice"}
+							</Button>
 							{/* Beside a next step the way back waits for a wide bar: Today is in the sidebar too. */}
 							<Link href="/" data-testid="lesson-back" className={`${quietLink} ${link.next ? "hidden @4xl:inline" : ""}`}>Back to today</Link>
 							<NextStep link={link} starting={starting} onNext={onNext} />
@@ -225,16 +272,23 @@ export function LessonBar({ chatId }: { chatId: string }) {
 	const [busy, setBusy] = useState(false);
 	const [starting, setStarting] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	/** The finish panel, once a set is saved: what was written, and the week as the server counts it. */
+	const [panel, setPanel] = useState<{ takeaway?: SetTakeaway; facts: SetFacts; link: LessonLink; week: WeekDay[] | null; streak: string | null; ready: boolean } | null>(null);
+	/** Counts panel openings, so a slow answer for an earlier opening is ignored. */
+	const opening = useRef(0);
 
 	const load = useCallback(
-		async (signal?: AbortSignal) => {
+		async (signal?: AbortSignal, withFacts = false): Promise<{ link: LessonLink | null; facts: LessonFacts | null }> => {
 			try {
-				const res = await fetch(`/api/chats/${encodeURIComponent(chatId)}/lesson`, { cache: "no-store", signal });
-				if (!res.ok) return;
-				const body = (await res.json()) as { link?: LessonLink | null };
+				// The numbers for the finish panel cost a read of the whole session, so only the panel asks for them.
+				const res = await fetch(`/api/chats/${encodeURIComponent(chatId)}/lesson${withFacts ? "?facts=1" : ""}`, { cache: "no-store", signal });
+				if (!res.ok) return { link: null, facts: null };
+				const body = (await res.json()) as { link?: LessonLink | null; facts?: LessonFacts | null };
 				setLink(body.link ?? null);
+				return { link: body.link ?? null, facts: body.facts ?? null };
 			} catch {
 				// The bar is an extra: the session works without it.
+				return { link: null, facts: null };
 			}
 		},
 		[chatId],
@@ -248,7 +302,30 @@ export function LessonBar({ chatId }: { chatId: string }) {
 
 	if (!link) return null;
 
-	// Save or Skip ticks the section (as Today does), then the bar offers the next step.
+	// The finish panel opens at once with what is known (the piece, the title, the sentence about the section,
+	// the takeaway). The numbers and the week arrive when their requests finish and fade in; if they fail the
+	// panel simply stays without them. Nothing here saves anything: the tick and the takeaway were saved before.
+	const openPanel = (takeaway = "", from: LessonLink = link) => {
+		const mine = ++opening.current;
+		const known = justDone(from);
+		const written: SetTakeaway | undefined = takeaway
+			? { text: takeaway, source: known.section.label, trackTitle: known.track.title, gear: trackEquipment(known.track), day: notebookDay(new Date().toISOString()) }
+			: undefined;
+		setPanel({ takeaway: written, facts: factsOf(known, null), link: known, week: null, streak: null, ready: false });
+		void (async () => {
+			const [fresh, counted] = await Promise.all([
+				load(undefined, true),
+				fetch("/api/progress", { cache: "no-store" })
+					.then((r) => (r.ok ? (r.json() as Promise<ProgressView>) : null))
+					.catch(() => null),
+			]);
+			if (opening.current !== mine) return;
+			const now = fresh.link ?? known;
+			setPanel((p) => (p ? { ...p, facts: factsOf(now, fresh.facts, counted?.today), link: now, ...(counted ? weekOf(counted) : { week: null, streak: null }), ready: true } : p));
+		})();
+	};
+
+	// Save or Skip ticks the section (as Today does), then the finish panel opens.
 	const save = async (takeaway: string) => {
 		setBusy(true);
 		setError(null);
@@ -259,9 +336,12 @@ export function LessonBar({ chatId }: { chatId: string }) {
 				body: JSON.stringify({ sectionId: link.section.id, done: true, ...(takeaway ? { takeaway } : {}) }),
 			});
 			if (!res.ok) throw new Error();
+			const saved = { ...link, section: { ...link.section, done: true } };
 			setAsking(false);
-			setLink({ ...link, section: { ...link.section, done: true } });
-			await load();
+			setLink(saved);
+			// Saved: the bar is not busy any more, and the panel does not wait for anything else.
+			setBusy(false);
+			openPanel(takeaway, saved);
 		} catch {
 			setError(TICK_FAILURE);
 		} finally {
@@ -286,7 +366,17 @@ export function LessonBar({ chatId }: { chatId: string }) {
 		}
 	};
 
+	// Leaving the panel. Only the way to Today leaves the flag for the rack there; the next set's own page does not.
+	const goNext = async () => {
+		const at = panel?.link ?? link;
+		if (at.next?.action === "practice") return practise();
+		if (at.next?.href) return router.push(at.next.href);
+		markJustFinished(setKeyAt(at.workout?.index ?? -1));
+		router.push("/");
+	};
+
 	return (
+		<>
 		<LessonBarView
 			link={link}
 			asking={asking}
@@ -303,6 +393,22 @@ export function LessonBar({ chatId }: { chatId: string }) {
 				setAsking(false);
 			}}
 			onNext={() => void practise()}
+			onFinishSet={() => openPanel()}
 		/>
+		{panel && (
+			<SetCompleteDialog
+				facts={panel.facts}
+				takeaway={panel.takeaway}
+				week={panel.week}
+				streak={panel.streak}
+				next={nextKind(panel.link)}
+				busy={starting}
+				ready={panel.ready}
+				error={error}
+				onMain={() => void goNext()}
+				onClose={() => setPanel(null)}
+			/>
+		)}
+		</>
 	);
 }

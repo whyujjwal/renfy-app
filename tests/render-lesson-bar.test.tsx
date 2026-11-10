@@ -10,7 +10,7 @@ import React from "react";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { LessonBarView } from "../components/lesson-bar.tsx";
+import { justDone, LessonBarView } from "../components/lesson-bar.tsx";
 import type { LessonLink } from "../src/core/index.ts";
 
 const lesson: LessonLink = {
@@ -166,5 +166,28 @@ describe("lesson bar", () => {
 	it("renders nothing for a null link (a session of no section, or still loading)", () => {
 		assert.equal(render({ link: null }), "");
 		assert.equal(render({ link: null, asking: true, error: "That tick wasn’t saved. Try again." }), "");
+	});
+
+	it("gives a review and a practice session a button that only opens the finish panel", () => {
+		const r = render({ link: review });
+		assert.match(r, /data-testid="lesson-finish-set"[^>]*>(<svg[^>]*>.*?<\/svg>)Finish review<\/button>/);
+		const p = render({ link: practice });
+		assert.match(p, /data-testid="lesson-finish-set"[^>]*>(<svg[^>]*>.*?<\/svg>)Finish practice<\/button>/);
+		// A lesson has its own finish; nothing else about its bar changes.
+		assert.doesNotMatch(render({ link: lesson }), /lesson-finish-set/);
+		assert.doesNotMatch(render({ link: finished }), /lesson-finish-set/);
+	});
+
+	it("reads a link as it will be once the set is done, for the panel's first moment", () => {
+		const d = justDone(lesson);
+		assert.equal(d.section.done, true);
+		assert.deepEqual(d.workout, { index: 1, states: ["done", "done", "next"] });
+		assert.equal(d.next, lesson.next);
+		// A review's section was already done; only its place in the workout changes.
+		assert.deepEqual(justDone(review).workout, { index: 0, states: ["done", "next", "next"] });
+		assert.equal(justDone(problem).workout, null);
+		// The last set done leaves nothing next: Workout complete.
+		const last = justDone({ ...practice, workout: { index: 2, states: ["done", "done", "now"] } });
+		assert.deepEqual(last.workout?.states, ["done", "done", "done"]);
 	});
 });

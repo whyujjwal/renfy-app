@@ -11,11 +11,14 @@
 import * as THREE from "three";
 import { buildEquipment, disposeScene, pedestal, tick } from "./equipment.ts";
 import type { EquipmentKind } from "./palette.ts";
+import { claimPops } from "./pop.ts";
 import { lightRig, makeRenderer } from "./stage.ts";
 
 export interface RackSlot {
 	equipment: EquipmentKind;
 	state: "done" | "now" | "next" | "rest";
+	/** A done set whose tick pops in once (the set the learner just finished). */
+	pop?: boolean;
 }
 export interface RackState {
 	slots: RackSlot[];
@@ -29,7 +32,7 @@ export interface RackHandle {
 }
 
 /** How each piece sits on its pedestal: turn, height above the floor, size. */
-const SEAT: Partial<Record<EquipmentKind, { rot: [number, number, number]; y: number; s: number }>> = {
+export const SEAT: Partial<Record<EquipmentKind, { rot: [number, number, number]; y: number; s: number }>> = {
 	cards: { rot: [0, 0.34, 0], y: 1.02, s: 1.0 },
 	book: { rot: [0.7, -0.4, 0.07], y: 1.32, s: 1.0 },
 	cube: { rot: [0.5, 0.62, 0], y: 1.28, s: 0.92 },
@@ -48,13 +51,28 @@ interface Piece {
 	grow: number;
 	raise: number;
 	spin: number;
+	/** The finished tick, and when (seconds) it starts to pop in. */
+	badge?: THREE.Object3D;
+	popAt?: number;
 }
 
+const easeOutBack = (x: number) => 1 + 2.70158 * Math.pow(x - 1, 3) + 1.70158 * Math.pow(x - 1, 2);
 const ease = (from: number, to: number, k: number) => from + (to - from) * k;
 
 export function mountRack(canvas: HTMLCanvasElement, initial: RackState, opts: { still: boolean; onLost: () => void }): RackHandle {
 	const dpr = Math.min(window.devicePixelRatio || 1, 2);
 	const renderer = makeRenderer(canvas, Math.max(1, canvas.clientWidth), Math.max(1, canvas.clientHeight), dpr);
+	try {
+		return setUpRack(renderer, canvas, initial, opts);
+	} catch (error) {
+		// A failed build frees the WebGL context it took; the caller falls back to the pictures.
+		renderer.dispose();
+		renderer.forceContextLoss();
+		throw error;
+	}
+}
+
+function setUpRack(renderer: THREE.WebGLRenderer, canvas: HTMLCanvasElement, initial: RackState, opts: { still: boolean; onLost: () => void }): RackHandle {
 	const scene = new THREE.Scene();
 	const rig = lightRig(scene, renderer, { shadow: 0.13, span: 9 });
 	const camera = new THREE.PerspectiveCamera(24, 7 / 4, 0.1, 100);
@@ -67,6 +85,7 @@ export function mountRack(canvas: HTMLCanvasElement, initial: RackState, opts: {
 	let pieces: Piece[] = [];
 	let slotX = 3.05;
 	let slotsKey = "";
+	const spent = new Set<number>();
 
 	const aim = () => {
 		camera.position.set(eye.x + drift.x, eye.y + drift.y, eye.z);
@@ -117,18 +136,29 @@ export function mountRack(canvas: HTMLCanvasElement, initial: RackState, opts: {
 			}
 			const holder = new THREE.Group();
 			holder.add(object);
+			let badge: THREE.Object3D | undefined;
 			if (slot.state === "done") {
-				const badge = tick();
+				badge = tick();
 				badge.position.set(0.86, 0.72, 0.5);
 				badge.rotation.set(0, -0.2, 0.1);
 				holder.add(badge);
 			}
 			const ped = pedestal();
 			scene.add(holder, ped);
-			return { holder, object, ped, seatY: seat.y, seatS: seat.s, lift: 0, grow: 1, raise: 0, spin: 0 };
+			return { holder, object, ped, seatY: seat.y, seatS: seat.s, lift: 0, grow: 1, raise: 0, spin: 0, badge };
 		});
 		slotsKey = state.slots.map((s) => `${s.equipment}:${s.state}`).join("|");
 		layout();
+		startPops();
+	};
+
+	/** Start the tick pop for any slot that asks for it and has not popped yet (once per arrival, not once per build). */
+	const startPops = () => {
+		for (const i of claimPops(state.slots, spent)) {
+			const p = pieces[i];
+			// Half a second in, so the scene has faded in before the tick pops. Without motion there is no pop.
+			if (p?.badge && !opts.still) p.popAt = performance.now() / 1000 + 0.5;
+		}
 	};
 
 	/** Move every piece toward where the state says it should be; k=1 jumps there. */
@@ -147,6 +177,7 @@ export function mountRack(canvas: HTMLCanvasElement, initial: RackState, opts: {
 			p.holder.position.y = (p.seatY + p.lift) * fit + bob;
 			p.holder.scale.setScalar(p.seatS * p.grow * fit);
 			p.holder.rotation.y = p.spin + (opts.still ? 0 : Math.sin(t * 0.7 + i) * 0.05);
+			if (p.badge && p.popAt !== undefined) p.badge.scale.setScalar(Math.max(0.001, easeOutBack(Math.max(0, Math.min(1, (t - p.popAt) / 0.7)))));
 			p.ped.scale.set((1 + 0.16 * p.raise) * fit, (1 + 1.3 * p.raise) * fit, (1 + 0.16 * p.raise) * fit);
 			p.ped.position.y = (0.13 + 0.17 * p.raise) * fit;
 			(p.ped.material as THREE.MeshStandardMaterial).color.copy(BONE).lerp(TINT, p.raise);
@@ -213,10 +244,13 @@ export function mountRack(canvas: HTMLCanvasElement, initial: RackState, opts: {
 			if (next.slots.map((s) => `${s.equipment}:${s.state}`).join("|") !== slotsKey) {
 				build();
 				pose(performance.now() / 1000, 0, 1);
+			} else {
+				startPops();
 			}
 			wake();
 		},
 		dispose() {
+			if (disposed) return;
 			disposed = true;
 			if (frame) cancelAnimationFrame(frame);
 			resize.disconnect();
@@ -227,6 +261,8 @@ export function mountRack(canvas: HTMLCanvasElement, initial: RackState, opts: {
 			rig.dispose();
 			disposeScene(scene);
 			renderer.dispose();
+			// Released now, not left for the garbage collector: a page that comes and goes would run out of contexts.
+			renderer.forceContextLoss();
 		},
 	};
 }
