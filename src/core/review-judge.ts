@@ -29,7 +29,7 @@ const SYSTEM = [
 
 export function judgePrompt(input: { sectionTitle: string; problem: boolean; turns: readonly JudgeTurn[] }): { system: string; user: string } {
 	const kept = input.turns.slice(-JUDGE_TURN_LIMIT);
-	const lines = kept.map((t) => `${t.from === "learner" ? "LEARNER" : "TUTOR"}: ${t.text.slice(0, JUDGE_CHARS_PER_TURN).replace(/\r?\n/g, "\n    ")}`);
+	const lines = kept.map((t) => `${t.from === "learner" ? "LEARNER" : "TUTOR"}: ${t.text.slice(0, JUDGE_CHARS_PER_TURN).replace(/\r\n|[\n\r\u000b\u000c\u0085\u2028\u2029]/g, "\n    ")}`);
 	const body = lines.join("\n");
 	// A fence longer than any backtick run inside, so the transcript cannot close it early.
 	const longest = Math.max(0, ...(body.match(/`+/g) ?? []).map((m) => m.length));

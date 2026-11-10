@@ -292,12 +292,12 @@ export function createGateway(config: GatewayConfig) {
 
 	function sendJson(res: http.ServerResponse, status: number, body?: unknown, headers: http.OutgoingHttpHeaders = {}): void {
 		if (body === undefined) {
-			res.writeHead(status, { "cache-control": "no-store", ...headers });
+			res.writeHead(status, { "cache-control": "no-store", "x-content-type-options": "nosniff", ...headers });
 			res.end();
 			return;
 		}
 		const text = JSON.stringify(body);
-		res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "content-length": Buffer.byteLength(text), ...headers });
+		res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "content-length": Buffer.byteLength(text), ...headers });
 		res.end(text);
 	}
 	function sendHtml(res: http.ServerResponse, status: number, html: string, headers: http.OutgoingHttpHeaders = {}): void {
