@@ -73,7 +73,7 @@ afterEach(async () => { await act(async () => root?.unmount()); host?.remove(); 
 test("AI is the first page of a personal Settings; About is last and the others keep their order", () => {
  const html = renderToStaticMarkup(<SettingsPageBody platform={{ mode: "personal", sourceUrl: "https://example.org/src", features: platformFeatures("personal"), busy: false }} role={null} active="ai" record={{ version: 1 }} error={null} fileAccessError={null} onWrite={() => {}} onNavigate={() => {}} />);
  const ids = [...html.matchAll(/data-testid="settings-nav-([^"]+)"/g)].map((m) => m[1]);
- assert.deepEqual(ids, ["ai", "study", "profile", "tutor", "appearance", "graph", "keyboard", "about"]);
+ assert.deepEqual(ids, ["ai", "study", "profile", "tutor", "appearance", "graph", "data", "keyboard", "about"]);
  assert.match(html, /settings-nav-ai[^>]*aria-current="page"/);
 });
 
