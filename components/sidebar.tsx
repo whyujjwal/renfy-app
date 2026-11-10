@@ -886,7 +886,7 @@ function SessionsSidebar() {
 							}}
 							placeholder="Search sessions"
 							aria-label="Search sessions"
-							className="h-8 rounded-lg border-border bg-card pl-8 text-[13px] placeholder:text-muted-foreground/70"
+							className="h-8 rounded-lg border-border bg-card pl-8 text-[13px] placeholder:text-muted-foreground"
 						/>
 						<SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground/80" />
 					</span>

@@ -280,7 +280,7 @@ export function CommitInput({
 					e.currentTarget.blur();
 				}
 			}}
-			className="h-9 w-full max-w-full rounded-lg border border-input bg-background px-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:w-40"
+			className="h-9 w-full max-w-full rounded-lg border border-input bg-background px-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:w-40"
 		/>
 	);
 }

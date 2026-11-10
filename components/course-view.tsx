@@ -578,7 +578,7 @@ export function CourseBody({
 												</a>
 											</Button>
 										)}
-										<Button size="xl" variant="ghost" className="px-4 text-muted-foreground sm:px-6" disabled={busyId === next.id} onClick={() => onToggle(next, "stage")}>
+										<Button size="xl" variant="ghost" className="px-4 text-foreground sm:px-6" disabled={busyId === next.id} onClick={() => onToggle(next, "stage")}>
 											{nextIsProblem ? "Mark as solved" : isBook ? "Mark as read" : "Mark as done"}
 										</Button>
 									</div>

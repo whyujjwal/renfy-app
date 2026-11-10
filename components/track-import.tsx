@@ -204,7 +204,7 @@ export function TrackImport() {
 		<div className="flex h-dvh flex-col">
 			<TopBar>
 				<Link href="/tracks" className="text-sm font-semibold text-muted-foreground hover:text-foreground">Tracks</Link>
-				<span className="text-sm text-muted-foreground/60" aria-hidden="true">/</span>
+				<span className="text-sm text-muted-foreground" aria-hidden="true">/</span>
 				<span className="text-sm font-semibold">Import a list</span>
 			</TopBar>
 			<main className="min-h-0 flex-1 overflow-y-auto">

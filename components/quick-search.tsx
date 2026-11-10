@@ -76,7 +76,7 @@ export function QuickSearchPanel({
 			data-testid="quick-search"
 			className="w-full max-w-[40rem] overflow-hidden rounded-3xl border border-border bg-popover text-popover-foreground shadow-2xl"
 		>
-			<div className="flex items-center gap-3 border-b border-border px-5">
+			<div className="flex items-center gap-3 border-b border-border px-5 max-sm:gap-2 max-sm:px-3">
 				<SearchIcon className="size-[18px] shrink-0 text-muted-foreground" aria-hidden="true" />
 				<input
 					ref={inputRef}
@@ -92,7 +92,7 @@ export function QuickSearchPanel({
 					autoComplete="off"
 					spellCheck={false}
 					data-testid="quick-search-input"
-					className="h-14 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
+					className="h-14 min-w-0 flex-1 text-ellipsis bg-transparent text-base outline-none placeholder:text-muted-foreground"
 				/>
 			</div>
 			<div id="quick-search-list" role="listbox" aria-label="Results" className="max-h-[min(26rem,60vh)] overflow-y-auto p-2">

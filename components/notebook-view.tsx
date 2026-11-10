@@ -129,7 +129,7 @@ export function NotebookBody({
 				<div role="group" aria-label="Show takeaways from" className="flex min-w-0 flex-wrap gap-2 xl:mt-0.5">
 					<button type="button" data-testid="notebook-all" aria-pressed={chosen === null} aria-label={`All, ${view.items.length} ${view.items.length === 1 ? "takeaway" : "takeaways"}`} className={chip(chosen === null)} onClick={() => onTrack(null)}>
 						All
-						<span className="font-medium tabular-nums opacity-75">{view.items.length}</span>
+						<span className="font-medium tabular-nums">{view.items.length}</span>
 					</button>
 					{view.tracks.map((t) => (
 						<button
@@ -142,7 +142,7 @@ export function NotebookBody({
 							onClick={() => onTrack(chosen === t.id ? null : t.id)}
 						>
 							<span className="truncate">{t.title}</span>
-							<span className="font-medium tabular-nums opacity-75">{t.count}</span>
+							<span className="font-medium tabular-nums">{t.count}</span>
 						</button>
 					))}
 				</div>
