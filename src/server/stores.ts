@@ -22,6 +22,8 @@ export const stores = {
 	settingsStore,
 };
 
+import { lockSettings } from "./budget.ts";
+
 export type Stores = typeof stores;
 
 /**
@@ -33,7 +35,7 @@ export type Stores = typeof stores;
  * no caching layer (stale toggles after a settings PUT would be worse).
  */
 export function effectiveSettings(): EffectiveSettings {
-	return resolveSettings(settingsStore.readSettings());
+	return resolveSettings(lockSettings(settingsStore.readSettings()));
 }
 
 // Boot: register the custom endpoint (when configured) into piModels(); the

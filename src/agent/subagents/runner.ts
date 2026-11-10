@@ -93,6 +93,8 @@ export interface JobRunnerDeps {
 	 *  Injected because the agent layer may not read the key store; absent
 	 *  in tests that inject engines directly (test engines never owe a key). */
 	providerKeyMissing?: (provider: string, tier: ModelSlotName) => ProviderKeyMissing | null;
+	/** Hosted budget gate: the reason new work may not start for this chat (null = run). */
+	admit?: (chatId: string) => string | null;
 }
 
 export interface JobRunner {
@@ -257,6 +259,12 @@ export function createJobRunner(deps: JobRunnerDeps): JobRunner {
 		if (keyRefusal) {
 			console.info(`[job ${jobId}] refused — ${JSON.stringify(keyRefusal)}`);
 			await refuse(keyRefusal.error);
+			return;
+		}
+		const budgetRefusal = deps.admit?.(job.chatId) ?? null;
+		if (budgetRefusal) {
+			console.info(`[job ${jobId}] refused: tutoring budget`);
+			await refuse(budgetRefusal);
 			return;
 		}
 		try {

@@ -12,7 +12,8 @@ import { randomUUID } from "node:crypto";
 import type { Usage } from "@earendil-works/pi-ai";
 import { setEngineGuard } from "../agent/models.ts";
 import { callCost } from "./pricing.ts";
-import { BUDGET_STOP_MARKER, budgetNotice, type BudgetNotice, type BudgetState, type PublicBudget } from "../core/budget.ts";
+import type { ModelSlot, UserSettings } from "../core/settings.ts";
+import { budgetNotice, type BudgetNotice, type BudgetState, type PublicBudget } from "../core/budget.ts";
 
 type Env = Record<string, string | undefined>;
 
@@ -127,6 +128,8 @@ export interface Refusal {
  * belongs to a session in progress (activity within the grace window).
  * "stopped": nothing. Reading and settings are never gated.
  */
+export const refusalText = (r: Refusal): string => noticeText(r.notice);
+
 export function admit(work: Work, sessionOpen: boolean, env: Env = process.env, now: number = Date.now()): Refusal | null {
 	const info = budgetInfo(env, now);
 	if (!info.active || !info.limited || info.state === "ok") return null;
@@ -157,10 +160,10 @@ export function modelAllowed(modelId: string, env: Env = process.env): boolean {
 }
 
 /** The settings record with the slots forced to the owner's models and every role override dropped. */
-export function lockSettings<T extends { models?: Record<string, unknown>; agent?: { models?: unknown } & Record<string, unknown> } | null>(record: T, env: Env = process.env): T {
+export function lockSettings(record: UserSettings | null, env: Env = process.env): UserSettings | null {
 	const lock = lockOf(env);
 	if (!lock || !record) return record;
-	const slot = (id: string, prev: unknown) => ({ ...(prev as object | undefined), model: splitModel(id) });
+	const slot = (id: string, prev: ModelSlot | undefined): ModelSlot => ({ ...prev, model: splitModel(id) });
 	const models = record.models ?? {};
 	return {
 		...record,
@@ -193,19 +196,23 @@ export function recordSpend(line: Omit<LedgerLine, "at"> & { at?: string }, env:
 	appendLedger(file, { at: new Date().toISOString(), ...line });
 }
 
-/** Turn any error from a stopped call back into the notice text the learner reads. */
-export function turnErrorText(error: unknown, env: Env = process.env): string | null {
-	if (!String(error instanceof Error ? error.message : error).includes(BUDGET_STOP_MARKER)) return null;
-	const notice = noticeFor(budgetInfo(env));
-	if (!notice) return null;
-	return `${notice.title}. ${notice.body} ${notice.ask}`;
-}
-
 export class BudgetStopError extends Error {
-	constructor(message = `${BUDGET_STOP_MARKER}: tutoring is paused`) {
+	constructor(message: string) {
 		super(message);
 		this.name = "BudgetStopError";
 	}
+}
+
+/** The notice as one readable paragraph. */
+export function noticeText(n: BudgetNotice): string {
+	return `${n.title}. ${n.body} ${n.ask}`;
+}
+
+const NOTICE_STARTS = ["You've used this month's tutoring", "You've used your trial tutoring", "Your free trial has ended", "Tutoring is not available right now"];
+/** The turn error handler's question: did the budget stop this call? If so, the learner reads the notice itself. */
+export function turnErrorText(error: unknown): string | null {
+	const text = error instanceof Error ? error.message : String(error ?? "");
+	return error instanceof BudgetStopError || NOTICE_STARTS.some((t) => text.startsWith(t)) ? text : null;
 }
 
 /** What a model call may do right now, or the error that refuses it. */
@@ -215,7 +222,7 @@ export function guardBefore(modelId: string, env: Env = process.env): Error | nu
 	if (!modelAllowed(modelId, env)) return new Error(MODEL_LOCK_ERROR);
 	// Fail closed on a model Pi cannot price: no spend could be counted.
 	if (callCost({ inputTokens: 1, outputTokens: 1 }, modelId) === null) return new Error("Tutoring isn't available right now. Please tell the person who invited you.");
-	if (info.state === "stopped" || info.state === "unavailable") return new BudgetStopError();
+	if (info.state === "stopped" || info.state === "unavailable") return new BudgetStopError(noticeText(noticeFor(info)!));
 	return null;
 }
 
@@ -240,4 +247,16 @@ export function installBudgetGuard(env: Env = process.env): boolean {
 	}
 	setEngineGuard({ before: (id) => guardBefore(id, env), after: (id, usage) => guardAfter(id, usage, env) });
 	return true;
+}
+
+/** A 403 for a settings write that names a model outside the lock, or null. Walks any slot, role override or chat model. */
+export function lockWriteRefusal(settings: unknown, env: Env = process.env): Response | null {
+	if (!lockOf(env)) return null;
+	const bad = (value: unknown): boolean => {
+		if (!value || typeof value !== "object") return false;
+		const m = (value as { model?: { provider?: unknown; id?: unknown } }).model;
+		if (m && typeof m.provider === "string" && typeof m.id === "string" && !modelAllowed(`${m.provider}:${m.id}`, env)) return true;
+		return Object.values(value as object).some((v) => v && typeof v === "object" && !Array.isArray(v) && bad(v));
+	};
+	return bad(settings) ? Response.json({ error: MODEL_LOCK_ERROR, code: "model_locked" }, { status: 403 }) : null;
 }

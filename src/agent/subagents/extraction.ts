@@ -738,6 +738,8 @@ export interface ExtractionModels {
 	 *  inject engines directly (test engines never owe a key). A keyless
 	 *  stage refuses with ProviderKeyMissingError BEFORE any batch runs. */
 	providerKeyMissing?: (provider: string, tier: ModelSlotName) => ProviderKeyMissing | null;
+	/** Hosted budget gate: the reason a run may not start (null = run). */
+	admit?: () => string | null;
 }
 
 export interface ExtractionPipelineDeps extends GraphDeps, ExtractionModels {
@@ -827,6 +829,11 @@ export function createExtractionPipeline(deps: ExtractionPipelineDeps): Extracti
 		// Key-presence parity: first offender surfaces (extractor before
 		// auditor); fixing that key re-gates and the next run surfaces the
 		// next offender, if any.
+		const budgetRefusal = deps.admit?.() ?? null;
+		if (budgetRefusal) {
+			console.info("[extraction] refused: tutoring budget");
+			throw new Error(budgetRefusal);
+		}
 		for (const [role, engine] of stages) {
 			const refusal = deps.providerKeyMissing?.(engine!.model.provider, ROLE_SLOT[role]);
 			if (refusal) {

@@ -37,6 +37,3 @@ export function budgetNotice(input: { plan: string; ended: boolean; comesBack: s
 	const ask = input.plan === "daily" ? `If you need more before then, ask ${who}.` : `To keep going now, ask ${who} to move you up to Daily.`;
 	return { title: "You've used this month's tutoring", body: `${back}${kept}`, ask };
 }
-
-/** The marker an error carries when the budget stops a call part-way; the turn error handler turns it back into the notice. */
-export const BUDGET_STOP_MARKER = "RENFY_BUDGET_STOPPED";

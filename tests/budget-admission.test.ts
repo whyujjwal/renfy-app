@@ -41,7 +41,7 @@ describe("budget states and admission", () => {
 		assert.deepEqual(budgetInfo({}), { active: false });
 		assert.equal(admit("turn", false, {}), null);
 		assert.equal(publicBudget({}), undefined);
-		assert.equal(lockSettings({ models: { strong: { model: { provider: "openai", id: "x" } } } }, {})?.models?.strong !== undefined, true);
+		assert.equal(lockSettings({ version: 1, models: { strong: { model: { provider: "openai", id: "x" } } } } as never, {})?.models?.strong?.model?.provider === "openai", true);
 		assert.equal(modelAllowed("openai:gpt-5", {}), true);
 	});
 	it("counts only this period and shows a percentage and the refill date", () => {
@@ -89,7 +89,7 @@ describe("budget states and admission", () => {
 		write(ent({ plan: "own_key", sharedKey: false }));
 		spend(500);
 		assert.equal(admit("turn", false, env, NOW), null);
-		assert.equal(lockSettings({ models: { strong: { model: { provider: "openai", id: "x" } } } }, env)?.models?.strong !== undefined, true);
+		assert.equal(lockSettings({ version: 1, models: { strong: { model: { provider: "openai", id: "x" } } } } as never, env)?.models?.strong?.model?.provider === "openai", true);
 		assert.equal(modelAllowed("openai:gpt-5", env), true);
 		assert.equal(publicBudget(env, NOW)!.locked, false);
 		write(ent({ plan: "unlimited" }));
@@ -112,13 +112,13 @@ describe("budget states and admission", () => {
 
 describe("model lock", () => {
 	it("forces the slots to the owner's models, tutor for vision, and drops overrides", () => {
-		const locked = lockSettings({ models: { strong: { model: { provider: "anthropic", id: "claude-opus-4-5" }, thinkingLevel: "high" } }, agent: { models: { extractor: { model: { provider: "openai", id: "x" } } } } }, env) as { models: Record<string, { model: { id: string }; thinkingLevel?: string }>; agent: { models: object } };
+		const locked = lockSettings({ version: 1, models: { strong: { model: { provider: "anthropic", id: "claude-opus-4-5" }, thinkingLevel: "high" } }, agent: { models: { extractor: { model: { provider: "openai", id: "x" } } } } } as never, env) as unknown as { models: Record<string, { model: { id: string }; thinkingLevel?: string }>; agent: { models: object } };
 		assert.equal(locked.models.strong!.model.id, "claude-sonnet-5-5");
 		assert.equal(locked.models.strong!.thinkingLevel, "high");
 		assert.equal(locked.models.cheap!.model.id, "claude-haiku-5-5");
 		assert.equal(locked.models.vision!.model.id, "claude-sonnet-5-5");
 		assert.deepEqual(locked.agent.models, {});
-		assert.equal(lockChatSettings({ model: { provider: "anthropic", id: "claude-opus-4-5" }, thinkingLevel: "low" } as never, env)?.model, undefined);
+		assert.equal((lockChatSettings({ model: { provider: "anthropic", id: "claude-opus-4-5" }, thinkingLevel: "low" } as { model?: unknown }, env) as { model?: unknown }).model, undefined);
 	});
 	it("refuses a model outside the list and one Pi cannot price", () => {
 		assert.ok(guardBefore("anthropic:claude-opus-4-5", env));
