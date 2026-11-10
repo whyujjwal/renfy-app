@@ -8,6 +8,7 @@ import {
 	type Models,
 	type MutableModels,
 	type StreamFunction,
+	type Usage,
 } from "@earendil-works/pi-ai";
 import { builtinProviders } from "@earendil-works/pi-ai/providers/all";
 import { lazyApi, lazyStream } from "@earendil-works/pi-ai/api/lazy";
@@ -150,7 +151,7 @@ export function piEngineForSpec(spec: ResolvedModelSpec, background: boolean | (
 		: defaultThinkingLevel(model);
 	// A lesson's agent loop can stay alive through many tool calls. Remember
 	// only that this is a custom route, never its configuration for that run.
-	return {
+	const engine: PiEngine = {
 		model,
 		level,
 		// The agent loop forwards state.thinkingLevel as `reasoning` (undefined
@@ -183,6 +184,39 @@ export function piEngineForSpec(spec: ResolvedModelSpec, background: boolean | (
 			return stream(requestModel, context, requestOptions);
 		},
 	};
+	return guardEngine(engine, `${spec.provider}:${spec.id}`);
+}
+
+/**
+ * The hosted budget and model lock hook (src/server/budget.ts installs it
+ * only when the hosting gateway asked for limits). Every model call of every
+ * engine passes through here: `before` may refuse the call, `after` sees the
+ * settled usage so the call can be recorded. Unset (desktop, tests) = nothing.
+ */
+export interface EngineGuard {
+	before(modelId: string): Error | null;
+	after(modelId: string, usage: Usage): void;
+}
+let engineGuard: EngineGuard | undefined;
+export function setEngineGuard(guard: EngineGuard | undefined): void {
+	engineGuard = guard;
+}
+export function getEngineGuard(): EngineGuard | undefined {
+	return engineGuard;
+}
+
+function guardEngine(engine: PiEngine, modelId: string): PiEngine {
+	const inner = engine.streamFn;
+	const streamFn: typeof inner = (requestModel, context, options) => {
+		const guard = engineGuard;
+		if (!guard) return inner(requestModel, context, options);
+		const refusal = guard.before(modelId);
+		if (refusal) return lazyStream(requestModel, async () => { throw refusal; });
+		const stream = inner(requestModel, context, options);
+		void Promise.resolve(stream.result()).then((message) => guard.after(modelId, message.usage), () => undefined);
+		return stream;
+	};
+	return { ...engine, streamFn };
 }
 
 /** The LEGACY role entry point — BYOK made it an honest THROWER (owner,
