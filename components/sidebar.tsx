@@ -10,6 +10,7 @@ import { BookOpenIcon, ChartNoAxesColumnIcon, DumbbellIcon, NotebookPenIcon, Pan
 import { ActivitySection } from "@/components/activity-dock";
 import { CoverageMenuBlock } from "@/components/extraction-coverage";
 import { RenfyLogo } from "@/components/gym/renfy-logo";
+import { OPEN_QUICK_SEARCH, QuickSearch } from "@/components/quick-search";
 import { BrailleSpinner } from "@/components/braille-spinner";
 import { KeyboardShortcuts } from "@/components/keyboard-shortcuts";
 import { ChatGPTUIProvider } from "@/components/settings/chatgpt-connection.tsx";
@@ -791,7 +792,18 @@ function SessionsSidebar() {
 				{/* MIND GYM navigation: the places a learner goes. Starting a
 				    session lives with the session list below (the two doors keep
 				    their test ids). */}
-				<div className="mx-3 mb-2 mt-1 flex flex-col gap-0.5">
+				<Hint label="Search or jump to" action="quick-search" side="right">
+					<button
+						type="button"
+						data-testid="open-quick-search"
+						onClick={() => window.dispatchEvent(new CustomEvent(OPEN_QUICK_SEARCH))}
+						className="mx-3 mb-2 mt-1 flex h-9 items-center gap-2.5 rounded-xl border border-border bg-card px-2.5 text-left text-sm text-muted-foreground transition-colors hover:text-foreground"
+					>
+						<SearchIcon className="size-4 shrink-0" />
+						Search or jump to
+					</button>
+				</Hint>
+				<div className="mx-3 mb-2 flex flex-col gap-0.5">
 					<MainNav pathname={pathname} />
 				</div>
 
@@ -1077,6 +1089,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 			    after the content in the tree, but it's window-level so order only
 			    matters for the events it dispatches, never for DOM priority. */}
 			<KeyboardShortcuts />
+			{/* Quick search (Mod+J): jump to any page, track, section or session. */}
+			<QuickSearch />
 		</NativeSubscriptionUIProvider></ChatGPTUIProvider>
 	);
 }
