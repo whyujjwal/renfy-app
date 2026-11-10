@@ -53,8 +53,8 @@ describe("derivedPalette — the dark curve keeps today's relationships", () => 
 			"--accent": "#2a2a2a",
 			"--border": "#434343",
 			"--input": "#434343",
-			"--primary-foreground": "#141414",
-			"--lh-sidebar": "#111111",
+			"--lh-shell": "#0c0c0c",
+			"--lh-sidebar": "#0c0c0c",
 		});
 	});
 
@@ -76,7 +76,9 @@ describe("LAMPLIGHT light mode — the light curve and the shown mode", () => {
 		assert.equal(p["--background"], "#faf7f2");
 		assert.equal(p["--card"], "#fffdf8", "+6, clamped at 255");
 		assert.equal(p["--border"], "#e2dfda", "-24 per channel");
-		assert.equal(p["--primary-foreground"], undefined, "white text on the burnt-orange primary stays");
+		assert.equal(p["--primary-foreground"], undefined, "the primary keeps its own white text");
+		assert.equal(p["--lh-shell"], "#edeae5", "the window behind the page is a step deeper (-13)");
+		assert.equal(derivedPalette("#141414")["--primary-foreground"], undefined, "in dark too");
 	});
 
 	it("system follows the OS; explicit modes ignore it", () => {
@@ -89,7 +91,8 @@ describe("LAMPLIGHT light mode — the light curve and the shown mode", () => {
 	it("appearanceVars derives along the shown mode's curve", () => {
 		const vars = appearanceVars(resolveAppearance({ background: "#f0f0f0" }), "light");
 		assert.equal(vars["--card"], "#f6f6f6");
-		assert.equal(vars["--lh-sidebar"], "#e9e9e9");
+		assert.equal(vars["--lh-sidebar"], "#e3e3e3");
+		assert.equal(vars["--lh-shell"], vars["--lh-sidebar"], "the sidebar sits on the window colour");
 	});
 });
 

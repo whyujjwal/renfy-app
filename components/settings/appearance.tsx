@@ -52,11 +52,11 @@ function raise(hex: string, add: number): string {
 }
 
 /** The derived palette a chosen background implies. Dark curve: raised
- *  surfaces (card/popover/secondary/muted, +8), the accent (+22), the edges
- *  (border/input, +47), and primary-foreground = the background (dark text
- *  on the amber primary). Light curve (LAMPLIGHT light mode): cards lift
- *  toward white, hovers and edges darken, and primary keeps its own white
- *  text. The sidebar sits a step deeper than the page in both modes. */
+ *  surfaces (card/popover/secondary/muted, +8), the accent (+22) and the
+ *  edges (border/input, +47). Light curve: cards lift toward white, hovers
+ *  and edges darken. In both, the window behind the page panel (and the
+ *  sidebar that sits on it) is a step deeper than the page, and the primary
+ *  button keeps its own white text (mind gym: the primary is blue). */
 export function derivedPalette(background: string, mode: "dark" | "light" = "dark"): Record<string, string> {
 	if (mode === "light") {
 		const card = raise(background, 6);
@@ -70,7 +70,8 @@ export function derivedPalette(background: string, mode: "dark" | "light" = "dar
 			"--accent": raise(background, -13),
 			"--border": border,
 			"--input": raise(background, -32),
-			"--lh-sidebar": raise(background, -7),
+			"--lh-shell": raise(background, -13),
+			"--lh-sidebar": raise(background, -13),
 		};
 	}
 	const card = raise(background, 8);
@@ -85,8 +86,8 @@ export function derivedPalette(background: string, mode: "dark" | "light" = "dar
 		"--accent": accent,
 		"--border": border,
 		"--input": border,
-		"--primary-foreground": background,
-		"--lh-sidebar": raise(background, -3),
+		"--lh-shell": raise(background, -8),
+		"--lh-sidebar": raise(background, -8),
 	};
 }
 
