@@ -63,6 +63,14 @@ You do this once. After the owner exists, the code stops working and is never pr
 
 In Renfy, open **Settings**, then **People**. Choose **Create invite**, copy the link and send it to the person yourself (Renfy does not send email). The link works once and expires after 14 days.
 
+### Requests for an invite
+
+When `RENFY_SIGNUPS=invite` (the default), the landing page and the join page have a small "Request an invite" form: an email and an optional line about what the person wants to learn (up to 280 characters). Everyone who posts it sees the same calm "your request is in" page, whether or not they already have an account, so nobody can use it to find out who is a member. Renfy sends no email, to you or to them.
+
+In **Settings**, **People**, a **Requests to join** group appears (with a count) while any are waiting, newest first. **Make invite** makes the normal one-use link for that email, shows it to copy, and removes the request. Send the link to them yourself. **Dismiss** removes the request.
+
+Limits, so a script cannot fill your disk: one open request per email, five posts per visitor address per hour, at most 500 open requests (more are quietly not stored), and a hidden field that catches simple bots. With `RENFY_SIGNUPS=open` or `closed` the form is not shown. Requests live in `invite-requests.json` beside `accounts.json` in `RENFY_DATA`; if that file is ever damaged, a copy is kept as `invite-requests.json.broken` and the list starts empty. Joining and password-reset attempts are also limited per visitor address (20 per 15 minutes each), so keep `RENFY_TRUST_PROXY=1` behind Caddy.
+
 If someone forgets their password, open **People**, choose **Reset password** next to their name, and send them the link. It works once and expires after 24 hours.
 
 You can turn a person's account off or remove it from the same page. Removing someone deletes their data.

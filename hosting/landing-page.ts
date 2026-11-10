@@ -197,7 +197,7 @@ h2{font-size:clamp(34px,4.7vw,60px);margin-top:12px}
 .ticks li::before{content:"";flex:none;width:22px;height:22px;margin-top:3px;border-radius:50%;background:var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath d='M6 11.5l3.2 3.2L16 8' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 
 /* final */
-.ask{display:grid;grid-template-columns:1fr minmax(0,26rem);gap:64px;align-items:center}
+.ask{scroll-margin-top:96px;display:grid;grid-template-columns:1fr minmax(0,26rem);gap:64px;align-items:center}
 .ask form{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:10px 26px 28px}
 .ask label{display:block;margin:18px 0 7px;font-size:14.5px;font-weight:600}
 .ask input:not([type=hidden]){width:100%;height:48px;padding:0 15px;border:1px solid var(--line);border-radius:12px;background:var(--page);color:var(--ink);font:inherit}
@@ -397,7 +397,7 @@ export function landingPage(opts: { sourceUrl?: string; signups?: "invite" | "op
   <h1>Train your<br><span class="slot"><b>mind</b><b aria-hidden="true">memory</b><b aria-hidden="true">maths</b><b aria-hidden="true">code</b><b aria-hidden="true">logic</b></span> daily.</h1>
   <p class="lede">Renfy turns anything you want to learn into a short daily workout, with a patient coach beside you and a memory that won't let it fade.</p>
   <div class="cta"><a class="btn blue big" href="/auth/join">${open ? "Create an account" : "Start with an invite"}</a><a class="btn text big" href="/auth/sign-in"><span>Sign in</span></a></div>
-  <p class="note">${open ? "Free to join." : "Invite only for now."} One workout a day, 15 to 60 minutes.</p>
+  <p class="note">${open ? "Free to join." : opts.signups === "invite" ? `Invite only for now. <a href="#request">Ask for one.</a>` : "Invite only for now."} One workout a day, 15 to 60 minutes.</p>
  </div>
  <div class="cards" aria-hidden="true">
   <div class="pc c-review"><span class="mono">Review · Linear algebra 2.3</span><p>Why does a determinant of zero mean the matrix flattens space?</p><div class="rrow"><span class="chip">Show answer</span><span class="mono">due today</span></div></div>
