@@ -14,7 +14,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowRightIcon, SearchIcon } from "lucide-react";
 import { TopBar } from "@/components/top-bar";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Equipment } from "@/components/gym/equipment-img";
 import { trackEquipment } from "@/components/gym/palette";
@@ -46,7 +46,12 @@ function NotebookStage({ empty }: { empty: boolean }) {
 							</Button>
 						</div>
 					) : (
-						<p className="mt-3 pr-24 text-base text-balance text-muted-foreground sm:pr-0">Every takeaway you wrote, newest first.</p>
+						<>
+							<p className="mt-3 pr-24 text-base text-balance text-muted-foreground sm:pr-0">Every takeaway you wrote, newest first.</p>
+							<a href="/api/export/notebook" download data-testid="notebook-download" className={buttonVariants({ variant: "outline", size: "lg", className: "mt-6" })}>
+								Download as Markdown
+							</a>
+						</>
 					)}
 				</div>
 				{/* On a phone the notebook sits beside the title; from there up it stands at the bottom right. */}

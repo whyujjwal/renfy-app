@@ -248,6 +248,9 @@ export function ProgressBody({
 					<span data-testid="progress-week-bar" className="mt-2 block h-2 overflow-hidden rounded-full bg-secondary" aria-hidden="true">
 						<span className="block h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
 					</span>
+					<p className="mt-3">
+						<Link href="/week" data-testid="progress-week-review" className={`text-sm max-md:inline-flex max-md:min-h-10 max-md:items-center ${quietLink}`}>This week in review</Link>
+					</p>
 				</section>
 
 				<section aria-label="Tracks" data-testid="progress-tracks">
