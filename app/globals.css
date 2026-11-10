@@ -316,26 +316,6 @@ body {
 	outline-offset: 2px;
 }
 
-/* The logo's eye blinks now and then. */
-@keyframes rf-blink {
-	0%,
-	95.5%,
-	100% {
-		transform: scaleY(1);
-	}
-	97.5% {
-		transform: scaleY(0.08);
-	}
-}
-.rf-blink {
-	animation: rf-blink 6.5s ease-in-out infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-	.rf-blink {
-		animation: none;
-	}
-}
-
 /* Equipment that floats while it waits (the piece to pick up now). */
 @keyframes rf-float {
 	0%,

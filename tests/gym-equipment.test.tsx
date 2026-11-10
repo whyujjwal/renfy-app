@@ -2,7 +2,7 @@
  * The mind gym's equipment (Renfy redesign): names, colours, the track-to-
  * object rule, and the picture component. The 3D builders need WebGL and are
  * checked by rendering them (scripts/render-equipment.mjs), not here. Also the
- * flat Renfy logo (components/gym/logo-art.ts) and its icons.
+ * Renfy logo (components/gym/logo-art.ts) and its icons.
  */
 import React from "react";
 (globalThis as Record<string, unknown>).React = React;
@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Equipment } from "../components/gym/equipment-img.tsx";
-import { LOGO, LOGO_COLORS, renfyLogoSvg } from "../components/gym/logo-art.ts";
+import { LOGO, LOGO_BLUE, renfyLogoSvg, tileBody } from "../components/gym/logo-art.ts";
 import { equipmentFiles, equipmentSrc, GYM_COLORS, gymVar, trackColor, trackEquipment } from "../components/gym/palette.ts";
 import { RenfyLogo } from "../components/gym/renfy-logo.tsx";
 
@@ -80,36 +80,32 @@ describe("<Equipment>", () => {
 });
 
 describe("the Renfy logo", () => {
-	it("is drawn flat in the app: an SVG with no picture behind it", () => {
+	it("is two shapes, a post and a ball, drawn as an SVG with no picture behind it", () => {
 		const html = renderToStaticMarkup(<RenfyLogo size={42} />);
 		assert.match(html, /^<svg[^>]*aria-hidden="true"[^>]*data-testid="renfy-logo"/);
 		assert.match(html, /viewBox="0 0 100 100"/);
 		assert.match(html, /width="42"[^>]*height="42"/);
-		assert.doesNotMatch(html, /<img|\.webp|gradient|filter/);
-		for (const c of [LOGO_COLORS.stem, LOGO_COLORS.bowl, LOGO_COLORS.bigPlate, LOGO_COLORS.smallPlate]) assert.ok(html.includes(c), c);
+		assert.equal((html.match(/<rect /g) ?? []).length, 1);
+		assert.equal((html.match(/<circle /g) ?? []).length, 1);
+		assert.doesNotMatch(html, /<img|\.webp|gradient|filter|<path/);
 	});
 
-	it("gives the bar the text colour, so it shows on the dark page too", () => {
+	it("takes the blue of the current mode", () => {
 		const html = renderToStaticMarkup(<RenfyLogo />);
-		assert.match(html, /class="[^"]*text-foreground/);
-		assert.match(html, /stroke="currentColor"/);
+		assert.match(html, /class="[^"]*text-primary/);
+		assert.doesNotMatch(html, /fill="#/);
 	});
 
-	it("blinks unless it is held still", () => {
-		assert.match(renderToStaticMarkup(<RenfyLogo />), /rf-blink/);
-		assert.doesNotMatch(renderToStaticMarkup(<RenfyLogo still />), /rf-blink/);
+	it("keeps the ball clear of the post", () => {
+		const { post, ball } = LOGO;
+		assert.ok(ball.cx - ball.r > post.x + post.w, "the ball touches the post");
+		assert.ok(ball.cy - ball.r >= 0 && post.y + post.h <= 100, "the mark leaves its box");
 	});
 
-	it("keeps the pupil inside the eye wherever it looks", () => {
-		const { eye, pupil } = LOGO;
-		assert.ok(pupil.reach + pupil.r < eye.r, "the pupil can leave the eye");
-		assert.ok(Math.hypot(pupil.rest.x, pupil.rest.y) <= pupil.reach, "the resting pupil is outside its reach");
-	});
-
-	it("has a standalone SVG and both icons rendered from it", () => {
-		const svg = renfyLogoSvg({ size: 256 });
-		assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 100 100" width="256" height="256">/);
-		assert.ok(svg.includes(LOGO_COLORS.ink));
-		for (const f of ["app/icon.png", "electron/dev-icon.png"]) assert.ok(existsSync(join(import.meta.dirname, "..", f)), f);
+	it("has a standalone SVG, a tile, and both icons rendered from them", () => {
+		assert.match(renfyLogoSvg({ size: 256 }), /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 100 100" width="256" height="256">/);
+		assert.ok(renfyLogoSvg().includes(LOGO_BLUE));
+		assert.match(tileBody(), new RegExp(`fill="${LOGO_BLUE}"[\\s\\S]*fill="#ffffff"`));
+		for (const icon of ["app/icon.png", "electron/dev-icon.png"]) assert.ok(existsSync(join(import.meta.dirname, "..", icon)), icon);
 	});
 });

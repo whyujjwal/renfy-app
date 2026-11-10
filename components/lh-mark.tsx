@@ -1,10 +1,9 @@
 import { RenfyLogo } from "@/components/gym/renfy-logo";
 
 /**
- * LhMark — the Renfy mark held still: the flat one-eyed R whose leg is a
- * dumbbell. The sidebar uses RenfyLogo, whose eye moves; this is the plain
- * version for anywhere else a mark is wanted.
+ * LhMark — the Renfy mark (a post and a ball that make an r). The same as
+ * RenfyLogo, kept under its old name for anywhere a mark is wanted.
  */
 export function LhMark({ className = "", size = 28 }: { className?: string; size?: number }) {
-	return <RenfyLogo still size={size} className={className} />;
+	return <RenfyLogo size={size} className={className} />;
 }
