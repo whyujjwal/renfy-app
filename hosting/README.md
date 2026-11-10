@@ -78,6 +78,10 @@ If you want to cover everyone, you can share one of your keys:
 
 **Only share a key that has a spend limit.** Set the limit in your AI provider's billing page first, as a safety net. Renfy also limits each person (next section).
 
+### Public profile addresses
+
+Each person can claim an address (their `@name`) in **Settings**, then **Profile**: 3 to 30 letters, numbers or hyphens, unique, and never one of Renfy's own page names. In **People** you can switch any person's public profile off (and back on) with **Switch off** and **Allow**. Their address is kept while it is off.
+
 ### Plans, monthly budgets and the model lock
 
 When you share an AI key, each person has a plan and a monthly AI budget. You set the plan by hand in **Settings**, then **People**: pick it from the list beside the person's name. You will see how many dollars they have used of their budget.

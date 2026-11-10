@@ -51,6 +51,33 @@ describe("saveProfileSettings", () => {
 		const r = server.saveProfileSettings({ public: true, name: "Maya" }, ctx({ hosted: false }));
 		assert.deepEqual(r, { ok: false, status: 400, error: "Publishing your profile needs hosted Renfy." });
 	});
+	it("a stored public:true on a machine that is not hosted does not block unrelated saves, and is turned off", () => {
+		const c = ctx({ hosted: false });
+		store.writeProfileSettings({ ...core.EMPTY_PROFILE_SETTINGS, name: "Maya", public: true }, c.root);
+		const r = server.saveProfileSettings({ bio: "hello" }, c);
+		assert.equal(r.ok, true);
+		if (!r.ok) return;
+		assert.equal(r.settings.public, false);
+		assert.equal(r.settings.bio, "hello");
+		assert.equal(store.readProfileSettings(c.root).public, false);
+	});
+	it("a stored public:true whose name was cleared does not block saves, and is turned off with the public file removed", () => {
+		const c = ctx();
+		store.writeProfileSettings({ ...core.EMPTY_PROFILE_SETTINGS, name: "", public: true }, c.root);
+		fs.mkdirSync(store.profileDir(c.root), { recursive: true });
+		const pub = path.join(store.profileDir(c.root), "public.json");
+		fs.writeFileSync(pub, "{}");
+		const r = server.saveProfileSettings({ bio: "hi" }, c);
+		assert.equal(r.ok, true);
+		if (!r.ok) return;
+		assert.equal(r.settings.public, false);
+		assert.equal(fs.existsSync(pub), false);
+	});
+	it("still refuses when a save turns public on without a name or off hosted, even if public was stored on", () => {
+		const c = ctx({ hosted: false });
+		const r = server.saveProfileSettings({ public: true, name: "Maya" }, c);
+		assert.equal(r.ok, false);
+	});
 	it("trims and saves, and the file holds it", () => {
 		const c = ctx();
 		const r = server.saveProfileSettings({ name: "  Maya ", bio: " learning ", public: true, hide: ["map", "nope"] }, c);

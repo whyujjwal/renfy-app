@@ -7,13 +7,14 @@ import { ProfileSectionBody, toggled } from "../components/settings/profile-sect
 import { EMPTY_PROFILE_SETTINGS, type ProfileSettings } from "../src/core/profile.ts";
 
 const noop = () => {};
-const draw = (over: Partial<{ settings: ProfileSettings; hosted: boolean; address: string | null; publicOn: boolean }> = {}) =>
+const draw = (over: Partial<{ settings: ProfileSettings; hosted: boolean; handle: string | null; blocked: boolean; publicOn: boolean }> = {}) =>
 	renderToStaticMarkup(
 		<ProfileSectionBody
 			settings={over.settings ?? EMPTY_PROFILE_SETTINGS}
 			tracks={[{ id: "python", title: "Python" }]}
 			hosted={over.hosted ?? false}
-			address={over.address ?? null}
+			handle={over.handle ?? null}
+			blocked={over.blocked ?? false}
 			publicOn={over.publicOn ?? false}
 			error={null}
 			onSave={noop}
@@ -43,11 +44,24 @@ describe("ProfileSectionBody", () => {
 	});
 	it("hosted: with name and address the switch is live; on shows the link", () => {
 		const s = { ...EMPTY_PROFILE_SETTINGS, name: "Maya", public: true };
-		const ready = draw({ hosted: true, address: "maya", settings: { ...s, public: false } });
+		const ready = draw({ hosted: true, handle: "maya", settings: { ...s, public: false } });
 		assert.doesNotMatch(ready, /aria-label="Public profile"[^>]*disabled/);
-		const on = draw({ hosted: true, address: "maya", settings: s, publicOn: true });
+		const on = draw({ hosted: true, handle: "maya", settings: s, publicOn: true });
 		assert.match(on, /View my public page/);
 		assert.match(on, /href="\/@maya"/);
+	});
+	it("hosted and switched off by the owner: says so and the switch is disabled even when on", () => {
+		const s = { ...EMPTY_PROFILE_SETTINGS, name: "Maya", public: true };
+		const html = draw({ hosted: true, handle: "maya", blocked: true, settings: s, publicOn: true });
+		assert.match(html, /Your public profile has been switched off by the person who runs this Renfy\./);
+		assert.match(html, /<button[^>]*aria-label="Public profile"[^>]*disabled/);
+		assert.doesNotMatch(draw({ hosted: true, handle: "maya", settings: s, publicOn: true }), /switched off by the person/);
+	});
+	it("shows an address refusal by the field", () => {
+		const html = renderToStaticMarkup(
+			<ProfileSectionBody settings={EMPTY_PROFILE_SETTINGS} tracks={[]} hosted handle={null} blocked={false} publicOn={false} error={null} addressError="That address isn't available." onSave={noop} onAddress={noop} onPublic={noop} />,
+		);
+		assert.match(html, /data-testid="profile-address-error"[^>]*>That address isn(&#x27;|')t available\./);
 	});
 	it("uses no side bars, all caps or wide tracking", () => {
 		assert.doesNotMatch(draw({ hosted: true }), /border-l-|uppercase|tracking-/);

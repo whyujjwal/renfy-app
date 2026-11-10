@@ -27,6 +27,10 @@ export interface User {
 	plan?: Plan;
 	/** When the plan began: the trial's first day, or the monthly date the budget refills on. */
 	planStartedAt?: string;
+	/** The public address (`/@handle`): lowercase, unique, set by the person. */
+	handle?: string;
+	/** The owner has switched this person's public profile off. Only the owner can set it. */
+	profileBlocked?: boolean;
 }
 
 export interface Invite {
@@ -59,6 +63,23 @@ const HOUR_MS = 60 * 60 * 1000;
 const DUMMY_HASH_PROMISE = hashPassword("renfy-dummy-password");
 
 const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
+
+/** Names the app or the gateway uses for its own pages, so nobody can take them as an address. */
+export const RESERVED_HANDLES: readonly string[] = [
+	"api", "auth", "hosting-api", "healthz", "settings", "admin", "renfy", "tracks", "profile", "progress", "notebook", "graph", "welcome",
+	"chat", "chats", "courses", "course", "new", "import", "me", "about", "help", "support", "www", "_next", "static",
+];
+const HANDLE_SHAPE = /^[a-z0-9](?:[a-z0-9-]{1,28})[a-z0-9]$/;
+const HANDLE_BAD_SHAPE = "Use 3 to 30 letters, numbers or hyphens.";
+const HANDLE_UNAVAILABLE = "That address isn't available.";
+
+/** Lowercases and trims, then checks the shape and the reserved list. A handle is never a path piece. */
+export function checkHandle(raw: string): { ok: true; handle: string } | { ok: false; error: string } {
+	const handle = String(raw).trim().toLowerCase();
+	if (!HANDLE_SHAPE.test(handle)) return { ok: false, error: HANDLE_BAD_SHAPE };
+	if (RESERVED_HANDLES.includes(handle)) return { ok: false, error: HANDLE_UNAVAILABLE };
+	return { ok: true, handle };
+}
 
 export function normalizeEmail(email: string): string {
 	return email.trim().toLowerCase();
@@ -159,6 +180,11 @@ export function openAccounts(file: string, options: { defaultPlan?: Plan; now?: 
 		return user;
 	}
 
+	const byHandle = (handle: string) => {
+		const h = handle.trim().toLowerCase();
+		return h ? db.users.find((u) => u.handle === h) : undefined;
+	};
+
 	return {
 		createUser,
 		authenticate,
@@ -182,6 +208,23 @@ export function openAccounts(file: string, options: { defaultPlan?: Plan; now?: 
 				u.planStartedAt = anchorAfterChange(from, plan, u.planStartedAt ?? at, at);
 				u.plan = plan;
 			}),
+		/** Claims an address for this person; their old one is free again at once. */
+		setHandle(id: string, raw: string): { ok: true; user: User } | { ok: false; error: string } {
+			const checked = checkHandle(raw);
+			if (!checked.ok) return checked;
+			const user = byId(id);
+			const owner = byHandle(checked.handle);
+			if (!user || (owner && owner.id !== id)) return { ok: false, error: HANDLE_UNAVAILABLE };
+			user.handle = checked.handle;
+			save();
+			return { ok: true, user };
+		},
+		userByHandle: (handle: string): User | null => byHandle(handle) ?? null,
+		setProfileBlocked: (id: string, blocked: boolean): User | null =>
+			update(id, (u) => {
+				if (blocked) u.profileBlocked = true;
+				else delete u.profileBlocked;
+			}) ?? null,
 		setTimeZone: (id: string, timeZone: string) => update(id, (u) => void (u.timeZone = timeZone)),
 		bumpEpoch: (id: string) => update(id, (u) => void (u.epoch += 1)),
 		setDisabled: (id: string, disabled: boolean) =>

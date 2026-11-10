@@ -32,6 +32,10 @@ export interface HostingMember {
 	createdAt: string;
 	lastActiveAt?: string;
 	disabled: boolean;
+	/** The public address, or null when none. */
+	handle: string | null;
+	/** The owner has switched this person's public profile off. */
+	profileBlocked: boolean;
 	status: "running" | "starting" | "stopped";
 	plan: HostingPlan;
 	/** Dollars the person may spend on AI in a period; null for no limit. */

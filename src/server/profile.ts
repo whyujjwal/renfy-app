@@ -62,10 +62,13 @@ export function saveProfileSettings(
 		hiddenTracks: merged.hiddenTracks.filter((id) => tracks.has(id)),
 		sharedTakeaways: merged.sharedTakeaways.filter((id) => takeaways.has(id)),
 	};
-	if (next.public) {
+	// Only a save that turns public on is refused. A stored "on" that can no longer hold (not hosted, name cleared) is switched off quietly.
+	const turningOn = next.public && !stored.public;
+	if (turningOn) {
 		if (!next.name) return { ok: false, status: 400, error: "Add a display name first." };
 		if (!c.hosted) return { ok: false, status: 400, error: "Publishing your profile needs hosted Renfy." };
 	}
+	if (next.public && (!c.hosted || !next.name)) next.public = false;
 	writeProfileSettings(next, c.root);
 	republishProfile(new Date(), { root: c.root, hosted: c.hosted, build: () => ({ view: profileView().view, settings: next }) });
 	return { ok: true, settings: next };

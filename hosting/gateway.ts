@@ -435,6 +435,8 @@ export function createGateway(config: GatewayConfig) {
 		createdAt: u.createdAt,
 		...(u.lastActiveAt ? { lastActiveAt: u.lastActiveAt } : {}),
 		disabled: Boolean(u.disabled),
+		handle: u.handle ?? null,
+		profileBlocked: Boolean(u.profileBlocked),
 		status: spawner.status(u.id),
 		...planView(u),
 	});
@@ -467,6 +469,18 @@ export function createGateway(config: GatewayConfig) {
 				const name = str((await readFields(req)).name).trim();
 				if (!name || name.length > 80) return sendJson(res, 400, { error: "Enter a name, up to 80 characters." });
 				return sendJson(res, 200, publicUser(accounts.setName(user.id, name) ?? user));
+			}
+		}
+		if (a === "profile" && parts.length === 1) {
+			const view = (u: User) => ({ handle: u.handle ?? null, blocked: Boolean(u.profileBlocked) });
+			if (method === "GET") return sendJson(res, 200, view(user));
+			if (method === "PUT") {
+				// Only the person's own address, and only the address: any other field (profileBlocked included) is ignored.
+				const handle = (await readFields(req)).handle;
+				if (typeof handle !== "string") return sendJson(res, 400, { error: "Use 3 to 30 letters, numbers or hyphens." });
+				const set = accounts.setHandle(user.id, handle);
+				if (!set.ok) return sendJson(res, 400, { error: set.error });
+				return sendJson(res, 200, view(set.user));
 			}
 		}
 		if (a === "password" && parts.length === 1 && method === "POST") {
@@ -510,6 +524,10 @@ export function createGateway(config: GatewayConfig) {
 			if (target && parts.length === 2 && method === "PATCH") {
 				if (target.id === user.id) return sendJson(res, 400, { error: "You cannot turn off your own account." });
 				const f = await readFields(req);
+				if (f.profileBlocked !== undefined) {
+					if (typeof f.profileBlocked !== "boolean") return sendJson(res, 400, { error: "Say whether to switch the public profile off or on." });
+					return sendJson(res, 200, memberView(accounts.setProfileBlocked(target.id, f.profileBlocked) ?? target));
+				}
 				if (f.plan !== undefined) {
 					if (!(PLANS as readonly unknown[]).includes(f.plan)) return sendJson(res, 400, { error: "Choose Trial, Steady, Daily, Own key or Unlimited." });
 					const changed = accounts.setPlan(target.id, f.plan as Plan);

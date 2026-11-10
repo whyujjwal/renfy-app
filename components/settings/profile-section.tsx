@@ -2,8 +2,8 @@
 /**
  * Settings, Profile: the public name and bio, what to show, which tracks to
  * hide and, on hosted Renfy only, the public address and the on/off switch.
- * Everything starts private. Saves through PUT /api/profile; the address and
- * the switch also talk to the sign-in gateway (GET/PUT /hosting-api/profile).
+ * Everything starts private. Saves through PUT /api/profile; the address
+ * saves through the sign-in gateway (GET/PUT /hosting-api/profile).
  */
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -27,11 +27,14 @@ export interface ProfileTrackChoice {
 	title: string;
 }
 
-/** What the gateway knows about this person's public page. */
+/** What the sign-in gateway knows about this person's public address. */
 export interface PublicState {
-	address: string | null;
-	public: boolean;
+	handle: string | null;
+	/** The owner has switched this person's public profile off. */
+	blocked: boolean;
 }
+
+export const BLOCKED_NOTE = "Your public profile has been switched off by the person who runs this Renfy.";
 
 /** One change on top of the stored settings. Pure. */
 export function composeProfile(s: ProfileSettings, change: Partial<ProfileSettings>): ProfileSettings {
@@ -48,9 +51,11 @@ export function ProfileSectionBody({
 	settings,
 	tracks,
 	hosted,
-	address,
+	handle,
+	blocked,
 	publicOn,
 	error,
+	addressError = null,
 	onSave,
 	onAddress,
 	onPublic,
@@ -58,17 +63,21 @@ export function ProfileSectionBody({
 	settings: ProfileSettings;
 	tracks: readonly ProfileTrackChoice[];
 	hosted: boolean;
-	/** The claimed address, or null when none (or the gateway cannot say). */
-	address: string | null;
+	/** The claimed address (without the @), or null when none (or the gateway cannot say). */
+	handle: string | null;
+	/** The owner has switched this person's public profile off. */
+	blocked: boolean;
 	publicOn: boolean;
 	error: string | null;
+	/** A refusal of the address (taken, reserved, wrong shape), shown by the field. */
+	addressError?: string | null;
 	onSave: (change: Partial<ProfileSettings>) => void;
 	onAddress: (next: string) => void;
 	onPublic: (on: boolean) => void;
 }) {
 	const [bio, setBio] = useState(settings.bio);
 	useEffect(() => setBio(settings.bio), [settings.bio]);
-	const ready = settings.name !== "" && !!address;
+	const ready = settings.name !== "" && !!handle;
 	return (
 		<SettingsSection title="Profile" hint="A page that shows what you know and how well it has stuck. Nothing is shared until you switch it on." testid="section-profile">
 			{error && <p role="alert" data-testid="profile-error" className="text-sm text-destructive">{error}</p>}
@@ -97,18 +106,19 @@ export function ProfileSectionBody({
 				{hosted ? (
 					<>
 						<SettingsRow label="Address" hint="Letters, numbers and hyphens, 3 to 30. Your page lives at this name." testid="row-profile-address">
-							<CommitInput value={address ?? ""} placeholder="your-name" ariaLabel="Public address" testid="input-profile-address" onCommit={onAddress} />
+							<CommitInput value={handle ?? ""} placeholder="your-name" ariaLabel="Public address" testid="input-profile-address" onCommit={onAddress} />
+							{addressError && <span role="alert" data-testid="profile-address-error" className="mt-1 block text-sm text-destructive">{addressError}</span>}
 						</SettingsRow>
 						<SettingsRow
 							label="Public profile"
-							hint={ready || publicOn ? "Anyone with the link can see the parts you leave on below. Switch it off any time." : "Set a display name and an address first."}
+							hint={blocked ? BLOCKED_NOTE : ready || publicOn ? "Anyone with the link can see the parts you leave on below. Switch it off any time." : "Set a display name and an address first."}
 							testid="row-profile-public"
 						>
-							<Toggle checked={publicOn} disabled={!ready && !publicOn} label="Public profile" onChange={onPublic} />
+							<Toggle checked={publicOn} disabled={blocked || (!ready && !publicOn)} label="Public profile" onChange={onPublic} />
 						</SettingsRow>
-						{publicOn && address && (
+						{publicOn && handle && !blocked && (
 							<p className="pb-2 text-sm">
-								<Link href={`/@${address}`} target="_blank" data-testid="profile-public-link" className="font-semibold text-primary hover:underline">View my public page</Link>
+								<Link href={`/@${handle}`} target="_blank" data-testid="profile-public-link" className="font-semibold text-primary hover:underline">View my public page</Link>
 							</p>
 						)}
 					</>
@@ -141,8 +151,9 @@ export function ProfileSectionBody({
 export function ProfileSection({ hosted }: { hosted: boolean }) {
 	const [settings, setSettings] = useState<ProfileSettings | null>(null);
 	const [tracks, setTracks] = useState<ProfileTrackChoice[]>([]);
-	const [gateway, setGateway] = useState<PublicState>({ address: null, public: false });
+	const [gateway, setGateway] = useState<PublicState>({ handle: null, blocked: false });
 	const [error, setError] = useState<string | null>(null);
+	const [addressError, setAddressError] = useState<string | null>(null);
 
 	useEffect(() => {
 		let live = true;
@@ -157,7 +168,7 @@ export function ProfileSection({ hosted }: { hosted: boolean }) {
 		if (hosted) {
 			// No gateway answer (404, offline) just means no address yet.
 			hostingCall<PublicState>("/profile").then((r) => {
-				if (live && r.ok && r.data) setGateway({ address: r.data.address ?? null, public: r.data.public === true });
+				if (live && r.ok && r.data) setGateway({ handle: r.data.handle ?? null, blocked: r.data.blocked === true });
 			});
 		}
 		return () => {
@@ -181,26 +192,19 @@ export function ProfileSection({ hosted }: { hosted: boolean }) {
 		return true;
 	}
 
-	async function claim(address: string) {
-		setError(null);
-		const r = await hostingCall<PublicState>("/profile", { method: "PUT", body: { address } });
+	async function claim(handle: string) {
+		setAddressError(null);
+		const r = await hostingCall<PublicState>("/profile", { method: "PUT", body: { handle } });
 		if (!r.ok) {
-			setError(r.error);
+			setAddressError(r.error);
 			return;
 		}
-		setGateway({ address: r.data?.address ?? address, public: r.data?.public === true });
+		setGateway({ handle: r.data?.handle ?? null, blocked: r.data?.blocked === true });
 	}
 
+	// The switch is the local setting only; the app publishes or removes the page itself.
 	async function setPublic(on: boolean) {
-		// The app checks the name first; the gateway then does the publishing.
-		if (!(await save({ public: on }))) return;
-		const r = await hostingCall<PublicState>("/profile", { method: "PUT", body: { public: on } });
-		if (!r.ok) {
-			setError(r.error);
-			await save({ public: false });
-			return;
-		}
-		setGateway((g) => ({ address: r.data?.address ?? g.address, public: on }));
+		await save({ public: on });
 	}
 
 	if (!settings) return error ? <p role="alert" className="text-sm text-destructive">{error}</p> : <p className="text-sm text-muted-foreground">Loading…</p>;
@@ -209,9 +213,11 @@ export function ProfileSection({ hosted }: { hosted: boolean }) {
 			settings={settings}
 			tracks={tracks}
 			hosted={hosted}
-			address={gateway.address}
-			publicOn={settings.public && gateway.public}
+			handle={gateway.handle}
+			blocked={gateway.blocked}
+			publicOn={settings.public}
 			error={error}
+			addressError={addressError}
 			onSave={(change) => void save(change)}
 			onAddress={(a) => void claim(a)}
 			onPublic={(on) => void setPublic(on)}

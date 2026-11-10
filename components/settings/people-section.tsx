@@ -16,6 +16,10 @@ export function spendLine(m: Pick<HostingMember, "plan" | "budgetUsd" | "spentUs
 	return `${PLAN_LABELS[m.plan]}. AI used ${span}: ${usd(m.spentUsd)} of ${usd(m.budgetUsd)}.`;
 }
 
+/** The owner's line for a member's public profile. */
+export const profileLine = (m: Pick<HostingMember, "profileBlocked">): string => `Public profile: ${m.profileBlocked ? "off" : "on"}`;
+export const profileAction = (m: Pick<HostingMember, "profileBlocked">): string => (m.profileBlocked ? "Allow" : "Switch off");
+
 const STATUS_WORDS: Record<HostingMember["status"], string> = {
 	running: "Online now",
 	starting: "Starting",
@@ -94,6 +98,10 @@ export function PeopleSection() {
 		await run(() => hostingCall(`/members/${encodeURIComponent(id)}`, { method: "PATCH", body: { disabled } }));
 		await reload();
 	}
+	async function setProfileBlocked(id: string, profileBlocked: boolean) {
+		await run(() => hostingCall(`/members/${encodeURIComponent(id)}`, { method: "PATCH", body: { profileBlocked } }));
+		await reload();
+	}
 	async function setPlan(id: string, plan: HostingPlan) {
 		await run(() => hostingCall(`/members/${id}`, { method: "PATCH", body: { plan } }));
 		await reload();
@@ -158,6 +166,7 @@ export function PeopleSection() {
 										{m.lastActiveAt ? ` Last here ${shortDate(m.lastActiveAt)}.` : ""}
 									</span>
 									<span data-testid={`plan-line-${m.id}`} className="block text-[13px] text-muted-foreground">{spendLine(m)}</span>
+									<span data-testid={`profile-line-${m.id}`} className="block text-[13px] text-muted-foreground">{profileLine(m)}</span>
 								</span>
 								{m.role !== "owner" && (
 									<span className="flex flex-wrap items-center gap-2">
@@ -172,6 +181,9 @@ export function PeopleSection() {
 										</select>
 										<Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => void setDisabled(m.id, !m.disabled)}>
 											{m.disabled ? "Let back in" : "Block"}
+										</Button>
+										<Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => void setProfileBlocked(m.id, !m.profileBlocked)}>
+											{profileAction(m)}
 										</Button>
 										<Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => void reset(m.id)}>Reset password</Button>
 										<Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => setConfirmId(m.id)}>Remove</Button>
