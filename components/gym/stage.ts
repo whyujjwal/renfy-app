@@ -5,7 +5,7 @@
  */
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { buildEquipment, disposeScene, LOGO_EYE, POSE, type BuildOptions } from "./equipment.ts";
+import { buildEquipment, disposeScene, POSE, type BuildOptions } from "./equipment.ts";
 import type { EquipmentKind } from "./palette.ts";
 
 export function makeRenderer(canvas: HTMLCanvasElement, width: number, height: number, dpr: number): THREE.WebGLRenderer {
@@ -61,8 +61,6 @@ export function lightRig(scene: THREE.Scene, renderer: THREE.WebGLRenderer, opts
 
 export interface SpriteResult {
 	url: string;
-	/** The logo only: the eye's centre and radius as fractions of the image. */
-	eye?: { x: number; y: number; r: number };
 }
 
 /** Render one object on its own, framed to fill a square, as an image URL. */
@@ -96,14 +94,6 @@ export function renderSprite(
 	scene.updateMatrixWorld(true);
 	renderer.render(scene, camera);
 	const result: SpriteResult = { url: renderer.domElement.toDataURL(type, 0.92) };
-	if (kind === "logo") {
-		const centre = o.localToWorld(new THREE.Vector3(LOGO_EYE.x, LOGO_EYE.y, LOGO_EYE.z));
-		const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
-		const edge = centre.clone().addScaledVector(right, LOGO_EYE.r);
-		const c = centre.clone().project(camera);
-		const e = edge.clone().project(camera);
-		result.eye = { x: c.x * 0.5 + 0.5, y: -c.y * 0.5 + 0.5, r: Math.abs(e.x - c.x) * 0.5 };
-	}
 	rig.dispose();
 	disposeScene(scene);
 	return result;

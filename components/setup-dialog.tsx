@@ -38,7 +38,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Equipment } from "@/components/gym/equipment-img";
+import { RenfyLogo } from "@/components/gym/renfy-logo";
 import { useBackdropDismiss } from "@/components/backdrop-dismiss";
 import type React from "react";
 import { type ModelCatalogEntry, type ModelSlotName, type ModelsSettings, CUSTOM_PROVIDER } from "@/src/core";
@@ -462,7 +462,7 @@ function OpenSetupDialog({ onClose, onDone }: SetupDialogProps) {
 				onClick={(e) => e.stopPropagation()}
 			>
 				<header className="flex shrink-0 items-center gap-4 px-7 pb-2 pt-6">
-					<Equipment kind="logo" size={84} className="shrink-0" />
+					<RenfyLogo size={84} />
 					<div className="min-w-0">
 						<h2 className="font-display text-[22px] font-bold leading-tight text-foreground">Set up your models</h2>
 						<p className="mt-1 text-[15px] text-muted-foreground">Connect an AI once and your tutor is ready to teach.</p>

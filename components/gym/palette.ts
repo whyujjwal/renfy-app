@@ -19,8 +19,7 @@ export type EquipmentKind =
 	| "pencil"
 	| "molecule"
 	| "notebook"
-	| "stopwatch"
-	| "logo";
+	| "stopwatch";
 
 export type GymColor = "cobalt" | "coral" | "mint" | "violet" | "sun";
 
@@ -55,7 +54,6 @@ const FILE: Record<EquipmentKind, string> = {
 	molecule: "molecule",
 	notebook: "notebook",
 	stopwatch: "stopwatch",
-	logo: "logo",
 };
 
 /** Every image the renderer writes into public/gym (without the folder). */
@@ -65,7 +63,7 @@ export function equipmentFiles(): string[] {
 		if (COLOURED.has(kind)) for (const c of GYM_COLORS) names.push(`${FILE[kind]}-${c}.webp`);
 		else names.push(`${FILE[kind]}.webp`);
 	}
-	names.push("kettlebell-ghost.webp", "logo-blank.webp");
+	names.push("kettlebell-ghost.webp");
 	return names;
 }
 
@@ -75,9 +73,6 @@ export function equipmentSrc(kind: EquipmentKind, opts: { color?: GymColor; ghos
 	if (COLOURED.has(kind)) return `/gym/${FILE[kind]}-${opts.color ?? "cobalt"}.webp`;
 	return `/gym/${FILE[kind]}.webp`;
 }
-
-/** The logo with a blank eye; RenfyLogo draws the pupil that moves. */
-export const LOGO_BLANK_SRC = "/gym/logo-blank.webp";
 
 function hash(text: string): number {
 	let h = 0;

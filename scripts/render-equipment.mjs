@@ -4,10 +4,9 @@
 //   node scripts/render-equipment.mjs
 //
 // A developer tool, not part of the build: it needs Google Chrome (set
-// CHROME_PATH if it is somewhere unusual). It writes public/gym/*.webp, the
-// app icon (app/icon.png) and the desktop dev icon (electron/dev-icon.png),
-// and prints where the logo's eye is so components/gym/renfy-logo.tsx can
-// place the moving pupil. Run it again after changing an object.
+// CHROME_PATH if it is somewhere unusual). It writes public/gym/*.webp. Run it
+// again after changing an object. The logo is flat now and has its own
+// script: scripts/render-logo.mjs.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -34,18 +33,16 @@ try {
 	await page.setContent("<!doctype html><html><body></body></html>");
 	await page.addScriptTag({ content: bundle.outputFiles[0].text, type: "module" });
 	await page.waitForFunction("typeof window.__gym === 'function'");
-	const { files, eye } = await page.evaluate("window.__gym()");
+	const { files } = await page.evaluate("window.__gym()");
 	const out = join(root, "public/gym");
 	mkdirSync(out, { recursive: true });
 	const save = (path, dataUrl) => writeFileSync(path, Buffer.from(dataUrl.slice(dataUrl.indexOf(",") + 1), "base64"));
 	let bytes = 0;
 	for (const [name, url] of Object.entries(files)) {
-		const target = name === "icon-256.png" ? join(root, "app/icon.png") : name === "dock-1024.png" ? join(root, "electron/dev-icon.png") : join(out, name);
-		save(target, url);
+		save(join(out, name), url);
 		bytes += Buffer.byteLength(url) * 0.75;
 	}
 	console.log(`${Object.keys(files).length} images written (${Math.round(bytes / 1024)} KB).`);
-	console.log("logo eye (fractions of the image):", JSON.stringify(eye));
 } finally {
 	await browser.close();
 }
