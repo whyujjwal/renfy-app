@@ -9,6 +9,7 @@ import * as fs from "node:fs";
 import http from "node:http";
 import * as path from "node:path";
 import { openAccounts, normalizeEmail, checkHandle, type Invite, type User } from "./accounts.ts";
+import { landingPage, LANDING_CSP } from "./landing-page.ts";
 import { TZ_SCRIPT_HASH, errorPage, joinPage, resetPage, signInPage, waking } from "./pages.ts";
 import { dayIn, noProfilePage, profilePage, readPublicProfile, tooManyPage } from "./profile-page.ts";
 import { passwordProblem, verifyPasswordHash } from "./passwords.ts";
@@ -67,8 +68,19 @@ const PAGE_HEADERS: http.OutgoingHttpHeaders = {
 	"x-content-type-options": "nosniff",
 	"referrer-policy": "same-origin",
 	"content-security-policy":
-		`default-src 'none'; script-src 'sha256-${TZ_SCRIPT_HASH}'; style-src 'unsafe-inline'; img-src data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`,
+		`default-src 'none'; script-src 'sha256-${TZ_SCRIPT_HASH}'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`,
 };
+
+/** The files served at /site/<name> before sign-in: a fixed list, name to file in hosting/site. A path is never built from the address. */
+const SITE_DIR = path.join(import.meta.dirname, "site");
+const SITE_TYPES: Record<string, string> = { ".webp": "image/webp", ".woff2": "font/woff2" };
+const SITE_FILES = new Map<string, { file: string; type: string }>();
+for (const name of [
+	"bricolage.woff2", "instrument.woff2", "today.webp",
+	"book.webp", "cards.webp", "cube.webp", "dumbbell.webp", "stopwatch.webp",
+	"kettlebell-cobalt.webp", "kettlebell-sun.webp", "kettlebell-mint.webp",
+	"book-closed-cobalt.webp", "book-closed-coral.webp", "book-closed-mint.webp", "book-closed-sun.webp", "book-closed-violet.webp",
+]) SITE_FILES.set(name, { file: path.join(SITE_DIR, name), type: SITE_TYPES[path.extname(name)] ?? "application/octet-stream" });
 
 /** Public profile pages: requests per client address per minute. */
 const PROFILE_WINDOW_MS = 60 * 1000;
@@ -649,6 +661,42 @@ export function createGateway(config: GatewayConfig) {
 		res.end(req.method === "HEAD" ? undefined : html);
 	}
 
+	/** `/`, for a visitor who is not signed in: the landing page (or first-time setup when there is no owner yet). */
+	function landingRoute(req: http.IncomingMessage, res: http.ServerResponse): void {
+		if (!ownerExists()) return redirect(res, 302, "/auth/join");
+		const html = landingPage({ sourceUrl: config.sourceUrl });
+		res.writeHead(200, {
+			"content-type": "text/html; charset=utf-8",
+			"cache-control": "public, max-age=300",
+			"content-security-policy": LANDING_CSP,
+			"x-content-type-options": "nosniff",
+			"x-frame-options": "DENY",
+			"referrer-policy": "same-origin",
+			"content-length": Buffer.byteLength(html),
+		});
+		res.end(req.method === "HEAD" ? undefined : html);
+	}
+
+	/** `/site/<name>`: the landing and sign-in pictures and fonts, for anyone. Only names on the list exist. */
+	function siteRoute(req: http.IncomingMessage, res: http.ServerResponse, p: string): void {
+		const entry = req.method === "GET" || req.method === "HEAD" ? SITE_FILES.get(p.slice("/site/".length)) : undefined;
+		let body: Buffer | null = null;
+		if (entry) {
+			try {
+				body = fs.readFileSync(entry.file);
+			} catch {
+				body = null;
+			}
+		}
+		if (!entry || !body) {
+			const text = "Not found";
+			res.writeHead(404, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "content-length": text.length });
+			return void res.end(req.method === "HEAD" ? undefined : text);
+		}
+		res.writeHead(200, { "content-type": entry.type, "cache-control": "public, max-age=86400", "x-content-type-options": "nosniff", "content-length": body.length });
+		res.end(req.method === "HEAD" ? undefined : body);
+	}
+
 	// ---- the front door ----------------------------------------------------
 
 	const server = http.createServer(async (req, res) => {
@@ -658,6 +706,7 @@ export function createGateway(config: GatewayConfig) {
 			const p = url.pathname;
 			if (p === "/healthz") return sendJson(res, 200, { ok: true });
 			if (p.startsWith("/@")) return profileRoute(req, res, p);
+			if (p.startsWith("/site/")) return siteRoute(req, res, p);
 
 			const mutating = !["GET", "HEAD", "OPTIONS"].includes(method);
 			if (mutating) {
@@ -673,6 +722,7 @@ export function createGateway(config: GatewayConfig) {
 
 			const user = currentUser(req);
 			if (!user) {
+				if (p === "/" && (method === "GET" || method === "HEAD")) return landingRoute(req, res);
 				if (p === "/api" || p.startsWith("/api/") || p.startsWith("/hosting-api") || !(method === "GET" || method === "HEAD")) {
 					return sendJson(res, 401, { error: "Sign in to continue." });
 				}

@@ -146,6 +146,14 @@ git pull
 docker compose up -d --build
 ```
 
+## The landing page
+
+Anyone who opens your address without signing in sees a public landing page: what Renfy is, with pictures, and buttons to sign in or join with an invite. Signed-in people go straight to their own Renfy as before. Until the owner account exists, the address sends you to first-time setup instead.
+
+- **Source link:** set `RENFY_SOURCE_URL` (an `http://` or `https://` address) and the footer shows a "Source code" link. Leave it empty and the link is left out. Anything that is not a web address is ignored.
+- **Pictures and fonts** live in `hosting/site/` (the gym pictures, the Today screenshot `today.webp`, and the two fonts with their licence in `OFL.txt`). The gateway serves exactly the files it has listed, at `/site/<name>`. Nothing is loaded from another website. To change a picture, replace the file with one of the same name.
+- The landing page can be found by search engines. People's public profile pages cannot.
+
 ## The licence (please read before you launch)
 
 Renfy is built on LearnHarness, which uses the AGPL-3.0 licence. If you run a changed copy for other people, you must offer those people the source code of your copy. In practice:

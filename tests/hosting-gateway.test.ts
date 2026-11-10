@@ -191,7 +191,7 @@ describe("gateway", () => {
 
 	it("redirects a forged or garbled cookie to sign-in", async () => {
 		for (const cookie of ["renfy_session=garbage", `renfy_session=${(owner.cookie.split("=")[1] ?? "").slice(0, -3)}abc`]) {
-			const res = await fetch(`${base}/`, { headers: { cookie }, redirect: "manual" });
+			const res = await fetch(`${base}/lessons`, { headers: { cookie }, redirect: "manual" });
 			assert.equal(res.status, 302);
 		}
 	});
