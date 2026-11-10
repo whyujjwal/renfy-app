@@ -489,6 +489,11 @@ body {
 	height: auto !important;
 }
 
+/* Figures in a lesson get the same soft corners as everything else. */
+.lh-prose img {
+	border-radius: 12px;
+}
+
 /* Display math: long equations scroll instead of overflowing the column. */
 .katex-display {
 	overflow-x: auto;
