@@ -107,3 +107,19 @@ describe("today", () => {
 		assert.doesNotMatch(html, /Mark as solved/);
 	});
 });
+
+describe("today: practice-track wording", () => {
+	it("offers variations of a problem, not three problems on it", () => {
+		const problems = parseCourseDefinition({
+			id: "c-dsa00001", code: "DSA", title: "DSA sheet", origin: "imported", materials: [],
+			sections: [
+				{ id: "1.1", chapter: 1, chapterTitle: "Arrays", title: "Two Sum", isIntro: false, url: "https://leetcode.com/problems/two-sum/", words: 0, minutes: 20, kind: "problem", difficulty: "easy" },
+				{ id: "1.2", chapter: 1, chapterTitle: "Arrays", title: "3Sum", isIntro: false, url: "https://leetcode.com/problems/3sum/", words: 0, minutes: 30, kind: "problem", difficulty: "medium" },
+			],
+		});
+		const solved = applyCourseUpdate(EMPTY_COURSE_PROGRESS, { sectionId: "1.1", done: true }, new Date("2026-11-08T10:00:00.000Z"));
+		const html = render([buildCourseView(problems, solved, [], "2026-11-09")]);
+		assert.match(html, /Two or three variations of Problem 1\.1: Two Sum|Two or three variations of 1\.1 Two Sum/);
+		assert.doesNotMatch(html, /Three problems on 1\.1 Two Sum/);
+	});
+});

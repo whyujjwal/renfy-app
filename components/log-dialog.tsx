@@ -112,6 +112,9 @@ export function LogFormBody({
 				<label htmlFor={`${id}-track`} className="text-sm font-medium">Track (optional)</label>
 				<select id={`${id}-track`} value={draft.trackId} onChange={(e) => set({ trackId: e.target.value })} className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
 					<option value="">No track</option>
+					{draft.trackId && !tracks.some((t) => t.id === draft.trackId) && (
+						<option value={draft.trackId}>Deleted track</option>
+					)}
 					{tracks.map((t) => (
 						<option key={t.id} value={t.id}>{t.title}</option>
 					))}
@@ -150,6 +153,13 @@ export function LogDialog({
 	const [busy, setBusy] = useState(false);
 	const whatRef = useRef<HTMLInputElement | null>(null);
 	const panelRef = useRef<HTMLDivElement | null>(null);
+
+	// Focus goes back to whatever opened the dialog when it closes.
+	useEffect(() => {
+		if (!open) return;
+		const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+		return () => opener?.focus();
+	}, [open]);
 
 	useEffect(() => {
 		if (!open) return;

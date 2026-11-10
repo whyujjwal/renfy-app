@@ -246,7 +246,7 @@ function WorkoutPanel({
 					{cool ? (
 						<>
 							<p className="mt-1 text-sm text-muted-foreground">
-								Three problems on {sectionName(cool.section)}, about {cool.minutes} minutes. Thinking it through is what makes it stick.
+								{cool.section.kind === "problem" ? "Two or three variations of" : "Three problems on"} {sectionName(cool.section)}, about {cool.minutes} minutes. Thinking it through is what makes it stick.
 							</p>
 							<div className="mt-3">
 								<Button size="sm" variant="secondary" disabled={busy(cool.section)} onClick={() => onPractice(cool.courseId, cool.section)}>

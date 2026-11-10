@@ -6,7 +6,7 @@
  * (with a Takeaways-only switch). `ProgressBody` is pure props in, markup
  * out (the render-test seam); `ProgressPage` adds the log dialog and fetching.
  */
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PlusIcon } from "lucide-react";
@@ -46,8 +46,18 @@ function Bar({ pct }: { pct: number }) {
 
 function Calendar({ view }: { view: ProgressView }) {
 	const { weeks, months } = view.calendar;
+	// On a narrow screen the grid scrolls: start at this week, not 26 weeks ago.
+	const scroller = useRef<HTMLDivElement | null>(null);
+	useEffect(() => {
+		const el = scroller.current;
+		if (!el) return;
+		const toEnd = () => { el.scrollLeft = el.scrollWidth; };
+		toEnd();
+		window.addEventListener("resize", toEnd);
+		return () => window.removeEventListener("resize", toEnd);
+	}, [weeks.length]);
 	return (
-		<div className="overflow-x-auto pb-1" data-testid="progress-calendar">
+		<div ref={scroller} className="overflow-x-auto pb-1" data-testid="progress-calendar">
 			<div className="inline-block min-w-max">
 				<div className="mb-1 grid h-4 text-xs text-muted-foreground" style={{ gridTemplateColumns: `repeat(${weeks.length}, 14px)`, columnGap: 3 }}>
 					{months.map((m) => (
@@ -101,8 +111,8 @@ function TimelineRow({ item, onEdit, onDelete }: { item: TimelineItem; onEdit?: 
 				</div>
 				{item.logEntry && (
 					<span className="flex shrink-0 gap-1">
-						<Button size="xs" variant="ghost" onClick={() => onEdit?.(item.logEntry!)}>Edit</Button>
-						<Button size="xs" variant="ghost" onClick={() => onDelete?.(item.logEntry!)}>Delete</Button>
+						<Button size="sm" variant="ghost" aria-label={`Edit ${title}`} onClick={() => onEdit?.(item.logEntry!)}>Edit</Button>
+						<Button size="sm" variant="ghost" aria-label={`Delete ${title}`} onClick={() => onDelete?.(item.logEntry!)}>Delete</Button>
 					</span>
 				)}
 			</div>

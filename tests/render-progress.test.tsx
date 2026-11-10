@@ -102,3 +102,18 @@ describe("log learning form", () => {
 		assert.match(html, /role="alert"[^>]*>Say what you did\./);
 	});
 });
+
+describe("progress page: accessibility polish", () => {
+	it("names the log entry each Edit and Delete button acts on", () => {
+		const html = render();
+		assert.match(html, /aria-label="Edit A lecture on eigenvalues"/);
+		assert.match(html, /aria-label="Delete A lecture on eigenvalues"/);
+	});
+
+	it("shows a deleted track as such instead of pretending there is none", () => {
+		const html = renderToStaticMarkup(
+			<LogFormBody draft={{ ...EMPTY_LOG_DRAFT, what: "Old entry", trackId: "c-gone00001" }} tracks={[{ id: "c-la000001", title: "Linear Algebra" }]} error={null} busy={false} editing={true} onChange={() => {}} onSubmit={() => {}} onCancel={() => {}} />,
+		);
+		assert.match(html, /<option value="c-gone00001"[^>]*>Deleted track<\/option>/);
+	});
+});
