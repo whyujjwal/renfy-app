@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { PublicBudget } from "@/src/core/budget";
+import type { PublicBudget } from "@/src/core";
 
 /** The person's monthly tutoring, from /api/platform. Null on the desktop app, or until it answers. */
 export function useBudget(): PublicBudget | null {

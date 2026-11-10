@@ -3,7 +3,7 @@
 import { createContext, Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useChatSession } from "@/components/session";
 import { BudgetNoticeCard } from "@/components/budget-notice";
-import { parseBudgetRefusal } from "@/src/core/budget";
+import { parseBudgetRefusal } from "@/src/core";
 import { visibleQueuedSteers } from "@/components/session-core";
 import { SetupDialog } from "@/components/setup-dialog";
 import { Hint } from "@/components/ui/hint";

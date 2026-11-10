@@ -13,7 +13,7 @@
 import { useState } from "react";
 import { TutoringMeter } from "@/components/budget-notice";
 import { useBudget } from "@/components/use-budget";
-import type { PublicBudget } from "@/src/core/budget";
+import type { PublicBudget } from "@/src/core";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRightIcon, BookOpenIcon, DumbbellIcon, ExternalLinkIcon, PlusIcon } from "lucide-react";

@@ -1,4 +1,4 @@
-import type { BudgetNotice, PublicBudget } from "@/src/core/budget";
+import type { BudgetNotice, PublicBudget } from "@/src/core";
 
 /** Shown when tutoring is paused. Calm and plain: what happened, what still works, who to ask. */
 export function BudgetNoticeCard({ notice }: { notice: BudgetNotice }) {
