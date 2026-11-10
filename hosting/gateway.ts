@@ -52,7 +52,7 @@ const PAGE_HEADERS: http.OutgoingHttpHeaders = {
 	"x-content-type-options": "nosniff",
 	"referrer-policy": "same-origin",
 	"content-security-policy":
-		`default-src 'none'; script-src 'sha256-${TZ_SCRIPT_HASH}'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`,
+		`default-src 'none'; script-src 'sha256-${TZ_SCRIPT_HASH}'; style-src 'unsafe-inline'; img-src data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`,
 };
 
 class Limiter {
