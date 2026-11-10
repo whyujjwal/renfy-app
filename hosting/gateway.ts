@@ -71,16 +71,22 @@ const PAGE_HEADERS: http.OutgoingHttpHeaders = {
 		`default-src 'none'; script-src 'sha256-${TZ_SCRIPT_HASH}'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`,
 };
 
-/** The files served at /site/<name> before sign-in: a fixed list, name to file in hosting/site. A path is never built from the address. */
+/** The files served at /site/<name> before sign-in: a fixed list, read once at start into memory. A path is never built from the address. */
 const SITE_DIR = path.join(import.meta.dirname, "site");
 const SITE_TYPES: Record<string, string> = { ".webp": "image/webp", ".woff2": "font/woff2" };
-const SITE_FILES = new Map<string, { file: string; type: string }>();
+const SITE_FILES = new Map<string, { type: string; bytes: Buffer }>();
 for (const name of [
-	"bricolage.woff2", "instrument.woff2", "today.webp",
+	"bricolage.woff2", "instrument.woff2", "mono.woff2", "today.webp",
 	"book.webp", "cards.webp", "cube.webp", "dumbbell.webp", "stopwatch.webp",
 	"kettlebell-cobalt.webp", "kettlebell-sun.webp", "kettlebell-mint.webp",
 	"book-closed-cobalt.webp", "book-closed-coral.webp", "book-closed-mint.webp", "book-closed-sun.webp", "book-closed-violet.webp",
-]) SITE_FILES.set(name, { file: path.join(SITE_DIR, name), type: SITE_TYPES[path.extname(name)] ?? "application/octet-stream" });
+]) {
+	try {
+		SITE_FILES.set(name, { type: SITE_TYPES[path.extname(name)] ?? "application/octet-stream", bytes: fs.readFileSync(path.join(SITE_DIR, name)) });
+	} catch {
+		console.error(`[gateway] site file missing, /site/${name} will answer 404: ${path.join(SITE_DIR, name)}`);
+	}
+}
 
 /** Public profile pages: requests per client address per minute. */
 const PROFILE_WINDOW_MS = 60 * 1000;
@@ -667,7 +673,8 @@ export function createGateway(config: GatewayConfig) {
 		const html = landingPage({ sourceUrl: config.sourceUrl });
 		res.writeHead(200, {
 			"content-type": "text/html; charset=utf-8",
-			"cache-control": "public, max-age=300",
+			"cache-control": "no-cache",
+			vary: "Cookie",
 			"content-security-policy": LANDING_CSP,
 			"x-content-type-options": "nosniff",
 			"x-frame-options": "DENY",
@@ -680,21 +687,13 @@ export function createGateway(config: GatewayConfig) {
 	/** `/site/<name>`: the landing and sign-in pictures and fonts, for anyone. Only names on the list exist. */
 	function siteRoute(req: http.IncomingMessage, res: http.ServerResponse, p: string): void {
 		const entry = req.method === "GET" || req.method === "HEAD" ? SITE_FILES.get(p.slice("/site/".length)) : undefined;
-		let body: Buffer | null = null;
-		if (entry) {
-			try {
-				body = fs.readFileSync(entry.file);
-			} catch {
-				body = null;
-			}
-		}
-		if (!entry || !body) {
+		if (!entry) {
 			const text = "Not found";
 			res.writeHead(404, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "content-length": text.length });
 			return void res.end(req.method === "HEAD" ? undefined : text);
 		}
-		res.writeHead(200, { "content-type": entry.type, "cache-control": "public, max-age=86400", "x-content-type-options": "nosniff", "content-length": body.length });
-		res.end(req.method === "HEAD" ? undefined : body);
+		res.writeHead(200, { "content-type": entry.type, "cache-control": "public, max-age=86400", "x-content-type-options": "nosniff", "content-length": entry.bytes.length });
+		res.end(req.method === "HEAD" ? undefined : entry.bytes);
 	}
 
 	// ---- the front door ----------------------------------------------------

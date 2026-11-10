@@ -55,16 +55,18 @@ describe("landing page and site files", () => {
 	});
 	after(() => g.stop());
 
-	it("signed out, / is the landing page: 200, no cookie, cached, strict CSP", async () => {
+	it("signed out, / is the landing page: 200, no cookie, revalidated per cookie, strict CSP", async () => {
 		const res = await fetch(`${g.base}/`, { redirect: "manual" });
 		assert.equal(res.status, 200);
 		const html = await res.text();
-		assert.match(html, /Train your <em>mind<\/em> daily\./);
+		assert.match(html, /<h1>Train your<br><span class="slot"><b>mind<\/b>/);
+			assert.match(html, /<main>/);
 		assert.match(html, /<title>Renfy, a gym for your mind<\/title>/);
 		assert.match(html, /property="og:title"/);
 		assert.ok(!/noindex/.test(html));
 		assert.equal(res.headers.get("set-cookie"), null);
-		assert.equal(res.headers.get("cache-control"), "public, max-age=300");
+		assert.equal(res.headers.get("cache-control"), "no-cache");
+			assert.equal(res.headers.get("vary"), "Cookie");
 		assert.equal(res.headers.get("content-security-policy"), "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
 		assert.equal(res.headers.get("x-robots-tag"), null);
 		assert.match(html, /href="https:\/\/example\.test\/src">Source code/);
@@ -87,7 +89,7 @@ describe("landing page and site files", () => {
 	});
 
 	it("serves listed files with the right type and cache, and nothing else", async () => {
-		for (const [name, type] of [["bricolage.woff2", "font/woff2"], ["instrument.woff2", "font/woff2"], ["today.webp", "image/webp"], ["dumbbell.webp", "image/webp"]] as const) {
+		for (const [name, type] of [["bricolage.woff2", "font/woff2"], ["instrument.woff2", "font/woff2"], ["mono.woff2", "font/woff2"], ["today.webp", "image/webp"], ["dumbbell.webp", "image/webp"]] as const) {
 			const res = await fetch(`${g.base}/site/${name}`);
 			assert.equal(res.status, 200, name);
 			assert.equal(res.headers.get("content-type"), type);
@@ -95,11 +97,13 @@ describe("landing page and site files", () => {
 			assert.equal(res.headers.get("x-content-type-options"), "nosniff");
 			assert.ok((await res.arrayBuffer()).byteLength > 1000);
 		}
-		for (const bad of ["nope.webp", "OFL.txt", "", "../gateway.ts", "%2e%2e/gateway.ts", "..%2fgateway.ts", "bricolage.woff2/", "dumbbell.webp%00.png", "%2e%2e%2f%2e%2e%2fpackage.json"]) {
+		for (const bad of ["nope.webp", "OFL.txt", "", "../gateway.ts", "%2e%2e/gateway.ts", "..%2fgateway.ts", "bricolage.woff2/", "dumbbell.webp%00.png", "%2e%2e%2f%2e%2e%2fpackage.json", "..%5cgateway.ts", "%252e%252e/gateway.ts", "today.webp?/../x", "today.webp%2f..%2fOFL.txt"]) {
 			// A raw request, so the client does not tidy the dots away first.
 			// A plain ../ is tidied by the URL parser into some other path, which sign-in then catches.
-			assert.ok([404, 302].includes(await rawStatus(g.base, `/site/${bad}`)), bad);
-			if (!/^(\.\.|%2e%2e)\//i.test(bad)) assert.equal(await rawStatus(g.base, `/site/${bad}`), 404, bad);
+			const status = await rawStatus(g.base, `/site/${bad}`);
+			if (bad === "today.webp?/../x") assert.equal(status, 200, "a query string is not part of the name");
+			else if (/^(\.\.\/|%2e%2e\/)/i.test(bad)) assert.ok([404, 302].includes(status), bad);
+			else assert.equal(status, 404, bad);
 		}
 		const post = await fetch(`${g.base}/site/dumbbell.webp`, { method: "POST", headers: { origin: g.base } });
 		assert.ok([404, 405].includes(post.status));
@@ -111,6 +115,26 @@ describe("landing page and site files", () => {
 		const names = [...pages.matchAll(/\/site\/([\w.-]+)/g)].map((m) => m[1]!);
 		assert.ok(names.length > 10);
 		for (const n of new Set(names)) assert.equal((await fetch(`${g.base}/site/${n}`)).status, 200, n);
+	});
+
+	it("the join page never prints the owner email, and hostile values come back escaped", async () => {
+		const owner = await (await fetch(`${g.base}/auth/join`)).text();
+		assert.ok(!owner.includes(OWNER));
+		const evil = `"><img src=x onerror=alert(1)><script>alert(2)</script>`;
+		const pages = [
+			signInPage({ email: evil, next: evil, error: evil, notice: evil }),
+			joinPage({ mode: "invite", code: evil, name: evil, email: evil, error: evil }),
+			joinPage({ mode: "owner", name: evil, email: evil }),
+			resetPage({ token: evil, error: evil }),
+			await (await fetch(`${g.base}/auth/sign-in?next=${encodeURIComponent(evil)}`)).text(),
+			await (await fetch(`${g.base}/auth/join?code=${encodeURIComponent(evil)}`)).text(),
+		];
+		for (const html of pages) {
+			assert.ok(!html.includes("<img src=x"), "raw tag");
+			assert.ok(!html.includes("<script>alert"), "raw script");
+			assert.ok(!/value=""><img/.test(html));
+		}
+		assert.ok(pages[0]!.includes("&lt;img src=x onerror=alert(1)&gt;"));
 	});
 
 	it("the sign-in and join pages keep their fields, script and CSP", async () => {
@@ -138,7 +162,23 @@ describe("page markup", () => {
 			assert.match(html, /class="brand" href="\/"/);
 		}
 	});
-	it("the landing page has no script", () => assert.ok(!/<script/i.test(landingPage({ sourceUrl: "https://example.test" }))));
+	it("no hosting page uses all-caps labels", () => {
+		const all = [landingPage({ sourceUrl: "https://example.test" }), signInPage(), joinPage({ mode: "owner" }), joinPage({ mode: "invite" }), resetPage({ token: "t" }), waking(), errorPage({ title: "x", message: "y" })];
+		for (const html of all) assert.ok(!/text-transform\s*:\s*uppercase/i.test(html));
+		for (const f of fs.readdirSync(path.resolve(import.meta.dirname, "..", "hosting")).filter((n) => n.endsWith(".ts"))) {
+			assert.ok(!/text-transform\s*:\s*uppercase/i.test(fs.readFileSync(path.resolve(import.meta.dirname, "..", "hosting", f), "utf8")), f);
+		}
+	});
+	it("every animation sits inside prefers-reduced-motion: no-preference", () => {
+		const css = /<style>([\s\S]*?)<\/style>/.exec(landingPage({}))?.[1] ?? "";
+		const outside = css.replace(/@media \(prefers-reduced-motion:no-preference\)\{[\s\S]*?\n\}\n/, "");
+		assert.ok(!/animation\s*:\s*(?!none)|animation-name|scroll-behavior/.test(outside));
+	});
+	it("the landing page has a main landmark and no script", () => {
+		const html = landingPage({ sourceUrl: "https://example.test" });
+		assert.ok(!/<script/i.test(html));
+		assert.equal((html.match(/<main[ >]/g) ?? []).length, 1);
+	});
 	it("the source link is dropped unless http(s), and escaped", () => {
 		assert.ok(!landingPage({ sourceUrl: "javascript:alert(1)" }).includes("Source code"));
 		assert.ok(!landingPage({}).includes("Source code"));

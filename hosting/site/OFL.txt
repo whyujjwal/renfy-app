@@ -6,7 +6,10 @@ Fonts in this folder (set in the landing page and the sign-in pages):
   instrument.woff2  Instrument Sans (variable, latin subset)
     Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrument/instrument-sans)
 
-Both are licensed under the SIL Open Font License, Version 1.1.
+  mono.woff2  JetBrains Mono (variable, latin subset)
+    Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+
+All three are licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
 https://openfontlicense.org
 
