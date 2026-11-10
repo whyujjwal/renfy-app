@@ -49,12 +49,20 @@ describe("ProfileSectionBody", () => {
 		const on = draw({ hosted: true, handle: "maya", settings: s, publicOn: true });
 		assert.match(on, /View my public page/);
 		assert.match(on, /href="\/@maya"/);
+		const withOrigin = renderToStaticMarkup(
+			<ProfileSectionBody settings={s} tracks={[]} hosted handle="maya" blocked={false} publicOn origin="https://renfy.example" error={null} onSave={noop} onAddress={noop} onPublic={noop} />,
+		);
+		assert.match(withOrigin, /data-testid="profile-public-address"[^>]*>https:\/\/renfy\.example\/@maya</);
 	});
 	it("hosted and switched off by the owner: says so and the switch is disabled even when on", () => {
 		const s = { ...EMPTY_PROFILE_SETTINGS, name: "Maya", public: true };
 		const html = draw({ hosted: true, handle: "maya", blocked: true, settings: s, publicOn: true });
 		assert.match(html, /Your public profile has been switched off by the person who runs this Renfy\./);
 		assert.match(html, /<button[^>]*aria-label="Public profile"[^>]*disabled/);
+		const sw = html.match(/<button[^>]*aria-label="Public profile"[^>]*>/)?.[0] ?? "";
+		assert.match(sw, /aria-checked="false"/);
+		assert.doesNotMatch(sw, /aria-checked="true"/);
+		assert.doesNotMatch(html, /View my public page/);
 		assert.doesNotMatch(draw({ hosted: true, handle: "maya", settings: s, publicOn: true }), /switched off by the person/);
 	});
 	it("shows an address refusal by the field", () => {

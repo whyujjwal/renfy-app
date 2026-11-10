@@ -221,25 +221,36 @@ function Takeaways({ view, settings }: { view: ProfileView; settings: ProfileSet
 
 const WEEKS = 26;
 const LEVEL_WORDS = ["did not study", "studied a little", "studied"];
-function Calendar({ view, today }: { view: ProfileView; today: string }) {
+export interface CalendarLayout {
+	cells: { day: string; level: number; week: number; row: number }[];
+	months: { week: number; label: string }[];
+	/** Number of columns, counted from the cells themselves (never from milliseconds, which drift across daylight saving). */
+	weeks: number;
+}
+/** The calendar grid for the last 26 weeks. Pure: `today` and `since` are "YYYY-MM-DD" / "YYYY-MM" strings. */
+export function calendarLayout(view: Pick<ProfileView, "since" | "days">, today: string): CalendarLayout {
 	// Monday of the week 25 weeks back; weeks before the learner started are left out.
 	const dow = (new Date(`${today}T12:00:00`).getDay() + 6) % 7;
 	let start = addDays(today, -dow - (WEEKS - 1) * 7);
-	if (view.since) {
-		const first = `${view.since}-01`;
+	// A start month after today is the same as no start month.
+	const since = view.since && `${view.since}-01` <= today ? view.since : "";
+	if (since) {
+		const first = `${since}-01`;
 		const firstDow = (new Date(`${first}T12:00:00`).getDay() + 6) % 7;
 		const firstMonday = addDays(first, -firstDow);
 		if (firstMonday > start) start = firstMonday;
 	}
 	const level = new Map(view.days.map((d) => [d.day, d.level]));
-	const cells: { day: string; level: number; week: number; row: number }[] = [];
-	const months: { week: number; label: string }[] = [];
+	const cells: CalendarLayout["cells"] = [];
+	const months: CalendarLayout["months"] = [];
 	let seen = "";
+	let weeks = 1;
 	for (let i = 0; ; i++) {
 		const day = addDays(start, i);
 		if (day > today) break;
 		const week = Math.floor(i / 7);
-		if (!view.since || day >= `${view.since}-01`) cells.push({ day, level: level.get(day) ?? 0, week, row: i % 7 });
+		weeks = Math.max(weeks, week + 1);
+		if (!since || day >= `${since}-01`) cells.push({ day, level: level.get(day) ?? 0, week, row: i % 7 });
 		const month = day.slice(0, 7);
 		if (month !== seen && i % 7 === 0 && (day.slice(8) <= "07" || months.length === 0)) {
 			months.push({ week, label: SHORT_MONTHS[Number(day.slice(5, 7)) - 1] ?? "" });
@@ -247,7 +258,10 @@ function Calendar({ view, today }: { view: ProfileView; today: string }) {
 		}
 	}
 	if (months.length > 1 && months[1]!.week - months[0]!.week < 3) months.shift();
-	const weeks = Math.floor((new Date(`${today}T12:00:00`).getTime() - new Date(`${start}T12:00:00`).getTime()) / 86400000 / 7) + 1;
+	return { cells, months, weeks };
+}
+function Calendar({ view, today }: { view: ProfileView; today: string }) {
+	const { cells, months, weeks } = calendarLayout(view, today);
 	const cols = { gridTemplateColumns: `repeat(${weeks}, minmax(0, 1fr))` };
 	const shade = ["bg-secondary", "bg-primary/45", "bg-primary"];
 	return (

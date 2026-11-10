@@ -18,7 +18,7 @@ export function spendLine(m: Pick<HostingMember, "plan" | "budgetUsd" | "spentUs
 
 /** The owner's line for a member's public profile. */
 export const profileLine = (m: Pick<HostingMember, "profileBlocked">): string => `Public profile: ${m.profileBlocked ? "off" : "on"}`;
-export const profileAction = (m: Pick<HostingMember, "profileBlocked">): string => (m.profileBlocked ? "Allow" : "Switch off");
+export const profileAction = (m: Pick<HostingMember, "profileBlocked">): string => (m.profileBlocked ? "Allow public profile" : "Switch off public profile");
 
 const STATUS_WORDS: Record<HostingMember["status"], string> = {
 	running: "Online now",
@@ -158,10 +158,10 @@ export function PeopleSection() {
 				<ul className="divide-y divide-border">
 					{members.map((m) => (
 						<li key={m.id} data-testid={`member-${m.id}`} className="py-3">
-							<div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-								<span className="min-w-0 text-sm">
+							<div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+								<span className="min-w-0 text-sm sm:flex-1 sm:basis-64">
 									{m.name || m.email}{m.role === "owner" && " (owner)"}
-									<span className="block truncate text-[13px] text-muted-foreground">
+									<span className="block break-words text-[13px] text-muted-foreground">
 										{m.email}. {m.disabled ? "Blocked" : STATUS_WORDS[m.status]}.
 										{m.lastActiveAt ? ` Last here ${shortDate(m.lastActiveAt)}.` : ""}
 									</span>

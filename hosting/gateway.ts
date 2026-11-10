@@ -84,8 +84,11 @@ const PROFILE_SECURITY: http.OutgoingHttpHeaders = {
 };
 
 class Limiter {
-	constructor(private readonly windowMs: number = RATE_WINDOW_MS) {}
+	readonly windowMs: number;
 	hits = new Map<string, number[]>();
+	constructor(windowMs: number = RATE_WINDOW_MS) {
+		this.windowMs = windowMs;
+	}
 	recent(key: string, now: number): number {
 		const list = (this.hits.get(key) ?? []).filter((t) => now - t < this.windowMs);
 		if (list.length > 0) this.hits.set(key, list);

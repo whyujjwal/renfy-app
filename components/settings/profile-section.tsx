@@ -54,6 +54,7 @@ export function ProfileSectionBody({
 	handle,
 	blocked,
 	publicOn,
+	origin = "",
 	error,
 	addressError = null,
 	onSave,
@@ -68,6 +69,8 @@ export function ProfileSectionBody({
 	/** The owner has switched this person's public profile off. */
 	blocked: boolean;
 	publicOn: boolean;
+	/** The site address (for example https://renfy.example), to print the full public address. */
+	origin?: string;
 	error: string | null;
 	/** A refusal of the address (taken, reserved, wrong shape), shown by the field. */
 	addressError?: string | null;
@@ -114,11 +117,12 @@ export function ProfileSectionBody({
 							hint={blocked ? BLOCKED_NOTE : ready || publicOn ? "Anyone with the link can see the parts you leave on below. Switch it off any time." : "Set a display name and an address first."}
 							testid="row-profile-public"
 						>
-							<Toggle checked={publicOn} disabled={blocked || (!ready && !publicOn)} label="Public profile" onChange={onPublic} />
+							<Toggle checked={publicOn && !blocked} disabled={blocked || (!ready && !publicOn)} label="Public profile" onChange={onPublic} />
 						</SettingsRow>
 						{publicOn && handle && !blocked && (
-							<p className="pb-2 text-sm">
+							<p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 pb-2 text-sm">
 								<Link href={`/@${handle}`} target="_blank" data-testid="profile-public-link" className="font-semibold text-primary hover:underline">View my public page</Link>
+								<span data-testid="profile-public-address" className="select-all break-all text-muted-foreground">{`${origin}/@${handle}`}</span>
 							</p>
 						)}
 					</>
@@ -154,6 +158,8 @@ export function ProfileSection({ hosted }: { hosted: boolean }) {
 	const [gateway, setGateway] = useState<PublicState>({ handle: null, blocked: false });
 	const [error, setError] = useState<string | null>(null);
 	const [addressError, setAddressError] = useState<string | null>(null);
+	const [origin, setOrigin] = useState("");
+	useEffect(() => setOrigin(window.location.origin), []);
 
 	useEffect(() => {
 		let live = true;
@@ -216,6 +222,7 @@ export function ProfileSection({ hosted }: { hosted: boolean }) {
 			handle={gateway.handle}
 			blocked={gateway.blocked}
 			publicOn={settings.public}
+			origin={origin}
 			error={error}
 			addressError={addressError}
 			onSave={(change) => void save(change)}

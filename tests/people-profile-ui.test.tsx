@@ -7,7 +7,7 @@ describe("People: public profile", () => {
 	it("says on or off and offers the opposite action", () => {
 		assert.equal(profileLine({ profileBlocked: false }), "Public profile: on");
 		assert.equal(profileLine({ profileBlocked: true }), "Public profile: off");
-		assert.equal(profileAction({ profileBlocked: false }), "Switch off");
-		assert.equal(profileAction({ profileBlocked: true }), "Allow");
+		assert.equal(profileAction({ profileBlocked: false }), "Switch off public profile");
+		assert.equal(profileAction({ profileBlocked: true }), "Allow public profile");
 	});
 });
