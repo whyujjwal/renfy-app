@@ -123,7 +123,7 @@ export function SettingsMenuTrigger({
 		{...props}
 		disabled={disabled}
 		className={cn(
-			"flex h-9 max-w-full items-center gap-1 rounded-lg border border-input bg-background px-2.5 text-sm text-foreground transition-colors",
+			"flex h-9 max-md:h-10 max-w-full items-center gap-1 rounded-lg border border-input bg-background px-2.5 text-sm text-foreground transition-colors",
 			disabled || unavailable ? "cursor-not-allowed" : "hover:border-muted-foreground/50",
 			className,
 		)}
@@ -165,7 +165,7 @@ export function Toggle({
 			data-testid={`toggle-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
 			onClick={() => onChange(!checked)}
 			className={cn(
-				"relative h-4.5 w-8 shrink-0 rounded-full border border-border transition-colors",
+				"relative h-4.5 w-8 shrink-0 max-md:before:absolute max-md:before:-inset-3 rounded-full border border-border transition-colors",
 				// Owner (2026-09-20): on is a gray track with a WHITE disc (a full-white
 				// track was too loud); off stays the muted track.
 				checked ? "border-primary bg-primary" : "bg-secondary",
@@ -221,7 +221,7 @@ export function ThinSelect({
 			disabled={disabled}
 			onChange={(e) => onChange(e.target.value)}
 			className={cn(
-				"h-9 max-w-full rounded-lg border border-input bg-background px-2 text-sm text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+				"h-9 max-md:h-10 max-w-full rounded-lg border border-input bg-background px-2 text-sm text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
 				disabled && "cursor-not-allowed",
 			)}
 		>
@@ -280,7 +280,7 @@ export function CommitInput({
 					e.currentTarget.blur();
 				}
 			}}
-			className="h-9 w-full max-w-full rounded-lg border border-input bg-background px-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:w-40"
+			className="h-9 max-md:h-10 w-full max-w-full rounded-lg border border-input bg-background px-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:w-40"
 		/>
 	);
 }

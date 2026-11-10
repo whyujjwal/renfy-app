@@ -23,7 +23,7 @@ import { filterNotebook, notebookDay, notebookMonths, type NotebookItem, type No
 const sectionTitle = "font-display text-[19px] font-bold leading-tight";
 
 const chip = (on: boolean) =>
-	`inline-flex h-9 max-w-full items-center gap-2 rounded-full border px-3.5 text-sm font-semibold transition-colors ${
+	`inline-flex h-9 max-md:h-10 max-w-full items-center gap-2 rounded-full border px-3.5 text-sm font-semibold transition-colors ${
 		on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground"
 	}`;
 
@@ -129,7 +129,7 @@ export function NotebookBody({
 				<div role="group" aria-label="Show takeaways from" className="flex min-w-0 flex-wrap gap-2 xl:mt-0.5">
 					<button type="button" data-testid="notebook-all" aria-pressed={chosen === null} aria-label={`All, ${view.items.length} ${view.items.length === 1 ? "takeaway" : "takeaways"}`} className={chip(chosen === null)} onClick={() => onTrack(null)}>
 						All
-						<span className="font-medium tabular-nums opacity-75">{view.items.length}</span>
+						<span className="font-medium tabular-nums">{view.items.length}</span>
 					</button>
 					{view.tracks.map((t) => (
 						<button
@@ -142,7 +142,7 @@ export function NotebookBody({
 							onClick={() => onTrack(chosen === t.id ? null : t.id)}
 						>
 							<span className="truncate">{t.title}</span>
-							<span className="font-medium tabular-nums opacity-75">{t.count}</span>
+							<span className="font-medium tabular-nums">{t.count}</span>
 						</button>
 					))}
 				</div>

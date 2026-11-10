@@ -59,7 +59,7 @@ function TakeawayStep({ busy, onSave, onCancel }: { busy: boolean; onSave: (take
 	return (
 		<form
 			data-testid="lesson-takeaway"
-			className="flex min-w-0 flex-1 items-center gap-1 @md:gap-1.5"
+			className="flex min-w-0 flex-1 flex-wrap items-center gap-1 @md:flex-nowrap @md:gap-1.5"
 			onSubmit={(e) => {
 				e.preventDefault();
 				onSave(text.trim());
@@ -72,7 +72,7 @@ function TakeawayStep({ busy, onSave, onCancel }: { busy: boolean; onSave: (take
 			}}
 		>
 			<Input
-				className="h-8 flex-1 bg-card px-2 text-[13px] md:text-[13px] @md:px-2.5"
+				className="h-8 min-w-full flex-1 bg-card px-2 text-[13px] md:text-[13px] @md:min-w-0 @md:px-2.5"
 				value={text}
 				maxLength={TAKEAWAY_MAX}
 				autoFocus

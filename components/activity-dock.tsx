@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIcon, BotIcon, FileTextIcon, PenToolIcon, PlayIcon, SearchIcon, SquareIcon, WaypointsIcon } from "lucide-react";
+import { ActivityIcon, ArrowRightIcon, BotIcon, FileTextIcon, PenToolIcon, PlayIcon, SearchIcon, SquareIcon, WaypointsIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { CallUsage, JobKind, JobRecord } from "@/src/core";
 import { isModelsRefusal, isProviderKeyRefusal, subscriptionLabel, subscriptionLabels } from "@/src/core";
@@ -345,7 +345,7 @@ export function ActivitySection({ feed: feedProp }: { feed?: ActivityFeed }) {
 	// alone (the cost span is population, not decoration).
 	return (
 		<section data-testid="activity-section" className="border-t border-border px-3 pb-3 pt-2">
-			<div className="mb-1 flex items-center gap-1.5 text-[13px] text-muted-foreground">
+			<div className="mb-1 flex items-center gap-1.5 px-2 max-md:min-h-10 text-[13px] text-muted-foreground">
 				<ActivityIcon className="size-3" />
 				Background agents
 				{blobs.length > 0 && (
@@ -487,8 +487,9 @@ function ActivityBlobRow({
 								<span className="tabular-nums text-foreground">{blob.steps}</span>
 							</div>
 						)}
-						<a href={`/chat/${blob.chatId}`} className="text-primary hover:underline">
-							Open session →
+						<a href={`/chat/${blob.chatId}`} className="inline-flex items-center gap-1 text-primary hover:underline">
+							Open session
+							<ArrowRightIcon className="size-3.5" aria-hidden="true" />
 						</a>
 					</div>
 					<div className="mt-2 text-muted-foreground/80">

@@ -49,7 +49,7 @@ export function bodyOf(d: LogDraft): Record<string, unknown> {
 }
 
 const chip = (on: boolean) =>
-	`h-9 rounded-full border px-4 text-sm font-semibold transition-colors ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground"}`;
+	`h-9 max-md:h-10 rounded-full border px-4 text-sm font-semibold transition-colors ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground"}`;
 
 export function LogFormBody({
 	draft,
@@ -92,7 +92,7 @@ export function LogFormBody({
 			</div>
 			<div className="space-y-1.5">
 				<label htmlFor={`${id}-what`} className="block text-[15px] font-semibold">What did you do?</label>
-				<Input id={`${id}-what`} className="h-10 bg-card" ref={whatRef} value={draft.what} maxLength={LOG_WHAT_MAX} required placeholder="Read chapter 3 of the linear algebra book" onChange={(e) => set({ what: e.target.value })} />
+				<Input id={`${id}-what`} className="h-10 bg-card px-2.5" ref={whatRef} value={draft.what} maxLength={LOG_WHAT_MAX} required placeholder="Read chapter 3 of the linear algebra book" onChange={(e) => set({ what: e.target.value })} />
 			</div>
 			<div role="radiogroup" aria-label="Kind" className="flex flex-wrap gap-2">
 				{LOG_KINDS.map((k) => (
@@ -109,7 +109,7 @@ export function LogFormBody({
 							{m}
 						</button>
 					))}
-					<Input type="number" inputMode="numeric" min={1} max={LOG_MINUTES_MAX} aria-label="Minutes" placeholder="minutes" value={draft.minutes} className="h-9 w-28 rounded-full bg-card px-4" onChange={(e) => set({ minutes: e.target.value })} />
+					<Input type="number" inputMode="numeric" min={1} max={LOG_MINUTES_MAX} aria-label="Minutes" placeholder="minutes" value={draft.minutes} className="h-9 w-32 rounded-full bg-card px-3" onChange={(e) => set({ minutes: e.target.value })} />
 				</div>
 			</div>
 			<div className="space-y-1.5">

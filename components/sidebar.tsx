@@ -365,7 +365,7 @@ export function NavRow({
 			data-testid={testid}
 			aria-current={active ? "page" : undefined}
 			className={cn(
-				"flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm font-medium transition-colors",
+				"flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 max-md:min-h-10 text-sm font-medium transition-colors",
 				active
 					? "bg-card font-semibold text-foreground shadow-[0_1px_2px_rgb(20_22_30/0.06)] ring-1 ring-border [&_svg]:text-primary"
 					: "text-muted-foreground hover:bg-accent/70 hover:text-foreground",
@@ -797,7 +797,7 @@ function SessionsSidebar() {
 						type="button"
 						data-testid="open-quick-search"
 						onClick={() => window.dispatchEvent(new CustomEvent(OPEN_QUICK_SEARCH))}
-						className="mx-3 mb-2 mt-1 flex h-9 items-center gap-2.5 rounded-xl border border-border bg-card px-2.5 text-left text-sm text-muted-foreground transition-colors hover:text-foreground"
+						className="mx-3 mb-2 mt-1 flex h-9 max-md:h-10 items-center gap-2.5 rounded-xl border border-border bg-card px-2.5 text-left text-sm text-muted-foreground transition-colors hover:text-foreground"
 					>
 						<SearchIcon className="size-4 shrink-0" />
 						Search or jump to
@@ -814,7 +814,7 @@ function SessionsSidebar() {
 							href="/chat/new?mode=practice"
 							data-testid="new-session-practice"
 							aria-label="New practice session"
-							className="flex size-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground"
+							className="flex size-7 max-md:size-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground"
 						>
 							<DumbbellIcon className="size-4" />
 						</Link>
@@ -825,7 +825,7 @@ function SessionsSidebar() {
 							data-testid="new-session"
 							aria-label="New lesson"
 							onClick={() => void newSession()}
-							className="flex size-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground"
+							className="flex size-7 max-md:size-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground"
 						>
 							<PlusIcon className="size-4" />
 							<span className="sr-only">create a new teaching session</span>
@@ -886,7 +886,7 @@ function SessionsSidebar() {
 							}}
 							placeholder="Search sessions"
 							aria-label="Search sessions"
-							className="h-8 rounded-lg border-border bg-card pl-8 text-[13px] placeholder:text-muted-foreground/70"
+							className="h-8 max-md:h-10 rounded-lg border-border bg-card pl-8 text-[13px] placeholder:text-muted-foreground"
 						/>
 						<SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground/80" />
 					</span>
@@ -908,7 +908,7 @@ function SessionsSidebar() {
 							data-testid={`kind-filter-${f}`}
 							onClick={() => setFilter(f)}
 							className={cn(
-								"flex-1 rounded-md px-2 py-1 text-[12.5px] font-medium transition-colors",
+								"flex-1 rounded-md px-2 py-1 max-md:min-h-10 text-[12.5px] font-medium transition-colors",
 								kindFilter === f
 									? "bg-card text-foreground shadow-[0_1px_2px_rgb(20_22_30/0.08)]"
 									: "text-muted-foreground hover:text-foreground",
@@ -966,7 +966,7 @@ function SessionsSidebar() {
 							<Link
 								href="/settings"
 								data-testid="settings-entry"
-								className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+								className="flex items-center gap-2 rounded-md px-2 py-1.5 max-md:min-h-10 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
 							>
 								<SettingsIcon className="size-4" />
 								Settings

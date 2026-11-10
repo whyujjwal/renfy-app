@@ -218,7 +218,7 @@ function MainSet({
 							</a>
 						</Button>
 					)}
-					<Button size="xl" variant="ghost" className="text-muted-foreground" disabled={busy(main.section)} onClick={() => onMarkDone(main.courseId, main.section)}>
+					<Button size="xl" variant="ghost" className="text-foreground" disabled={busy(main.section)} onClick={() => onMarkDone(main.courseId, main.section)}>
 						{problem ? "Mark as solved" : isBook ? "Mark as read" : "Mark as done"}
 					</Button>
 				</div>
@@ -286,7 +286,7 @@ function FirstTrackStage({ view, onLog }: { view: TodayView; onLog: () => void }
 			<div className="relative grid items-center gap-8 p-7 sm:p-10 lg:grid-cols-[minmax(0,27rem)_minmax(0,1fr)] lg:p-12">
 				<div className="relative z-10">
 					<p className="text-sm font-medium text-muted-foreground">{view.dateLabel}</p>
-					<h1 className="font-display mt-2 pr-36 text-[40px] font-bold leading-[1.02] sm:text-[46px] lg:pr-0">Your daily workout</h1>
+					<h1 className="font-display mt-2 pr-36 text-[40px] font-bold leading-[1.02] sm:text-[46px] xl:pr-0">Your daily workout</h1>
 					<p className="mt-3 text-base text-muted-foreground">
 						Add a track to get your first workout. Renfy finds the material, plans the track, and gives you a short session each day.
 					</p>
@@ -343,14 +343,14 @@ function WorkoutStage({
 	const busy = (s: CourseSectionView) => busyId === s.id;
 	return (
 		<section data-testid="today-workout" className="rf-stage rf-lanes">
-			<div className="relative grid gap-x-4 gap-y-6 p-6 sm:p-8 lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] lg:p-10 lg:pr-6">
+			<div className="relative grid gap-x-4 gap-y-6 p-6 sm:p-8 lg:p-10 xl:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] xl:pr-6">
 				<div className="relative z-10 flex min-w-0 flex-col">
 					<p className="text-sm font-medium text-muted-foreground">{view.dateLabel}</p>
-					<h1 className="font-display mt-2 pr-36 text-[40px] font-bold leading-[1.02] sm:text-[46px] lg:pr-0">Today’s workout</h1>
+					<h1 className="font-display mt-2 pr-36 text-[40px] font-bold leading-[1.02] sm:text-[46px] xl:pr-0">Today’s workout</h1>
 					<p data-testid="today-workout-line" className="mt-2.5 text-base text-muted-foreground">
 						{sets.allDone ? `Done for today. ${streakSentence(view.streak)}` : workoutLine(view)}
 					</p>
-					<div className="mt-8 lg:mt-auto lg:pt-8">
+					<div className="mt-8 xl:mt-auto xl:pt-8">
 						<div data-testid="workout-warmup" hidden={selected !== "warmup"}>
 							<WarmupSet view={view} busy={busy} onReview={onReview} />
 						</div>
@@ -362,7 +362,7 @@ function WorkoutStage({
 						</div>
 					</div>
 				</div>
-				<WorkoutRack sets={sets.sets} selected={selected} onSelect={setPicked} className="relative z-10 self-end" />
+				<WorkoutRack sets={sets.sets} selected={selected} onSelect={setPicked} className="relative z-10 self-end md:max-xl:max-w-md" />
 			</div>
 			<LogButton onLog={onLog} />
 		</section>
@@ -416,7 +416,7 @@ function CourseList({ view }: { view: TodayView }) {
 							<Equipment kind={gear.kind} color={gear.color} size={54} />
 							<span className="min-w-0 flex-1">
 								<span className="flex items-baseline justify-between gap-3">
-									<span className="truncate text-sm font-semibold">{c.title}</span>
+									<span className="line-clamp-2 text-sm font-semibold">{c.title}</span>
 									<span className="shrink-0 text-[12.5px] tabular-nums text-muted-foreground">{c.done} of {c.total}</span>
 								</span>
 								<span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-secondary" aria-hidden="true">
@@ -529,7 +529,7 @@ export function TodayBody({
 				<section aria-label="Your tracks" data-testid="today-courses">
 					<div className="flex items-baseline justify-between gap-2">
 						<h2 className={sectionTitle}>Your tracks</h2>
-						<Link href="/tracks" className="text-[13px] font-semibold text-[var(--gym-cobalt-text)] hover:underline">All tracks</Link>
+						<Link href="/tracks" className="max-md:-mx-2 max-md:inline-flex max-md:min-h-10 max-md:items-center max-md:px-2 text-[13px] font-semibold text-[var(--gym-cobalt-text)] hover:underline">All tracks</Link>
 					</div>
 					<div className="mt-3">
 						{view.courses.length > 0 ? <CourseList view={view} /> : <p className="text-sm text-muted-foreground">None yet. Add one and it shows up here.</p>}

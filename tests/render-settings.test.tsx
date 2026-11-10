@@ -41,7 +41,7 @@ describe("the shared settings dropdown trigger", () => {
 		for (const [html, id] of surfaces) {
 			const tag = tagOf(html, id);
 			const classes = tag.match(/class="([^"]+)"/)![1]!.split(" ");
-			for (const token of ["h-9", "rounded-lg", "border", "border-input", "bg-background", "px-2.5", "text-sm", "hover:border-muted-foreground/50"]) {
+			for (const token of ["h-9", "max-md:h-10", "rounded-lg", "border", "border-input", "bg-background", "px-2.5", "text-sm", "hover:border-muted-foreground/50"]) {
 				assert.ok(classes.includes(token), `${id}: ${token}`);
 			}
 			assert.ok(html.includes("▾"), `${id}: shared dropdown indicator`);
