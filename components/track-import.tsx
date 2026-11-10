@@ -7,7 +7,10 @@
  * /api/courses/import.
  */
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { CheckIcon } from "lucide-react";
+import { Equipment } from "@/components/gym/equipment-img";
 import { TopBar } from "@/components/top-bar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,6 +46,7 @@ function hostOf(url: string): string {
 function ItemLine({ item, showDifficulty }: { item: ImportItem; showDifficulty: boolean }) {
 	return (
 		<li className="flex items-center gap-2 py-1 text-sm">
+			{item.done && <CheckIcon className="size-4 shrink-0 text-success" aria-label="Done" />}
 			<span className={`min-w-0 flex-1 truncate ${item.done ? "text-muted-foreground line-through" : ""}`}>{item.title}</span>
 			{showDifficulty && item.difficulty && (
 				<span data-testid="preview-difficulty" className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[12px] font-medium text-secondary-foreground">
@@ -76,53 +80,66 @@ export function TrackImportBody({ text, name, kind, busy, error, onText, onName,
 	const ready = items > 0 && name.trim() !== "" && !busy && !tooLong;
 	const summary = [plural(parsed.units.length, "unit", "units"), plural(items, "item", "items"), ...(done > 0 ? [`${done} already done`] : [])].join(", ");
 	return (
-		<div className="space-y-6">
-			<header className="space-y-1">
-				<h1 className="font-title text-[34px]">Import a list</h1>
-				<p className="text-sm text-muted-foreground">
-					Paste a list from a website, a Markdown file or your notes. Headings become units, and checked items start out done.
-				</p>
-			</header>
-			{error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+		<>
+			<section className="rf-stage rf-lanes">
+				<div className="relative flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-end sm:gap-6 sm:p-8 lg:p-10">
+					<div className="relative z-10 min-w-0 max-w-[34rem]">
+						<h1 className="font-display text-[40px] font-bold leading-[1.02] sm:text-[46px]">Import a list</h1>
+						<p className="mt-3 text-base text-muted-foreground">
+							Paste a list from a website, a Markdown file or your notes. Headings become units, and checked items start out done.
+						</p>
+					</div>
+					<div className="relative z-10 shrink-0 self-end" aria-hidden="true">
+						<Equipment kind="cube" size={150} className="rf-float h-auto w-[90px] sm:w-[130px] lg:w-[150px]" />
+					</div>
+				</div>
+			</section>
+			{error && <p role="alert" className="mt-6 text-sm text-destructive">{error}</p>}
 			<form
-				className="space-y-5 rounded-2xl border border-border bg-card p-6"
+				className="mt-9 grid gap-x-12 gap-y-6 lg:grid-cols-2"
 				onSubmit={(e) => {
 					e.preventDefault();
 					if (ready) onCreate();
 				}}
 			>
-				<div className="space-y-1.5">
-					<label htmlFor="import-text" className="block text-sm font-medium">Your list</label>
-					<Textarea id="import-text" data-testid="import-text" value={text} rows={12} placeholder={PLACEHOLDER} aria-invalid={tooLong || undefined} onChange={(e) => onText(e.target.value)} />
-					{tooLong && <p role="alert" className="text-sm text-destructive">{TOO_LONG}</p>}
-				</div>
-				<div className="space-y-1.5">
-					<label htmlFor="import-name" className="block text-sm font-medium">Name</label>
-					<Input id="import-name" data-testid="import-name" value={name} maxLength={120} onChange={(e) => onName(e.target.value)} />
-				</div>
-				<div className="space-y-1.5">
-					<span id="kind-label" className="block text-sm font-medium">What are they?</span>
-					<div role="radiogroup" aria-labelledby="kind-label" className="flex flex-wrap gap-2">
-						{([["problem", "Problems to solve"], ["lesson", "Things to study"]] as const).map(([value, label]) => (
-							<Button key={value} type="button" role="radio" aria-checked={kind === value} size="sm" variant={kind === value ? "default" : "secondary"} onClick={() => onKind(value)}>
-								{label}
-							</Button>
-						))}
+				<div className="min-w-0 space-y-6 lg:col-start-1 lg:row-start-1">
+					<div className="space-y-1.5">
+						<label htmlFor="import-text" className="block text-[15px] font-semibold">Your list</label>
+						<Textarea id="import-text" data-testid="import-text" className="min-h-72 bg-card font-mono text-[13px]" value={text} rows={12} placeholder={PLACEHOLDER} aria-invalid={tooLong || undefined} onChange={(e) => onText(e.target.value)} />
+						{tooLong && <p role="alert" className="text-sm text-destructive">{TOO_LONG}</p>}
+					</div>
+					<div className="space-y-1.5">
+						<label htmlFor="import-name" className="block text-[15px] font-semibold">Name</label>
+						<Input id="import-name" data-testid="import-name" className="h-10 bg-card" value={name} maxLength={120} onChange={(e) => onName(e.target.value)} />
+					</div>
+					<div className="space-y-2">
+						<span id="kind-label" className="block text-[15px] font-semibold">What are they?</span>
+						<div role="radiogroup" aria-labelledby="kind-label" className="flex flex-wrap gap-2">
+							{([["problem", "Problems to solve"], ["lesson", "Things to study"]] as const).map(([value, label]) => (
+								<Button key={value} type="button" role="radio" aria-checked={kind === value} size="lg" className="rounded-full" variant={kind === value ? "default" : "secondary"} onClick={() => onKind(value)}>
+									{label}
+								</Button>
+							))}
+						</div>
 					</div>
 				</div>
 
-				<section aria-label="Preview" data-testid="import-preview" className="space-y-2 border-t border-border pt-5">
+				<section
+					aria-label="Preview"
+					data-testid="import-preview"
+					className="min-w-0 space-y-2 rounded-2xl border border-border bg-card p-5 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-h-[34rem] lg:self-start lg:overflow-y-auto"
+				>
 					{!pasted ? (
 						<p className="text-sm text-muted-foreground">Your list will show up here.</p>
 					) : items === 0 ? (
 						<p className="text-sm text-muted-foreground">{NOTHING}</p>
 					) : (
 						<>
-							<p className="text-sm font-medium">{summary}</p>
+							<p className="font-display text-[19px] font-bold leading-tight">{summary}</p>
 							{parsed.skipped > 0 && (
 								<p className="text-[13px] text-muted-foreground">Renfy left out {plural(parsed.skipped, "line", "lines")} it couldn’t use.</p>
 							)}
-							<div className="space-y-3 pt-1">
+							<div className="space-y-4 pt-2">
 								{parsed.units.slice(0, SHOWN_UNITS).map((u, n) => (
 									<div key={n}>
 										<h3 className="text-sm font-semibold">{u.title} <span className="font-normal text-muted-foreground">({plural(u.items.length, "item", "items")})</span></h3>
@@ -138,12 +155,12 @@ export function TrackImportBody({ text, name, kind, busy, error, onText, onName,
 					)}
 				</section>
 
-				<div className="flex flex-wrap items-center gap-3">
-					<Button type="submit" disabled={!ready}>{busy ? "Creating…" : "Create track"}</Button>
+				<div className="flex flex-wrap items-center gap-3 lg:col-start-1 lg:row-start-2">
+					<Button type="submit" size="xl" disabled={!ready}>{busy ? "Creating…" : "Create track"}</Button>
 					{needsName && <span className="text-sm text-muted-foreground">Give your track a name.</span>}
 				</div>
 			</form>
-		</div>
+		</>
 	);
 }
 
@@ -186,10 +203,12 @@ export function TrackImport() {
 	return (
 		<div className="flex h-dvh flex-col">
 			<TopBar>
-				<span className="text-sm font-medium text-muted-foreground">Tracks</span>
+				<Link href="/tracks" className="text-sm font-semibold text-muted-foreground hover:text-foreground">Tracks</Link>
+				<span className="text-sm text-muted-foreground/60" aria-hidden="true">/</span>
+				<span className="text-sm font-semibold">Import a list</span>
 			</TopBar>
 			<main className="min-h-0 flex-1 overflow-y-auto">
-				<div className="mx-auto max-w-[48rem] px-6 py-10">
+				<div className="rf-page mx-auto max-w-[72rem] px-4 pb-12 sm:px-6">
 					<TrackImportBody
 						text={text}
 						name={name}

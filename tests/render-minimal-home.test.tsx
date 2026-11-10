@@ -68,10 +68,12 @@ describe("KnowledgeSummary — the quiet home summary (2026-10-06)", () => {
 		assert.ok(html.includes("Attach your material with the paperclip or drag and drop.</p>"));
 		assert.ok(html.includes("0 propositions") && html.includes("0 imported notes"));
 		assert.ok(!html.includes("import notes to begin"));
+		assert.ok(html.includes("/gym/molecule.webp"), "the molecule stands above the empty summary");
 	});
 
 	it("non-empty shows no empty-state hint", () => {
 		const html = render();
 		assert.ok(!html.includes("Start a session to begin learning."));
+		assert.ok(!html.includes("/gym/molecule.webp"));
 	});
 });

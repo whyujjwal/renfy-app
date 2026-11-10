@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation";
 import { Conversation, ConversationContent, ConversationEmptyState } from "@/components/ai-elements/conversation";
 import { Composer } from "@/components/composer";
+import { Equipment } from "@/components/gym/equipment-img";
 import { DictationBar, joinDictation, useDictation } from "@/components/dictation";
 import { useFieldCycle } from "@/components/field-cycle";
 import { SidebarToggle } from "@/components/sidebar";
@@ -169,14 +170,22 @@ export function DraftShell({
 					<div className="pointer-events-none sticky bottom-0 mt-auto w-full">
 						<Conversation className="h-full min-w-0 flex-1" initial="instant">
 							<ConversationContent className="min-h-full gap-0 p-0">
-								<ConversationEmptyState
-									title={mode === "practice" ? "New practice session" : "New session"}
-									description={
-										mode === "practice"
-											? "Pick nodes from your knowledge graph, describe what you want to practice, or bring your own problem."
-											: "The teacher will open by probing what you already know."
-									}
-								/>
+								<ConversationEmptyState>
+									{/* The empty state wears the mind-gym look: the lesson's
+									    book (the dumbbell for practice) above a display
+									    headline. Words unchanged. */}
+									<Equipment kind={mode === "practice" ? "dumbbell" : "book"} size={120} className="rf-float size-[120px]" />
+									<div className="space-y-1.5">
+										<h3 className="font-display text-[26px] font-bold leading-tight text-foreground">
+											{mode === "practice" ? "New practice session" : "New session"}
+										</h3>
+										<p className="mx-auto max-w-md text-base text-muted-foreground">
+											{mode === "practice"
+												? "Pick nodes from your knowledge graph, describe what you want to practice, or bring your own problem."
+												: "The teacher will open by probing what you already know."}
+										</p>
+									</div>
+								</ConversationEmptyState>
 							</ConversationContent>
 						</Conversation>
 						<div className="h-24 bg-gradient-to-t from-background via-background/85 to-transparent" />

@@ -8,6 +8,7 @@
  */
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Equipment } from "@/components/gym/equipment-img";
 import { Input } from "@/components/ui/input";
 import {
 	LOG_KINDS,
@@ -48,7 +49,7 @@ export function bodyOf(d: LogDraft): Record<string, unknown> {
 }
 
 const chip = (on: boolean) =>
-	`h-8 rounded-full border px-3 text-sm transition-colors ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground"}`;
+	`h-9 rounded-full border px-4 text-sm font-semibold transition-colors ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground"}`;
 
 export function LogFormBody({
 	draft,
@@ -82,13 +83,16 @@ export function LogFormBody({
 				onSubmit();
 			}}
 		>
-			<div>
-				<h2 id={`${id}-title`} className="font-title text-2xl">{editing ? "Edit this entry" : "Log learning"}</h2>
-				<p className="mt-1 text-sm text-muted-foreground">Anything you studied counts, even away from Renfy.</p>
+			<div className="flex items-center gap-3">
+				<Equipment kind="pencil" size={56} className="size-14" />
+				<div className="min-w-0">
+					<h2 id={`${id}-title`} className="font-display text-2xl font-bold leading-tight">{editing ? "Edit this entry" : "Log learning"}</h2>
+					<p className="mt-0.5 text-sm text-muted-foreground">Anything you studied counts, even away from Renfy.</p>
+				</div>
 			</div>
 			<div className="space-y-1.5">
-				<label htmlFor={`${id}-what`} className="text-sm font-medium">What did you do?</label>
-				<Input id={`${id}-what`} ref={whatRef} value={draft.what} maxLength={LOG_WHAT_MAX} required placeholder="Read chapter 3 of the linear algebra book" onChange={(e) => set({ what: e.target.value })} />
+				<label htmlFor={`${id}-what`} className="block text-[15px] font-semibold">What did you do?</label>
+				<Input id={`${id}-what`} className="h-10 bg-card" ref={whatRef} value={draft.what} maxLength={LOG_WHAT_MAX} required placeholder="Read chapter 3 of the linear algebra book" onChange={(e) => set({ what: e.target.value })} />
 			</div>
 			<div role="radiogroup" aria-label="Kind" className="flex flex-wrap gap-2">
 				{LOG_KINDS.map((k) => (
@@ -98,19 +102,19 @@ export function LogFormBody({
 				))}
 			</div>
 			<div className="space-y-1.5">
-				<span id={`${id}-minutes`} className="text-sm font-medium">About how long? (optional)</span>
+				<span id={`${id}-minutes`} className="block text-[15px] font-semibold">About how long? (optional)</span>
 				<div role="group" aria-labelledby={`${id}-minutes`} className="flex flex-wrap items-center gap-2">
 					{LOG_MINUTE_CHOICES.map((m) => (
 						<button key={m} type="button" aria-pressed={draft.minutes === String(m)} data-testid={`log-minutes-${m}`} className={chip(draft.minutes === String(m))} onClick={() => set({ minutes: draft.minutes === String(m) ? "" : String(m) })}>
 							{m}
 						</button>
 					))}
-					<Input type="number" inputMode="numeric" min={1} max={LOG_MINUTES_MAX} aria-label="Minutes" placeholder="minutes" value={draft.minutes} className="h-8 w-24" onChange={(e) => set({ minutes: e.target.value })} />
+					<Input type="number" inputMode="numeric" min={1} max={LOG_MINUTES_MAX} aria-label="Minutes" placeholder="minutes" value={draft.minutes} className="h-9 w-28 rounded-full bg-card px-4" onChange={(e) => set({ minutes: e.target.value })} />
 				</div>
 			</div>
 			<div className="space-y-1.5">
-				<label htmlFor={`${id}-track`} className="text-sm font-medium">Track (optional)</label>
-				<select id={`${id}-track`} value={draft.trackId} onChange={(e) => set({ trackId: e.target.value })} className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+				<label htmlFor={`${id}-track`} className="block text-[15px] font-semibold">Track (optional)</label>
+				<select id={`${id}-track`} value={draft.trackId} onChange={(e) => set({ trackId: e.target.value })} className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
 					<option value="">No track</option>
 					{draft.trackId && !tracks.some((t) => t.id === draft.trackId) && (
 						<option value={draft.trackId}>Deleted track</option>
@@ -121,13 +125,13 @@ export function LogFormBody({
 				</select>
 			</div>
 			<div className="space-y-1.5">
-				<label htmlFor={`${id}-takeaway`} className="text-sm font-medium">Your takeaway (optional)</label>
-				<Input id={`${id}-takeaway`} value={draft.takeaway} maxLength={LOG_TAKEAWAY_MAX} placeholder="One line you want to remember" onChange={(e) => set({ takeaway: e.target.value })} />
+				<label htmlFor={`${id}-takeaway`} className="block text-[15px] font-semibold">Your takeaway (optional)</label>
+				<Input id={`${id}-takeaway`} className="h-10 bg-card" value={draft.takeaway} maxLength={LOG_TAKEAWAY_MAX} placeholder="One line you want to remember" onChange={(e) => set({ takeaway: e.target.value })} />
 			</div>
 			{error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 			<div className="flex justify-end gap-2">
-				<Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button>
-				<Button type="submit" disabled={busy || draft.what.trim() === ""} data-testid="log-save">
+				<Button type="button" size="lg" variant="ghost" onClick={onCancel}>Cancel</Button>
+				<Button type="submit" size="lg" disabled={busy || draft.what.trim() === ""} data-testid="log-save">
 					{busy ? "Saving…" : editing ? "Save changes" : "Save to your log"}
 				</Button>
 			</div>
@@ -230,7 +234,7 @@ export function LogDialog({
 
 	return (
 		<div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 sm:items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-			<div ref={panelRef} role="dialog" aria-modal="true" aria-label={entry ? "Edit log entry" : "Log learning"} data-testid="log-dialog" className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-lh">
+			<div ref={panelRef} role="dialog" aria-modal="true" aria-label={entry ? "Edit log entry" : "Log learning"} data-testid="log-dialog" className="w-full max-w-md rounded-3xl border border-border bg-card p-6 shadow-lh sm:p-7">
 				<LogFormBody draft={draft} tracks={tracks} error={error} busy={busy} editing={Boolean(entry)} whatRef={whatRef} onChange={setDraft} onSubmit={() => void save()} onCancel={onClose} />
 			</div>
 		</div>

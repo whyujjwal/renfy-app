@@ -70,6 +70,8 @@ describe("the course designer page", () => {
 		for (const h of ["2", "4", "6", "10"]) assert.ok(html.includes(`data-testid="hours-${h}"`), `hours ${h}`);
 		assert.ok(html.includes("disabled"), "the button waits for a goal");
 		assert.ok(!html.includes("Start this track"));
+		assert.ok(html.includes("/gym/pencil.webp"), "the pencil sits beside the book");
+		assert.ok(html.includes("/gym/book-closed-violet.webp"), "the violet closed book");
 	});
 
 	it("shows a refusal from the server above the form", () => {

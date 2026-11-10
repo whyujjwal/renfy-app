@@ -120,6 +120,8 @@ describe("DraftShell — the sessionless surface", () => {
 		assert.ok(!html.includes('data-testid="setup-cta"'));
 		// The same empty state a fresh chat shows.
 		assert.ok(html.includes("The teacher will open by probing what you already know."));
+		assert.ok(html.includes("/gym/book.webp"), "the open book stands above the headline");
+		assert.ok(!html.includes("/gym/dumbbell.webp"));
 		// The pointer-events pattern (953b22b): the wrapper stays inert…
 		assert.ok(html.includes("pointer-events-none"));
 		// …and the blob re-enables it.
@@ -252,5 +254,13 @@ describe("the practice draft (?mode=practice, 2026-10-04)", () => {
 		}) as unknown as typeof fetch;
 		await startDraftSession("orbital mechanics", f);
 		assert.deepEqual(body, { title: "orbital mechanics" });
+	});
+});
+
+describe("DraftShell — the practice empty state", () => {
+	it("shows the dumbbell when the mode is practice", () => {
+		const html = renderToStaticMarkup(<DraftShell busy={false} text="" onChange={() => {}} onSend={() => {}} mode="practice" />);
+		assert.ok(html.includes("/gym/dumbbell.webp"));
+		assert.ok(html.includes("New practice session"));
 	});
 });

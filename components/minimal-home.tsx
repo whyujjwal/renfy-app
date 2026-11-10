@@ -23,6 +23,7 @@ import { ListTreeIcon } from "lucide-react";
 import { ChainTableOverlay } from "@/components/chain-table.tsx";
 import { GraphCostControl } from "@/components/graph-view.tsx";
 import { NotesImportControl, NotesImportErrors, NotesImportNotices, useNotesImport } from "@/components/notes-import.tsx";
+import { Equipment } from "@/components/gym/equipment-img";
 import { Hint } from "@/components/ui/hint";
 import type { ChatSummary, GraphCostSummary, GraphSnapshot } from "@/src/core";
 
@@ -46,6 +47,7 @@ export function KnowledgeSummary({
 		propositions === 0 && chains === 0 && teachSessions === 0 && practiceSessions === 0 && importedNotes === 0;
 	return (
 		<div data-testid="knowledge-summary" className="flex flex-col items-center text-center">
+			{empty && <Equipment kind="molecule" size={120} className="rf-float mb-3 size-[120px]" />}
 			{/* Own-line law (owner, 2026-10-06): every count sits on its own
 			    row — no dot separators; the two blocks (graph, sessions)
 			    part with one empty line; the notes COUNT (never the file

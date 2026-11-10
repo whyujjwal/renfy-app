@@ -31,6 +31,7 @@ describe("import page", () => {
 	it("explains itself and asks for a list before there is one", () => {
 		const html = render();
 		assert.match(html, /Import a list/);
+		assert.match(html, /\/gym\/cube\.webp/);
 		assert.match(html, /<textarea/);
 		assert.match(html, /placeholder="# Arrays/);
 		assert.match(html, /Problems to solve/);
