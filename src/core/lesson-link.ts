@@ -14,7 +14,7 @@
  * a session still counts as its set when that happened today.
  */
 import { sectionLabel, summarizeCourse, type CourseSectionView, type CourseView } from "./course.ts";
-import { localDay } from "./study.ts";
+import { localDay, type ReviewVerdict } from "./study.ts";
 import { todaySets, type SetState } from "./today-sets.ts";
 import type { TodayView } from "./today.ts";
 
@@ -28,6 +28,8 @@ export interface LessonLink {
 	workout: { index: 0 | 1 | 2; states: [SetState, SetState, SetState] } | null;
 	/** The next thing to do today after this session, if any. */
 	next: { label: string; href: string | null; action: "practice" | null; courseId: string; sectionId: string } | null;
+	/** For a review session that has a result: how it went (verdict null = closed ungraded). */
+	reviewResult?: { verdict: ReviewVerdict | null; note: string };
 }
 
 /** A spaced-review session, as the saved progress records it. */
@@ -101,11 +103,20 @@ export function lessonLink(
 		next = { label: sectionLabel(main.section), href: open ? `/chat/${open.id}` : "/", action: null, courseId: main.courseId, sectionId: main.section.id };
 	}
 
+	// This review's result: reviews of a section are listed oldest first, like its `reviewResults`.
+	let reviewResult: LessonLink["reviewResult"];
+	if (role === "review") {
+		const mine = (input.reviewSessions ?? []).filter((r) => r.courseId === course.id && r.sectionId === section.id);
+		const saved = section.reviewResults?.[mine.findIndex((r) => r.chatId === chatId)];
+		if (saved && (saved.verdict || saved.note)) reviewResult = { verdict: saved.verdict ?? null, note: saved.note ?? "" };
+	}
+
 	return {
 		track: { id: course.id, title: course.title, unit: summarizeCourse(course).unit },
 		section: { id: section.id, label: sectionLabel(section), title: section.title, done: section.done, kind: section.kind === "problem" ? "problem" : "lesson" },
 		role,
 		workout: index === null ? null : { index, states: [sets[0]!.state, sets[1]!.state, sets[2]!.state] },
 		next,
+		...(reviewResult ? { reviewResult } : {}),
 	};
 }

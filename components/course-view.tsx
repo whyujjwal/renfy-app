@@ -30,6 +30,7 @@ import { Button } from "@/components/ui/button";
 import { BookStrip } from "@/components/book-strip";
 import { Equipment } from "@/components/gym/equipment-img";
 import { gymVar, trackEquipment, type GymColor } from "@/components/gym/palette";
+import { SureAsk } from "@/components/sure-ask";
 import { START_FAILURE, startCourseLesson, startCourseReview } from "@/components/course-actions";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -710,6 +711,9 @@ export function CoursePage({ initial, today }: { initial: CourseView; today: str
 		}
 	};
 
+	/** A review waits here while the learner says how sure they are. */
+	const [sureFor, setSureFor] = useState<CourseSectionView | null>(null);
+
 	const launch = async (s: CourseSectionView, start: typeof startCourseLesson) => {
 		setBusyId(s.id);
 		setError(null);
@@ -788,7 +792,7 @@ export function CoursePage({ initial, today }: { initial: CourseView; today: str
 						onToggle={toggle}
 						onStart={(s) => void launch(s, startCourseLesson)}
 						onOpen={open}
-						onReview={(s) => void launch(s, startCourseReview)}
+						onReview={(s) => setSureFor(s)}
 						onEdit={(change) => void edit(change)}
 						onDelete={() => void remove()}
 						takeawayId={takeawayId}
@@ -801,6 +805,17 @@ export function CoursePage({ initial, today }: { initial: CourseView; today: str
 					/>
 				</div>
 			</main>
+			{sureFor && (
+				<SureAsk
+					title={sectionLabel(sureFor)}
+					onCancel={() => setSureFor(null)}
+					onPick={(sure) => {
+						const s = sureFor;
+						setSureFor(null);
+						void launch(s, (c, sec) => startCourseReview(c, sec, fetch, sure));
+					}}
+				/>
+			)}
 		</div>
 	);
 }

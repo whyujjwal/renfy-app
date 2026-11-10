@@ -150,6 +150,16 @@ describe("lesson link", () => {
 		assert.deepEqual(found?.next, { label: "Section 1.2: Topic 2", href: "/chat/chat_lesson", action: null, courseId: "c-la01", sectionId: "1.2" });
 	});
 
+	it("carries a review's saved result, matched to its own session", () => {
+		const started = applyCourseUpdate(oneDone, { sectionId: "1.1", reviewChatId: "chat_review" }, new Date(EARLIER_TODAY));
+		const judged = applyReviewVerdict(started, "1.1", "chat_review", "shaky", "Needed two hints.");
+		const sessions = [{ chatId: "chat_review", courseId: "c-la01", sectionId: "1.1", startedAt: EARLIER_TODAY }];
+		const found = link("chat_review", [{ course: lessons, progress: judged }], [reviewChat], { reviewSessions: sessions });
+		assert.deepEqual(found?.reviewResult, { verdict: "shaky", note: "Needed two hints." });
+		const plain = link("chat_review", [{ course: lessons, progress: started }], [reviewChat], { reviewSessions: sessions });
+		assert.equal(plain?.reviewResult, undefined);
+	});
+
 	it("sends the learner to Today when the main set has no session yet", () => {
 		const found = link("chat_review", [{ course: lessons, progress: oneDone }], [reviewChat], {
 			reviewSessions: [{ chatId: "chat_review", courseId: "c-la01", sectionId: "1.1" }],

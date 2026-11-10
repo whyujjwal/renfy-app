@@ -15,6 +15,7 @@ import {
 	courseSessionTitle,
 	type CourseSection,
 	type CourseView,
+	type Sure,
 } from "@/src/core";
 
 export const START_FAILURE = "Couldn’t start the session. Try again.";
@@ -28,6 +29,7 @@ async function startSession(
 	session: { title: string; kind?: "practice"; opening: string },
 	linkAs: "chatId" | "reviewChatId" | "practiceChatId",
 	fetchLike: typeof fetch,
+	extra: { reviewSure?: Sure } = {},
 ): Promise<string> {
 	const res = await fetchLike("/api/chats", {
 		method: "POST",
@@ -46,7 +48,7 @@ async function startSession(
 	await fetchLike(`/api/courses/${encodeURIComponent(course.id)}`, {
 		method: "PUT",
 		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ sectionId: section.id, [linkAs]: id }),
+		body: JSON.stringify({ sectionId: section.id, [linkAs]: id, ...extra }),
 	}).catch(() => undefined);
 	return `/chat/${id}`;
 }
@@ -57,13 +59,14 @@ export function startCourseLesson(course: CourseRef, section: CourseSection, fet
 }
 
 /** A Practice session that reviews a finished section (spaced review). */
-export function startCourseReview(course: CourseRef, section: CourseSection, fetchLike: typeof fetch = fetch): Promise<string> {
+export function startCourseReview(course: CourseRef, section: CourseSection, fetchLike: typeof fetch = fetch, sure: Sure | null = null): Promise<string> {
 	return startSession(
 		course,
 		section,
 		{ title: courseReviewTitle(course, section), kind: "practice", opening: courseReviewPrompt(course, section) },
 		"reviewChatId",
 		fetchLike,
+		sure ? { reviewSure: sure } : {},
 	);
 }
 

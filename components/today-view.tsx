@@ -25,7 +25,8 @@ import { Equipment } from "@/components/gym/equipment-img";
 import { gymVar, trackEquipment } from "@/components/gym/palette";
 import { WorkoutRack } from "@/components/gym/workout-rack";
 import { readingLeft, sectionName } from "@/components/course-view";
-import { START_FAILURE, startCourseLesson, startCoursePractice, startCourseReview } from "@/components/course-actions";
+import { SureAsk } from "@/components/sure-ask";
+import { START_FAILURE, startCourseLesson, startCoursePractice, startCourseReview, type CourseRef } from "@/components/course-actions";
 import { timeAgo } from "@/components/sidebar";
 import { useEffect } from "react";
 import { WelcomeFlow } from "@/components/welcome/welcome-flow";
@@ -38,6 +39,8 @@ import {
 	todaySets,
 	weekSentence,
 	type CourseSectionView,
+	sectionLabel,
+	type Sure,
 	type Difficulty,
 	type SetKey,
 	type TodayItem,
@@ -596,7 +599,10 @@ export function TodayPage({ initial, welcome }: { initial: TodayView; welcome?: 
 	const [takeawayFor, setTakeawayFor] = useState<string | null>(null);
 	const [logOpen, setLogOpen] = useState(false);
 
-	const launch = async (courseId: string, s: CourseSectionView, start: typeof startCourseLesson) => {
+	/** A review waits here while the learner says how sure they are. */
+	const [sureFor, setSureFor] = useState<{ courseId: string; section: CourseSectionView } | null>(null);
+
+	const launch = async (courseId: string, s: CourseSectionView, start: (course: CourseRef, s: CourseSectionView) => Promise<string>) => {
 		const course = initial.workout.courses[courseId];
 		if (!course) return;
 		setBusyId(s.id);
@@ -642,7 +648,7 @@ export function TodayPage({ initial, welcome }: { initial: TodayView; welcome?: 
 						busyId={busyId}
 						error={error}
 						onStart={(courseId, s) => void launch(courseId, s, startCourseLesson)}
-						onReview={(courseId, s) => void launch(courseId, s, startCourseReview)}
+						onReview={(courseId, s) => setSureFor({ courseId, section: s })}
 						onPractice={(courseId, s) => void launch(courseId, s, startCoursePractice)}
 						onMarkDone={(_courseId, s) => setTakeawayFor(s.id)}
 						takeawayFor={takeawayFor}
@@ -652,6 +658,17 @@ export function TodayPage({ initial, welcome }: { initial: TodayView; welcome?: 
 					/>
 				</div>
 			</main>
+			{sureFor && (
+				<SureAsk
+					title={sectionLabel(sureFor.section)}
+					onCancel={() => setSureFor(null)}
+					onPick={(sure) => {
+						const ask = sureFor;
+						setSureFor(null);
+						void launch(ask.courseId, ask.section, (c, s) => startCourseReview(c, s, fetch, sure));
+					}}
+				/>
+			)}
 			<LogDialog open={logOpen} onClose={() => setLogOpen(false)} onSaved={() => router.refresh()} />
 		</div>
 	);

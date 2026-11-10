@@ -169,8 +169,9 @@ describe("lesson bar", () => {
 	});
 
 	it("gives a review and a practice session a button that only opens the finish panel", () => {
-		const r = render({ link: review });
-		assert.match(r, /data-testid="lesson-finish-set"[^>]*>(<svg[^>]*>.*?<\/svg>)Finish review<\/button>/);
+		// A review's button is its own (it asks the helper how it went): see lesson-bar-review.test.tsx.
+		assert.match(render({ link: review }), /data-testid="lesson-finish-review"[^>]*>(<svg[^>]*>.*?<\/svg>)Finish review<\/button>/);
+		assert.doesNotMatch(render({ link: review }), /lesson-finish-set/);
 		const p = render({ link: practice });
 		assert.match(p, /data-testid="lesson-finish-set"[^>]*>(<svg[^>]*>.*?<\/svg>)Finish practice<\/button>/);
 		// A lesson has its own finish; nothing else about its bar changes.

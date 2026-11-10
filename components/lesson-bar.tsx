@@ -37,11 +37,17 @@ import {
 	type LessonLink,
 	type NextSetKind,
 	type ProgressView,
+	type ReviewVerdict,
 	type SetFacts,
 	type WeekDay,
 } from "@/src/core";
 
 const TICK_FAILURE = "That tick wasn’t saved. Try again.";
+
+/** How a review went: what the helper judged, and the one line it wrote. */
+export type ReviewOutcome = { verdict: ReviewVerdict | null; note: string };
+
+const VERDICT_WORD: Record<ReviewVerdict, string> = { got: "Got it.", shaky: "Shaky.", lost: "Lost." };
 
 const quietLink = "shrink-0 text-[13px] font-semibold text-[var(--gym-cobalt-text)] hover:underline";
 
@@ -187,6 +193,9 @@ export function LessonBarView({
 	onCancel = () => {},
 	onNext = () => {},
 	onFinishSet = () => {},
+	reviewResult = null,
+	judging = false,
+	onFinishReview = () => {},
 }: {
 	link: LessonLink | null;
 	/** The takeaway step is showing. */
@@ -206,6 +215,12 @@ export function LessonBarView({
 	onNext?: () => void;
 	/** "Finish review" or "Finish practice" was pressed: open the finish panel (nothing is saved). */
 	onFinishSet?: () => void;
+	/** A review's saved or just-judged result. */
+	reviewResult?: ReviewOutcome | null;
+	/** The helper is judging a review. */
+	judging?: boolean;
+	/** "Finish review" was pressed. */
+	onFinishReview?: () => void;
 }) {
 	if (!link) return null;
 	const problem = link.section.kind === "problem";
@@ -262,10 +277,25 @@ export function LessonBarView({
 						</>
 					) : (
 						<>
-							<Button variant="secondary" size="sm" data-testid="lesson-finish-set" onClick={onFinishSet}>
-								<CheckIcon className="size-4" />
-								{link.role === "review" ? "Finish review" : "Finish practice"}
-							</Button>
+							{link.role === "review" ? (
+								reviewResult ? (
+									<span data-testid="lesson-review-result" className="min-w-0 truncate text-[13px] text-muted-foreground">
+										{reviewResult.verdict ? `${VERDICT_WORD[reviewResult.verdict]} ${reviewResult.note}` : reviewResult.note}
+									</span>
+								) : judging ? (
+									<span data-testid="lesson-judging" className="shrink-0 text-[13px] text-muted-foreground">Checking how it went…</span>
+								) : (
+									<Button variant="secondary" size="sm" data-testid="lesson-finish-review" onClick={onFinishReview}>
+										<CheckIcon className="size-4" />
+										Finish review
+									</Button>
+								)
+							) : (
+								<Button variant="secondary" size="sm" data-testid="lesson-finish-set" onClick={onFinishSet}>
+									<CheckIcon className="size-4" />
+									Finish practice
+								</Button>
+							)}
 							{/* Beside a next step the way back waits for a wide bar: Today is in the sidebar too. */}
 							<Link href="/" data-testid="lesson-back" className={`${quietLink} ${link.next ? "hidden @4xl:inline" : ""}`}>Back to today</Link>
 							<NextStep link={link} starting={starting} onNext={onNext} />
@@ -288,6 +318,9 @@ export function LessonBar({ chatId }: { chatId: string }) {
 	const [error, setError] = useState<string | null>(null);
 	/** The finish panel, once a set is saved: what was written, and the week as the server counts it. */
 	const [panel, setPanel] = useState<{ takeaway?: SetTakeaway; facts: SetFacts; link: LessonLink; week: WeekDay[] | null; streak: string | null; ready: boolean } | null>(null);
+	/** A review's result (saved, or just judged) and whether the helper is judging now. */
+	const [reviewResult, setReviewResult] = useState<ReviewOutcome | null>(null);
+	const [judging, setJudging] = useState(false);
 	/** Counts panel openings, so a slow answer for an earlier opening is ignored. */
 	const opening = useRef(0);
 
@@ -363,6 +396,27 @@ export function LessonBar({ chatId }: { chatId: string }) {
 		}
 	};
 
+	// Finish review: the helper judges how it went, the bar shows it, and the finish panel opens as it always did.
+	const finishReview = async () => {
+		setJudging(true);
+		setError(null);
+		try {
+			const res = await fetch(`/api/courses/${encodeURIComponent(link.track.id)}/reviews`, {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ sectionId: link.section.id, chatId }),
+			});
+			if (!res.ok) throw new Error();
+			const body = (await res.json()) as { verdict?: ReviewVerdict | null; note?: string };
+			setReviewResult({ verdict: body.verdict ?? null, note: typeof body.note === "string" ? body.note : "" });
+			setJudging(false);
+			openPanel();
+		} catch {
+			setError("Couldn’t check how it went. Try again.");
+			setJudging(false);
+		}
+	};
+
 	const practise = async () => {
 		const next = link.next;
 		if (!next || next.action !== "practice") return;
@@ -408,6 +462,9 @@ export function LessonBar({ chatId }: { chatId: string }) {
 			}}
 			onNext={() => void practise()}
 			onFinishSet={() => openPanel()}
+			reviewResult={reviewResult ?? link.reviewResult ?? null}
+			judging={judging}
+			onFinishReview={() => void finishReview()}
 		/>
 		{panel && (
 			<SetCompleteDialog
