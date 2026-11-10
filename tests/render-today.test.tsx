@@ -86,7 +86,8 @@ describe("today", () => {
 
 	it("turns step 2 into a Solve step on a problem track, with the extra problems", () => {
 		const html = render([buildCourseView(problems, EMPTY_COURSE_PROGRESS, [], "2026-11-09")], { workoutMinutes: 60 });
-		assert.match(html, /Solve: Two Sum/);
+		assert.match(html, /Set 2 of 3 · Solve/);
+		assert.match(html, /<h2[^>]*>Two Sum<\/h2>/);
 		assert.match(html, />Easy</);
 		assert.match(html, /Solve with the tutor/);
 		assert.match(html, /Open problem/);
@@ -121,5 +122,64 @@ describe("today: practice-track wording", () => {
 		const html = render([buildCourseView(problems, solved, [], "2026-11-09")]);
 		assert.match(html, /Two or three variations of Problem 1\.1: Two Sum|Two or three variations of 1\.1 Two Sum/);
 		assert.doesNotMatch(html, /Three problems on 1\.1 Two Sum/);
+	});
+});
+
+describe("today: the rack", () => {
+	const fresh = () => render([buildCourseView(course, EMPTY_COURSE_PROGRESS, [], "2026-11-09")]);
+
+	it("shows the three sets as buttons with their equipment, before any 3D loads", () => {
+		const html = fresh();
+		assert.match(html, /data-testid="workout-rack"/);
+		for (const key of ["warmup", "main", "cooldown"]) assert.match(html, new RegExp(`data-testid="rack-${key}"`));
+		assert.match(html, /src="\/gym\/cards\.webp"/);
+		assert.match(html, /src="\/gym\/book\.webp"/);
+		assert.match(html, /src="\/gym\/dumbbell\.webp"/);
+		// the rack is not "live" on the server: the pictures are what shows
+		assert.doesNotMatch(html, /data-live/);
+	});
+
+	it("picks up the set to do now and hides the other two", () => {
+		const html = fresh();
+		assert.match(html, /data-testid="rack-main"[^>]*aria-pressed="true"/);
+		assert.match(html, /data-testid="rack-warmup"[^>]*aria-pressed="false"/);
+		assert.match(html, /data-testid="workout-main">/);
+		assert.match(html, /data-testid="workout-warmup" hidden=""/);
+		assert.match(html, /data-testid="workout-cooldown" hidden=""/);
+		assert.match(html, /Set 2 of 3 · Learn/);
+	});
+
+	it("starts on the warm-up when a review is due", () => {
+		const progress = applyCourseUpdate(EMPTY_COURSE_PROGRESS, { sectionId: "1.1", done: true }, new Date("2026-11-07T10:00:00.000Z"));
+		const html = render([buildCourseView(course, progress, [], "2026-11-09")]);
+		assert.match(html, /data-testid="rack-warmup"[^>]*aria-pressed="true"/);
+		assert.match(html, /data-testid="workout-warmup">/);
+		assert.match(html, /Bring back what you finished/);
+	});
+
+	it("puts the cube on the rack for a problem track", () => {
+		const html = render([buildCourseView(problems, EMPTY_COURSE_PROGRESS, [], "2026-11-09")]);
+		assert.match(html, /src="\/gym\/cube\.webp"/);
+		assert.doesNotMatch(html, /src="\/gym\/book\.webp"/);
+	});
+
+	it("keeps the takeaway on the main set even when another set would be current", () => {
+		const progress = applyCourseUpdate(EMPTY_COURSE_PROGRESS, { sectionId: "1.1", done: true }, new Date("2026-11-07T10:00:00.000Z"));
+		const html = render([buildCourseView(course, progress, [], "2026-11-09")], { takeawayFor: "1.2" });
+		assert.match(html, /data-testid="workout-main">/);
+		assert.match(html, /data-testid="takeaway-field"/);
+	});
+
+	it("shows an invitation, not an empty rack, when there are no tracks", () => {
+		const html = render([]);
+		assert.doesNotMatch(html, /data-testid="workout-rack"/);
+		assert.match(html, /href="\/tracks\/import"/);
+		assert.match(html, /data-testid="today-log"/);
+	});
+
+	it("gives each track its object and a kettlebell to each of the seven days", () => {
+		const html = fresh();
+		assert.match(html, /data-testid="today-courses"[\s\S]*src="\/gym\/book-closed-[a-z]+\.webp"/);
+		assert.equal((html.match(/src="\/gym\/kettlebell-/g) ?? []).length, 7);
 	});
 });

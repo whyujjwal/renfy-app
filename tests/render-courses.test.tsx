@@ -41,6 +41,7 @@ function summary(overrides: Partial<CourseSummary>): CourseSummary {
 		dueReviews: 0,
 		lastActive: null,
 		archived: false,
+		unit: "section",
 		...overrides,
 	};
 }

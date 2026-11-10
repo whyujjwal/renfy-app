@@ -196,7 +196,7 @@ function cards(): THREE.Group {
 /** A day studied: a kettlebell. The ghost is a day not studied yet. */
 function kettlebell(color: GymColor, ghost: boolean): THREE.Group {
 	const g = new THREE.Group();
-	const mat = ghost ? clay(TONE.ghost, { transparent: true, opacity: 0.34, roughness: 0.9 }) : clay(hex(color));
+	const mat = ghost ? clay(TONE.ghost, { transparent: true, opacity: 0.5, roughness: 0.9 }) : clay(hex(color));
 	const pts = [new THREE.Vector2(0, -0.52), new THREE.Vector2(0.3, -0.52)];
 	for (let i = 0; i <= 28; i++) {
 		const t = -0.98 + (i / 28) * (Math.PI / 2 + 0.98);

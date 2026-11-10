@@ -291,7 +291,7 @@ body {
 .rf-lanes::before {
 	content: "";
 	position: absolute;
-	inset: auto -10% -62% 34%;
+	inset: auto -14% -70% 46%;
 	height: 110%;
 	border-radius: 50%;
 	border: 1.5px solid var(--lane-line);

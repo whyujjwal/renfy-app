@@ -734,6 +734,8 @@ export interface CourseSummary {
 	/** The latest session or tick in this course (ISO), or null. */
 	lastActive: string | null;
 	archived: boolean;
+	/** "problem" when every section is a problem to solve (a practice track). */
+	unit: "section" | "problem";
 }
 
 export function summarizeCourse(view: CourseView): CourseSummary {
@@ -743,6 +745,7 @@ export function summarizeCourse(view: CourseView): CourseSummary {
 			if (stamp && (!lastActive || stamp > lastActive)) lastActive = stamp;
 		}
 	}
+	const sections = view.chapters.flatMap((c) => c.sections);
 	return {
 		id: view.id,
 		code: view.code,
@@ -750,6 +753,7 @@ export function summarizeCourse(view: CourseView): CourseSummary {
 		origin: view.origin,
 		done: view.done,
 		total: view.total,
+		unit: sections.length > 0 && sections.every((x) => x.kind === "problem") ? "problem" : "section",
 		nextId: view.next?.id ?? null,
 		nextTitle: view.next?.title ?? null,
 		minutesLeft: view.minutesLeft,
