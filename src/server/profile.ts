@@ -3,10 +3,10 @@
  * profile settings, composed into the pure view (src/core/profile.ts).
  */
 import type { CourseView } from "../core/course.ts";
-import { buildProfile, type ProfileSettings, type ProfileView } from "../core/profile.ts";
+import { buildProfile, parseProfileSettings, type ProfileSettings, type ProfileView } from "../core/profile.ts";
 import { localDay } from "../core/study.ts";
 import { readLogEntries } from "../store/learning-log.ts";
-import { readProfileSettings } from "../store/profile.ts";
+import { readProfileSettings, writeProfileSettings } from "../store/profile.ts";
 import { courseViews } from "./courses.ts";
 import { isHosted } from "./platform.ts";
 import { progressView } from "./progress.ts";
@@ -27,4 +27,50 @@ export function profileView(now = new Date()): { view: ProfileView; settings: Pr
 	const firstDay = earliestDay(courses, summaries.map((c) => c.createdAt), log.map((e) => e.day));
 	const view = buildProfile({ courses, progress: progressView(now), today: localDay(now), firstDay });
 	return { view, settings: readProfileSettings(), hosted: isHosted() };
+}
+
+export interface SaveContext {
+	hosted: boolean;
+	/** Track ids that exist. */
+	trackIds: readonly string[];
+	/** Section takeaway ids (`<trackId>:<sectionId>`) that exist. */
+	takeawayIds: readonly string[];
+	root?: string;
+}
+
+function liveContext(): SaveContext {
+	const { view } = profileView();
+	return { hosted: isHosted(), trackIds: view.tracks.map((t) => t.id), takeawayIds: view.takeaways.map((t) => t.id) };
+}
+
+/**
+ * PUT /api/profile: fields in the body replace the stored ones, fields left
+ * out stay as they are. Unknown blocks, tracks and takeaways are dropped.
+ */
+export function saveProfileSettings(
+	body: unknown,
+	ctx?: SaveContext,
+): { ok: true; settings: ProfileSettings } | { ok: false; status: 400; error: string } {
+	if (!body || typeof body !== "object" || Array.isArray(body)) return { ok: false, status: 400, error: "Send the profile settings as an object." };
+	const c = ctx ?? liveContext();
+	const stored = readProfileSettings(c.root);
+	const merged = parseProfileSettings({ ...stored, ...(body as Record<string, unknown>) });
+	const tracks = new Set(c.trackIds);
+	const takeaways = new Set(c.takeawayIds);
+	const next: ProfileSettings = {
+		...merged,
+		hiddenTracks: merged.hiddenTracks.filter((id) => tracks.has(id)),
+		sharedTakeaways: merged.sharedTakeaways.filter((id) => takeaways.has(id)),
+	};
+	if (next.public) {
+		if (!next.name) return { ok: false, status: 400, error: "Add a display name first." };
+		if (!c.hosted) return { ok: false, status: 400, error: "Publishing your profile needs hosted Renfy." };
+	}
+	writeProfileSettings(next, c.root);
+	return { ok: true, settings: next };
+}
+
+/** The stored settings, for the Notebook's share toggles. */
+export function profileSettings(): ProfileSettings {
+	return readProfileSettings();
 }

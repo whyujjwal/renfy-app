@@ -1,0 +1,78 @@
+/** Settings → Profile and the Notebook share toggle, drawn on the server (Renfy). */
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import { NotebookBody } from "../components/notebook-view.tsx";
+import { ProfileSectionBody, toggled } from "../components/settings/profile-section.tsx";
+import { EMPTY_PROFILE_SETTINGS, type ProfileSettings } from "../src/core/profile.ts";
+
+const noop = () => {};
+const draw = (over: Partial<{ settings: ProfileSettings; hosted: boolean; address: string | null; publicOn: boolean }> = {}) =>
+	renderToStaticMarkup(
+		<ProfileSectionBody
+			settings={over.settings ?? EMPTY_PROFILE_SETTINGS}
+			tracks={[{ id: "python", title: "Python" }]}
+			hosted={over.hosted ?? false}
+			address={over.address ?? null}
+			publicOn={over.publicOn ?? false}
+			error={null}
+			onSave={noop}
+			onAddress={noop}
+			onPublic={noop}
+		/>,
+	);
+
+describe("ProfileSectionBody", () => {
+	it("on the desktop says a public page needs hosted Renfy, with no switch or address", () => {
+		const html = draw();
+		assert.match(html, /data-testid="profile-needs-hosted"/);
+		assert.doesNotMatch(html, /input-profile-address|Public profile/);
+	});
+	it("shows the bio counter, one switch per block and one per track", () => {
+		const html = draw({ settings: { ...EMPTY_PROFILE_SETTINGS, bio: "hello" } });
+		assert.match(html, /5 \/ 140/);
+		for (const b of ["topics", "calibration", "tracks", "map", "takeaways", "calendar"]) assert.match(html, new RegExp(`row-profile-block-${b}`));
+		assert.match(html, /row-profile-track-python/);
+		assert.match(html, /Show on my profile/);
+	});
+	it("hosted: the public switch is disabled until a name and an address exist", () => {
+		const html = draw({ hosted: true });
+		assert.match(html, /Set a display name and an address first\./);
+		assert.match(html, /<button[^>]*aria-label="Public profile"[^>]*disabled/);
+		assert.doesNotMatch(html, /View my public page/);
+	});
+	it("hosted: with name and address the switch is live; on shows the link", () => {
+		const s = { ...EMPTY_PROFILE_SETTINGS, name: "Maya", public: true };
+		const ready = draw({ hosted: true, address: "maya", settings: { ...s, public: false } });
+		assert.doesNotMatch(ready, /aria-label="Public profile"[^>]*disabled/);
+		const on = draw({ hosted: true, address: "maya", settings: s, publicOn: true });
+		assert.match(on, /View my public page/);
+		assert.match(on, /href="\/@maya"/);
+	});
+	it("uses no side bars, all caps or wide tracking", () => {
+		assert.doesNotMatch(draw({ hosted: true }), /border-l-|uppercase|tracking-/);
+	});
+});
+
+describe("toggled", () => {
+	it("adds once and removes", () => {
+		assert.deepEqual(toggled(["a"], "b", true), ["a", "b"]);
+		assert.deepEqual(toggled(["a", "b"], "b", true), ["a", "b"]);
+		assert.deepEqual(toggled(["a", "b"], "a", false), ["b"]);
+	});
+});
+
+describe("Notebook share toggle", () => {
+	const item = (id: string, kind: "section" | "log") => ({ id, text: `t ${id}`, at: null, trackId: null, trackTitle: null, unit: null, source: "s", kind, href: null });
+	const view = { items: [item("python:1.1", "section"), item("log:9", "log")], tracks: [] };
+	it("is on section takeaways only, and checked when shared", () => {
+		const html = renderToStaticMarkup(<NotebookBody view={view} query="" trackId={null} onQuery={noop} onTrack={noop} shared={new Set(["python:1.1"])} onShare={noop} />);
+		assert.equal((html.match(/data-testid="notebook-share"/g) ?? []).length, 1);
+		assert.match(html, /checked/);
+		assert.match(html, /Share on my profile/);
+	});
+	it("is absent without onShare", () => {
+		const html = renderToStaticMarkup(<NotebookBody view={view} query="" trackId={null} onQuery={noop} onTrack={noop} />);
+		assert.doesNotMatch(html, /notebook-share/);
+	});
+});

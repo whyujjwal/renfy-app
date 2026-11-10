@@ -6,12 +6,13 @@
  */
 import type { PlatformMode } from "@/src/core";
 
-export type SettingsSectionId = "account" | "ai" | "study" | "tutor" | "appearance" | "graph" | "keyboard" | "about" | "people";
+export type SettingsSectionId = "account" | "ai" | "study" | "profile" | "tutor" | "appearance" | "graph" | "keyboard" | "about" | "people";
 
 export const SECTION_LABELS: Record<SettingsSectionId, string> = {
 	account: "Account",
 	ai: "AI",
 	study: "Study",
+	profile: "Profile",
 	tutor: "Tutor",
 	appearance: "Appearance",
 	graph: "Knowledge graph",
@@ -22,11 +23,11 @@ export const SECTION_LABELS: Record<SettingsSectionId, string> = {
 
 export type SettingsRole = "owner" | "member" | null;
 
-/** Personal: 7 sections. Hosted member: 8 (Account first). Hosted owner: 9
+/** Personal: 8 sections. Hosted member: 9 (Account first). Hosted owner: 10
  *  (People last). A hosted person whose role is still loading gets the
  *  member list. */
 export function settingsNav(mode: PlatformMode, role: SettingsRole): { id: SettingsSectionId; label: string }[] {
-	const ids: SettingsSectionId[] = ["ai", "study", "tutor", "appearance", "graph", "keyboard", "about"];
+	const ids: SettingsSectionId[] = ["ai", "study", "profile", "tutor", "appearance", "graph", "keyboard", "about"];
 	if (mode === "hosted") ids.unshift("account");
 	if (mode === "hosted" && role === "owner") ids.push("people");
 	return ids.map((id) => ({ id, label: SECTION_LABELS[id] }));

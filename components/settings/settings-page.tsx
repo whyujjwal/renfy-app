@@ -29,6 +29,7 @@ import { SettingsGroup, SettingsSection } from "./controls.tsx";
 import { hostingCall, type HostingMe } from "./hosting-api.ts";
 import { KeyboardSection } from "./keyboard-section.tsx";
 import { PeopleSection } from "./people-section.tsx";
+import { ProfileSection } from "./profile-section.tsx";
 import { settingsNav, resolveSectionId, type SettingsRole, type SettingsSectionId } from "./settings-nav.ts";
 import { putSettingsSection, type SettingsWriteSection } from "./settings-write.ts";
 import { StudySection, type StudyBody } from "./study-section.tsx";
@@ -72,6 +73,8 @@ export function SettingsPageBody({
 		content = <AccountSection />;
 	} else if (shown === "people") {
 		content = <PeopleSection />;
+	} else if (shown === "profile") {
+		content = <ProfileSection hosted={platform.mode === "hosted"} />;
 	} else if (shown === "keyboard") {
 		content = (
 			<SettingsSection title="Keyboard" hint="Shortcuts are saved on this device." testid="section-keyboard">

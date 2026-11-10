@@ -59,7 +59,7 @@ function NotebookStage({ empty }: { empty: boolean }) {
 }
 
 /** One takeaway, and under it where it came from and the day it was written. */
-function TakeawayRow({ item }: { item: NotebookItem }) {
+function TakeawayRow({ item, shared, onShare }: { item: NotebookItem; shared?: boolean; onShare?: (id: string, on: boolean) => void }) {
 	// A track's own object; the pencil for something logged on its own.
 	const gear = item.trackId ? trackEquipment({ id: item.trackId, unit: item.unit ?? undefined }) : null;
 	const day = notebookDay(item.at);
@@ -79,6 +79,18 @@ function TakeawayRow({ item }: { item: NotebookItem }) {
 				</span>
 				{day && <span className="shrink-0 py-[3px] tabular-nums" suppressHydrationWarning>{day}</span>}
 			</div>
+			{onShare && item.kind === "section" && !item.id.startsWith("log:") && (
+				<label className="mt-2 inline-flex items-center gap-2 text-[13px] text-muted-foreground">
+					<input
+						type="checkbox"
+						data-testid="notebook-share"
+						checked={shared === true}
+						onChange={(e) => onShare(item.id, e.target.checked)}
+						className="size-4 accent-primary"
+					/>
+					Share on my profile
+				</label>
+			)}
 		</li>
 	);
 }
@@ -90,7 +102,12 @@ export function NotebookBody({
 	trackId,
 	onQuery,
 	onTrack,
+	shared,
+	onShare,
 }: {
+	/** The takeaway ids picked for the profile; with onShare, each section takeaway gets a toggle. */
+	shared?: ReadonlySet<string>;
+	onShare?: (id: string, on: boolean) => void;
 	view: NotebookView;
 	query: string;
 	/** The track the list is narrowed to, or null for all of them. */
@@ -165,7 +182,7 @@ export function NotebookBody({
 						<section key={m.key} aria-label={m.label} className="grid gap-x-8 gap-y-3 sm:grid-cols-[9.5rem_minmax(0,1fr)]">
 							<h2 className={`${sectionTitle} sm:sticky sm:top-4 sm:self-start`} suppressHydrationWarning>{m.label}</h2>
 							<ul className="divide-y divide-border">
-								{m.items.map((item) => <TakeawayRow key={item.id} item={item} />)}
+								{m.items.map((item) => <TakeawayRow key={item.id} item={item} shared={shared?.has(item.id)} onShare={onShare} />)}
 							</ul>
 						</section>
 					))}
@@ -175,7 +192,18 @@ export function NotebookBody({
 	);
 }
 
-export function NotebookPage({ initial }: { initial: NotebookView }) {
+export function NotebookPage({ initial, sharedTakeaways = [] }: { initial: NotebookView; sharedTakeaways?: string[] }) {
+	const [shared, setShared] = useState<string[]>(sharedTakeaways);
+	async function share(id: string, on: boolean) {
+		const next = on ? [...shared.filter((x) => x !== id), id] : shared.filter((x) => x !== id);
+		setShared(next);
+		const res = await fetch("/api/profile", {
+			method: "PUT",
+			headers: { "content-type": "application/json" },
+			body: JSON.stringify({ sharedTakeaways: next }),
+		}).catch(() => null);
+		if (!res?.ok) setShared(shared);
+	}
 	const [query, setQuery] = useState("");
 	const [trackId, setTrackId] = useState<string | null>(null);
 	return (
@@ -185,7 +213,7 @@ export function NotebookPage({ initial }: { initial: NotebookView }) {
 			</TopBar>
 			<main className="min-h-0 flex-1 overflow-y-auto">
 				<div className="rf-page mx-auto max-w-[72rem] px-4 pb-12 sm:px-6">
-					<NotebookBody view={initial} query={query} trackId={trackId} onQuery={setQuery} onTrack={setTrackId} />
+					<NotebookBody view={initial} query={query} trackId={trackId} onQuery={setQuery} onTrack={setTrackId} shared={new Set(shared)} onShare={share} />
 				</div>
 			</main>
 		</div>

@@ -46,21 +46,21 @@ function navEntries(html: string): string[] {
 }
 
 describe("settingsNav", () => {
-	it("has 7 sections in personal mode and no Account or People", () => {
+	it("has 8 sections in personal mode and no Account or People", () => {
 		const ids = settingsNav("personal", null).map((s) => s.id);
-		assert.deepEqual(ids, ["ai", "study", "tutor", "appearance", "graph", "keyboard", "about"]);
+		assert.deepEqual(ids, ["ai", "study", "profile", "tutor", "appearance", "graph", "keyboard", "about"]);
 	});
-	it("has 8 for a hosted member (Account added)", () => {
+	it("has 9 for a hosted member (Account added)", () => {
 		const ids = settingsNav("hosted", "member").map((s) => s.id);
-		assert.equal(ids.length, 8);
+		assert.equal(ids.length, 9);
 		assert.equal(ids[0], "account");
 		assert.ok(!ids.includes("people"));
 	});
-	it("has 9 for a hosted owner (Account first, People last)", () => {
+	it("has 10 for a hosted owner (Account first, People last)", () => {
 		const ids = settingsNav("hosted", "owner").map((s) => s.id);
-		assert.equal(ids.length, 9);
+		assert.equal(ids.length, 10);
 		assert.equal(ids[0], "account");
-		assert.equal(ids[8], "people");
+		assert.equal(ids[9], "people");
 	});
 	it("shows Account while a hosted person's role is still loading, never People", () => {
 		const ids = settingsNav("hosted", null).map((s) => s.id);
@@ -71,9 +71,9 @@ describe("settingsNav", () => {
 
 describe("the page frame", () => {
 	it("renders the same counts in the markup nav", () => {
-		assert.equal(navEntries(page(personal, "ai")).length, 7);
-		assert.equal(navEntries(page(hosted, "ai", "member")).length, 8);
-		assert.equal(navEntries(page(hosted, "ai", "owner")).length, 9);
+		assert.equal(navEntries(page(personal, "ai")).length, 8);
+		assert.equal(navEntries(page(hosted, "ai", "member")).length, 9);
+		assert.equal(navEntries(page(hosted, "ai", "owner")).length, 10);
 	});
 	it("marks the open section and offers a section menu for phones", () => {
 		const html = page(personal, "study");

@@ -224,9 +224,18 @@ export interface ProfileSettings {
 export const EMPTY_PROFILE_SETTINGS: ProfileSettings = { name: "", bio: "", public: false, hide: [], hiddenTracks: [], sharedTakeaways: [] };
 const NAME_MAX = 60;
 const BIO_MAX = 140;
+const LIST_MAX = 500;
+const ITEM_MAX = 200;
 
 function strings(v: unknown): string[] {
-	return Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === "string" && x !== ""))] : [];
+	if (!Array.isArray(v)) return [];
+	const ok = v.filter((x): x is string => typeof x === "string" && x !== "" && x.length <= ITEM_MAX);
+	return [...new Set(ok)].slice(0, LIST_MAX);
+}
+
+/** Cut by code points so an emoji is never split. */
+function cut(s: string, max: number): string {
+	return Array.from(s.trim()).slice(0, max).join("").trim();
 }
 
 /** Lenient: anything unusable becomes the empty settings; text is trimmed and cut to its limit. */
@@ -234,8 +243,8 @@ export function parseProfileSettings(raw: unknown): ProfileSettings {
 	if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ...EMPTY_PROFILE_SETTINGS, hide: [], hiddenTracks: [], sharedTakeaways: [] };
 	const r = raw as Record<string, unknown>;
 	return {
-		name: typeof r.name === "string" ? r.name.trim().slice(0, NAME_MAX).trim() : "",
-		bio: typeof r.bio === "string" ? r.bio.trim().slice(0, BIO_MAX).trim() : "",
+		name: typeof r.name === "string" ? cut(r.name, NAME_MAX) : "",
+		bio: typeof r.bio === "string" ? cut(r.bio, BIO_MAX) : "",
 		public: r.public === true,
 		hide: strings(r.hide).filter((b): b is ProfileBlock => (PROFILE_BLOCKS as readonly string[]).includes(b)),
 		hiddenTracks: strings(r.hiddenTracks),
