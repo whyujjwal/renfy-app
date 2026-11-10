@@ -25,7 +25,7 @@ const course = parseCourseDefinition({
 
 function render(
 	courses: Parameters<typeof buildTodayView>[0]["courses"],
-	extra: { minutesByDay?: Map<string, number>; weeklyHours?: number; workoutMinutes?: number; takeawayFor?: string | null } = {},
+	extra: { recallDue?: number; minutesByDay?: Map<string, number>; weeklyHours?: number; workoutMinutes?: number; takeawayFor?: string | null } = {},
 ) {
 	const view = buildTodayView({
 		now: NOW,
@@ -34,6 +34,7 @@ function render(
 		courses,
 		study: { workoutMinutes: extra.workoutMinutes ?? 30, reviews: true, focusCourseId: null, ...(extra.weeklyHours ? { weeklyHours: extra.weeklyHours } : {}) },
 		...(extra.minutesByDay ? { minutesByDay: extra.minutesByDay } : {}),
+		...(extra.recallDue ? { recallDue: extra.recallDue } : {}),
 	});
 	return renderToStaticMarkup(
 		<TodayBody view={view} busyId={null} error={null} takeawayFor={extra.takeawayFor ?? null} onLog={() => {}} onSaveDone={() => {}} onStart={() => {}} onReview={() => {}} onPractice={() => {}} onMarkDone={() => {}} />,
@@ -181,5 +182,13 @@ describe("today: the rack", () => {
 		const html = fresh();
 		assert.match(html, /data-testid="today-courses"[\s\S]*src="\/gym\/book-closed-[a-z]+\.webp"/);
 		assert.equal((html.match(/src="\/gym\/kettlebell-/g) ?? []).length, 7);
+	});
+
+	it("offers Recall quietly when takeaways are due, and not otherwise", () => {
+		const c = [buildCourseView(course, EMPTY_COURSE_PROGRESS, [], "2026-11-09")];
+		const html = render(c, { recallDue: 5 });
+		assert.match(html, /data-testid="today-recall"[^>]*href="\/recall"|href="\/recall"[^>]*data-testid="today-recall"/);
+		assert.match(html, /5 takeaways to recall, about 1 minute/);
+		assert.doesNotMatch(render(c), /today-recall/);
 	});
 });

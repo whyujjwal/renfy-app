@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { MenuShell } from "@/components/menu-shell";
 import { DeleteSessionDialog } from "@/components/delete-session-dialog";
 import type { ChatDeleteMode } from "@/src/core";
-import { BookOpenIcon, ChartNoAxesColumnIcon, DumbbellIcon, NotebookPenIcon, UserRoundIcon, PanelLeftCloseIcon, SunIcon, WaypointsIcon, PanelLeftOpenIcon, PlusIcon, SearchIcon, SettingsIcon } from "lucide-react";
+import { BookOpenIcon, ChartNoAxesColumnIcon, DumbbellIcon, NotebookPenIcon, LayersIcon, UserRoundIcon, PanelLeftCloseIcon, SunIcon, WaypointsIcon, PanelLeftOpenIcon, PlusIcon, SearchIcon, SettingsIcon } from "lucide-react";
 import { ActivitySection } from "@/components/activity-dock";
 import { CoverageMenuBlock } from "@/components/extraction-coverage";
 import { RenfyLogo } from "@/components/gym/renfy-logo";
@@ -391,6 +391,7 @@ export function MainNav({ pathname }: { pathname: string | null }) {
 			/>
 			<NavRow href="/progress" icon={<ChartNoAxesColumnIcon className="size-4" />} label="Progress" testid="open-progress" active={pathname === "/progress"} />
 			<NavRow href="/notebook" icon={<NotebookPenIcon className="size-4" />} label="Notebook" testid="open-notebook" active={pathname === "/notebook"} />
+			<NavRow href="/recall" icon={<LayersIcon className="size-4" />} label="Recall" testid="open-recall" active={pathname === "/recall"} />
 			<NavRow href="/profile" icon={<UserRoundIcon className="size-4" />} label="Profile" testid="open-profile" active={pathname === "/profile"} />
 			<NavRow href="/graph" icon={<WaypointsIcon className="size-4" />} label="Knowledge graph" testid="open-graph" active={pathname === "/graph"} />
 		</>
