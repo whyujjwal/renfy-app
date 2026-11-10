@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import { ChevronRightIcon, PlusIcon } from "lucide-react";
 import { TopBar } from "@/components/top-bar";
 import { Button } from "@/components/ui/button";
+import { shelfColor, TrackShelfCard } from "@/components/track-shelf-card";
 import { Equipment } from "@/components/gym/equipment-img";
 import { gymVar, trackEquipment, type EquipmentKind, type GymColor } from "@/components/gym/palette";
 import { readingLeft } from "@/components/course-view";
@@ -175,23 +176,20 @@ export function CoursesBody({
 						<h2 className={sectionTitle}>Ready-made tracks</h2>
 						<p className="mt-1 text-sm text-muted-foreground">Planned already. Add one and start today.</p>
 					</div>
-					<ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-						{library.map((entry) => {
-							const g = trackEquipment({ id: entry.id });
+					<ul className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+						{library.map((entry, i) => {
 							const adding = busyId === `library:${entry.id}`;
 							return (
-								<li key={entry.id} data-testid={`library-${entry.id}`} className={tile}>
-									<Equipment kind={g.kind} color={g.color} size={88} className="-ml-2" />
-									<span className={tileTitle}>{entry.title}</span>
-									{entry.summary && <span className="mt-1.5 line-clamp-3 text-[13.5px] text-muted-foreground">{entry.summary}</span>}
-									<span className="mt-auto flex items-center justify-between gap-3 pt-5">
-										<span className="text-[12.5px] text-muted-foreground">
-											{entry.sections} sections, about {entry.hours} {entry.hours === 1 ? "hour" : "hours"}
-										</span>
-										<Button size="sm" variant="secondary" disabled={adding} onClick={() => onAdd(entry.id)}>
-											{adding ? "Adding…" : "Add"}
-										</Button>
-									</span>
+								<li key={entry.id} data-testid={`library-${entry.id}`}>
+									<TrackShelfCard
+										entry={entry}
+										color={shelfColor(i)}
+										action={
+											<Button size="sm" variant="secondary" disabled={adding} onClick={() => onAdd(entry.id)}>
+												{adding ? "Adding…" : "Add"}
+											</Button>
+										}
+									/>
 								</li>
 							);
 						})}

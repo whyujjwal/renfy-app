@@ -24,8 +24,11 @@ import { WorkoutRack } from "@/components/gym/workout-rack";
 import { readingLeft, sectionName } from "@/components/course-view";
 import { START_FAILURE, startCourseLesson, startCoursePractice, startCourseReview } from "@/components/course-actions";
 import { timeAgo } from "@/components/sidebar";
+import { useEffect } from "react";
+import { WelcomeFlow } from "@/components/welcome/welcome-flow";
 import {
 	defaultSet,
+	greetingLine,
 	sessionNeeds,
 	streakSentence,
 	TAKEAWAY_MAX,
@@ -37,6 +40,7 @@ import {
 	type TodayItem,
 	type TodaySets,
 	type TodayView,
+	type WelcomeData,
 } from "@/src/core";
 
 /** The week, said plainly. */
@@ -276,13 +280,43 @@ function LogButton({ onLog }: { onLog: () => void }) {
 	);
 }
 
+/** The small line above the title: the date, with a greeting by name once the page is in the browser (so a server's clock never decides morning or evening). */
+function DateLine({ view, welcome }: { view: TodayView; welcome?: WelcomeData }) {
+	const [hour, setHour] = useState<number | null>(null);
+	const [account, setAccount] = useState("");
+	useEffect(() => {
+		setHour(new Date().getHours());
+	}, []);
+	const saved = welcome?.name ?? "";
+	// Hosted Renfy: the account's name stands in until a name is saved.
+	useEffect(() => {
+		if (saved || !welcome?.hosted) return;
+		let live = true;
+		fetch("/hosting-api/me")
+			.then((r) => (r.ok ? r.json() : null))
+			.then((me: { name?: string } | null) => {
+				if (live && me?.name) setAccount(me.name.trim());
+			})
+			.catch(() => {});
+		return () => {
+			live = false;
+		};
+	}, [saved, welcome?.hosted]);
+	const name = saved || account;
+	return (
+		<p data-testid="today-date" className="text-sm font-medium text-muted-foreground">
+			{hour === null ? view.dateLabel : greetingLine(name, hour, view.dateLabel)}
+		</p>
+	);
+}
+
 /** The stage a new learner sees: no rack yet, an invitation instead. */
-function FirstTrackStage({ view, onLog }: { view: TodayView; onLog: () => void }) {
+function FirstTrackStage({ view, welcome, onLog }: { view: TodayView; welcome?: WelcomeData; onLog: () => void }) {
 	return (
 		<section data-testid="today-workout" className="rf-stage rf-lanes">
 			<div className="relative grid items-center gap-8 p-7 sm:p-10 lg:grid-cols-[minmax(0,27rem)_minmax(0,1fr)] lg:p-12">
 				<div className="relative z-10">
-					<p className="text-sm font-medium text-muted-foreground">{view.dateLabel}</p>
+					<DateLine view={view} welcome={welcome} />
 					<h1 className="font-display mt-2 pr-36 text-[40px] font-bold leading-[1.02] sm:text-[46px] xl:pr-0">Your daily workout</h1>
 					<p className="mt-3 text-base text-muted-foreground">
 						Add a track to get your first workout. Renfy finds the material, plans the track, and gives you a short session each day.
@@ -321,6 +355,7 @@ function WorkoutStage({
 	takeawayFor,
 	onSaveDone,
 	onLog,
+	welcome,
 }: {
 	view: TodayView;
 	sets: TodaySets;
@@ -332,6 +367,7 @@ function WorkoutStage({
 	takeawayFor: string | null;
 	onSaveDone: SaveDone;
 	onLog: () => void;
+	welcome?: WelcomeData;
 }) {
 	const [picked, setPicked] = useState<SetKey | null>(null);
 	// A takeaway being written belongs to the main set, whatever was picked.
@@ -342,7 +378,7 @@ function WorkoutStage({
 		<section data-testid="today-workout" className="rf-stage rf-lanes">
 			<div className="relative grid gap-x-4 gap-y-6 p-6 sm:p-8 lg:p-10 xl:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] xl:pr-6">
 				<div className="relative z-10 flex min-w-0 flex-col">
-					<p className="text-sm font-medium text-muted-foreground">{view.dateLabel}</p>
+					<DateLine view={view} welcome={welcome} />
 					<h1 className="font-display mt-2 pr-36 text-[40px] font-bold leading-[1.02] sm:text-[46px] xl:pr-0">Today’s workout</h1>
 					<p data-testid="today-workout-line" className="mt-2.5 text-base text-muted-foreground">
 						{sets.allDone ? `Done for today. ${streakSentence(view.streak)}` : workoutLine(view)}
@@ -469,6 +505,7 @@ export function TodayBody({
 	takeawayFor = null,
 	onSaveDone = () => {},
 	onLog = () => {},
+	welcome,
 }: {
 	view: TodayView;
 	busyId: string | null;
@@ -481,6 +518,8 @@ export function TodayBody({
 	takeawayFor?: string | null;
 	onSaveDone?: SaveDone;
 	onLog?: () => void;
+	/** The learner's name, whether hosted, and the ready-made shelf: the greeting and the welcome use them. */
+	welcome?: WelcomeData;
 }) {
 	const sets = todaySets(view);
 	const mainSessionId = view.workout.main?.section.sessions[0]?.id;
@@ -489,7 +528,7 @@ export function TodayBody({
 	return (
 		<div className="rf-page space-y-9">
 			{sets.sets.length === 0 ? (
-				<FirstTrackStage view={view} onLog={onLog} />
+				welcome ? <WelcomeFlow data={welcome} skipHello /> : <FirstTrackStage view={view} onLog={onLog} />
 			) : (
 				<WorkoutStage
 					view={view}
@@ -502,6 +541,7 @@ export function TodayBody({
 					takeawayFor={takeawayFor}
 					onSaveDone={onSaveDone}
 					onLog={onLog}
+					welcome={welcome}
 				/>
 			)}
 			{error && <p role="alert" className="text-sm text-destructive">{error}</p>}
@@ -541,7 +581,7 @@ export function TodayBody({
 	);
 }
 
-export function TodayPage({ initial }: { initial: TodayView }) {
+export function TodayPage({ initial, welcome }: { initial: TodayView; welcome?: WelcomeData }) {
 	const router = useRouter();
 	const [busyId, setBusyId] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
@@ -599,6 +639,7 @@ export function TodayPage({ initial }: { initial: TodayView }) {
 						takeawayFor={takeawayFor}
 						onSaveDone={(courseId, s, takeaway) => void saveDone(courseId, s, takeaway)}
 						onLog={() => setLogOpen(true)}
+						welcome={welcome}
 					/>
 				</div>
 			</main>

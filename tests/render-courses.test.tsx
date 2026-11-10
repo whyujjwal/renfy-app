@@ -46,7 +46,7 @@ function summary(overrides: Partial<CourseSummary>): CourseSummary {
 	};
 }
 
-const library = [{ id: "d2l", title: "Dive into Deep Learning", summary: "The open deep learning book.", sections: 189, hours: 60 }];
+const library = [{ id: "d2l", title: "Dive into Deep Learning", summary: "The open deep learning book.", sections: 189, hours: 60, unit: "section" as const }];
 
 function renderList(courses: CourseSummary[]) {
 	return renderToStaticMarkup(<CoursesBody courses={courses} library={library} busyId={null} error={null} onAdd={noop} onRestore={noop} />);
@@ -62,7 +62,7 @@ describe("courses page", () => {
 		assert.match(html, /href="\/tracks\/new"/);
 		assert.match(html, /Add a track/);
 		assert.match(html, /Ready-made tracks/);
-		assert.match(html, /189 sections, about 60 hours/);
+		assert.match(html, /189 sections, <span[^>]*>about 60 hours of material</);
 	});
 
 	it("keeps archived courses apart, ready to bring back", () => {

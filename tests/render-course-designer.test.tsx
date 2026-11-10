@@ -74,6 +74,12 @@ describe("the course designer page", () => {
 		assert.ok(html.includes("/gym/book-closed-violet.webp"), "the violet closed book");
 	});
 
+	it("offers the ready-made shelf above the form", () => {
+		const html = render();
+		assert.match(html, /<a[^>]*href="\/tracks"[^>]*>Or start from a ready-made track<\/a>/);
+		assert.ok(html.indexOf("Or start from a ready-made track") < html.indexOf("What do you want to learn?"));
+	});
+
 	it("shows a refusal from the server above the form", () => {
 		const html = render({ error: "Choose a tutor model in Settings → AI first." });
 		assert.ok(html.includes('role="alert"'));

@@ -495,6 +495,8 @@ export interface StudySettings {
 	reviews?: boolean;
 	/** The weekly study goal, in hours. */
 	weeklyHours?: number;
+	/** What Renfy calls the learner (the welcome and Today's greeting). Absent: no name. */
+	learnerName?: string;
 }
 
 /** THE record. Every section optional (delta); unknown top-level keys are
@@ -837,6 +839,15 @@ function sanitizeCompaction(raw: Record<string, unknown>): CompactionSettings {
 	return out;
 }
 
+/** The longest name the welcome keeps. */
+export const LEARNER_NAME_MAX = 40;
+
+/** A learner's name, trimmed with inner whitespace collapsed, or "" when unusable. */
+export function cleanLearnerName(raw: unknown): string {
+	if (typeof raw !== "string") return "";
+	return Array.from(raw.replace(/\s+/g, " ").trim()).slice(0, LEARNER_NAME_MAX).join("").trim();
+}
+
 /** Study (Renfy): keep an offered workout length, a course id and a boolean; drop the rest. */
 function sanitizeStudy(raw: Record<string, unknown>): StudySettings {
 	const out: StudySettings = {};
@@ -844,6 +855,8 @@ function sanitizeStudy(raw: Record<string, unknown>): StudySettings {
 	if (isCourseId(raw.focusCourseId)) out.focusCourseId = raw.focusCourseId;
 	if (typeof raw.reviews === "boolean") out.reviews = raw.reviews;
 	if ((WEEKLY_HOURS as readonly unknown[]).includes(raw.weeklyHours)) out.weeklyHours = raw.weeklyHours as number;
+	const name = cleanLearnerName(raw.learnerName);
+	if (name) out.learnerName = name;
 	return out;
 }
 

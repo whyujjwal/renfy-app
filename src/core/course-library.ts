@@ -9,8 +9,10 @@ export interface LibraryEntry {
 	title: string;
 	summary: string;
 	sections: number;
-	/** Rough total study time, at least 1. */
+	/** Rough hours of material to read or watch (solving time for problems), at least 1. */
 	hours: number;
+	/** "problem" when every section is a problem (a practice track), else "section". */
+	unit: "section" | "problem";
 }
 
 export function libraryEntryOf(course: CourseDefinition): LibraryEntry {
@@ -21,5 +23,6 @@ export function libraryEntryOf(course: CourseDefinition): LibraryEntry {
 		summary: course.summary ?? "",
 		sections: course.sections.length,
 		hours: Math.max(1, Math.round(minutes / 60)),
+		unit: course.sections.length > 0 && course.sections.every((s) => s.kind === "problem") ? "problem" : "section",
 	};
 }

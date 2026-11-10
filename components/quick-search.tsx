@@ -11,7 +11,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { BookOpenIcon, ChartNoAxesColumnIcon, DumbbellIcon, NotebookPenIcon, PlusIcon, SearchIcon, SettingsIcon, SunIcon, WaypointsIcon } from "lucide-react";
+import { BookOpenIcon, ChartNoAxesColumnIcon, DumbbellIcon, HandIcon, NotebookPenIcon, PlusIcon, SearchIcon, SettingsIcon, SunIcon, WaypointsIcon } from "lucide-react";
 import { Equipment } from "@/components/gym/equipment-img";
 import { trackEquipment } from "@/components/gym/palette";
 import { cn } from "@/lib/utils";
@@ -26,6 +26,7 @@ const PAGE_ICON: Record<string, typeof SunIcon> = {
 	"/progress": ChartNoAxesColumnIcon,
 	"/notebook": NotebookPenIcon,
 	"/graph": WaypointsIcon,
+	"/welcome": HandIcon,
 	"/settings": SettingsIcon,
 };
 

@@ -27,7 +27,7 @@ import type {
 	ModelSlot,
 	RoleModelOverride,
 } from "../core/settings.ts";
-import { BACKGROUND_MODEL_ROLES, CACHE_RETENTIONS, COMPACTION_THRESHOLD_FLOOR, CUSTOM_MODEL_PIN_FLOOR, EXTRACTION_CHUNK_TOKENS_FLOOR, MODEL_SLOTS, WEEKLY_HOURS, WORKOUT_MINUTES, type StudySettings } from "../core/settings.ts";
+import { cleanLearnerName, BACKGROUND_MODEL_ROLES, CACHE_RETENTIONS, COMPACTION_THRESHOLD_FLOOR, CUSTOM_MODEL_PIN_FLOOR, EXTRACTION_CHUNK_TOKENS_FLOOR, MODEL_SLOTS, WEEKLY_HOURS, WORKOUT_MINUTES, type StudySettings } from "../core/settings.ts";
 import { isCourseId } from "../core/course.ts";
 import { WRITABLE_TOOL_KEYS } from "../core/pending.ts";
 import { isSearchEngineId, SEARCH_ENGINES } from "../core/search.ts";
@@ -457,7 +457,7 @@ export function parseCustomModelOverridesBody(
 }
 
 /** study (Renfy): { workoutMinutes?: 15|30|45|60, focusCourseId?: a course id
- *  (null or "" clears it), reviews?: boolean }. Strict: anything else is a 400. */
+ *  (null or "" clears it), reviews?: boolean, learnerName?: text (empty clears it) }. Strict: anything else is a 400. */
 export function parseStudySettingsBody(body: unknown): SettingsBodyResult<StudySettings> {
 	const raw = asRecord(body);
 	if (!raw) return { ok: false, error: "Invalid JSON body" };
@@ -481,6 +481,11 @@ export function parseStudySettingsBody(body: unknown): SettingsBodyResult<StudyS
 			return { ok: false, error: `weeklyHours must be one of ${WEEKLY_HOURS.join(", ")}` };
 		}
 		settings.weeklyHours = raw.weeklyHours as number;
+	}
+	if (raw.learnerName !== undefined && raw.learnerName !== null) {
+		if (typeof raw.learnerName !== "string") return { ok: false, error: "learnerName must be text" };
+		const name = cleanLearnerName(raw.learnerName);
+		if (name) settings.learnerName = name;
 	}
 	return { ok: true, settings };
 }

@@ -6,7 +6,7 @@
  */
 import { useEffect, useState } from "react";
 import { WEEKLY_HOURS, WORKOUT_MINUTES, type StudySettings } from "@/src/core";
-import { SettingsGroup, SettingsRow, SettingsSection, ThinSelect, Toggle } from "./controls.tsx";
+import { CommitInput, SettingsGroup, SettingsRow, SettingsSection, ThinSelect, Toggle } from "./controls.tsx";
 
 export interface CourseChoice {
 	id: string;
@@ -20,6 +20,8 @@ export interface StudyBody {
 	focusCourseId: string | null;
 	reviews: boolean;
 	weeklyHours: number;
+	/** What Renfy calls the learner; empty clears it. */
+	learnerName: string;
 }
 
 const LAST_USED = "";
@@ -32,6 +34,7 @@ export function composeStudy(study: StudySettings | undefined, change: Partial<S
 		focusCourseId: study?.focusCourseId ?? null,
 		reviews: study?.reviews ?? true,
 		weeklyHours: study?.weeklyHours ?? 5,
+		learnerName: study?.learnerName ?? "",
 		...change,
 	};
 }
@@ -50,6 +53,17 @@ export function StudySectionBody({
 	const offered = courses.filter((c) => !c.archived || c.id === current.focusCourseId);
 	return (
 		<SettingsSection title="Study" hint="How Renfy plans your day." testid="section-study">
+			<SettingsGroup label="About you" testid="group-about">
+				<SettingsRow label="What should Renfy call you?" hint="Used to greet you on Today. Leave it empty for no greeting." testid="row-learner-name">
+					<CommitInput
+						value={current.learnerName}
+						placeholder="Your first name"
+						ariaLabel="Your name"
+						testid="input-learner-name"
+						onCommit={(next) => onSave(composeStudy(study, { learnerName: next }))}
+					/>
+				</SettingsRow>
+			</SettingsGroup>
 			<SettingsGroup label="Daily workout" testid="group-workout">
 				<SettingsRow label="How long is a workout?" hint="Today suggests enough steps to fill this time." testid="row-workout-minutes">
 					<div role="radiogroup" aria-label="Workout length" className="flex flex-wrap gap-1.5">

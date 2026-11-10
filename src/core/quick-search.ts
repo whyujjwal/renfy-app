@@ -36,6 +36,7 @@ const PAGES: [string, string, string][] = [
 	["Progress", "/progress", "Your week, calendar and pace"],
 	["Notebook", "/notebook", "Every takeaway you wrote"],
 	["Knowledge graph", "/graph", "What you know and how it links"],
+	["Welcome", "/welcome", "The three-step start: your name, a first track, your workout length"],
 	["Settings", "/settings", "AI, study, appearance"],
 ];
 const ACTIONS: [string, string, string][] = [

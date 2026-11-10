@@ -27,6 +27,7 @@ export * from "./course.ts";
 export * from "./course-library.ts";
 export * from "./study.ts";
 export * from "./today.ts";
+export * from "./welcome.ts";
 export * from "./today-sets.ts";
 export * from "./quick-search.ts";
 export * from "./lesson-link.ts";

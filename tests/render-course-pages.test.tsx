@@ -39,7 +39,7 @@ function summary(overrides: Partial<CourseSummary>): CourseSummary {
 	};
 }
 
-const library = [{ id: "d2l", title: "Dive into Deep Learning", summary: "The open deep learning book.", sections: 189, hours: 60 }];
+const library = [{ id: "d2l", title: "Dive into Deep Learning", summary: "The open deep learning book.", sections: 189, hours: 60, unit: "section" as const }];
 
 function renderList(courses: CourseSummary[], lib = library) {
 	return renderToStaticMarkup(<CoursesBody courses={courses} library={lib} busyId={null} error={null} onAdd={noop} onRestore={noop} />);

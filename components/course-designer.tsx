@@ -138,6 +138,9 @@ function FormView({ form, onForm, onDesign, busy, error }: Pick<DesignerBodyProp
 					Already have a list?{" "}
 					<Link href="/tracks/import" className="font-semibold text-[var(--gym-cobalt-text)] hover:underline">Import it</Link>
 				</p>
+				<p className="mt-2 text-sm text-muted-foreground">
+					<Link href="/tracks" data-testid="ready-made-link" className="font-semibold text-[var(--gym-cobalt-text)] hover:underline">Or start from a ready-made track</Link>
+				</p>
 			</DesignStage>
 			<div className={COLUMN}>
 				<ErrorLine error={error} />
