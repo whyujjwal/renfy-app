@@ -15,6 +15,7 @@ import { providerKeyMissing } from "../core/settings.ts";
 import { connectionBackgroundAllowed, isSubscriptionProvider } from "../agent/subscription-connections.ts";
 import { runCourseDesigner } from "../agent/subagents/course-designer.ts";
 import type { PiEngine } from "../agent/models.ts";
+import type { ModelRole } from "../../config.ts";
 import type { SearchProvider } from "../core/search.ts";
 import { readDesign, writeDesign, type DesignRecord } from "../store/course-designs.ts";
 import { readCourseProgressFor, readStoredCourse, writeCourseProgressFor, writeStoredCourse } from "../store/courses.ts";
@@ -51,8 +52,8 @@ function registry(): DesignRegistry {
 }
 
 /** The engine for a new design, or the plain reason it can't run (the job runner's gate). */
-function defaultEngine(): PiEngine | undefined | { error: string } {
-	const engine = resolveEngine("courseDesigner");
+export function engineWithGate(role: ModelRole): PiEngine | undefined | { error: string } {
+	const engine = resolveEngine(role);
 	if (!engine) return undefined;
 	const provider = engine.model.provider;
 	const label = AUTH_PROVIDER_KEYS.find((p) => p.id === provider)?.label ?? provider;
@@ -69,7 +70,7 @@ function defaultEngine(): PiEngine | undefined | { error: string } {
 
 export const defaultDeps: DesignDeps = {
 	run: runCourseDesigner,
-	engine: defaultEngine,
+	engine: () => engineWithGate("courseDesigner"),
 	search: searchProvider,
 	now: () => new Date(),
 	newId: () => newCourseId("d", 8),

@@ -50,6 +50,7 @@ export { runPiTurn, piTurnResponse, type PiTurnHandle, type PiTurnSpec } from ".
 export * from "./observability.ts";
 export * from "./course.ts";
 export * from "./courses.ts";
+export * from "./review-judge.ts";
 export * from "./today.ts";
 export * from "./lesson-link.ts";
 export * from "./model-catalog.ts";

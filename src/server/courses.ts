@@ -89,7 +89,7 @@ function d2lDefinition(): CourseDefinition | null {
 	return { ...d2lCourse(sections), ...(d2lArchived() ? { archived: true } : {}) };
 }
 
-function courseById(id: string): CourseDefinition | null {
+export function courseById(id: string): CourseDefinition | null {
 	if (id === D2L_COURSE_ID) return d2lDefinition();
 	return isCourseId(id) ? readStoredCourse(id) : null;
 }

@@ -330,6 +330,8 @@ export const ROLE_SLOT: Readonly<Record<ModelRole, ModelSlotName>> = {
 	auditor: "cheap",
 	// Planning a whole course is judgement work: the tutor model.
 	courseDesigner: "strong",
+	// Judging a finished review is a small reading job: the helper model.
+	reviewJudge: "cheap",
 	visualMaker: "vision",
 	pdfReader: "vision",
 };

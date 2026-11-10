@@ -31,7 +31,7 @@ export type BudgetInfo =
 			resetsAtMs: number | null;
 	  };
 
-export type Work = "turn" | "job" | "compaction" | "extraction" | "design";
+export type Work = "turn" | "job" | "compaction" | "extraction" | "design" | "review";
 
 const cache = new Map<string, { mtime: number; entitlement: Entitlement | null }>();
 export function readEntitlement(file: string): Entitlement | null {
@@ -137,7 +137,7 @@ export const refusalText = (r: Refusal): string => noticeText(r.notice);
 export function admit(work: Work, sessionOpen: boolean, env: Env = process.env, now: number = Date.now()): Refusal | null {
 	const info = budgetInfo(env, now);
 	if (!info.active || !info.limited || info.state === "ok") return null;
-	if (info.state === "used" && sessionOpen && (work === "turn" || work === "job" || work === "compaction")) return null;
+	if (info.state === "used" && sessionOpen && (work === "turn" || work === "job" || work === "review" || work === "compaction")) return null;
 	const notice = noticeFor(info)!;
 	return { code: info.state === "unavailable" ? "budget_unavailable" : "budget_used", status: 402, error: notice.title, notice };
 }
