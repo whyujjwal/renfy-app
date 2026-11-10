@@ -150,8 +150,8 @@ export function providerKeyLabel(id: string, providers: readonly ProviderKeyInfo
 export function keyStatusLine(status: AuthKeyStatus): string {
 	if (!status.present || !status.masked) return "not set";
 	const tail = status.masked.replace(/ \((\d+) chars\)$/, "");
-	const chars = status.masked.match(/\((\d+) chars\)$/)?.[1] ?? "?";
-	return `${tail} · ${chars}${status.source === "env" ? " · env" : ""}`;
+	const chars = status.masked.match(/\((\d+) chars\)$/)?.[1];
+	return `${tail}${chars ? ` · ${chars}` : ""}${status.source === "env" ? " · env" : ""}`;
 }
 
 /** One table row: label left, tiny docs link + status right. Writable

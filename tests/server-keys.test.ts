@@ -79,6 +79,15 @@ describe("boot fill-gap + precedence", () => {
 		assert.equal(externalCliEnv().OPENROUTER_API_KEY, ENV_OWNED, "external CLIs retain launch-env ownership");
 	});
 
+	it("hosted: an environment key shows no characters at all", () => {
+		const rows = resolveKeyStatuses({}, { OPENROUTER_API_KEY: ENV_OWNED }, new Set(["OPENROUTER_API_KEY"]), new Set(["OPENROUTER_API_KEY"]), true);
+		const row = rows.find((s) => s.id === "OPENROUTER_API_KEY")!;
+		assert.equal(row.present, true);
+		assert.equal(row.masked, "••••");
+		const own = resolveKeyStatuses({ OPENROUTER_API_KEY: "sk-own-123456" }, {}, new Set(), new Set(["OPENROUTER_API_KEY"]), true).find((s) => s.id === "OPENROUTER_API_KEY")!;
+		assert.equal(own.masked, "…3456 (13 chars)", "a person's own key still shows its tail");
+	});
+
 	it("unknown file var: fill-gapped into env, surfaced as a generic row", () => {
 		assert.equal(process.env.FUTURE_PLANS_TOKEN, "opaque-plans-token", "reflected at boot");
 		assert.equal(externalCliEnv().FUTURE_PLANS_TOKEN, undefined, "external CLIs exclude unknown file-only injections too");
