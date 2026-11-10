@@ -53,6 +53,8 @@ export interface TodayView {
 	weekMinutes: number;
 	goalMinutes: number;
 	counts: { lessons: number; practice: number; studyDays: number };
+	/** Takeaways due for a Recall drill (src/core/recall.ts); absent or 0 when none. */
+	recallDue?: number;
 }
 
 /** What a session is waiting on, as a sentence, or "" when nothing is. */
@@ -71,6 +73,8 @@ export function buildTodayView(input: {
 	study: TodayStudy;
 	/** Estimated minutes per local day (sessions plus the learning log). */
 	minutesByDay?: ReadonlyMap<string, number>;
+	/** How many Recall cards are due. */
+	recallDue?: number;
 }): TodayView {
 	const today = localDay(input.now);
 	const sectionOf = new Map<string, { section: CourseSectionView; courseTitle: string }>();
@@ -109,6 +113,7 @@ export function buildTodayView(input: {
 		study: input.study,
 		weekMinutes: weekMinutes(input.minutesByDay ?? new Map(), today),
 		goalMinutes: (input.study.weeklyHours ?? 5) * 60,
+		...(input.recallDue ? { recallDue: input.recallDue } : {}),
 		counts: {
 			lessons: input.sessions.filter((s) => s.kind === "teach").length,
 			practice: input.sessions.filter((s) => s.kind === "practice").length,

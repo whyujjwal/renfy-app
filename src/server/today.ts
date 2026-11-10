@@ -10,6 +10,7 @@
 import { buildTodayView, type TodaySession, type TodayView } from "../core/today.ts";
 import { courseViews } from "./courses.ts";
 import { collectStudyActivity } from "./study-activity.ts";
+import { recallView } from "./recall.ts";
 import { effectiveSettings, stores } from "./stores.ts";
 
 export function todayView(now = new Date()): TodayView {
@@ -28,5 +29,5 @@ export function todayView(now = new Date()): TodayView {
 	const { activity, minutes } = collectStudyActivity(now, courses, summaries);
 
 	const { study } = effectiveSettings();
-	return buildTodayView({ now, sessions, activity, courses, study, minutesByDay: minutes });
+	return buildTodayView({ now, sessions, activity, courses, study, minutesByDay: minutes, recallDue: recallView(now, undefined, summaries).due });
 }

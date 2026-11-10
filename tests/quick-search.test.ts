@@ -44,7 +44,7 @@ const byId = (id: string) => index.find((i) => i.id === id)!;
 
 describe("the quick search index", () => {
 	it("lists the pages and the things to start", () => {
-		assert.deepEqual(index.filter((i) => i.group === "go").map((i) => i.href), ["/", "/tracks", "/progress", "/notebook", "/profile", "/graph", "/welcome", "/settings"]);
+		assert.deepEqual(index.filter((i) => i.group === "go").map((i) => i.href), ["/", "/tracks", "/progress", "/notebook", "/recall", "/profile", "/graph", "/welcome", "/settings"]);
 		assert.deepEqual(index.filter((i) => i.group === "do").map((i) => i.title), ["New lesson", "New practice session", "Add a track", "Import a list"]);
 	});
 
@@ -83,7 +83,7 @@ describe("searching", () => {
 	it("with nothing typed shows pages, starters, tracks and recent sessions, not every section", () => {
 		const r = searchQuick(index, "  ");
 		assert.equal(r.filter((i) => i.group === "section").length, 0);
-		assert.equal(r.filter((i) => i.group === "go").length, 8);
+		assert.equal(r.filter((i) => i.group === "go").length, 9);
 		assert.equal(r.filter((i) => i.group === "track").length, 2);
 		assert.equal(r.filter((i) => i.group === "session").length, 3);
 	});
@@ -105,6 +105,7 @@ describe("searching", () => {
 
 	it("finds pages and sessions too, and nothing for nonsense", () => {
 		assert.equal(searchQuick(index, "notebook")[0]!.href, "/notebook");
+		assert.equal(searchQuick(index, "recall")[0]!.href, "/recall");
 		assert.equal(searchQuick(index, "sky blue")[0]!.id, "session:chat_old");
 		assert.deepEqual(searchQuick(index, "zzzqqq"), []);
 	});

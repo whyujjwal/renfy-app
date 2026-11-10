@@ -33,6 +33,7 @@ import { WelcomeFlow } from "@/components/welcome/welcome-flow";
 import {
 	defaultSet,
 	greetingLine,
+	recallLine,
 	sessionNeeds,
 	streakSentence,
 	TAKEAWAY_MAX,
@@ -499,6 +500,23 @@ function RecentList({ items }: { items: readonly TodayItem[] }) {
 
 const sectionTitle = "font-display text-[19px] font-bold leading-tight";
 
+/** A quiet way into Recall when takeaways are due: no tutor, about two minutes. */
+function RecallEntry({ due }: { due: number }) {
+	return (
+		<Link
+			href="/recall"
+			data-testid="today-recall"
+			className="group mx-1 flex items-center justify-between gap-4 rounded-xl border border-border bg-card px-5 py-3.5 outline-none transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 max-md:min-h-12"
+		>
+			<span className="min-w-0 text-[15px]">{recallLine(due)}</span>
+			<span className="inline-flex shrink-0 items-center gap-1.5 text-[13.5px] font-semibold text-[var(--gym-cobalt-text)] group-hover:underline">
+				Recall
+				<ArrowRightIcon className="size-4" aria-hidden="true" />
+			</span>
+		</Link>
+	);
+}
+
 /** The page body: pure props in, markup out (the render-test seam). */
 export function TodayBody({
 	view,
@@ -554,6 +572,7 @@ export function TodayBody({
 				/>
 			)}
 			{error && <StartError message={error} />}
+			{view.recallDue ? <RecallEntry due={view.recallDue} /> : null}
 
 			<div className="grid gap-x-10 gap-y-9 px-1 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)]">
 				<section aria-label="This week">
