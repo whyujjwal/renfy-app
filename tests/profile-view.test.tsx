@@ -16,6 +16,7 @@ const view = (over: Partial<ProfileView> = {}): ProfileView => ({
 	since: "2026-11",
 	topics: [topic(1)],
 	calibration: null,
+	trackResults: [],
 	calibrationHint: "Answer 'how sure' on a few more reviews to see how well your confidence matches your results.",
 	tracks: [{ id: "t", title: "Linear Algebra", done: 3, total: 8, line: "Section 4 of 8.", lastActiveOn: "2026-11-09" }],
 	takeaways: [

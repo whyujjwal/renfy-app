@@ -36,6 +36,8 @@ export interface SaveContext {
 	/** Section takeaway ids (`<trackId>:<sectionId>`) that exist. */
 	takeawayIds: readonly string[];
 	root?: string;
+	/** The view to publish from; the live one when left out (tests pass their own). */
+	view?: ProfileView;
 }
 
 function liveContext(): SaveContext {
@@ -70,7 +72,7 @@ export function saveProfileSettings(
 	}
 	if (next.public && (!c.hosted || !next.name)) next.public = false;
 	writeProfileSettings(next, c.root);
-	republishProfile(new Date(), { root: c.root, hosted: c.hosted, build: () => ({ view: profileView().view, settings: next }) });
+	republishProfile(new Date(), { root: c.root, hosted: c.hosted, build: () => ({ view: c.view ?? profileView().view, settings: next }) });
 	return { ok: true, settings: next };
 }
 
@@ -100,5 +102,11 @@ export function republishProfile(now: Date = new Date(), deps: RepublishDeps = {
 		writePublicProfile(publicProfile(built.view, built.settings), deps.root);
 	} catch (err) {
 		console.error(`[lh] profile republish failed: ${err instanceof Error ? err.message : String(err)}`);
+		// Fail closed: never leave an old public file serving what may have been withdrawn.
+		try {
+			removePublicProfile(deps.root);
+		} catch {
+			/* best effort */
+		}
 	}
 }

@@ -42,6 +42,8 @@ export interface ProfileView {
 	topics: ProfileTopic[];
 	calibration: { sentence: string } | null;
 	calibrationHint: string | null;
+	/** Each track's review results: private; lets the public file recompute calibration from visible tracks only. Never published. */
+	trackResults: { trackId: string; results: ReviewResult[] }[];
 	tracks: ProfileTrack[];
 	/** Every section takeaway, newest first; sharing is applied later. */
 	takeaways: ProfileTakeaway[];
@@ -200,6 +202,7 @@ export function buildProfile(input: {
 		topics,
 		calibration: cal,
 		calibrationHint: cal ? null : CALIBRATION_HINT,
+		trackResults: live.map((c) => ({ trackId: c.id, results: allSections(c).flatMap((s) => s.reviewResults) })),
 		tracks,
 		takeaways,
 		days,
@@ -276,6 +279,9 @@ export interface PublicProfile {
 
 export const PUBLIC_TOPICS_MAX = 12;
 export const PUBLIC_TAKEAWAYS_MAX = 10;
+export const PUBLIC_TRACKS_MAX = 50;
+export const PUBLIC_TEXT_MAX = 200;
+const clip = (s: string): string => Array.from(s).slice(0, PUBLIC_TEXT_MAX).join("");
 const round2 = (n: number): number => Math.round(n * 100) / 100;
 
 export function publicProfile(view: ProfileView, settings: ProfileSettings): PublicProfile {
@@ -295,7 +301,7 @@ export function publicProfile(view: ProfileView, settings: ProfileSettings): Pub
 		const order: string[] = [];
 		for (const t of visible) if (!order.includes(t.trackId)) order.push(t.trackId);
 		out.topics = visible.slice(0, PUBLIC_TOPICS_MAX).map((t) => ({
-			name: t.name,
+			name: clip(t.name),
 			strength: round2(t.strength),
 			marker: t.marker === null ? null : round2(t.marker),
 			label: t.label,
@@ -307,17 +313,22 @@ export function publicProfile(view: ProfileView, settings: ProfileSettings): Pub
 		// The map is drawn from the topics, so it needs them to be public.
 		if (shown("map") && out.topics.length > 0) out.map = true;
 	}
-	if (shown("calibration") && view.calibration) out.calibration = view.calibration.sentence;
+	if (shown("calibration")) {
+		// Recomputed from visible tracks only: a hidden track's reviews must not move the public sentence.
+		const cal = calibration(view.trackResults.filter((t) => !hiddenTrack(t.trackId)).flatMap((t) => t.results));
+		if (cal) out.calibration = cal.sentence;
+	}
 	if (shown("tracks")) {
 		out.tracks = view.tracks
 			.filter((t) => !hiddenTrack(t.id))
-			.map((t) => ({ title: t.title, done: t.done, total: t.total, line: t.line, lastActiveOn: t.lastActiveOn }));
+			.slice(0, PUBLIC_TRACKS_MAX)
+			.map((t) => ({ title: clip(t.title), done: t.done, total: t.total, line: clip(t.line), lastActiveOn: t.lastActiveOn }));
 	}
 	if (shown("takeaways")) {
 		const picked = view.takeaways
 			.filter((t) => settings.sharedTakeaways.includes(t.id) && !settings.hiddenTracks.some((id) => t.id.startsWith(`${id}:`)))
 			.slice(0, PUBLIC_TAKEAWAYS_MAX)
-			.map((t) => ({ text: t.text, section: t.section, on: t.on }));
+			.map((t) => ({ text: t.text, section: clip(t.section), on: t.on }));
 		if (picked.length > 0) out.takeaways = picked;
 	}
 	if (shown("calendar")) out.days = view.days.filter((d) => d.level > 0).map((d) => ({ day: d.day, level: d.level === 2 ? 2 : 1 }));

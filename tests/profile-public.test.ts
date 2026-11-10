@@ -29,6 +29,7 @@ function sampleView(topicCount = 3): ProfileView {
 		],
 		calibration: { sentence: "Well calibrated: when I say I'm very sure, I'm right about 9 times in 10." },
 		calibrationHint: null,
+		trackResults: [{ trackId: "t1", results: Array.from({ length: 10 }, () => ({ sure: 3 as const, verdict: "got" as const, note: "" })) }],
 		tracks: [
 			{ id: "t1", title: "Python", done: 3, total: 9, line: "Section 4 of 9.", lastActiveOn: "2026-11-09" },
 			{ id: "t2", title: "Hidden track", done: 1, total: 4, line: "Section 2 of 4.", lastActiveOn: null },
@@ -93,7 +94,7 @@ describe("publicProfile", () => {
 		for (const k of ["topics", "moreTopics", "calibration", "tracks", "takeaways"]) assert.ok(!(k in p), k);
 	});
 	it("omits takeaways, moreTopics and calibration when empty (keys absent)", () => {
-		const view = { ...sampleView(), calibration: null };
+		const view = { ...sampleView(), calibration: null, trackResults: [] };
 		const p = publicProfile(view, on());
 		assert.ok(!("takeaways" in p) && !("moreTopics" in p) && !("calibration" in p));
 	});
@@ -112,6 +113,31 @@ describe("publicProfile", () => {
 		assert.equal(p.since, "2026-01");
 		assert.equal(p.hoursPerWeek, 4.5);
 		assert.equal(p.builtOn, "2026-11-10");
+	});
+});
+
+const jud = (n: number, verdict: "got" | "lost") =>
+	Array.from({ length: n }, () => ({ sure: 3 as const, verdict, note: "" }));
+
+describe("public calibration and bounds", () => {
+	it("calibration ignores hidden tracks and needs 10 judged answers among visible ones", () => {
+		const view = { ...sampleView(), trackResults: [{ trackId: "t1", results: jud(4, "got") }, { trackId: "t2", results: jud(20, "lost") }] } as ProfileView;
+		assert.ok(!("calibration" in publicProfile(view, on({ hiddenTracks: ["t2"] }))));
+		const both = { ...view, trackResults: [{ trackId: "t1", results: jud(10, "got") }, { trackId: "t2", results: jud(20, "lost") }] } as ProfileView;
+		const shown = publicProfile(both, on({ hiddenTracks: ["t2"] })).calibration!;
+		const alone = publicProfile({ ...both, trackResults: [both.trackResults[0]!] } as ProfileView, on()).calibration!;
+		assert.equal(shown, alone);
+		assert.notEqual(publicProfile(both, on()).calibration, shown);
+	});
+	it("bounds tracks and long strings", () => {
+		const long = "é".repeat(300);
+		const view = sampleView();
+		view.tracks = Array.from({ length: 60 }, (_, i) => ({ id: `x${i}`, title: long, done: 0, total: 1, line: long, lastActiveOn: null }));
+		view.topics = [{ ...topic(0), name: long }];
+		view.takeaways = [{ id: "x0:1", text: "t", section: long, on: null }];
+		const p = publicProfile(view, on({ sharedTakeaways: ["x0:1"] }));
+		assert.equal(p.tracks!.length, 50);
+		for (const s of [p.tracks![0]!.title, p.tracks![0]!.line, p.topics![0]!.name, p.takeaways![0]!.section]) assert.equal(Array.from(s).length, 200);
 	});
 });
 
@@ -152,6 +178,31 @@ describe("the public file", () => {
 			console.error = orig;
 		}
 		assert.ok(logged.some((l) => l.includes("[lh]") && l.includes("boom")));
+	});
+	it("a failed republish removes the old file instead of leaving it", () => {
+		const root = fs.mkdtempSync(path.join(tmp, "root-"));
+		store.writePublicProfile(publicProfile(sampleView(), on()), root);
+		const orig = console.error;
+		console.error = () => {};
+		try {
+			assert.doesNotThrow(() => server.republishProfile(new Date(), { root, hosted: true, build: () => { throw new Error("boom"); } }));
+		} finally {
+			console.error = orig;
+		}
+		assert.ok(!fs.existsSync(file(root)));
+	});
+	it("hiding a track or un-sharing a takeaway rewrites the file at once", () => {
+		const root = fs.mkdtempSync(path.join(tmp, "root-"));
+		const ctx = { hosted: true, trackIds: ["t1", "t2"], takeawayIds: ["t1:1.1", "t2:1.1"], root, view: sampleView() };
+		const read = () => JSON.parse(fs.readFileSync(file(root), "utf-8")) as { takeaways?: { text: string }[]; tracks?: { title: string }[] };
+		server.saveProfileSettings({ public: true, name: "Ann", sharedTakeaways: ["t1:1.1", "t2:1.1"] }, ctx);
+		assert.ok(read().tracks!.some((t) => t.title === "Hidden track"));
+		assert.equal(read().takeaways!.length, 2);
+		server.saveProfileSettings({ hiddenTracks: ["t2"] }, ctx);
+		assert.ok(!read().tracks!.some((t) => t.title === "Hidden track"));
+		assert.deepEqual(read().takeaways!.map((t) => t.text), ["Broadcasting stretches the smaller tensor."]);
+		server.saveProfileSettings({ sharedTakeaways: [] }, ctx);
+		assert.ok(!("takeaways" in read()));
 	});
 	it("saving settings republishes", () => {
 		const root = fs.mkdtempSync(path.join(tmp, "root-"));
