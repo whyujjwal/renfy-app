@@ -5,7 +5,7 @@
  */
 import type { CourseSectionView, CourseView } from "./course.ts";
 import type { ProgressView } from "./progress.ts";
-import { addDays, localDay, REVIEW_STEPS, type ReviewResult } from "./study.ts";
+import { addDays, localDay, REVIEW_STEPS, type ReviewResult, type ReviewVerdict, type Sure } from "./study.ts";
 
 export type TopicLabel = "solid" | "fading" | "building" | "just-started";
 export const TOPIC_LABELS: Record<TopicLabel, string> = {
@@ -42,8 +42,6 @@ export interface ProfileView {
 	topics: ProfileTopic[];
 	calibration: { sentence: string } | null;
 	calibrationHint: string | null;
-	/** Each track's review results: private; lets the public file recompute calibration from visible tracks only. Never published. */
-	trackResults: { trackId: string; results: ReviewResult[] }[];
 	tracks: ProfileTrack[];
 	/** Every section takeaway, newest first; sharing is applied later. */
 	takeaways: ProfileTakeaway[];
@@ -146,6 +144,18 @@ function buildTopic(track: CourseView, chapter: { chapter: number; title: string
 	};
 }
 
+/** One track's judged answers, reduced to how sure and the verdict: no notes. Server-only: the public file recomputes calibration from these. */
+export interface TrackCalibration { trackId: string; results: { sure?: Sure; verdict?: ReviewVerdict }[] }
+
+export function calibrationInputs(courses: readonly CourseView[]): TrackCalibration[] {
+	return courses
+		.filter((c) => c.available && !c.archived)
+		.map((c) => ({
+			trackId: c.id,
+			results: c.chapters.flatMap((ch) => ch.sections.flatMap((s) => s.reviewResults)).flatMap((r) => (r ? [{ sure: r.sure, verdict: r.verdict }] : [])),
+		}));
+}
+
 export function buildProfile(input: {
 	courses: readonly CourseView[];
 	progress: ProgressView;
@@ -202,7 +212,6 @@ export function buildProfile(input: {
 		topics,
 		calibration: cal,
 		calibrationHint: cal ? null : CALIBRATION_HINT,
-		trackResults: live.map((c) => ({ trackId: c.id, results: allSections(c).flatMap((s) => s.reviewResults) })),
 		tracks,
 		takeaways,
 		days,
@@ -268,7 +277,7 @@ export interface PublicProfile {
 	bio: string;
 	since: string | null;
 	hoursPerWeek: number | null;
-	topics?: { name: string; strength: number; marker: number | null; label: TopicLabel; fadesOn: string | null; track: number; sections: number }[];
+	topics?: { name: string; strength: number; marker: number | null; label: TopicLabel; fadesOn: string | null; track: number; trackName?: string; sections: number }[];
 	moreTopics?: number;
 	calibration?: string;
 	tracks?: { title: string; done: number; total: number; line: string; lastActiveOn: string | null }[];
@@ -284,7 +293,7 @@ export const PUBLIC_TEXT_MAX = 200;
 const clip = (s: string): string => Array.from(s).slice(0, PUBLIC_TEXT_MAX).join("");
 const round2 = (n: number): number => Math.round(n * 100) / 100;
 
-export function publicProfile(view: ProfileView, settings: ProfileSettings): PublicProfile {
+export function publicProfile(view: ProfileView, settings: ProfileSettings, calibrationOf: readonly TrackCalibration[] = []): PublicProfile {
 	const shown = (b: ProfileBlock) => !settings.hide.includes(b);
 	const hiddenTrack = (id: string) => settings.hiddenTracks.includes(id);
 	const out: PublicProfile = {
@@ -300,6 +309,8 @@ export function publicProfile(view: ProfileView, settings: ProfileSettings): Pub
 		const visible = view.topics.filter((t) => !hiddenTrack(t.trackId));
 		const order: string[] = [];
 		for (const t of visible) if (!order.includes(t.trackId)) order.push(t.trackId);
+		const titleOf = new Map(view.tracks.map((t) => [t.id, t.title]));
+		const withMap = shown("map");
 		out.topics = visible.slice(0, PUBLIC_TOPICS_MAX).map((t) => ({
 			name: clip(t.name),
 			strength: round2(t.strength),
@@ -307,6 +318,7 @@ export function publicProfile(view: ProfileView, settings: ProfileSettings): Pub
 			label: t.label,
 			fadesOn: t.fadesOn,
 			track: order.indexOf(t.trackId),
+			...(withMap && titleOf.has(t.trackId) ? { trackName: clip(titleOf.get(t.trackId)!) } : {}),
 			sections: t.sections,
 		}));
 		if (visible.length > PUBLIC_TOPICS_MAX) out.moreTopics = visible.length - PUBLIC_TOPICS_MAX;
@@ -315,7 +327,7 @@ export function publicProfile(view: ProfileView, settings: ProfileSettings): Pub
 	}
 	if (shown("calibration")) {
 		// Recomputed from visible tracks only: a hidden track's reviews must not move the public sentence.
-		const cal = calibration(view.trackResults.filter((t) => !hiddenTrack(t.trackId)).flatMap((t) => t.results));
+		const cal = calibration(calibrationOf.filter((t) => !hiddenTrack(t.trackId)).flatMap((t) => t.results));
 		if (cal) out.calibration = cal.sentence;
 	}
 	if (shown("tracks")) {

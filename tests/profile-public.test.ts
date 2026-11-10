@@ -29,7 +29,6 @@ function sampleView(topicCount = 3): ProfileView {
 		],
 		calibration: { sentence: "Well calibrated: when I say I'm very sure, I'm right about 9 times in 10." },
 		calibrationHint: null,
-		trackResults: [{ trackId: "t1", results: Array.from({ length: 10 }, () => ({ sure: 3 as const, verdict: "got" as const, note: "" })) }],
 		tracks: [
 			{ id: "t1", title: "Python", done: 3, total: 9, line: "Section 4 of 9.", lastActiveOn: "2026-11-09" },
 			{ id: "t2", title: "Hidden track", done: 1, total: 4, line: "Section 2 of 4.", lastActiveOn: null },
@@ -44,14 +43,15 @@ function sampleView(topicCount = 3): ProfileView {
 	};
 }
 // Strings that must never appear.
+const GOT10 = [{ trackId: "t1", results: Array.from({ length: 10 }, () => ({ sure: 3 as const, verdict: "got" as const })) }];
 const SECRETS = ["chat_abc", "Review of Python", "t1:", "t2:", "logged reading", "@example.com", "Hidden track", "Hidden topic", "From the hidden track", "Unshared thought"];
 const on = (over = {}) => ({ ...EMPTY_PROFILE_SETTINGS, name: "Ujjwal", public: true, ...over });
 
 describe("publicProfile", () => {
 	it("only the named fields are published", () => {
-		const p = publicProfile(sampleView(), on());
+		const p = publicProfile(sampleView(), on(), GOT10);
 		assert.deepEqual(Object.keys(p).sort(), ["bio", "builtOn", "calibration", "days", "hoursPerWeek", "map", "name", "since", "topics", "tracks", "version"].sort());
-		assert.deepEqual(Object.keys(p.topics![0]!).sort(), ["fadesOn", "label", "marker", "name", "sections", "strength", "track"]);
+		assert.deepEqual(Object.keys(p.topics![0]!).sort(), ["fadesOn", "label", "marker", "name", "sections", "strength", "track", "trackName"]);
 		assert.deepEqual(Object.keys(p.tracks![0]!).sort(), ["done", "lastActiveOn", "line", "title", "total"]);
 		assert.deepEqual(Object.keys(p.days![0]!).sort(), ["day", "level"]);
 		assert.equal(p.version, 1);
@@ -69,7 +69,7 @@ describe("publicProfile", () => {
 		assert.equal(p.topics!.find((t) => t.name === "Hidden topic")!.track, 1);
 	});
 	it("nothing private can ride along", () => {
-		const text = JSON.stringify(publicProfile(sampleView(), on({ name: "U", hiddenTracks: ["t2"], sharedTakeaways: ["t1:1.1", "t2:1.1"] })));
+		const text = JSON.stringify(publicProfile(sampleView(), on({ name: "U", hiddenTracks: ["t2"], sharedTakeaways: ["t1:1.1", "t2:1.1"] }), GOT10));
 		for (const secret of SECRETS.filter((s) => s !== "Review of Python")) assert.ok(!text.includes(secret), secret);
 		assert.ok(!text.includes("chat_"));
 	});
@@ -94,7 +94,7 @@ describe("publicProfile", () => {
 		for (const k of ["topics", "moreTopics", "calibration", "tracks", "takeaways"]) assert.ok(!(k in p), k);
 	});
 	it("omits takeaways, moreTopics and calibration when empty (keys absent)", () => {
-		const view = { ...sampleView(), calibration: null, trackResults: [] };
+		const view = { ...sampleView(), calibration: null };
 		const p = publicProfile(view, on());
 		assert.ok(!("takeaways" in p) && !("moreTopics" in p) && !("calibration" in p));
 	});
@@ -117,17 +117,25 @@ describe("publicProfile", () => {
 });
 
 const jud = (n: number, verdict: "got" | "lost") =>
-	Array.from({ length: n }, () => ({ sure: 3 as const, verdict, note: "" }));
+	Array.from({ length: n }, () => ({ sure: 3 as const, verdict }));
 
 describe("public calibration and bounds", () => {
 	it("calibration ignores hidden tracks and needs 10 judged answers among visible ones", () => {
-		const view = { ...sampleView(), trackResults: [{ trackId: "t1", results: jud(4, "got") }, { trackId: "t2", results: jud(20, "lost") }] } as ProfileView;
-		assert.ok(!("calibration" in publicProfile(view, on({ hiddenTracks: ["t2"] }))));
-		const both = { ...view, trackResults: [{ trackId: "t1", results: jud(10, "got") }, { trackId: "t2", results: jud(20, "lost") }] } as ProfileView;
-		const shown = publicProfile(both, on({ hiddenTracks: ["t2"] })).calibration!;
-		const alone = publicProfile({ ...both, trackResults: [both.trackResults[0]!] } as ProfileView, on()).calibration!;
+		const view = sampleView();
+		const few = [{ trackId: "t1", results: jud(4, "got") }, { trackId: "t2", results: jud(20, "lost") }];
+		assert.ok(!("calibration" in publicProfile(view, on({ hiddenTracks: ["t2"] }), few)));
+		const both = [{ trackId: "t1", results: jud(10, "got") }, { trackId: "t2", results: jud(20, "lost") }];
+		const shown = publicProfile(view, on({ hiddenTracks: ["t2"] }), both).calibration!;
+		const alone = publicProfile(view, on(), [both[0]!]).calibration!;
 		assert.equal(shown, alone);
-		assert.notEqual(publicProfile(both, on()).calibration, shown);
+		assert.notEqual(publicProfile(view, on(), both).calibration, shown);
+	});
+	it("map topics carry the track's name only when the map is on, and not for hidden tracks", () => {
+		const p = publicProfile(sampleView(), on({ hiddenTracks: ["t2"] }));
+		assert.ok(p.topics!.every((t) => t.trackName === "Python"));
+		const off = publicProfile(sampleView(), on({ hide: ["map"] }));
+		assert.ok(off.topics!.every((t) => !("trackName" in t)));
+		assert.ok(!JSON.stringify(p).includes("Hidden track"));
 	});
 	it("bounds tracks and long strings", () => {
 		const long = "é".repeat(300);
@@ -138,6 +146,23 @@ describe("public calibration and bounds", () => {
 		const p = publicProfile(view, on({ sharedTakeaways: ["x0:1"] }));
 		assert.equal(p.tracks!.length, 50);
 		for (const s of [p.tracks![0]!.title, p.tracks![0]!.line, p.topics![0]!.name, p.takeaways![0]!.section]) assert.equal(Array.from(s).length, 200);
+	});
+});
+
+describe("the answers behind calibration stay on the server", () => {
+	it("calibrationInputs keeps only sure and verdict, never notes", async () => {
+		const { calibrationInputs } = await import("../src/core/profile.ts");
+		const sec = { reviewResults: [{ sure: 3, verdict: "got", note: "SECRET NOTE", early: true }, null] };
+		const c = { id: "t1", available: true, archived: false, chapters: [{ sections: [sec] }] };
+		const out = calibrationInputs([c] as never);
+		assert.deepEqual(out, [{ trackId: "t1", results: [{ sure: 3, verdict: "got" }] }]);
+		assert.ok(!JSON.stringify(out).includes("SECRET"));
+	});
+	it("the page's profileView (what GET /api/profile returns) has no answers", () => {
+		const r = server.profileView(new Date(2026, 10, 10, 12, 0));
+		assert.deepEqual(Object.keys(r).sort(), ["hosted", "learnerName", "settings", "view"]);
+		const text = JSON.stringify(r);
+		assert.ok(!text.includes("trackResults") && !text.includes("calibrationOf"));
 	});
 });
 
