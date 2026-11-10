@@ -6,7 +6,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { SettingsGroup, SettingsSection } from "./controls.tsx";
-import { hostingCall, shortDate, type HostingInvite, type HostingMember } from "./hosting-api.ts";
+import { PLAN_LABELS, hostingCall, shortDate, type HostingInvite, type HostingMember, type HostingPlan } from "./hosting-api.ts";
+
+const usd = (n: number) => `$${n.toFixed(2)}`;
+/** The owner's line under a member: this period's AI spend, in dollars. */
+export function spendLine(m: Pick<HostingMember, "plan" | "budgetUsd" | "spentUsd" | "periodEnd">): string {
+	if (m.budgetUsd === null) return `${PLAN_LABELS[m.plan]}. No limit. AI used so far: ${usd(m.spentUsd)}.`;
+	const span = m.plan === "trial" ? "in the trial" : "this month";
+	return `${PLAN_LABELS[m.plan]}. AI used ${span}: ${usd(m.spentUsd)} of ${usd(m.budgetUsd)}.`;
+}
 
 const STATUS_WORDS: Record<HostingMember["status"], string> = {
 	running: "Online now",
@@ -86,6 +94,10 @@ export function PeopleSection() {
 		await run(() => hostingCall(`/members/${encodeURIComponent(id)}`, { method: "PATCH", body: { disabled } }));
 		await reload();
 	}
+	async function setPlan(id: string, plan: HostingPlan) {
+		await run(() => hostingCall(`/members/${id}`, { method: "PATCH", body: { plan } }));
+		await reload();
+	}
 	async function reset(id: string) {
 		const r = await run(() => hostingCall<{ link: string }>(`/members/${encodeURIComponent(id)}/reset`, { method: "POST" }));
 		if (r) setResetLink({ id, link: r.link });
@@ -145,9 +157,19 @@ export function PeopleSection() {
 										{m.email}. {m.disabled ? "Blocked" : STATUS_WORDS[m.status]}.
 										{m.lastActiveAt ? ` Last here ${shortDate(m.lastActiveAt)}.` : ""}
 									</span>
+									<span data-testid={`plan-line-${m.id}`} className="block text-[13px] text-muted-foreground">{spendLine(m)}</span>
 								</span>
 								{m.role !== "owner" && (
-									<span className="flex flex-wrap gap-2">
+									<span className="flex flex-wrap items-center gap-2">
+										<select
+											aria-label={`Plan for ${m.name || m.email}`}
+											value={m.plan}
+											disabled={busy}
+											onChange={(e) => void setPlan(m.id, e.target.value as HostingPlan)}
+											className="h-8 rounded-lg border border-input bg-background px-2 text-sm"
+										>
+											{(Object.keys(PLAN_LABELS) as HostingPlan[]).map((p) => <option key={p} value={p}>{PLAN_LABELS[p]}</option>)}
+										</select>
 										<Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => void setDisabled(m.id, !m.disabled)}>
 											{m.disabled ? "Let back in" : "Block"}
 										</Button>

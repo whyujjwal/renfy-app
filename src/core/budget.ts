@@ -18,6 +18,8 @@ export interface PublicBudget {
 	/** "12 December", or null when there is no refill (own key, an ended or running trial). */
 	comesBack: string | null;
 	ownerName: string;
+	/** The two models this plan uses (provider:id), when locked. */
+	models?: { tutor: string; helper: string };
 	/** Present once tutoring is paused for new sessions. */
 	notice?: BudgetNotice;
 }
@@ -36,4 +38,19 @@ export function budgetNotice(input: { plan: string; ended: boolean; comesBack: s
 	const back = input.comesBack ? `Your tutoring comes back on ${input.comesBack}. ` : "";
 	const ask = input.plan === "daily" ? `If you need more before then, ask ${who}.` : `To keep going now, ask ${who} to move you up to Daily.`;
 	return { title: "You've used this month's tutoring", body: `${back}${kept}`, ask };
+}
+
+const NOTICE_TITLES = ["You've used this month's tutoring", "You've used your trial tutoring", "Your free trial has ended", "Tutoring is not available right now"];
+
+/** The notice inside a refused send: the 402 body the transport throws verbatim, or the plain text a mid-turn stop leaves. */
+export function parseBudgetRefusal(message: string | undefined): BudgetNotice | null {
+	if (!message) return null;
+	try {
+		const body = JSON.parse(message) as { code?: unknown; notice?: BudgetNotice };
+		if ((body.code === "budget_used" || body.code === "budget_unavailable") && body.notice && typeof body.notice.title === "string") return body.notice;
+	} catch {
+		// plain text
+	}
+	const title = NOTICE_TITLES.find((t) => message.startsWith(t));
+	return title ? { title, body: message.slice(title.length).replace(/^\.\s*/, "").trim(), ask: "" } : null;
 }

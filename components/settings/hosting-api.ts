@@ -33,7 +33,15 @@ export interface HostingMember {
 	lastActiveAt?: string;
 	disabled: boolean;
 	status: "running" | "starting" | "stopped";
+	plan: HostingPlan;
+	/** Dollars the person may spend on AI in a period; null for no limit. */
+	budgetUsd: number | null;
+	spentUsd: number;
+	periodEnd: string | null;
 }
+
+export type HostingPlan = "trial" | "steady" | "daily" | "own_key" | "unlimited";
+export const PLAN_LABELS: Record<HostingPlan, string> = { trial: "Free trial", steady: "Steady", daily: "Daily", own_key: "Own key", unlimited: "Unlimited" };
 
 export async function hostingCall<T = null>(
 	path: string,

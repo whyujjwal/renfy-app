@@ -112,6 +112,7 @@ export function publicBudget(env: Env = process.env, now: number = Date.now()): 
 		percentUsed: percent,
 		comesBack: comesBackLabel(info.resetsAtMs),
 		ownerName: info.entitlement?.ownerName ?? "",
+		...(info.limited && info.entitlement ? { models: info.entitlement.allowedModels } : {}),
 		...(notice ? { notice } : {}),
 	};
 }
