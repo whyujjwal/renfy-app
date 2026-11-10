@@ -38,16 +38,16 @@ Follow `.superpowers/sdd/2026-11-10-mind-gym/agent-guide.md` (the mind gym look 
 
 Wording is plain, warm and short. Sentences, not metrics: "6 days in a row", never a giant "6". The learner-facing word is "track". No exclamation marks in a row, no emoji, no arrows typed as characters (use an icon).
 
-The mascot is the Renfy R (`components/gym/renfy-logo.tsx`, `RenfyLogo`; its eye moves). It is the coach's face in the welcome and at each finish.
+There is no mascot. The first draft of this design gave the coach a face (the one-eyed R); the owner turned that logo down on 2026-11-10 ("keep marks minimal, no mascots"), and the logo is now a plain post-and-ball r that stays in the sidebar. The clay equipment carries the welcome and each finish.
 
 ## Part A: the welcome
 
 **When.** A learner with no tracks sees the welcome where Today's empty stage (`FirstTrackStage` in `components/today-view.tsx`) is now. The same flow is also a real page at `/welcome`, which works for any learner at any time (the owner uses it to see the flow; quick search lists it as "Welcome").
 
-**Flow.** One panel, three steps, with step marks and Back. The mascot stays in view.
+**Flow.** One panel, three steps, with step marks and Back. A clay picture follows the step: the three pieces of a workout (cards, book, dumbbell), then the chosen track's book or cube, then a kettlebell that grows with the minutes.
 
-1. **Hello.** Title "Welcome to Renfy" (or "Welcome, Maya" when the name is known). One line: "A gym for your mind. A short workout every day: warm up what you know, learn one new thing, then practise it." An optional field "What should I call you?" and Continue. Skipped when a name is already known.
-2. **Pick your first track.** A shelf of the ready-made tracks the learner does not have yet. Each is a card with a clay picture (a closed book in one of the five colours; the cube for a practice track), the title, one line, and a size in words ("16 sections, about 6 hours"). Choosing one selects it; it is added only when the learner confirms at step 3. Under the shelf: "Want something else?" with "Plan a track for me" (opens `/tracks/new`) and "Import a list" (opens `/tracks/import`).
+1. **Hello.** Title "Welcome to Renfy" (or "Welcome, Maya" when the name is known). One line: "A gym for your mind. A short workout every day: warm up what you know, learn one new thing, then practise it." An optional field "What should I call you?" and Continue. When a name is already known the step still shows: the title reads "Welcome back, Maya" and the field holds the name.
+2. **Pick your first track.** A shelf of the ready-made tracks the learner does not have yet. Each is a card with a clay picture (a closed book in one of the five colours; the cube for a practice track), the title, one line, and a size in words ("24 sections, about 3 hours of material"; a practice track says "33 problems, about 12 hours"). The hours of a lesson track are how long its material takes to read or watch, which is less than the lessons take, so the words say "of material". Choosing one selects it; it is added only when the learner confirms at step 3. Under the shelf: "Want something else?" with "Plan a track for me" (opens `/tracks/new`) and "Import a list" (opens `/tracks/import`).
 3. **How long is a good workout?** 15, 30, 45 or 60 minutes (default 30), with "You can change this in Settings → Study." The main button is "Start my first lesson". It adds the track, makes it the focus track, saves the length and the name, starts the first lesson the same way Today's "Start lesson" does, and opens it.
 
 **If no AI is connected** (`slotsConfigured` is false): step 3 still adds the track and saves the choices, but the main button reads "Connect an AI" and opens Settings → AI, with one line saying the tutor needs it. After connecting, Today shows the normal workout.
@@ -65,7 +65,7 @@ The mascot is the Renfy R (`components/gym/renfy-logo.tsx`, `RenfyLogo`; its eye
 
 The panel shows, top to bottom:
 
-1. The set's clay piece (cards for warm up, book for learn, dumbbell for practise) in a small live 3D scene: it lifts, a tick pops in, and a burst of small clay shapes in the brand colours falls away. `three` is loaded lazily as the rack does; without WebGL, or with "reduce motion" on, it is the still picture with the tick.
+1. The set's clay piece (cards for warm up, book for learn, dumbbell for practise) in a small live 3D scene, which is the only picture on the panel: it lifts, a tick pops in, and a burst of small clay shapes in the brand colours falls away. `three` is loaded lazily as the rack does; without WebGL, or with "reduce motion" on, it is the still picture with the tick.
 2. The title: "Set complete", or "Workout complete" when no set is left for today.
 3. One or two sentences about what happened:
    - lesson: "You finished <section>. It comes back for a short review tomorrow, before it fades."
@@ -86,20 +86,24 @@ Closing the panel leaves the lesson bar exactly as it behaves today ("Finished",
 
 ## Part C: the starter shelf
 
-Nine to ten new ready-made tracks in `courses/library/`, in the same format as `d2l.json`, registered the same way, so they appear on Tracks and in the welcome. Links only: titles and addresses of free material, with summaries in our own words.
+Ten new ready-made tracks in `courses/library/`, in the same format as `d2l.json`, registered the same way, so they appear on Tracks and in the welcome. Links only: titles and addresses of free material, with summaries in our own words. As built, in shelf order (D2L sits between the last two):
 
-1. Python: the official Python Tutorial (docs.python.org).
-2. JavaScript: Eloquent JavaScript, 4th edition.
-3. SQL: SQLBolt.
-4. Git: Pro Git, the chapters a working developer needs.
-5. Linear algebra: 3Blue1Brown, Essence of linear algebra.
-6. Calculus: 3Blue1Brown, Essence of calculus.
-7. Probability and statistics: Seeing Theory (Brown University).
-8. Machine learning: Google's Machine Learning Crash Course.
-9. Classic algorithm problems: a practice track of about 30 well-known problems with difficulty, linked to their public problem pages.
-10. Economics: CORE Econ, The Economy (if the format fits and time allows).
+1. Python with the official tutorial (docs.python.org): 24 sections.
+2. JavaScript with Eloquent JavaScript, 4th edition: 22 sections.
+3. SQL with SQLBolt: 22 sections.
+4. Git with Pro Git, the chapters a working developer needs: 22 sections.
+5. Classic algorithm problems: a practice track of 33 well-known problems with difficulty, linked to their public problem pages.
+6. Linear algebra with 3Blue1Brown (Essence of linear algebra): 17 sections.
+7. Calculus with 3Blue1Brown (Essence of calculus): 11 sections.
+8. Probability and statistics with Seeing Theory (Brown University): 18 sections.
+9. Machine learning with Google's crash course: 85 sections.
+10. Economics with CORE's The Economy: 124 sections.
 
 Every address is opened and checked before it goes in. A test loads every library file and checks its shape, unique ids, and that every section points at a material that exists.
+
+**One section is one sitting.** The daily workout teaches one section a day, so a ready-made track is cut to lessons of roughly 5 to 15 minutes of material, each one sensible thing to learn. Where the source is cut finer (the Python tutorial has 53 sub-sections, most under 5 minutes), neighbours are merged into one section with a title in our own words, the address of the first part, and a `where` that names the range ("Sections 4.1 to 4.6") so the tutor knows where to stop. A test fails if more than a fifth of a lesson track's sections are under 5 minutes (D2L is exempt: it mirrors the book).
+
+**What the tutor is told.** A ready-made track is "the book X (host)" only when its material is a book (D2L, Eloquent JavaScript, Pro Git, The Economy); the others are `my learning track "X"`. For a video the message says the tutor cannot watch it: it reads the page for any written version, teaches the ideas in the same order, and tells the learner when to watch. The "Plan the lesson for about N minutes" sentence is left out for ready-made tracks, because their minutes are the material's reading or watching time, not a lesson length. D2L's own messages are unchanged.
 
 ## Later (not built now)
 
