@@ -719,7 +719,7 @@ function SessionsSidebar() {
 	// A phone's drawer gets out of the way once a destination is chosen.
 	useEffect(() => {
 		if (open && isPhoneWidth()) toggle();
-		// eslint-disable-next-line react-hooks/exhaustive-deps
+		// Only a change of page closes it (not `open` or `toggle` changing).
 	}, [pathname]);
 
 	useEffect(() => {

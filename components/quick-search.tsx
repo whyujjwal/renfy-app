@@ -15,8 +15,7 @@ import { BookOpenIcon, ChartNoAxesColumnIcon, DumbbellIcon, NotebookPenIcon, Plu
 import { Equipment } from "@/components/gym/equipment-img";
 import { trackEquipment } from "@/components/gym/palette";
 import { cn } from "@/lib/utils";
-import { kbdEventForAction } from "@/src/core";
-import { groupQuick, QUICK_GROUP_LABEL, searchQuick, type QuickItem } from "@/src/core/quick-search";
+import { groupQuick, kbdEventForAction, QUICK_GROUP_LABEL, searchQuick, type QuickItem } from "@/src/core";
 
 /** Other parts of the app open the box by dispatching this on window. */
 export const OPEN_QUICK_SEARCH = "lh:open-quick-search";

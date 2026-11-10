@@ -19,6 +19,8 @@ export function Equipment({
 	className?: string;
 }) {
 	return (
+		// A small picture rendered ahead of time and served as is: nothing for next/image to optimise.
+		// eslint-disable-next-line @next/next/no-img-element
 		<img
 			src={equipmentSrc(kind, { color, ghost })}
 			alt=""

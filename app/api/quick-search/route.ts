@@ -1,4 +1,4 @@
-import { quickSearchIndex } from "@/src/server/quick-search";
+import { quickSearchIndex } from "@/src/server";
 
 // Re-read on every open: tracks, ticks and sessions change between visits.
 export const dynamic = "force-dynamic";

@@ -46,6 +46,8 @@ export function RenfyLogo({ size = 40, still = false, className = "" }: { size?:
 
 	return (
 		<span aria-hidden="true" data-testid="renfy-logo" className={`relative inline-block shrink-0 select-none ${className}`} style={{ width: size, height: size }}>
+			{/* A small picture rendered ahead of time and served as is: nothing for next/image to optimise. */}
+			{/* eslint-disable-next-line @next/next/no-img-element */}
 			<img src={LOGO_BLANK_SRC} alt="" width={size} height={size} draggable={false} className="block" />
 			<span
 				ref={pupil}
