@@ -70,3 +70,6 @@ export * from "./notebook.ts";
 export * from "./profile.ts";
 export * from "./quick-search.ts";
 export * from "./recall.ts";
+export * from "./week.ts";
+export * from "./export.ts";
+export * from "./notebook-export.ts";

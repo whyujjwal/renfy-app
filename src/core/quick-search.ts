@@ -34,6 +34,7 @@ const PAGES: [string, string, string][] = [
 	["Today", "/", "Your workout for today"],
 	["Tracks", "/tracks", "Everything you are learning"],
 	["Progress", "/progress", "Your week, calendar and pace"],
+	["Week in review", "/week", "What you did this week and what to change"],
 	["Notebook", "/notebook", "Every takeaway you wrote"],
 	["Recall", "/recall", "Two minutes with your takeaways, no tutor needed"],
 	["Profile", "/profile", "What you know and how well it has stuck"],

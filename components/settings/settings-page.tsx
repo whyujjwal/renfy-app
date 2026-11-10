@@ -25,6 +25,7 @@ import { AccountSection } from "./account-section.tsx";
 import { AiSection } from "./ai-section.tsx";
 import { useAppearance } from "./appearance.tsx";
 import { AppearanceSection, GraphSection } from "./appearance-section.tsx";
+import { DataSection } from "./data-section.tsx";
 import { SettingsGroup, SettingsSection } from "./controls.tsx";
 import { hostingCall, type HostingMe } from "./hosting-api.ts";
 import { KeyboardSection } from "./keyboard-section.tsx";
@@ -75,6 +76,8 @@ export function SettingsPageBody({
 		content = <PeopleSection />;
 	} else if (shown === "profile") {
 		content = <ProfileSection hosted={platform.mode === "hosted"} />;
+	} else if (shown === "data") {
+		content = <DataSection />;
 	} else if (shown === "keyboard") {
 		content = (
 			<SettingsSection title="Keyboard" hint="Shortcuts are saved on this device." testid="section-keyboard">
