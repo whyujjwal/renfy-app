@@ -148,7 +148,7 @@ export function sessionIsOpen(updatedAtIso: string | undefined, env: Env = proce
 }
 
 /** A chat is a session in progress only once the learner has spoken in it and it was active within the grace window. A brand-new empty chat is a new start. */
-export function chatInProgress(chat: { updatedAt?: string; messages?: readonly { role?: string }[] } | undefined, env: Env = process.env, now: number = Date.now()): boolean {
+export function chatInProgress(chat: { updatedAt?: string; messages?: readonly { role?: string }[] } | null | undefined, env: Env = process.env, now: number = Date.now()): boolean {
 	return Boolean(chat?.messages?.some((m) => m.role === "user")) && sessionIsOpen(chat?.updatedAt, env, now);
 }
 
