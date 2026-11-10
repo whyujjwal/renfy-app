@@ -14,7 +14,7 @@ import unittest
 from unittest.mock import patch
 
 sys.dont_write_bytecode = True
-SCRIPTS = Path(__file__).resolve().parents[2] / "skills" / "learnharness" / "scripts"
+SCRIPTS = Path(__file__).resolve().parents[2] / "skills" / "renfy" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import _data
 
@@ -51,35 +51,53 @@ class DataHelpersTest(unittest.TestCase):
         self.assertFalse(target.exists())
 
     def test_mac_standard_root(self):
-        expected = self.base / "Library" / "Application Support" / "LearnHarness" / "data"
+        expected = self.base / "Library" / "Application Support" / "Renfy" / "data"
         expected.mkdir(parents=True)
         with patch.object(_data.sys, "platform", "darwin"), patch.object(Path, "home", return_value=self.base):
             self.assertEqual(_data.data_root(), expected.resolve())
 
+    def test_source_run_folder_comes_first(self):
+        source = self.base / "Learning" / "renfy-data" / "data"
+        packaged = self.base / "Library" / "Application Support" / "Renfy" / "data"
+        source.mkdir(parents=True)
+        packaged.mkdir(parents=True)
+        with patch.object(_data.sys, "platform", "darwin"), patch.object(Path, "home", return_value=self.base):
+            self.assertEqual(_data.data_root(), source.resolve())
+
+    def test_old_learnharness_folder_is_the_last_fallback(self):
+        old = self.base / "Library" / "Application Support" / "LearnHarness" / "data"
+        old.mkdir(parents=True)
+        with patch.object(_data.sys, "platform", "darwin"), patch.object(Path, "home", return_value=self.base):
+            self.assertEqual(_data.data_root(), old.resolve())
+        new = self.base / "Library" / "Application Support" / "Renfy" / "data"
+        new.mkdir(parents=True)
+        with patch.object(_data.sys, "platform", "darwin"), patch.object(Path, "home", return_value=self.base):
+            self.assertEqual(_data.data_root(), new.resolve())
+
     def test_windows_standard_root(self):
-        expected = self.base / "roaming" / "LearnHarness" / "data"
+        expected = self.base / "roaming" / "Renfy" / "data"
         expected.mkdir(parents=True)
-        with patch.object(_data.sys, "platform", "win32"), patch.dict(os.environ, {"APPDATA": str(self.base / "roaming")}):
+        with patch.object(_data.sys, "platform", "win32"), patch.object(Path, "home", return_value=self.base / "home"), patch.dict(os.environ, {"APPDATA": str(self.base / "roaming")}):
             self.assertEqual(_data.data_root(), expected.resolve())
 
     def test_windows_missing_appdata_requires_explicit_root(self):
-        with patch.object(_data.sys, "platform", "win32"), patch.dict(os.environ, {}, clear=True):
+        with patch.object(_data.sys, "platform", "win32"), patch.object(Path, "home", return_value=self.base / "home"), patch.dict(os.environ, {}, clear=True):
             with self.assertRaisesRegex(_data.DataError, "--data-dir"):
                 _data.data_root()
 
     def test_linux_xdg_and_fallback(self):
         xdg = self.base / "config"
-        expected = xdg / "LearnHarness" / "data"
+        expected = xdg / "Renfy" / "data"
         expected.mkdir(parents=True)
-        with patch.object(_data.sys, "platform", "linux"), patch.dict(os.environ, {"XDG_CONFIG_HOME": str(xdg)}):
+        with patch.object(_data.sys, "platform", "linux"), patch.object(Path, "home", return_value=self.base / "home"), patch.dict(os.environ, {"XDG_CONFIG_HOME": str(xdg)}):
             self.assertEqual(_data.data_root(), expected.resolve())
-        fallback = self.base / ".config" / "LearnHarness" / "data"
+        fallback = self.base / ".config" / "Renfy" / "data"
         fallback.mkdir(parents=True)
         with patch.object(_data.sys, "platform", "linux"), patch.object(Path, "home", return_value=self.base), patch.dict(os.environ, {}, clear=True):
             self.assertEqual(_data.data_root(), fallback.resolve())
 
     def test_relative_xdg_is_explicit_error(self):
-        with patch.object(_data.sys, "platform", "linux"), patch.dict(os.environ, {"XDG_CONFIG_HOME": "relative"}):
+        with patch.object(_data.sys, "platform", "linux"), patch.object(Path, "home", return_value=self.base / "home"), patch.dict(os.environ, {"XDG_CONFIG_HOME": "relative"}):
             with self.assertRaisesRegex(_data.DataError, "relative"):
                 _data.data_root()
 

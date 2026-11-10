@@ -1,4 +1,4 @@
-"""Small read-only filesystem helpers for the LearnHarness skill.
+"""Small read-only filesystem helpers for the Renfy skill.
 
 No application imports, discovery scans, migrations, caches, or writes. Paths
 inside the selected data folder may not resolve outside it. Imported-note paths
@@ -21,30 +21,46 @@ class DataError(Exception):
     """An actionable reader error, suitable for stderr without a traceback."""
 
 
-def data_root(override: str | None = None) -> Path:
-    """Resolve an explicit data directory or the normal desktop location.
-
-    Never create a missing directory or try a different installation. For a
-    development copy or an app launched with LH_DATA_DIR, pass --data-dir.
-    """
-    if override is not None:
-        root = Path(override).expanduser()
-    elif sys.platform == "darwin":
-        root = Path.home() / "Library" / "Application Support" / "LearnHarness" / "data"
-    elif sys.platform == "win32":
+def _app_data_roots(app_name: str) -> list[Path]:
+    """The packaged desktop app's data folder for this OS, or [] if it cannot be known."""
+    if sys.platform == "darwin":
+        return [Path.home() / "Library" / "Application Support" / app_name / "data"]
+    if sys.platform == "win32":
         roaming = os.environ.get("APPDATA")
-        if not roaming:
-            raise DataError("APPDATA is not set; specify the learning data folder with --data-dir.")
-        root = Path(roaming) / "LearnHarness" / "data"
-    elif sys.platform.startswith("linux"):
+        return [Path(roaming) / app_name / "data"] if roaming else []
+    if sys.platform.startswith("linux"):
         configured = os.environ.get("XDG_CONFIG_HOME")
         base = Path(configured) if configured else Path.home() / ".config"
         if configured and not base.is_absolute():
             raise DataError("XDG_CONFIG_HOME is relative; specify an absolute --data-dir instead.")
-        root = base / "LearnHarness" / "data"
-    else:
-        raise DataError("Unknown desktop data location on this OS; specify --data-dir.")
+        return [base / app_name / "data"]
+    return []
+
+
+def data_root(override: str | None = None) -> Path:
+    """Resolve an explicit data directory or the first normal location that exists.
+
+    Order: the explicit override, then ~/Learning/renfy-data/data (running Renfy
+    from source), then the packaged app's Renfy/data folder, then the older
+    LearnHarness/data folder. Never create a missing directory. For another
+    copy, or an app launched with LH_DATA_DIR, pass --data-dir.
+    """
     try:
+        if override is not None:
+            root = Path(override).expanduser()
+        else:
+            if not (sys.platform in ("darwin", "win32") or sys.platform.startswith("linux")):
+                raise DataError("Unknown desktop data location on this OS; specify --data-dir.")
+            candidates = [Path.home() / "Learning" / "renfy-data" / "data"]
+            candidates += _app_data_roots("Renfy")
+            candidates += _app_data_roots("LearnHarness")
+            if sys.platform == "win32" and not os.environ.get("APPDATA"):
+                # Only the source-run folder can be tried without APPDATA.
+                found = [c for c in candidates if c.is_dir()]
+                if not found:
+                    raise DataError("APPDATA is not set; specify the learning data folder with --data-dir.")
+            found = [c for c in candidates if c.is_dir()]
+            root = found[0] if found else candidates[0]
         root = root.resolve()
         if not root.is_dir():
             raise DataError(f"Data folder not found: {root}. Use --data-dir for another copy; nothing was created.")
@@ -116,7 +132,7 @@ def read_chat(root: Path, session_id: str) -> dict[str, Any]:
 
 def add_common_arguments(parser: argparse.ArgumentParser) -> None:
     """Common CLI options precede the subcommand, as shown in SKILL.md."""
-    parser.add_argument("--data-dir", metavar="PATH", help="LearnHarness data root (contains chats/ and/or graph/); default: normal desktop location")
+    parser.add_argument("--data-dir", metavar="PATH", help="Renfy data root (contains chats/ and/or graph/); default: the first normal location that exists")
     parser.add_argument("--format", choices=("markdown", "json"), default="markdown", help="Output format (default: markdown)")
 
 
