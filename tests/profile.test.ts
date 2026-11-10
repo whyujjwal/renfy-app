@@ -179,10 +179,21 @@ describe("buildProfile", () => {
 			{ id: "p", paceLine: null, lastActivity: null },
 		]);
 		const p = buildProfile({ courses: [learn, prac], progress: pr, ...base });
-		assert.equal(p.tracks[0]!.line, "Section 2 of 3. about 2 sections a week lately");
+		assert.equal(p.tracks[0]!.line, "Section 2 of 3. About 2 sections a week lately.");
 		assert.equal(p.tracks[0]!.lastActiveOn, "2026-11-08");
 		assert.equal(p.tracks[1]!.line, "2 solved, 1 solved again from memory.");
 		assert.equal(p.tracks[1]!.lastActiveOn, null);
+	});
+
+	it("a track with no sections is neutral; imported ticks are not solves", () => {
+		const empty = course([], { id: "e", title: "Empty" });
+		const prac = course(
+			[fin("1", 2, "2026-12-01", { kind: "problem" }), sec("2", { kind: "problem", done: true, imported: true, review: st(0) })],
+			{ id: "p", title: "Prac" },
+		);
+		const p = buildProfile({ courses: [empty, prac], progress: progress(), ...base });
+		assert.equal(p.tracks[0]!.line, "No sections yet.");
+		assert.equal(p.tracks[1]!.line, "1 solved, 0 solved again from memory.");
 	});
 
 	it("takeaways newest first, days and hours from the progress calendar", () => {

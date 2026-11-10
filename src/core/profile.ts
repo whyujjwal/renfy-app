@@ -93,6 +93,11 @@ export function hoursLine(hours: number): string {
 	return `About ${n} ${n === 1 ? "hour" : "hours"} a week.`;
 }
 
+/** "about 2 sections a week lately" -> "About 2 sections a week lately." */
+function sentence(fragment: string): string {
+	return fragment.charAt(0).toUpperCase() + fragment.slice(1) + (/[.!?]$/.test(fragment) ? "" : ".");
+}
+
 function latestSure(s: CourseSectionView): number | null {
 	for (let i = s.reviewResults.length - 1; i >= 0; i--) {
 		const sure = s.reviewResults[i]?.sure;
@@ -167,8 +172,10 @@ export function buildProfile(input: {
 		const p = paceOf.get(c.id);
 		const practice = secs.length > 0 && secs.every((s) => s.kind === "problem");
 		const line = practice
-			? `${c.done} solved, ${secs.filter((s) => s.reviewResults.some((r) => r?.verdict === "got")).length} solved again from memory.`
-			: [`Section ${Math.min(c.done + 1, c.total)} of ${c.total}.`, p?.paceLine].filter(Boolean).join(" ");
+			? `${secs.filter((s) => s.done && !(s.imported && !s.worked)).length} solved, ${secs.filter((s) => s.reviewResults.some((r) => r?.verdict === "got")).length} solved again from memory.`
+			: secs.length === 0
+				? "No sections yet."
+				: [`Section ${Math.min(c.done + 1, c.total)} of ${c.total}.`, p?.paceLine ? sentence(p.paceLine) : null].filter(Boolean).join(" ");
 		return { id: c.id, title: c.title, done: c.done, total: c.total, line, lastActiveOn: p?.lastActivity ? localDay(p.lastActivity) : null };
 	});
 
