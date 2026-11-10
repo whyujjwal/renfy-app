@@ -28,6 +28,8 @@ export * from "./course-library.ts";
 export * from "./study.ts";
 export * from "./today.ts";
 export * from "./today-sets.ts";
+export * from "./quick-search.ts";
+export * from "./lesson-link.ts";
 export * from "./workout.ts";
 
 export * from "./question-core.ts";
@@ -102,3 +104,4 @@ export * from "./track-import.ts";
 export * from "./learning-log.ts";
 export * from "./study-time.ts";
 export * from "./progress.ts";
+export * from "./notebook.ts";

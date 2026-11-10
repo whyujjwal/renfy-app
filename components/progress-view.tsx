@@ -1,21 +1,25 @@
 "use client";
 
 /**
- * PROGRESS (Renfy learning centre) — the week against the goal, a 26-week
- * calendar, the streak in words, each track's pace and a 30-day timeline
- * (with a Takeaways-only switch). `ProgressBody` is pure props in, markup
- * out (the render-test seam); `ProgressPage` adds the log dialog and fetching.
+ * PROGRESS (Renfy mind gym) — how the learning is going: the streak in words
+ * on the stage, the week in kettlebells against the goal, each track's pace,
+ * a 26-week calendar and a 30-day timeline (everything, or only the
+ * takeaways). `ProgressBody` is pure props in, markup out (the render-test
+ * seam); `ProgressPage` adds the log dialog and fetching.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { PlusIcon } from "lucide-react";
+import { BookOpenIcon, CheckIcon, DumbbellIcon, LayersIcon, PencilIcon, PlusIcon, type LucideIcon } from "lucide-react";
 import { TopBar } from "@/components/top-bar";
 import { Button } from "@/components/ui/button";
 import { LogDialog } from "@/components/log-dialog";
+import { Equipment } from "@/components/gym/equipment-img";
+import { gymVar, trackEquipment } from "@/components/gym/palette";
 import {
 	aboutDuration,
 	daySummary,
+	lastSevenDays,
 	streakSentence,
 	takeawaysOnly,
 	weekSentence,
@@ -26,21 +30,31 @@ import {
 	type TrackProgress,
 } from "@/src/core";
 
-const SHADES = ["bg-border", "bg-primary/25", "bg-primary/50", "bg-primary/75", "bg-primary"] as const;
+const sectionTitle = "font-display text-[19px] font-bold leading-tight";
+const quietLink = "font-semibold text-[var(--gym-cobalt-text)] hover:underline";
 
-function Panel({ className = "", children, ...rest }: React.HTMLAttributes<HTMLElement>) {
-	return (
-		<section {...rest} className={`rounded-2xl border border-border bg-card p-6 ${className}`}>
-			{children}
-		</section>
-	);
-}
+/** No study, then four shades of the action colour laid over the empty square. */
+const SHADES = [
+	"bg-secondary",
+	"bg-[color-mix(in_srgb,var(--primary)_32%,var(--secondary))]",
+	"bg-[color-mix(in_srgb,var(--primary)_55%,var(--secondary))]",
+	"bg-[color-mix(in_srgb,var(--primary)_78%,var(--secondary))]",
+	"bg-primary",
+] as const;
 
-function Bar({ pct }: { pct: number }) {
+/** The last seven days: a kettlebell for each day studied, a ghost for the rest. */
+function WeekBells({ view }: { view: ProgressView }) {
+	const studied = new Set(view.calendar.weeks.flat().filter((d) => d.level > 0).map((d) => d.day));
 	return (
-		<span className="block h-1.5 overflow-hidden rounded-full bg-border" aria-hidden="true">
-			<span className="block h-full rounded-full bg-primary" style={{ width: `${Math.min(100, Math.max(0, pct))}%` }} />
-		</span>
+		<div data-testid="progress-week-days" className="-mx-1 flex justify-between" aria-label="The last seven days">
+			{lastSevenDays(studied, view.today).map((d) => (
+				<span key={d.day} className="flex min-w-0 flex-col items-center" title={d.studied ? `${d.day}: studied` : d.day}>
+					<Equipment kind="kettlebell" color="cobalt" ghost={!d.studied} size={46} className="h-auto w-[46px] max-w-full" />
+					<span className={`text-xs ${d.isToday ? "font-bold text-foreground" : "text-muted-foreground"}`}>{d.letter}</span>
+					<span className="sr-only">{d.studied ? "studied" : "no study"}</span>
+				</span>
+			))}
+		</div>
 	);
 }
 
@@ -64,20 +78,31 @@ function Calendar({ view }: { view: ProgressView }) {
 		};
 	}, [weeks.length]);
 	return (
-		<div ref={scroller} className="overflow-x-auto pb-1" data-testid="progress-calendar">
-			<div className="inline-block min-w-max">
-				<div className="mb-1 grid h-4 text-xs text-muted-foreground" style={{ gridTemplateColumns: `repeat(${weeks.length}, 14px)`, columnGap: 3 }}>
+		// The padding leaves room for today's outline, which the scroller would clip.
+		<div ref={scroller} className="-m-1.5 overflow-x-auto p-1.5" data-testid="progress-calendar">
+			<div className="min-w-[35rem]">
+				<div className="grid h-5 gap-x-1 text-xs text-muted-foreground sm:gap-x-[5px]" style={{ gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 1fr))` }}>
 					{months.map((m) => (
-						<span key={`${m.week}-${m.label}`} style={{ gridColumnStart: m.week + 1 }} className="whitespace-nowrap">
+						<span key={`${m.week}-${m.label}`} style={{ gridColumnStart: m.week + 1 }} className={`whitespace-nowrap ${m.week >= weeks.length - 1 ? "justify-self-end" : ""}`}>
 							{m.label}
 						</span>
 					))}
 				</div>
-				<div role="group" aria-label="Study in the last 26 weeks" className="grid grid-flow-col gap-[3px]" style={{ gridTemplateRows: "repeat(7, 14px)", gridAutoColumns: "14px" }}>
+				<div role="group" aria-label="Study in the last 26 weeks" className="grid gap-1 sm:gap-[5px]" style={{ gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 1fr))` }}>
 					{weeks.flatMap((week, w) =>
 						week.map((d: ProgressDay, i) => {
 							const text = daySummary(d);
-							return <span key={d.day} role="img" title={text} aria-label={text} data-level={d.level} style={{ gridColumn: w + 1, gridRow: i + 1 }} className={`rounded-[3px] ${SHADES[d.level]} ${d.day === view.today ? "ring-1 ring-primary/60" : ""}`} />;
+							return (
+								<span
+									key={d.day}
+									role="img"
+									title={text}
+									aria-label={text}
+									data-level={d.level}
+									style={{ gridColumn: w + 1, gridRow: i + 1 }}
+									className={`aspect-square rounded-[3px] ${SHADES[d.level]} ${d.day === view.today ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}`}
+								/>
+							);
 						}),
 					)}
 				</div>
@@ -86,46 +111,85 @@ function Calendar({ view }: { view: ProgressView }) {
 	);
 }
 
+function CalendarLegend() {
+	return (
+		<p data-testid="progress-legend" className="flex items-center justify-end gap-1.5 text-xs text-muted-foreground">
+			Less
+			{SHADES.map((shade) => <span key={shade} className={`size-3 rounded-[3px] ${shade}`} aria-hidden="true" />)}
+			More
+		</p>
+	);
+}
+
+/** The pace and finish sentence, the nudge after a quiet spell, or "Finished". */
+function trackLine(track: TrackProgress): string | null {
+	if (track.nudge) return track.nudge;
+	const notes = [track.paceLine, track.estimateLine].filter(Boolean);
+	if (notes.length > 0) return `${notes.join(". ")}.`.replace(/^./, (c) => c.toUpperCase());
+	const { done, total } = track.summary;
+	return total > 0 && done >= total ? "Finished" : null;
+}
+
 function TrackRow({ track }: { track: TrackProgress }) {
 	const { summary } = track;
-	const pct = summary.total === 0 ? 0 : (summary.done / summary.total) * 100;
-	const notes = [track.paceLine, track.estimateLine].filter(Boolean);
+	const pct = summary.total === 0 ? 0 : Math.min(100, (summary.done / summary.total) * 100);
+	const gear = trackEquipment({ id: summary.id, unit: track.unit });
+	const line = trackLine(track);
 	return (
-		<li data-testid="progress-track" className="py-3 first:pt-0 last:pb-0">
-			<Link href={track.href} className="flex items-baseline justify-between gap-3 hover:text-primary">
-				<span className="truncate text-sm font-medium">{summary.title}</span>
-				<span className="shrink-0 text-[12px] tabular-nums text-muted-foreground">{summary.done} of {summary.total}</span>
+		<li data-testid="progress-track">
+			<Link href={track.href} className="flex items-center gap-3 rounded-2xl px-2 py-1.5 transition-colors hover:bg-accent">
+				<Equipment kind={gear.kind} color={gear.color} size={54} />
+				<span className="min-w-0 flex-1">
+					<span className="flex items-baseline justify-between gap-3">
+						<span className="truncate text-sm font-semibold">{summary.title}</span>
+						<span className="shrink-0 text-[12.5px] tabular-nums text-muted-foreground">{summary.done} of {summary.total}</span>
+					</span>
+					<span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-secondary" aria-hidden="true">
+						<span className="block h-full rounded-full" style={{ width: `${pct}%`, background: gymVar(gear.color) }} />
+					</span>
+					{line && <span className="mt-1 block text-[12.5px] text-muted-foreground">{line}</span>}
+				</span>
 			</Link>
-			<span className="mt-1.5 block"><Bar pct={pct} /></span>
-			{(notes.length > 0 || track.nudge) && (
-				<p className="mt-1.5 text-[13px] text-muted-foreground">{track.nudge ?? notes.join(". ")}{track.nudge ? "" : "."}</p>
+		</li>
+	);
+}
+
+const TIMELINE_ICON: Record<TimelineItem["kind"], LucideIcon> = {
+	lesson: BookOpenIcon,
+	practice: DumbbellIcon,
+	review: LayersIcon,
+	finished: CheckIcon,
+	solved: CheckIcon,
+	log: PencilIcon,
+};
+
+function TimelineRow({ item, onEdit, onDelete }: { item: TimelineItem; onEdit?: (e: LogEntry) => void; onDelete?: (e: LogEntry) => void }) {
+	const Icon = TIMELINE_ICON[item.kind];
+	const sub = [item.label, item.trackTitle, item.minutes ? aboutDuration(item.minutes) : ""].filter(Boolean).join(", ");
+	return (
+		<li data-testid="timeline-item" className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
+			<span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground" aria-hidden="true">
+				<Icon className="size-4" />
+			</span>
+			<div className="min-w-0 flex-1">
+				<p className="break-words text-sm font-semibold">
+					{item.href ? <Link href={item.href} className="hover:text-[var(--gym-cobalt-text)] hover:underline">{item.title}</Link> : item.title}
+				</p>
+				<p className="break-words text-[13px] text-muted-foreground">{sub}</p>
+				{item.takeaway && <p className="mt-1 break-words text-sm italic">{item.takeaway}</p>}
+			</div>
+			{item.logEntry && (
+				<span className="-mr-2 flex shrink-0 gap-0.5">
+					<Button size="sm" variant="ghost" className="text-muted-foreground" aria-label={`Edit ${item.title}`} onClick={() => onEdit?.(item.logEntry!)}>Edit</Button>
+					<Button size="sm" variant="ghost" className="text-muted-foreground" aria-label={`Delete ${item.title}`} onClick={() => onDelete?.(item.logEntry!)}>Delete</Button>
+				</span>
 			)}
 		</li>
 	);
 }
 
-function TimelineRow({ item, onEdit, onDelete }: { item: TimelineItem; onEdit?: (e: LogEntry) => void; onDelete?: (e: LogEntry) => void }) {
-	const sub = [item.trackTitle, item.minutes ? aboutDuration(item.minutes) : ""].filter(Boolean).join(", ");
-	const title = item.href ? <Link href={item.href} className="hover:text-primary hover:underline">{item.title}</Link> : item.title;
-	return (
-		<li data-testid="timeline-item" className="py-2.5">
-			<div className="flex items-start gap-3">
-				<span className="mt-0.5 w-[4.5rem] shrink-0 text-[13px] text-muted-foreground">{item.label}</span>
-				<div className="min-w-0 flex-1">
-					<p className="break-words text-sm font-medium">{title}</p>
-					{sub && <p className="text-[13px] text-muted-foreground">{sub}</p>}
-					{item.takeaway && <p className="mt-1 break-words text-sm">{item.takeaway}</p>}
-				</div>
-				{item.logEntry && (
-					<span className="flex shrink-0 gap-1">
-						<Button size="sm" variant="ghost" aria-label={`Edit ${title}`} onClick={() => onEdit?.(item.logEntry!)}>Edit</Button>
-						<Button size="sm" variant="ghost" aria-label={`Delete ${title}`} onClick={() => onDelete?.(item.logEntry!)}>Delete</Button>
-					</span>
-				)}
-			</div>
-		</li>
-	);
-}
+const segment = (on: boolean) =>
+	`rounded-lg px-3 py-1.5 text-[13px] font-semibold transition-colors ${on ? "bg-card text-foreground ring-1 ring-border" : "text-muted-foreground hover:text-foreground"}`;
 
 /** The page body: pure props in, markup out. */
 export function ProgressBody({
@@ -146,75 +210,96 @@ export function ProgressBody({
 	error?: string | null;
 }) {
 	const timeline = onlyTakeaways ? takeawaysOnly(view.timeline) : view.timeline;
-	const pct = view.week.goalMinutes === 0 ? 0 : (view.week.minutes / view.week.goalMinutes) * 100;
+	const pct = view.week.goalMinutes === 0 ? 0 : Math.min(100, (view.week.minutes / view.week.goalMinutes) * 100);
 	return (
-		<div className="space-y-6">
-			<header className="flex flex-wrap items-end justify-between gap-3">
-				<h1 className="font-title text-[34px]">Progress</h1>
-				<Button onClick={onLog} data-testid="progress-log">
-					<PlusIcon className="size-4" />
-					Log learning
-				</Button>
-			</header>
-			{error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+		<div className="space-y-9">
+			<section className="rf-stage rf-lanes">
+				<div className="relative flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-end sm:gap-6 sm:p-8 lg:p-10">
+					<div className="relative z-10 min-w-0 max-w-[34rem]">
+						<h1 className="font-display pr-24 text-[40px] font-bold leading-[1.02] sm:pr-0 sm:text-[46px]">Progress</h1>
+						<p data-testid="progress-streak" className="mt-3 pr-24 text-base text-balance text-muted-foreground sm:pr-0">{streakSentence(view.streak)}</p>
+						<Button size="xl" className="mt-7" onClick={onLog} data-testid="progress-log">
+							<PlusIcon className="size-4" />
+							Log learning
+						</Button>
+					</div>
+					{/* On a phone the stopwatch sits beside the title; from there up it stands at the bottom right. */}
+					<div className="absolute right-4 top-4 z-10 shrink-0 sm:static sm:self-end" aria-hidden="true">
+						<Equipment kind="stopwatch" size={190} className="rf-float h-auto w-[92px] sm:w-[150px] lg:w-[190px]" />
+					</div>
+				</div>
+			</section>
+			{error && <p role="alert" className="px-1 text-sm text-destructive">{error}</p>}
 
 			{view.empty && (
-				<Panel data-testid="progress-empty">
-					<p className="text-[15px]">Nothing here yet.</p>
+				<div data-testid="progress-empty" className="px-1">
+					<p className="text-base font-semibold">Nothing here yet.</p>
 					<p className="mt-1 text-sm text-muted-foreground">Finish a lesson or log something you studied, and your weeks start to fill in.</p>
-				</Panel>
+				</div>
 			)}
 
-			<Panel aria-label="This week" data-testid="progress-week">
-				<h2 className="text-base font-semibold">This week</h2>
-				<p className="mt-2 text-sm" data-testid="progress-week-line">{weekSentence({ days: view.week.days, minutes: view.week.minutes, goalHours: view.week.goalMinutes / 60 })}</p>
-				<div className="mt-3"><Bar pct={pct} /></div>
-			</Panel>
+			<div className="grid gap-x-10 gap-y-9 px-1 lg:grid-cols-[minmax(20.5rem,1fr)_minmax(0,1.6fr)]">
+				<section aria-label="This week" data-testid="progress-week">
+					<h2 className={sectionTitle}>This week</h2>
+					<div className="mt-3 max-w-[26rem]">
+						<WeekBells view={view} />
+					</div>
+					<p className="mt-4 text-sm font-medium" data-testid="progress-week-line">{weekSentence({ days: view.week.days, minutes: view.week.minutes, goalHours: view.week.goalMinutes / 60 })}</p>
+					<span data-testid="progress-week-bar" className="mt-2 block h-2 overflow-hidden rounded-full bg-secondary" aria-hidden="true">
+						<span className="block h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
+					</span>
+				</section>
 
-			<Panel aria-label="The last 26 weeks" data-testid="progress-calendar-panel">
-				<h2 className="text-base font-semibold">The last 26 weeks</h2>
+				<section aria-label="Tracks" data-testid="progress-tracks">
+					<h2 className={sectionTitle}>Tracks</h2>
+					{view.tracks.length > 0 ? (
+						<ul className="-mx-2 mt-3 space-y-0.5">
+							{view.tracks.map((t) => <TrackRow key={t.summary.id} track={t} />)}
+						</ul>
+					) : (
+						<p className="mt-3 text-sm text-muted-foreground">No tracks yet. <Link href="/tracks" className={quietLink}>Add one</Link> and its pace shows up here.</p>
+					)}
+				</section>
+			</div>
+
+			<section aria-label="The last 26 weeks" data-testid="progress-calendar-panel" className="px-1">
+				<h2 className={sectionTitle}>The last 26 weeks</h2>
 				<div className="mt-4"><Calendar view={view} /></div>
-				<p data-testid="progress-streak" className="mt-4 text-sm text-muted-foreground">{streakSentence(view.streak)}</p>
-			</Panel>
+				<div className="mt-3"><CalendarLegend /></div>
+			</section>
 
-			<Panel aria-label="Tracks" data-testid="progress-tracks">
-				<h2 className="text-base font-semibold">Tracks</h2>
-				{view.tracks.length > 0 ? (
-					<ul className="mt-3 divide-y divide-border">
-						{view.tracks.map((t) => <TrackRow key={t.summary.id} track={t} />)}
-					</ul>
-				) : (
-					<p className="mt-2 text-sm text-muted-foreground">No tracks yet. <Link href="/tracks" className="font-medium text-primary hover:underline">Add one</Link> and its pace shows up here.</p>
-				)}
-			</Panel>
-
-			<Panel aria-label="Timeline" data-testid="progress-timeline">
-				<div className="flex flex-wrap items-center justify-between gap-3">
-					<h2 className="text-base font-semibold">The last 30 days</h2>
-					<button type="button" role="switch" aria-checked={onlyTakeaways} data-testid="takeaways-only" onClick={onToggleTakeaways} className="inline-flex items-center gap-2 text-sm text-muted-foreground">
-						<span className={`relative h-5 w-9 rounded-full transition-colors ${onlyTakeaways ? "bg-primary" : "bg-border"}`}>
-							<span className={`absolute top-0.5 size-4 rounded-full bg-white transition-all ${onlyTakeaways ? "left-[18px]" : "left-0.5"}`} />
-						</span>
-						Takeaways only
-					</button>
+			<section aria-label="Timeline" data-testid="progress-timeline" className="max-w-[56rem] px-1">
+				<div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+					<h2 className={sectionTitle}>The last 30 days</h2>
+					<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+						<Link href="/notebook" data-testid="progress-open-notebook" className={`text-[13px] ${quietLink}`}>Open the notebook</Link>
+						<div role="group" aria-label="Show in the timeline" className="inline-flex items-center gap-0.5 rounded-xl bg-secondary p-1">
+							<button type="button" aria-pressed={!onlyTakeaways} data-testid="timeline-everything" className={segment(!onlyTakeaways)} onClick={() => { if (onlyTakeaways) onToggleTakeaways(); }}>
+								Everything
+							</button>
+							<button type="button" aria-pressed={onlyTakeaways} data-testid="takeaways-only" className={segment(onlyTakeaways)} onClick={() => { if (!onlyTakeaways) onToggleTakeaways(); }}>
+								Takeaways
+							</button>
+						</div>
+					</div>
 				</div>
 				{timeline.length === 0 ? (
-					<p className="mt-3 text-sm text-muted-foreground">
+					<p className="mt-4 text-sm text-muted-foreground">
 						{onlyTakeaways ? "No takeaways yet. Write one line when you finish something, and it shows up here." : "Nothing in the last 30 days."}
 					</p>
 				) : (
-					<div className="mt-3 space-y-5">
+					<div className="mt-5 space-y-7">
 						{timeline.map((d) => (
-							<div key={d.day}>
-								<h3 className="text-[13px] font-semibold text-muted-foreground">{d.label}</h3>
-								<ul className="mt-1 divide-y divide-border">
+							<div key={d.day} className="grid gap-x-8 gap-y-2.5 sm:grid-cols-[9.5rem_minmax(0,1fr)]">
+								<h3 className="text-[15px] font-semibold leading-8">{d.label}</h3>
+								<ul className="divide-y divide-border">
 									{d.items.map((i) => <TimelineRow key={i.id} item={i} onEdit={onEdit} onDelete={onDelete} />)}
 								</ul>
 							</div>
 						))}
 					</div>
 				)}
-			</Panel>
+			</section>
 		</div>
 	);
 }
@@ -241,10 +326,10 @@ export function ProgressPage({ initial }: { initial: ProgressView }) {
 	return (
 		<div className="flex h-dvh flex-col">
 			<TopBar>
-				<span className="text-sm font-medium text-muted-foreground">Progress</span>
+				<span className="text-sm font-semibold">Progress</span>
 			</TopBar>
 			<main className="min-h-0 flex-1 overflow-y-auto">
-				<div className="mx-auto max-w-[56rem] px-4 py-10 md:px-10">
+				<div className="rf-page mx-auto max-w-[72rem] px-4 pb-12 sm:px-6">
 					<ProgressBody
 						view={initial}
 						onlyTakeaways={only}
