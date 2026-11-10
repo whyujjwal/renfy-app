@@ -142,6 +142,12 @@ export function admit(work: Work, sessionOpen: boolean, env: Env = process.env, 
 	return { code: info.state === "unavailable" ? "budget_unavailable" : "budget_used", status: 402, error: notice.title, notice };
 }
 
+/** The 402 for creating a chat while tutoring is used up, so a refused start leaves no empty session behind. Null when allowed (always on the desktop). */
+export function newChatRefusal(env: Env = process.env, now: number = Date.now()): Response | null {
+	const refusal = admit("turn", false, env, now);
+	return refusal ? Response.json({ error: refusal.error, code: refusal.code, notice: refusal.notice }, { status: refusal.status }) : null;
+}
+
 /** True when the chat had activity within the grace window. */
 export function sessionIsOpen(updatedAtIso: string | undefined, env: Env = process.env, now: number = Date.now()): boolean {
 	const info = budgetInfo(env, now);

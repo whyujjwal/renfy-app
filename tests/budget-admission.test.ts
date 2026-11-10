@@ -6,7 +6,7 @@ import { beforeEach, describe, it } from "node:test";
 import { appendLedger } from "../hosting/ledger.ts";
 import { DEFAULT_BUDGETS, type Entitlement } from "../hosting/plans.ts";
 import { getEngineGuard, piEngineForSpec } from "../src/agent/models.ts";
-import { admit, budgetInfo, guardAfter, guardBefore, installBudgetGuard, lockChatSettings, lockSettings, chatInProgress, lockCatalog, modelAllowed, publicBudget, sessionIsOpen, turnErrorText } from "../src/server/budget.ts";
+import { admit, budgetInfo, guardAfter, guardBefore, installBudgetGuard, lockChatSettings, lockSettings, chatInProgress, lockCatalog, newChatRefusal, modelAllowed, publicBudget, sessionIsOpen, turnErrorText } from "../src/server/budget.ts";
 
 const NOW = Date.parse("2026-11-20T12:00:00Z");
 let dir = "";
@@ -96,6 +96,21 @@ describe("budget states and admission", () => {
 		const catalog = { providers: [], models: [{ provider: "anthropic", id: "claude-sonnet-5-5" }, { provider: "anthropic", id: "claude-haiku-5-5" }, { provider: "anthropic", id: "claude-opus-4-5" }, { provider: "openai", id: "gpt-5" }] };
 		assert.deepEqual(lockCatalog(catalog, env).models.map((m) => m.id), ["claude-sonnet-5-5", "claude-haiku-5-5"]);
 		assert.equal(lockCatalog(catalog, {}).models.length, 4);
+	});
+	it("a used-up member cannot even create a chat; everyone else and the desktop can", async () => {
+		assert.equal(newChatRefusal(env, NOW), null);
+		assert.equal(newChatRefusal({}, NOW), null, "the desktop app has no entitlement variable");
+		spend(10.2);
+		const res = newChatRefusal(env, NOW)!;
+		assert.equal(res.status, 402);
+		const body = (await res.json()) as { code: string; notice: { title: string } };
+		assert.equal(body.code, "budget_used");
+		assert.equal(body.notice.title, "You've used this month's tutoring");
+		assert.equal(newChatRefusal({}, NOW), null, "still nothing on the desktop");
+		write(ent({ plan: "own_key", sharedKey: false }));
+		assert.equal(newChatRefusal(env, NOW), null, "own key is never limited");
+		write(ent({ plan: "unlimited" }));
+		assert.equal(newChatRefusal(env, NOW), null, "the owner is never limited");
 	});
 	it("an ended trial reads as fully used, never 0%", () => {
 		write(ent({ plan: "trial", anchor: "2026-11-02T08:00:00.000Z" }));
