@@ -6,7 +6,7 @@ import { beforeEach, describe, it } from "node:test";
 import { appendLedger } from "../hosting/ledger.ts";
 import { DEFAULT_BUDGETS, type Entitlement } from "../hosting/plans.ts";
 import { getEngineGuard, piEngineForSpec } from "../src/agent/models.ts";
-import { admit, budgetInfo, guardAfter, guardBefore, installBudgetGuard, lockChatSettings, lockSettings, modelAllowed, publicBudget, sessionIsOpen, turnErrorText } from "../src/server/budget.ts";
+import { admit, budgetInfo, guardAfter, guardBefore, installBudgetGuard, lockChatSettings, lockSettings, chatInProgress, modelAllowed, publicBudget, sessionIsOpen, turnErrorText } from "../src/server/budget.ts";
 
 const NOW = Date.parse("2026-11-20T12:00:00Z");
 let dir = "";
@@ -75,6 +75,14 @@ describe("budget states and admission", () => {
 		assert.equal(sessionIsOpen("2026-11-20T11:40:00Z", env, NOW), true);
 		assert.equal(sessionIsOpen("2026-11-20T11:00:00Z", env, NOW), false);
 		assert.equal(sessionIsOpen(undefined, env, NOW), false);
+	});
+	it("a chat with no learner message yet is not a session in progress, however new", () => {
+		const fresh = { updatedAt: "2026-11-20T11:59:00Z", messages: [] as { role: string }[] };
+		assert.equal(chatInProgress(fresh, env, NOW), false);
+		assert.equal(chatInProgress({ ...fresh, messages: [{ role: "custom" }] }, env, NOW), false);
+		assert.equal(chatInProgress({ ...fresh, messages: [{ role: "user" }] }, env, NOW), true);
+		assert.equal(chatInProgress({ updatedAt: "2026-11-20T11:00:00Z", messages: [{ role: "user" }] }, env, NOW), false);
+		assert.equal(chatInProgress(undefined, env, NOW), false);
 	});
 	it("adjusts the last sentence for Daily and the trial", () => {
 		write(ent({ plan: "daily" }));

@@ -34,7 +34,7 @@ import { hostedFileAccessPolicy, isHosted } from "./platform.ts";
 import { collectToolCallIds } from "./pi/call-ids.ts";
 import { providerEventNote } from "../agent/provider-events.ts";
 import { effectiveSettings, stores } from "./stores.ts";
-import { admit, installBudgetGuard, lockChatSettings, lockSettings, refusalText, sessionIsOpen, turnErrorText } from "./budget.ts";
+import { admit, installBudgetGuard, lockChatSettings, lockSettings, refusalText, chatInProgress, turnErrorText } from "./budget.ts";
 import { searchAvailable, searchProvider } from "./search.ts";
 import { providerKeyPresent } from "./keys.ts";
 import { CLAUDE_CODE_PROVIDER } from "../core/contracts/claude-code.ts";
@@ -101,7 +101,7 @@ installBudgetGuard();
 
 const jobRunner = createJobRunner({
 	admit: (chatId) => {
-		const refusal = admit("job", sessionIsOpen(stores.chatStore.getChat(chatId)?.updatedAt));
+		const refusal = admit("job", chatInProgress(stores.chatStore.getChat(chatId)));
 		return refusal ? refusalText(refusal) : null;
 	},
 	chatStore: stores.chatStore,
@@ -222,7 +222,7 @@ export async function handleChatInput(
 
 	// HOSTED BUDGET: a new turn starts only while there is tutoring left, or in
 	// a session already in progress (never mid-turn: a running turn is not cut here).
-	const budgetRefusal = admit("turn", sessionIsOpen(record.updatedAt));
+	const budgetRefusal = admit("turn", chatInProgress(record));
 	if (budgetRefusal) return Response.json({ error: budgetRefusal.error, code: budgetRefusal.code, notice: budgetRefusal.notice }, { status: budgetRefusal.status });
 
 	// Refuse an ineligible Retry before catalog refresh, compaction, or any
