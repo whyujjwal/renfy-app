@@ -71,7 +71,7 @@ export function budgetInfo(env: Env = process.env, now: number = Date.now()): Bu
 	const entitlement = readEntitlement(file);
 	// Fail closed: the gateway said there would be limits but they cannot be read.
 	if (!entitlement) return { active: true, state: "unavailable", limited: true, spentUsd: 0, budgetUsd: 0, ended: false, resetsAtMs: null };
-	if (!entitlement.sharedKey) return { active: true, state: "ok", limited: false, entitlement, spentUsd: 0, budgetUsd: null, ended: false, resetsAtMs: null };
+	if (!entitlement.sharedKey || entitlement.plan === "unlimited") return { active: true, state: "ok", limited: false, entitlement, spentUsd: 0, budgetUsd: null, ended: false, resetsAtMs: null };
 	const cfg = { budgets: entitlement.budgets, trialDays: entitlement.trialDays };
 	const period = periodFor(entitlement.plan, entitlement.anchor, now, cfg);
 	const budget = budgetFor(entitlement.plan, cfg);

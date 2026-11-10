@@ -9,6 +9,10 @@ import { randomBytes } from "node:crypto";
 import * as fs from "node:fs";
 import net from "node:net";
 import * as path from "node:path";
+import type { Entitlement } from "./plans.ts";
+
+/** Search keys are not AI-provider keys: they stay for people on Own key. */
+export const SEARCH_KEY_NAMES: readonly string[] = ["TAVILY_API_KEY", "BRAVE_API_KEY", "EXA_API_KEY", "FIRECRAWL_API_KEY", "OLLAMA_API_KEY"];
 
 export interface Child {
 	port: number;
@@ -26,6 +30,8 @@ export interface SpawnerOptions {
 	sourceUrl?: string;
 	/** Extra environment for one person's process (for example their TZ), read each time it starts. */
 	envFor?: (userId: string) => Record<string, string>;
+	/** What this person may use (plan, budget, models), or undefined for no limits. Written to their entitlement file at every start. */
+	entitlementFor?: (userId: string) => Entitlement | undefined;
 	idleMs: number;
 	startTimeoutMs?: number;
 	fetchImpl?: typeof fetch;
@@ -35,6 +41,8 @@ interface Entry {
 	proc: ChildProcess;
 	child: Child;
 	state: "starting" | "running";
+	/** Whether this process was started holding the shared AI keys. */
+	sharedKey: boolean;
 	ready: Promise<Child>;
 	exited: Promise<void>;
 }
@@ -64,7 +72,15 @@ export function createSpawner(opts: SpawnerOptions) {
 
 	function folders(userId: string) {
 		const root = path.join(opts.usersDir, userId);
-		return { root, data: path.join(root, "data"), home: path.join(root, "home"), logs: path.join(root, "logs"), auth: path.join(root, "auth.json") };
+		return { root, entitlement: path.join(root, "entitlement.json"), usage: path.join(root, "usage.jsonl"), data: path.join(root, "data"), home: path.join(root, "home"), logs: path.join(root, "logs"), auth: path.join(root, "auth.json") };
+	}
+
+	function writeEntitlementFile(userId: string, entitlement: Entitlement): void {
+		const f = folders(userId);
+		fs.mkdirSync(f.root, { recursive: true });
+		const tmp = `${f.entitlement}.${process.pid}.tmp`;
+		fs.writeFileSync(tmp, `${JSON.stringify(entitlement, null, 2)}\n`, { mode: 0o600 });
+		fs.renameSync(tmp, f.entitlement);
 	}
 
 	function probe(child: Child, signal?: AbortSignal): Promise<Response> {
@@ -76,8 +92,14 @@ export function createSpawner(opts: SpawnerOptions) {
 		for (const d of [f.data, f.home, f.logs]) fs.mkdirSync(d, { recursive: true });
 		const port = await freePort();
 		const child: Child = { port, secret: randomBytes(32).toString("hex"), lastUsed: Date.now() };
+		const entitlement = opts.entitlementFor?.(userId);
+		if (entitlement) writeEntitlementFile(userId, entitlement);
+		// Own key: leave out the shared AI keys (an env key would shadow the person's own). Search keys stay.
+		const shared = entitlement && !entitlement.sharedKey
+			? Object.fromEntries(Object.entries(opts.sharedEnv).filter(([name]) => SEARCH_KEY_NAMES.includes(name)))
+			: opts.sharedEnv;
 		const env: NodeJS.ProcessEnv = {
-			...opts.sharedEnv,
+			...shared,
 			...opts.envFor?.(userId),
 			NODE_ENV: "production",
 			PORT: String(port),
@@ -87,6 +109,7 @@ export function createSpawner(opts: SpawnerOptions) {
 			HOME: f.home,
 			LH_DESKTOP_API_SECRET: child.secret,
 			RENFY_HOSTED: "1",
+			...(entitlement ? { RENFY_ENTITLEMENT_FILE: f.entitlement, RENFY_USAGE_FILE: f.usage } : {}),
 			RENFY_SOURCE_URL: opts.sourceUrl ?? "",
 			PATH: process.env.PATH ?? "/usr/local/bin:/usr/bin:/bin",
 		};
@@ -101,7 +124,7 @@ export function createSpawner(opts: SpawnerOptions) {
 			proc.once("exit", () => resolve());
 			proc.once("error", () => resolve());
 		});
-		const entry = { proc, child, state: "starting" as const, exited } as Entry;
+		const entry = { proc, child, state: "starting" as const, exited, sharedKey: entitlement?.sharedKey ?? true } as Entry;
 		let spawnError: Error | undefined;
 		proc.once("error", (e) => (spawnError = e));
 		let hasExited = false;
@@ -178,7 +201,8 @@ export function createSpawner(opts: SpawnerOptions) {
 		async sweep(now: number = Date.now()): Promise<string[]> {
 			const stopped: string[] = [];
 			for (const [userId, entry] of [...entries]) {
-				if (entry.state !== "running" || now - entry.child.lastUsed <= opts.idleMs) continue;
+				const mismatch = entry.state === "running" && Boolean(opts.entitlementFor) && opts.entitlementFor!(userId)?.sharedKey !== undefined && opts.entitlementFor!(userId)!.sharedKey !== entry.sharedKey;
+				if (entry.state !== "running" || (!mismatch && now - entry.child.lastUsed <= opts.idleMs)) continue;
 				try {
 					const ctl = new AbortController();
 					const timer = setTimeout(() => ctl.abort(), 3000);
@@ -198,6 +222,13 @@ export function createSpawner(opts: SpawnerOptions) {
 			if (entry) return entry.state;
 			return starting.has(userId) ? "starting" : "stopped";
 		},
+		/** Writes (or rewrites) the person's entitlement file; a running process notices by itself. */
+		refreshEntitlement(userId: string): Entitlement | undefined {
+			const entitlement = opts.entitlementFor?.(userId);
+			if (entitlement) writeEntitlementFile(userId, entitlement);
+			return entitlement;
+		},
+		usageFile: (userId: string): string => folders(userId).usage,
 		/** Why the last start failed, until the next try. */
 		lastFailure: (userId: string): string | undefined => failures.get(userId),
 		clearFailure: (userId: string): void => void failures.delete(userId),

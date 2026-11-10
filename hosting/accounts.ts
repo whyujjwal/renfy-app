@@ -5,6 +5,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { anchorAfterChange, planOf, type Plan } from "./plans.ts";
 import { hashPassword, verifyPasswordHash } from "./passwords.ts";
 
 export type Role = "owner" | "member";
@@ -22,6 +23,10 @@ export interface User {
 	lastActiveAt?: string;
 	/** An IANA name such as Asia/Kolkata; the person's own Renfy runs in it so "today" is their today. */
 	timeZone?: string;
+	/** What the person may use. Missing on accounts from before plans existed: they become trial members (the owner unlimited) the first time this file is opened. */
+	plan?: Plan;
+	/** When the plan began: the trial's first day, or the monthly date the budget refills on. */
+	planStartedAt?: string;
 }
 
 export interface Invite {
@@ -63,7 +68,9 @@ function unreadable(file: string, why: string): Error {
 	return new Error(`Renfy could not read the accounts file at ${file} (${why}). Nothing was changed. Restore the file from your backup, then start Renfy again.`);
 }
 
-export function openAccounts(file: string) {
+export function openAccounts(file: string, options: { defaultPlan?: Plan; now?: () => Date } = {}) {
+	const now = options.now ?? (() => new Date());
+	const defaultPlan = options.defaultPlan ?? "trial";
 	let db: Db = { version: 1, users: [], invites: [], resets: [] };
 	let text: string | undefined;
 	try {
@@ -86,6 +93,16 @@ export function openAccounts(file: string) {
 			invites: Array.isArray(parsed.invites) ? parsed.invites : [],
 			resets: Array.isArray(parsed.resets) ? parsed.resets : [],
 		};
+	}
+
+	// Accounts from before plans: members start a trial now, the owner is unlimited.
+	if (db.users.some((u) => !u.plan)) {
+		for (const u of db.users) {
+			if (u.plan) continue;
+			u.plan = u.role === "owner" ? "unlimited" : "trial";
+			u.planStartedAt = u.role === "owner" ? u.createdAt : now().toISOString();
+		}
+		save();
 	}
 
 	function save(): void {
@@ -115,6 +132,8 @@ export function openAccounts(file: string) {
 			passwordHash,
 			createdAt: new Date().toISOString(),
 			epoch: 0,
+			plan: input.role === "owner" ? "unlimited" : defaultPlan,
+			planStartedAt: now().toISOString(),
 		};
 		db.users.push(user);
 		save();
@@ -155,6 +174,14 @@ export function openAccounts(file: string) {
 				u.epoch += 1;
 			});
 		},
+		/** The owner moves someone between plans. Steady and Daily keep the refill date; anything else starts a new period now. */
+		setPlan: (id: string, plan: Plan) =>
+			update(id, (u) => {
+				const from = planOf(u.plan);
+				const at = now().toISOString();
+				u.planStartedAt = anchorAfterChange(from, plan, u.planStartedAt ?? at, at);
+				u.plan = plan;
+			}),
 		setTimeZone: (id: string, timeZone: string) => update(id, (u) => void (u.timeZone = timeZone)),
 		bumpEpoch: (id: string) => update(id, (u) => void (u.epoch += 1)),
 		setDisabled: (id: string, disabled: boolean) =>
