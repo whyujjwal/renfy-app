@@ -256,19 +256,27 @@ function partOf(s: CourseSection): string {
 	return s.chapter === 0 ? `the ${s.title} section` : sectionLabel(s);
 }
 
-/** "the book Dive into Deep Learning (d2l.ai)" or `my course "…"`. */
-function isBookOrigin(c: CoursePromptRef): boolean {
-	return c.origin === "book" || c.origin === "library";
-}
-
-function courseRef(c: CoursePromptRef): string {
-	if (!isBookOrigin(c)) return `my learning track "${c.title}"`;
-	const host = hostOf(c.url);
-	return `the book ${c.title}${host ? ` (${host})` : ""}`;
-}
-
 function materialFor(c: CoursePromptRef, s: CourseSection): CourseMaterial | undefined {
 	return c.materials.find((m) => m.id === s.materialId) ?? (c.materials.length === 1 ? c.materials[0] : undefined);
+}
+
+/**
+ * Book wording ("the book X (host)") is for the D2L book and for ready-made
+ * tracks whose material for this section is a book. Every other track,
+ * ready-made or designed, is "my learning track".
+ */
+function isBookFor(c: CoursePromptRef, s: CourseSection): boolean {
+	if (c.origin === "book") return true;
+	return c.origin === "library" && materialFor(c, s)?.kind === "book";
+}
+
+/** "the book Dive into Deep Learning (d2l.ai)" or `my learning track "…"`. */
+function courseRef(c: CoursePromptRef, s: CourseSection): string {
+	if (!isBookFor(c, s)) return `my learning track "${c.title}"`;
+	// A ready-made book track names the book (its material), not the track.
+	const m = c.origin === "library" ? materialFor(c, s) : undefined;
+	const host = hostOf(m?.url ?? c.url);
+	return `the book ${m?.title ?? c.title}${host ? ` (${host})` : ""}`;
 }
 
 function minutesOf(s: CourseSection): number {
@@ -279,26 +287,32 @@ function minutesOf(s: CourseSection): number {
 export function courseLessonPrompt(c: CoursePromptRef, s: CourseSection): string {
 	const part = partOf(s);
 	if (s.kind === "problem") return problemCoachPrompt(c, s);
-	if (isBookOrigin(c)) {
-		const code = `its ${s.framework ?? "example"} code`;
+	if (isBookFor(c, s)) {
+		const code = s.framework ? ` and its ${s.framework} code` : c.origin === "library" ? "" : " and its example code";
+		const follow = c.origin === "library" && !s.framework ? "its order and notation" : `its order, notation${code}`;
 		const material = s.file
-			? `Lesson material: ${s.file} - read it first and follow its order, notation and ${code}. Show the book's figures from that file when they help.`
-			: `Lesson material: ${s.url ?? c.url ?? ""} - read it first with web_fetch and follow its order, notation and ${code}. Show the book's figures when they help.`;
-		return `Teach me from ${courseRef(c)}, ${part}. ${material}`;
+			? `Lesson material: ${s.file} - read it first and follow ${follow}. Show the book's figures from that file when they help.`
+			: `Lesson material: ${s.url ?? c.url ?? ""} - read it first with web_fetch and follow ${follow}. Show the book's figures when they help.`;
+		return `Teach me from ${courseRef(c, s)}, ${part}. ${material}`;
 	}
 	const m = materialFor(c, s);
 	const link = s.url ?? m?.url;
-	const parts = [`Teach me ${part}, from ${courseRef(c)} (unit: ${s.chapterTitle}).`];
+	const parts = [`Teach me ${part}, from ${courseRef(c, s)} (unit: ${s.chapterTitle}).`];
 	if (s.objectives?.length) parts.push(`By the end I should be able to: ${s.objectives.join("; ")}.`);
 	if (link) {
 		const name = m ? `${m.title}${m.author ? ` by ${m.author}` : ""}` : "the lesson page";
+		const where = `${name}${s.where ? `, ${s.where}` : ""} (${link})`;
 		parts.push(
-			`Material: ${name}${s.where ? `, ${s.where}` : ""} (${link}) - read it first with web_fetch, follow it, ` +
-				"and explain it in your own words with short quotes where they help.",
+			m?.kind === "video"
+				? `Material: ${where}. It is a video, which you cannot watch: read the page with web_fetch for any written version, ` +
+						"teach the ideas it covers in the same order in your own words, and tell me when to watch the video myself."
+				: `Material: ${where} - read it first with web_fetch, follow it, ` +
+						"and explain it in your own words with short quotes where they help.",
 		);
 	}
 	if (c.background) parts.push(`About me: ${c.background}.`);
-	parts.push(`Plan the lesson for about ${minutesOf(s)} minutes.`);
+	// A ready-made track's minutes are the material's own reading or watching time, not a lesson length.
+	if (c.origin !== "library") parts.push(`Plan the lesson for about ${minutesOf(s)} minutes.`);
 	return parts.join(" ");
 }
 
@@ -311,7 +325,7 @@ function problemRef(c: CoursePromptRef, s: CourseSection): { part: string; link:
 /** Solving a problem with the tutor as a coach, not a teacher. */
 function problemCoachPrompt(c: CoursePromptRef, s: CourseSection): string {
 	const { part, link } = problemRef(c, s);
-	return `Coach me through ${part} from ${courseRef(c)}.` +
+	return `Coach me through ${part} from ${courseRef(c, s)}.` +
 		(link ? ` The problem: ${link} - read it with web_fetch first.` : "") +
 		" Ask what I've tried, give me one hint at a time, and check my reasoning as I go." +
 		" Don't show me a full solution unless I ask for it." +
@@ -327,14 +341,14 @@ function takeawayLine(s: CourseSection & { takeaway?: string }): string {
 export function courseReviewPrompt(c: CoursePromptRef, s: CourseSection & { takeaway?: string }): string {
 	if (s.kind === "problem") {
 		const { part, link } = problemRef(c, s);
-		return `Give me ${part} again, from ${courseRef(c)}, to solve from scratch.` +
+		return `Give me ${part} again, from ${courseRef(c, s)}, to solve from scratch.` +
 			(link ? ` The problem: ${link} - read it with web_fetch first.` : "") +
 			" Don't remind me of my old solution; hint only if I'm stuck." + takeawayLine(s);
 	}
 	const material = s.file
 		? `Material: ${s.file} - read it first.`
 		: `Material: ${s.url ?? materialFor(c, s)?.url ?? c.url ?? ""} - read it first with web_fetch.`;
-	return `Give me a short review of ${partOf(s)} from ${courseRef(c)}. ${material} ` +
+	return `Give me a short review of ${partOf(s)} from ${courseRef(c, s)}. ${material} ` +
 		"Ask me varied practice problems that make me recall and apply its key ideas without naming them first, one at a time, starting easy." +
 		takeawayLine(s);
 }
@@ -343,13 +357,13 @@ export function courseReviewPrompt(c: CoursePromptRef, s: CourseSection & { take
 export function coursePracticePrompt(c: CoursePromptRef, s: CourseSection): string {
 	if (s.kind === "problem") {
 		const { part, link } = problemRef(c, s);
-		return `Give me two or three variations of ${part} from ${courseRef(c)}, each a little harder, one at a time.` +
+		return `Give me two or three variations of ${part} from ${courseRef(c, s)}, each a little harder, one at a time.` +
 			(link ? ` The original: ${link} - read it with web_fetch if you need it.` : "") +
 			" Wait for my answer before giving hints, and don't give the full solution until I've tried.";
 	}
 	const link = s.file ?? s.url ?? materialFor(c, s)?.url ?? c.url;
 	const read = s.file ? "read it first if you need it" : "read it with web_fetch if you need it";
-	return `Give me a short workout on ${partOf(s)} from ${courseRef(c)}: three problems that make me think, not just recall, ` +
+	return `Give me a short workout on ${partOf(s)} from ${courseRef(c, s)}: three problems that make me think, not just recall, ` +
 		"one at a time, starting easy." +
 		(link ? ` Material: ${link} - ${read}.` : "") +
 		(s.practice ? ` Ideas for the problems: ${s.practice}.` : "") +

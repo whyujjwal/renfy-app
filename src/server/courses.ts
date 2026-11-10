@@ -9,6 +9,16 @@ import fs from "node:fs";
 import path from "node:path";
 import { PATHS } from "../../config.ts";
 import d2lLibrary from "../../courses/library/d2l.json" with { type: "json" };
+import pythonLibrary from "../../courses/library/python.json" with { type: "json" };
+import sqlLibrary from "../../courses/library/sql.json" with { type: "json" };
+import linalgLibrary from "../../courses/library/linalg.json" with { type: "json" };
+import algosLibrary from "../../courses/library/algos.json" with { type: "json" };
+import jsLibrary from "../../courses/library/js.json" with { type: "json" };
+import gitLibrary from "../../courses/library/git.json" with { type: "json" };
+import calculusLibrary from "../../courses/library/calculus.json" with { type: "json" };
+import statsLibrary from "../../courses/library/stats.json" with { type: "json" };
+import mlLibrary from "../../courses/library/ml.json" with { type: "json" };
+import econLibrary from "../../courses/library/econ.json" with { type: "json" };
 import {
 	applyCourseUpdate,
 	buildCourseView,
@@ -47,7 +57,7 @@ export type CourseImportOutcome = { ok: true; course: CourseDefinition } | { ok:
 export type CourseRemoveOutcome = { ok: true } | { ok: false; status: 400 | 404; error: string };
 
 // The ready-made courses, bundled with the app (courses/library/*.json).
-const LIBRARY_SOURCES: readonly unknown[] = [d2lLibrary];
+const LIBRARY_SOURCES: readonly unknown[] = [pythonLibrary, jsLibrary, sqlLibrary, gitLibrary, algosLibrary, linalgLibrary, calculusLibrary, statsLibrary, mlLibrary, d2lLibrary, econLibrary];
 const SESSION_ID = /^[A-Za-z0-9_-]+$/;
 
 function isRecord(v: unknown): v is Record<string, unknown> {

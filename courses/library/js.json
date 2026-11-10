@@ -1,0 +1,263 @@
+{
+	"id": "js",
+	"code": "JS",
+	"title": "JavaScript with Eloquent JavaScript",
+	"url": "https://eloquentjavascript.net/",
+	"summary": "For people who want to learn JavaScript properly, whether or not they have programmed before. You will be able to write real programs: functions, data, objects, bug-hunting, then web pages and a small server, with several projects along the way.",
+	"origin": "library",
+	"materials": [
+		{
+			"id": "ejs",
+			"title": "Eloquent JavaScript, 4th edition",
+			"author": "Marijn Haverbeke",
+			"url": "https://eloquentjavascript.net/",
+			"kind": "book",
+			"free": true,
+			"why": "A well-loved free book that teaches the language by building things, with exercises at the end of each chapter and larger projects you can finish."
+		}
+	],
+	"sections": [
+		{
+			"id": "0.1",
+			"chapter": 0,
+			"chapterTitle": "Front matter",
+			"title": "Introduction",
+			"isIntro": false,
+			"url": "https://eloquentjavascript.net/00_intro.html",
+			"words": 2937,
+			"framework": "JavaScript",
+			"materialId": "ejs"
+		},
+		{
+			"id": "1.1",
+			"chapter": 1,
+			"chapterTitle": "The language",
+			"title": "Values, Types, and Operators",
+			"isIntro": false,
+			"url": "https://eloquentjavascript.net/01_values.html",
+			"words": 3595,
+			"framework": "JavaScript",
+			"materialId": "ejs"
+		},
+		{
+			"id": "1.2",
+			"chapter": 1,
+			"chapterTitle": "The language",
+			"title": "Program Structure",
+			"isIntro": false,
+			"url": "https://eloquentjavascript.net/02_program_structure.html",
+			"words": 4786,
+			"framework": "JavaScript",
+			"materialId": "ejs"
+		},
+		{
+			"id": "1.3",
+			"chapter": 1,
+			"chapterTitle": "The language",
+			"title": "Functions",
+			"isIntro": false,
+			"url": "https://eloquentjavascript.net/03_functions.html",
+			"words": 4507,
+			"framework": "JavaScript",
+			"materialId": "ejs"
+		},
+		{
+			"id": "1.4",
+			"chapter": 1,
+			"chapterTitle": "The language",
+			"title": "Data Structures: Objects and Arrays",
+			"isIntro": false,
+			"url": "https://eloquentjavascript.net/04_data.html",
+			"words": 7014,
+			"framework": "JavaScript",
+			"materialId": "ejs"
+		},
+		{
+			"id": "1.5",
+			"chapter": 1,
+			"chapterTitle": "The language",
+			"title": "Higher-Order Functions",
+			"isIntro": false,
+			"url": "https://eloquentjavascript.net/05_higher_order.html",
+			"words": 3375,
+			"framework": "JavaScript",
+			"materialId": "ejs"
+		},
+		{
+			"id": "1.6",
+			"chapter": 1,
+			"chapterTitle": "The language",
+			"title": "The Secret Life of Objects",
+			"isIntro": false,
+			"url": "https://eloquentjavascript.net/06_object.html",
+			"words": 4879,
+			"framework": "JavaScript",
+			"materialId": "ejs"
+		},
+		{
+			"id": "1.7",
+			"chapter": 1,
+			"chapterTitle": "The language",
+			"title": "Project: A Robot",
+			"isIntro": false,
+			"url": "https://eloquentjavascript.net/07_robot.html",
+			"words": 3071,
+			"framework": "JavaScript",
+			"materialId": "ejs"
+		},
+		{
+			"id": "2.1",
+			"chapter": 2,
+			"chapterTitle": "Writing better code",
+			"title": "Bugs and Errors",
+			"isIntro": false,
+			"url": "https://eloquentjavascript.net/08_error.html",
+			"words": 4326,
+			"framework": "JavaScript",
+			"materialId": "ejs"
+		},
+		{
+			"id": "2.2",
+			"chapter": 2,
+			"chapterTitle": "Writing better code",
+			"title": "Regular Expressions",
+			"isIntro": false,
+			"url": "https://eloquentjavascript.net/09_regexp.html",
+			"words": 6008,
+			"framework": "JavaScript",
+			"materialId": "ejs"
+		},
+		{
+			"id": "2.3",
+			"chapter": 2,
+			"chapterTitle": "Writing better code",
+			"title": "Modules",
+			"isIntro": false,
+			"url": "https://eloquentjavascript.net/10_modules.html",
+			"words": 4554,
+			"framework": "JavaScript",
+			"materialId": "ejs"
+		},
+		{
+			"id": "3.1",
+			"chapter": 3,
+			"chapterTitle": "Asynchronous code and a language",
+			"title": "Asynchronous Programming",
+			"isIntro": false,
+			"url": "https://eloquentjavascript.net/11_async.html",
+			"words": 6593,
+			"framework": "JavaScript",
+			"materialId": "ejs"
+		},
+		{
+			"id": "3.2",
+			"chapter": 3,
+			"chapterTitle": "Asynchronous code and a language",
+			"title": "Project: A Programming Language",
+			"isIntro": false,
+			"url": "https://eloquentjavascript.net/12_language.html",
+			"words": 3214,
+			"framework": "JavaScript",
+			"materialId": "ejs"
+		},
+		{
+			"id": "4.1",
+			"chapter": 4,
+			"chapterTitle": "JavaScript in the browser",
+			"title": "JavaScript and the Browser",
+			"isIntro": false,
+			"url": "https://eloquentjavascript.net/13_browser.html",
+			"words": 2695,
+			"framework": "JavaScript",
+			"materialId": "ejs"
+		},
+		{
+			"id": "4.2",
+			"chapter": 4,
+			"chapterTitle": "JavaScript in the browser",
+			"title": "The Document Object Model",
+			"isIntro": false,
+			"url": "https://eloquentjavascript.net/14_dom.html",
+			"words": 4784,
+			"framework": "JavaScript",
+			"materialId": "ejs"
+		},
+		{
+			"id": "4.3",
+			"chapter": 4,
+			"chapterTitle": "JavaScript in the browser",
+			"title": "Handling Events",
+			"isIntro": false,
+			"url": "https://eloquentjavascript.net/15_event.html",
+			"words": 4789,
+			"framework": "JavaScript",
+			"materialId": "ejs"
+		},
+		{
+			"id": "4.4",
+			"chapter": 4,
+			"chapterTitle": "JavaScript in the browser",
+			"title": "Project: A Platform Game",
+			"isIntro": false,
+			"url": "https://eloquentjavascript.net/16_game.html",
+			"words": 5218,
+			"framework": "JavaScript",
+			"materialId": "ejs"
+		},
+		{
+			"id": "4.5",
+			"chapter": 4,
+			"chapterTitle": "JavaScript in the browser",
+			"title": "Drawing on Canvas",
+			"isIntro": false,
+			"url": "https://eloquentjavascript.net/17_canvas.html",
+			"words": 5830,
+			"framework": "JavaScript",
+			"materialId": "ejs"
+		},
+		{
+			"id": "4.6",
+			"chapter": 4,
+			"chapterTitle": "JavaScript in the browser",
+			"title": "HTTP and Forms",
+			"isIntro": false,
+			"url": "https://eloquentjavascript.net/18_http.html",
+			"words": 6103,
+			"framework": "JavaScript",
+			"materialId": "ejs"
+		},
+		{
+			"id": "4.7",
+			"chapter": 4,
+			"chapterTitle": "JavaScript in the browser",
+			"title": "Project: A Pixel Art Editor",
+			"isIntro": false,
+			"url": "https://eloquentjavascript.net/19_paint.html",
+			"words": 5131,
+			"framework": "JavaScript",
+			"materialId": "ejs"
+		},
+		{
+			"id": "5.1",
+			"chapter": 5,
+			"chapterTitle": "JavaScript on the server",
+			"title": "Node.js",
+			"isIntro": false,
+			"url": "https://eloquentjavascript.net/20_node.html",
+			"words": 5423,
+			"framework": "JavaScript",
+			"materialId": "ejs"
+		},
+		{
+			"id": "5.2",
+			"chapter": 5,
+			"chapterTitle": "JavaScript on the server",
+			"title": "Project: Skill-Sharing Website",
+			"isIntro": false,
+			"url": "https://eloquentjavascript.net/21_skillsharing.html",
+			"words": 3852,
+			"framework": "JavaScript",
+			"materialId": "ejs"
+		}
+	]
+}

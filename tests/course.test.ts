@@ -411,3 +411,88 @@ describe("course: practice tracks and takeaways", () => {
 		assert.match(prompt, /When I finished this I wrote: "A basis is a minimal spanning set\."/);
 	});
 });
+
+// ── Ready-made tracks: book wording only for books ───────────────────────────
+
+describe("course: ready-made track wording", () => {
+	const mat = (kind: string, extra: Record<string, unknown> = {}) => ({ id: "m", title: "Source Title", author: "An Author", url: "https://src.example.org/start", kind, free: true, why: "Because.", ...extra });
+	const lib = (material: ReturnType<typeof mat>, section: Record<string, unknown>) =>
+		parseCourseDefinition({
+			id: "x", code: "X", title: "Subject with Source", origin: "library", url: "https://src.example.org/",
+			materials: [material],
+			sections: [{ id: "1.1", chapter: 1, chapterTitle: "Unit One", title: "The Idea", isIntro: false, url: "https://src.example.org/idea", words: 500, materialId: "m", ...section }],
+		});
+
+	it("pins the D2L messages, the library copy and the local-file one", () => {
+		const local = lessonPrompt(S(3));
+		assert.equal(
+			local,
+			"Teach me from the book Dive into Deep Learning (d2l.ai), Section 2.1: Data Manipulation. Lesson material: /b/02.01-data-manipulation.md - read it first and follow its order, notation and its PyTorch code. Show the book's figures from that file when they help.",
+		);
+		const d2l = lib(mat("book", { title: "Dive into Deep Learning", url: "https://d2l.ai" }), { framework: "PyTorch", url: "https://d2l.ai/chapter_preliminaries/ndarray.html" });
+		const d2lLib = { ...d2l, title: "Dive into Deep Learning", url: "https://d2l.ai" };
+		assert.equal(
+			courseLessonPrompt(d2lLib, d2lLib.sections[0]!),
+			"Teach me from the book Dive into Deep Learning (d2l.ai), Section 1.1: The Idea. Lesson material: https://d2l.ai/chapter_preliminaries/ndarray.html - read it first with web_fetch and follow its order, notation and its PyTorch code. Show the book's figures when they help.",
+		);
+	});
+
+	it("names a book by its material, with its code language when the section has one", () => {
+		const c = lib(mat("book", { title: "Eloquent JavaScript, 4th edition", url: "https://eloquentjavascript.net/" }), { framework: "JavaScript" });
+		assert.equal(
+			courseLessonPrompt(c, c.sections[0]!),
+			"Teach me from the book Eloquent JavaScript, 4th edition (eloquentjavascript.net), Section 1.1: The Idea. Lesson material: https://src.example.org/idea - read it first with web_fetch and follow its order, notation and its JavaScript code. Show the book's figures when they help.",
+		);
+	});
+
+	it("leaves out example code when a book section has no framework", () => {
+		const c = lib(mat("book", { title: "Pro Git", url: "https://git-scm.com/book/en/v2" }), {});
+		const p = courseLessonPrompt(c, c.sections[0]!);
+		assert.match(p, /^Teach me from the book Pro Git \(git-scm\.com\), Section 1\.1: The Idea\./);
+		assert.match(p, /follow its order and notation\./);
+		assert.doesNotMatch(p, /code/);
+	});
+
+	it("uses the learning-track wording for docs and exercises", () => {
+		for (const kind of ["docs", "exercises", "course"]) {
+			const c = lib(mat(kind), {});
+			assert.equal(
+				courseLessonPrompt(c, c.sections[0]!),
+				`Teach me Section 1.1: The Idea, from my learning track "Subject with Source" (unit: Unit One). Material: Source Title by An Author (https://src.example.org/idea) - read it first with web_fetch, follow it, and explain it in your own words with short quotes where they help.`,
+			);
+		}
+	});
+
+	it("leaves the lesson-length sentence out of ready-made tracks only", () => {
+		const c = lib(mat("docs"), { minutes: 1 });
+		assert.doesNotMatch(courseLessonPrompt(c, c.sections[0]!), /Plan the lesson/);
+		const d = parseCourseDefinition({ ...JSON.parse(JSON.stringify(c)), origin: "designed" });
+		assert.match(courseLessonPrompt(d, d.sections[0]!), /Plan the lesson for about 1 minutes\./);
+	});
+
+	it("says honestly that a video cannot be watched", () => {
+		const c = lib(mat("video", { title: "Essence of linear algebra", author: "Grant Sanderson (3Blue1Brown)" }), { words: 0, minutes: 5, where: "Video, 5:09" });
+		assert.equal(
+			courseLessonPrompt(c, c.sections[0]!),
+			'Teach me Section 1.1: The Idea, from my learning track "Subject with Source" (unit: Unit One). Material: Essence of linear algebra by Grant Sanderson (3Blue1Brown), Video, 5:09 (https://src.example.org/idea). It is a video, which you cannot watch: read the page with web_fetch for any written version, teach the ideas it covers in the same order in your own words, and tell me when to watch the video myself.',
+		);
+	});
+
+	it("coaches a problem from the track, not from a book", () => {
+		const c = lib(mat("exercises", { title: "LeetCode problem set" }), { kind: "problem", difficulty: "easy", title: "Contains Duplicate", words: 0, minutes: 15 });
+		assert.match(courseLessonPrompt(c, c.sections[0]!), /^Coach me through Problem 1\.1: Contains Duplicate \(easy\) from my learning track "Subject with Source"\./);
+	});
+
+	it("words reviews and practice for a non-book track as a track", () => {
+		const c = lib(mat("docs"), {});
+		const review = courseReviewPrompt(c, c.sections[0]!);
+		const practice = coursePracticePrompt(c, c.sections[0]!);
+		for (const p of [review, practice]) {
+			assert.match(p, /from my learning track "Subject with Source"/);
+			assert.doesNotMatch(p, /the book/);
+		}
+		const p2 = lib(mat("exercises"), { kind: "problem", difficulty: "hard", title: "Hard One", words: 0, minutes: 40 });
+		assert.match(courseReviewPrompt(p2, p2.sections[0]!), /from my learning track "Subject with Source"/);
+		assert.match(coursePracticePrompt(p2, p2.sections[0]!), /from my learning track "Subject with Source"/);
+	});
+});
