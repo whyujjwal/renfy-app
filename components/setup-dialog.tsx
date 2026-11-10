@@ -38,6 +38,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { Equipment } from "@/components/gym/equipment-img";
 import { useBackdropDismiss } from "@/components/backdrop-dismiss";
 import type React from "react";
 import { type ModelCatalogEntry, type ModelSlotName, type ModelsSettings, CUSTOM_PROVIDER } from "@/src/core";
@@ -159,8 +160,8 @@ export function SetupKeysBody({
 	onCustomSaved?: () => void;
 }) {
 	return (
-		<div className="flex flex-col gap-3 px-6 py-5" data-testid="setup-stage-keys">
-			<p className="text-xs text-muted-foreground">
+		<div className="flex flex-col gap-4 px-7 py-6" data-testid="setup-stage-keys">
+			<p className="text-[15px] text-muted-foreground">
 				Choose your AI provider and paste its API key. You’ll pick your models next.
 			</p>
 			<div className="flex flex-col gap-2">
@@ -171,7 +172,7 @@ export function SetupKeysBody({
 						data-testid="setup-key-provider"
 						aria-expanded={menuOpen}
 						onClick={onToggleMenu}
-						className="flex h-7 w-full items-center gap-1 rounded-sm border border-border bg-background px-1.5 font-ui text-xs text-foreground transition-colors hover:border-muted-foreground/50"
+						className="flex h-10 w-full items-center gap-1 rounded-xl border border-border bg-card px-3 text-[15px] text-foreground transition-colors hover:bg-accent/70"
 					>
 						<span className="min-w-0 flex-1 truncate text-left">{provider ? provider.label : "Pick a provider…"}</span>
 						<span aria-hidden className="text-muted-foreground">
@@ -184,7 +185,7 @@ export function SetupKeysBody({
 							testid="setup-key-provider-menu"
 							preferredSide="down"
 							align="left"
-							menuClass="flex w-[22rem] flex-col rounded-xl border border-border bg-card p-2 text-xs shadow-xl"
+							menuClass="flex w-[22rem] flex-col rounded-2xl border border-border bg-popover p-2 text-xs shadow-xl"
 						>
 							<ProviderMenuList providers={providers ?? []} onPick={onPick} />
 						</MenuShell>
@@ -205,14 +206,14 @@ export function SetupKeysBody({
 								data-testid="setup-key-input"
 								disabled={saving}
 								autoFocus
-								className="h-7 min-w-0 flex-1 rounded-sm border border-border bg-background px-1.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-muted-foreground/50"
+								className="h-10 min-w-0 flex-1 rounded-xl border border-border bg-card px-3 font-mono text-sm text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-primary"
 							/>
 							<button
 								type="button"
 								onClick={onSave}
 								disabled={saving || !value.trim()}
 								data-testid="setup-key-save"
-								className="shrink-0 rounded-sm border border-border bg-background px-3 py-1.5 font-ui text-xs text-foreground transition-colors hover:border-muted-foreground/50 disabled:cursor-not-allowed disabled:opacity-40"
+								className="shrink-0 h-10 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-[0_2px_0_var(--primary-edge)] transition-all hover:brightness-110 active:translate-y-px active:shadow-[0_1px_0_var(--primary-edge)] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
 							>
 								{saving ? "Saving…" : "Save key"}
 							</button>
@@ -220,12 +221,12 @@ export function SetupKeysBody({
 					</div>
 				))}
 				{error && (
-					<p role="alert" data-testid="setup-key-error" className="text-xs text-red-400">
+					<p role="alert" data-testid="setup-key-error" className="text-xs text-destructive">
 						{error}
 					</p>
 				)}
 			</div>
-			<div className="mt-2 border-t border-border/60 pt-4"><h3 className="mb-3 font-ui text-xs text-muted-foreground">Subscriptions</h3><SubscriptionConnections setup /></div>
+			<div className="mt-2 border-t border-border pt-5"><h3 className="mb-3 font-display text-[15px] font-bold text-foreground">Subscriptions</h3><SubscriptionConnections setup /></div>
 		</div>
 	);
 }
@@ -448,7 +449,7 @@ function OpenSetupDialog({ onClose, onDone }: SetupDialogProps) {
 
 	return createPortal(
 		<div
-			className="fixed inset-0 z-50 flex items-center justify-center bg-background/80"
+			className="fixed inset-0 z-50 flex items-center justify-center bg-black/45"
 			data-testid="setup-backdrop"
 			{...backdropDismiss}
 		>
@@ -457,18 +458,22 @@ function OpenSetupDialog({ onClose, onDone }: SetupDialogProps) {
 				aria-modal="true"
 				aria-label="Set up your models"
 				data-testid="setup-dialog"
-				className="settings-dialog-pop flex max-h-[85vh] w-[640px] max-w-[90vw] flex-col overflow-hidden rounded-md border border-border bg-card shadow-xl"
+				className="settings-dialog-pop flex max-h-[85vh] w-[640px] max-w-[92vw] flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-2xl"
 				onClick={(e) => e.stopPropagation()}
 			>
-				<header className="flex h-15 shrink-0 items-center gap-3 border-b border-border px-5">
-					<h2 className="font-title text-2xl tracking-tight">Set up your models</h2>
+				<header className="flex shrink-0 items-center gap-4 px-7 pb-2 pt-6">
+					<Equipment kind="logo" size={84} className="shrink-0" />
+					<div className="min-w-0">
+						<h2 className="font-display text-[22px] font-bold leading-tight text-foreground">Set up your models</h2>
+						<p className="mt-1 text-[15px] text-muted-foreground">Connect an AI once and your tutor is ready to teach.</p>
+					</div>
 					<Hint label="Close" binding="escape" side="left">
 <button
 						type="button"
 						aria-label="Close setup"
 						data-testid="setup-close"
 						onClick={onClose}
-						className="ml-auto text-muted-foreground transition-colors hover:text-foreground"
+						className="ml-auto self-start rounded-lg px-2 py-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
 					>
 						✕
 					</button>
@@ -476,17 +481,17 @@ function OpenSetupDialog({ onClose, onDone }: SetupDialogProps) {
 				</header>
 
 				{failed && (
-					<p role="alert" data-testid="setup-catalog-error" className="px-6 py-3 text-sm text-foreground">
+					<p role="alert" data-testid="setup-catalog-error" className="px-7 py-3 text-[15px] text-foreground">
 						Model catalog could not be loaded. Check the connection and retry. <button type="button" data-testid="setup-retry" className="underline" onClick={refresh}>Retry</button>
 					</p>
 				)}
 				{stage === "loading" ? (
-					!failed && <p data-testid="setup-stage-loading" role="status" className="px-6 py-5 text-xs text-muted-foreground">Loading models…</p>
+					!failed && <p data-testid="setup-stage-loading" role="status" className="px-7 py-6 text-[15px] text-muted-foreground">Loading models…</p>
 				) : stage === "keys" ? (
-					<div className="flex flex-col px-6 py-5">{keysBody}</div>
+					<div className="flex flex-col">{keysBody}</div>
 				) : (
-					<div className="flex flex-col gap-4 overflow-y-auto px-6 py-5" data-testid="setup-stage-pickers">
-						<p className="text-xs text-muted-foreground">
+					<div className="flex flex-col gap-5 overflow-y-auto px-7 py-6" data-testid="setup-stage-pickers">
+						<p className="text-[15px] text-muted-foreground">
 							Pick the model for each tier. All three are required before chats can start.
 						</p>
 						{SLOT_ORDER.map((slot) => {
@@ -502,17 +507,17 @@ function OpenSetupDialog({ onClose, onDone }: SetupDialogProps) {
 							return (
 								<div key={slot} data-testid={`setup-slot-${slot}`} className="flex flex-col gap-1.5">
 									<span className="flex items-center gap-1.5">
-										<span className="font-ui text-sm text-foreground">{SLOT_META[slot].label}</span>
+										<span className="text-[15px] font-semibold text-foreground">{SLOT_META[slot].label}</span>
 										{!catalog?.slots?.[slot]?.model && !picked[slot] && (
 											<span
 												data-testid={`setup-needed-${slot}`}
-												className="rounded-sm border border-border px-1 py-0.5 text-[10px] font-normal tracking-wide text-muted-foreground"
+												className="rounded-md bg-secondary px-1.5 py-0.5 text-[11px] font-normal text-muted-foreground"
 											>
 												needed
 											</span>
 										)}
 									</span>
-									<span className="text-xs text-muted-foreground/70">{SLOT_META[slot].roster}</span>
+									<span className="text-sm text-muted-foreground">{SLOT_META[slot].roster}</span>
 									{slot !== "strong" && <><ChatGPTBackgroundAccess provider={entry?.provider} /><NativeSubscriptionBackgroundAccess provider={entry?.provider} /></>}
 									<div className="flex items-center gap-2">
 										<div className="relative flex-1">
@@ -523,7 +528,7 @@ function OpenSetupDialog({ onClose, onDone }: SetupDialogProps) {
 												data-testid={`setup-trigger-${slot}`}
 												aria-expanded={openMenu?.slot === slot && openMenu.kind === "model"}
 												onClick={() => setOpenMenu(openMenu?.slot === slot && openMenu.kind === "model" ? null : { slot, kind: "model" })}
-												className="flex h-7 min-w-40 w-full items-center gap-1 rounded-sm border border-border bg-background px-1.5 font-ui text-xs text-foreground transition-colors hover:border-muted-foreground/50"
+												className="flex h-10 min-w-40 w-full items-center gap-1 rounded-xl border border-border bg-card px-3 text-[15px] text-foreground transition-colors hover:bg-accent/70"
 											>
 												<span className="min-w-0 flex-1 truncate">{entry ? prettyModel(entry.id) : "Pick a model…"}</span>
 												<span aria-hidden className="text-muted-foreground">
@@ -546,7 +551,7 @@ function OpenSetupDialog({ onClose, onDone }: SetupDialogProps) {
 													testid={`setup-menu-${slot}`}
 													preferredSide="down"
 													align="left"
-													menuClass="flex w-[22rem] flex-col rounded-xl border border-border bg-card p-2 text-xs shadow-xl"
+													menuClass="flex w-[22rem] flex-col rounded-2xl border border-border bg-popover p-2 text-xs shadow-xl"
 												>
 													<ModelMenuList
 														models={slotCatalog}
@@ -581,7 +586,7 @@ function OpenSetupDialog({ onClose, onDone }: SetupDialogProps) {
 												aria-expanded={openMenu?.slot === slot && openMenu.kind === "thinking"}
 												disabled={!entry}
 												onClick={() => setOpenMenu(openMenu?.slot === slot && openMenu.kind === "thinking" ? null : { slot, kind: "thinking" })}
-												className="flex h-7 w-24 items-center gap-1 rounded-sm border border-border bg-background px-1.5 font-ui text-xs text-foreground transition-colors hover:border-muted-foreground/50 disabled:cursor-not-allowed disabled:opacity-40"
+												className="flex h-10 w-28 items-center gap-1 rounded-xl border border-border bg-card px-3 text-[15px] text-foreground transition-colors hover:bg-accent/70 disabled:cursor-not-allowed disabled:opacity-40"
 											>
 												<span className="min-w-0 flex-1 truncate text-left">
 													{entry ? (level ? THINKING_LABEL[level] ?? level : "…") : "—"}
@@ -596,7 +601,7 @@ function OpenSetupDialog({ onClose, onDone }: SetupDialogProps) {
 													testid={`setup-thinking-menu-${slot}`}
 													preferredSide="down"
 													align="left"
-													menuClass="flex w-44 flex-col gap-0.5 rounded-xl border border-border bg-card p-2 text-xs shadow-xl"
+													menuClass="flex w-44 flex-col gap-0.5 rounded-2xl border border-border bg-popover p-2 text-xs shadow-xl"
 												>
 													<ThinkingMenuList
 														levels={levelsForEntry.map(String)}
@@ -620,11 +625,11 @@ function OpenSetupDialog({ onClose, onDone }: SetupDialogProps) {
 								data-testid="setup-save"
 								disabled={!allPicked || saving}
 								onClick={() => void save()}
-								className="rounded-sm border border-border bg-background px-3 py-1.5 font-ui text-xs text-foreground transition-colors hover:border-muted-foreground/50 disabled:cursor-not-allowed disabled:opacity-40"
+								className="h-10 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-[0_2px_0_var(--primary-edge)] transition-all hover:brightness-110 active:translate-y-px active:shadow-[0_1px_0_var(--primary-edge)] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
 							>
 								{saving ? "Saving…" : "Save models"}
 							</button>
-							{error && <p className="text-xs text-red-400">{error}</p>}
+							{error && <p className="text-xs text-destructive">{error}</p>}
 						</div>
 					</div>
 				)}

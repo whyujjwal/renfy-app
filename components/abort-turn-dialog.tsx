@@ -68,27 +68,27 @@ export function AbortTurnBody({
 			aria-modal="true"
 			aria-label={copy.title}
 			data-testid="abort-turn-dialog"
-			className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm"
+			className="fixed inset-0 z-50 flex items-center justify-center bg-black/45"
 			// A genuine click on the scrim cancels — the cautious default, like Esc.
 			{...backdropDismiss}
 		>
 			<div
-				className="mx-4 w-full max-w-sm rounded-xl border bg-card p-5 shadow-lg"
+				className="mx-4 w-full max-w-sm rounded-3xl border border-border bg-card p-6 shadow-2xl"
 				onClick={(e) => e.stopPropagation()}
 			>
-				<h2 className="text-sm font-semibold text-card-foreground" data-testid="abort-turn-title">
+				<h2 className="font-display text-[22px] font-bold leading-tight text-foreground" data-testid="abort-turn-title">
 					{copy.title}
 				</h2>
-				<p className="mt-1.5 text-xs text-muted-foreground" data-testid="abort-turn-line">
+				<p className="mt-2 text-[15px] text-muted-foreground" data-testid="abort-turn-line">
 					{copy.line}
 					{busy && mode !== "turn" ? " The working turn stops too." : ""}
 				</p>
-				<div className="mt-4 flex justify-end gap-2">
+				<div className="mt-6 flex justify-end gap-2">
 					<button
 						type="button"
 						data-testid="abort-turn-cancel"
 						onClick={onClose}
-						className="rounded-sm px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
+						className="h-9 rounded-lg px-4 text-sm font-semibold text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
 					>
 						Cancel
 					</button>
@@ -97,7 +97,7 @@ export function AbortTurnBody({
 						data-testid="abort-turn-confirm"
 						onClick={onConfirm}
 						// Destructive red — the app's established destructive pair.
-						className="rounded-sm border border-destructive/50 bg-destructive/10 px-3 py-1.5 text-xs text-destructive transition-colors hover:bg-destructive/20"
+						className="h-9 rounded-lg bg-destructive px-4 text-sm font-semibold text-white transition-colors hover:bg-destructive/90"
 					>
 						{copy.action}
 					</button>

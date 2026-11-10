@@ -1,7 +1,7 @@
 /**
  * Server-rendered pages for the hosting gateway: sign in, join, reset
  * password, waking up and errors. Plain HTML strings with inline CSS in the
- * Renfy look (blue #2F68EB, navy ink, cool white page, light and dark).
+ * Renfy look (warm white page, ink, action blue, light and dark; system fonts only).
  */
 
 import { createHash } from "node:crypto";
@@ -10,34 +10,37 @@ export function esc(text: string): string {
 	return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
-/** The Renfy "R" mark, the same drawing as components/lh-mark.tsx. */
-const MARK = `<svg width="40" height="40" viewBox="0 0 64 64" fill="none" aria-hidden="true"><defs><linearGradient id="rf" x1="10" y1="6" x2="54" y2="58" gradientUnits="userSpaceOnUse"><stop stop-color="#0F203A"/><stop offset="1" stop-color="#3571F3"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#rf)"/><path d="M20 47V17h11.4c7.8 0 12.8 4.6 12.8 11.5 0 5.7-3.3 9.5-8.4 10.7L43.2 47" stroke="#fff" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="46.8" cy="47.2" r="5.2" fill="#B8D4FF"/><circle cx="46.8" cy="47.2" r="1.9" fill="#fff" fill-opacity="0.55"/></svg>`;
+/** A small, friendly drawing of the Renfy mark: a blue post, a coral half-ring with an eye, and a leg ending in a yellow disc. Inline, so the page needs no other files. */
+const MARK = `<svg width="52" height="60" viewBox="0 0 56 64" fill="none" aria-hidden="true"><rect x="5" y="10" width="14" height="50" rx="7" fill="#2f5bff"/><path d="M25 13a14 14 0 0 1 0 28" stroke="#ff6b4a" stroke-width="9" stroke-linecap="round"/><circle cx="23.5" cy="27" r="8" fill="#fff"/><circle cx="25" cy="28" r="4" fill="#15161b"/><circle cx="26.3" cy="26.6" r="1.2" fill="#fff"/><path d="M27 43l16 10" stroke="#15161b" stroke-width="5" stroke-linecap="round"/><ellipse cx="45" cy="54" rx="5" ry="7" transform="rotate(-32 45 54)" fill="#ffc53d"/></svg>`;
 
 const CSS = `
-:root{--page:#F6F8FC;--card:#fff;--ink:#0F1729;--muted:#52607A;--line:#DDE3EF;--blue:#2F68EB;--blue-hover:#3571F3;--err-bg:#FDECEC;--err:#A42323;--ok-bg:#E8F1FF;--ok:#1B4DB8;color-scheme:light dark}
-@media (prefers-color-scheme:dark){:root{--page:#0B1322;--card:#111C31;--ink:#EEF2FA;--muted:#9AA9C4;--line:#1F2C47;--err-bg:#3A1A1F;--err:#FFB4B4;--ok-bg:#16284A;--ok:#B8D4FF}}
+:root{--backdrop:#eeede8;--page:#fbfbf9;--card:#fff;--ink:#15161b;--muted:#5b5e6a;--line:#e7e5de;--blue:#2f5bff;--edge:#1f43c9;--err-bg:#fdecee;--err:#c22f3b;--ok-bg:#e8edff;--ok:#1f43c9;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--backdrop:#0b0c0f;--page:#131419;--card:#1a1c23;--ink:#f1f1f4;--muted:#a4a8b6;--line:#272a33;--blue:#4268f5;--edge:#2a47b8;--err-bg:#3a1c21;--err:#f2707a;--ok-bg:#1c2548;--ok:#aebdff}}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:var(--page);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{width:100%;max-width:420px}
-.brand{display:flex;align-items:center;gap:12px;margin:0 0 20px;font-weight:600;font-size:20px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px}
-h1{margin:0 0 6px;font-size:22px;line-height:1.3;font-weight:600}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:var(--backdrop);color:var(--ink);font:16px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{width:100%;max-width:26rem}
+.card{background:var(--page);border:1px solid var(--line);border-radius:20px;padding:32px 28px;box-shadow:0 12px 40px rgb(0 0 0/.08)}
+.brand{display:flex;align-items:center;gap:10px;margin:0 0 18px}
+.brand span{font-weight:800;font-size:22px;letter-spacing:-.03em}
+h1{margin:0 0 6px;font-size:26px;line-height:1.15;font-weight:800;letter-spacing:-.03em}
 p{margin:0 0 16px;color:var(--muted)}
-label{display:block;margin:14px 0 6px;font-size:14px;font-weight:500}
-input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--page);color:var(--ink);font:inherit}
-input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--blue-hover);outline-offset:2px}
-button{width:100%;margin-top:20px;padding:12px 16px;border:0;border-radius:14px;background:var(--blue);color:#fff;font:inherit;font-weight:600;cursor:pointer}
-button:hover{background:var(--blue-hover)}
-a{color:var(--blue)}
-.msg{margin:0 0 16px;padding:10px 12px;border-radius:12px;font-size:14px}
+label{display:block;margin:16px 0 6px;font-size:14px;font-weight:600}
+input{width:100%;height:44px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button{width:100%;height:46px;margin-top:22px;padding:0 16px;border:0;border-bottom:2px solid var(--edge);border-radius:14px;background:var(--blue);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+button:hover{filter:brightness(1.06)}
+button:active{border-bottom-width:0;transform:translateY(2px)}
+a{color:var(--blue);text-decoration:underline;text-underline-offset:2px}
+.msg{margin:0 0 16px;padding:10px 14px;border-radius:12px;font-size:14px}
 .msg.error{background:var(--err-bg);color:var(--err)}
 .msg.notice{background:var(--ok-bg);color:var(--ok)}
 .hint code{font-size:12px;word-break:break-all}
 .hint{margin:6px 0 0;font-size:13px;color:var(--muted)}
-.foot{margin:16px 0 0;font-size:14px;color:var(--muted);text-align:center}
+.foot{margin:18px 0 0;font-size:14px;color:var(--muted);text-align:center}
 .spinner{width:28px;height:28px;margin:0 0 16px;border:3px solid var(--line);border-top-color:var(--blue);border-radius:50%;animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spinner{animation:none}}
+@media (max-width:400px){.card{padding:24px 18px}}
 `;
 
 /** Fills the hidden tz field with the visitor's time zone. Inline, so the gateway allows exactly this text by hash. */
@@ -51,11 +54,9 @@ function layout(title: string, body: string, head = ""): string {
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)} - Renfy</title>
 <meta name="color-scheme" content="light dark">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
 <link rel="icon" href="data:image/svg+xml,${encodeURIComponent(MARK)}">
 ${head}<style>${CSS}</style></head>
-<body><main><div class="brand">${MARK}<span>Renfy</span></div><div class="card">${body}</div></main></body></html>`;
+<body><main><div class="card"><div class="brand">${MARK}<span>Renfy</span></div>${body}</div></main></body></html>`;
 }
 
 function message(kind: "error" | "notice", text?: string): string {

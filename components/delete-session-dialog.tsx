@@ -118,7 +118,7 @@ export function DeleteSessionDialog({
 
 	return createPortal(
 		<div
-			className="fixed inset-0 z-50 flex items-center justify-center bg-background/80"
+			className="fixed inset-0 z-50 flex items-center justify-center bg-black/45"
 			{...backdropDismiss}
 		>
 			<DeleteSessionBody
@@ -162,9 +162,9 @@ export function DeleteSessionBody({
 			aria-label="Delete session"
 			data-testid="delete-session-dialog"
 			onClick={(e) => e.stopPropagation()}
-			className="w-[32rem] max-w-[calc(100vw-2rem)] rounded-xl border bg-card p-5 shadow-xl"
+			className="w-[32rem] max-w-[calc(100vw-2rem)] rounded-3xl border border-border bg-card p-6 shadow-2xl"
 		>
-			<h2 className="text-sm font-semibold text-destructive">Delete session?</h2>
+			<h2 className="font-display text-[22px] font-bold leading-tight text-foreground">Delete session?</h2>
 			{/* The session name below the title in JetBrains Mono (owner,
 			    2026-09-24): no code-block chrome — the font already says
 			    code. Owner, 2026-10-13 polish: normal text-sm size (was
@@ -175,13 +175,13 @@ export function DeleteSessionBody({
 					{chat.title}
 				</code>
 			</div>
-			<p className="mt-2 text-sm text-muted-foreground">
+			<p className="mt-2 text-[15px] text-muted-foreground">
 				This permanently removes the session — its messages, background jobs, and extraction records. Everything
 				it added to the graph stays unless you check below. This cannot be undone.
 			</p>
 			<label
 				data-testid={TRACES_COPY.testid}
-				className="mt-4 flex cursor-pointer items-start gap-2.5 rounded-lg border border-border/60 px-4 py-3"
+				className="mt-4 flex cursor-pointer items-start gap-2.5 rounded-xl border border-border px-4 py-3"
 			>
 				<input
 					type="checkbox"
@@ -200,7 +200,7 @@ export function DeleteSessionBody({
 				<div
 					role="alert"
 					data-testid="delete-failure"
-					className="mt-3 rounded-sm border border-border/60 px-3 py-2 text-xs"
+					className="mt-3 rounded-xl border border-border px-3 py-2 text-xs"
 				>
 					<span className="text-foreground">{failure.error}</span>
 					<button
@@ -217,13 +217,13 @@ export function DeleteSessionBody({
 			{/* The node dialog's exact bottom row: quiet Cancel, destructive
 			    red Delete (border + text, fill on hover — the app's
 			    established destructive pair). */}
-			<div className="mt-4 flex justify-end gap-2">
+			<div className="mt-6 flex justify-end gap-2">
 				<button
 					type="button"
 					data-testid="delete-cancel"
 					onClick={onClose}
 					disabled={busy}
-					className="rounded-sm px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground disabled:opacity-40"
+					className="h-9 rounded-lg px-4 text-sm font-semibold text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
 				>
 					Cancel
 				</button>
@@ -232,7 +232,7 @@ export function DeleteSessionBody({
 					data-testid="delete-confirm"
 					onClick={onRun}
 					disabled={busy}
-					className="rounded-sm border border-destructive/50 bg-destructive/10 px-3 py-1.5 text-xs text-destructive transition-colors hover:bg-destructive/20 disabled:opacity-40"
+					className="h-9 rounded-lg bg-destructive px-4 text-sm font-semibold text-white transition-colors hover:bg-destructive/90 disabled:opacity-40"
 				>
 					{busy ? "Deleting…" : "Delete"}
 				</button>

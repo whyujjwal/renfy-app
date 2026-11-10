@@ -405,7 +405,7 @@ function ActivityBlobRow({
 	return (
 		<div
 			data-testid={`activity-blob-${blob.process}`}
-			className="relative rounded-lg px-2 py-1.5 text-xs transition-colors hover:bg-accent"
+			className="relative rounded-xl px-2 py-1.5 text-xs transition-colors hover:bg-accent/70"
 		>
 			<button
 				type="button"
@@ -415,7 +415,7 @@ function ActivityBlobRow({
 			>
 				<Icon className="size-3.5 shrink-0 text-muted-foreground" />
 				<span className="min-w-0 flex-1">
-					<span className="block truncate font-medium text-card-foreground">{blob.title}</span>
+					<span className="block truncate font-medium text-foreground">{blob.title}</span>
 					{blob.activity ? (
 						<span className="block truncate text-muted-foreground" title={blob.activity}>
 							{blob.activity}
@@ -447,7 +447,7 @@ function ActivityBlobRow({
 			{detailOpen && (
 				<div
 					data-testid="activity-blob-detail"
-					className="mt-1 flex flex-col gap-1 rounded-lg bg-accent/40 p-2 text-muted-foreground"
+					className="mt-1 flex flex-col gap-1 rounded-xl bg-secondary p-2.5 text-muted-foreground"
 				>
 					<div className="mb-1.5 flex items-center gap-2">
 						<Icon className="size-3.5 text-muted-foreground" />
@@ -457,19 +457,19 @@ function ActivityBlobRow({
 						</span>
 					</div>
 					<div className="flex flex-col gap-1 text-muted-foreground">
-						<div className="truncate text-card-foreground" title={blob.title}>
+						<div className="truncate text-foreground" title={blob.title}>
 							{blob.title}
 						</div>
 						{blob.activity && <div className="break-words">{blob.activity}</div>}
 						<div className="flex justify-between gap-2">
 							<span>Cost</span>
-							<span className="tabular-nums text-card-foreground">
+							<span className="tabular-nums text-foreground">
 								{planCostLabel(blob.cost, subscriptionLabel(blob.model))}
 							</span>
 						</div>
 						<div className="flex justify-between gap-2">
 							<span>Context</span>
-							<span className="tabular-nums text-card-foreground" data-testid="activity-blob-context">
+							<span className="tabular-nums text-foreground" data-testid="activity-blob-context">
 								{blob.context === null
 									? "—"
 									: `${formatTokens(blob.context.used)} / ${formatTokens(blob.context.limit)}`}
@@ -478,13 +478,13 @@ function ActivityBlobRow({
 						{blob.model && (
 							<div className="flex justify-between gap-2">
 								<span>Model</span>
-								<span className="truncate text-card-foreground">{blob.model}</span>
+								<span className="truncate text-foreground">{blob.model}</span>
 							</div>
 						)}
 						{blob.steps !== undefined && (
 							<div className="flex justify-between gap-2">
 								<span>Steps</span>
-								<span className="tabular-nums text-card-foreground">{blob.steps}</span>
+								<span className="tabular-nums text-foreground">{blob.steps}</span>
 							</div>
 						)}
 						<a href={`/chat/${blob.chatId}`} className="text-primary hover:underline">

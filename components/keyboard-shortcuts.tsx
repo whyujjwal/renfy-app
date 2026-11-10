@@ -159,30 +159,30 @@ function CheatSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
 	return (
 		<div
 			data-testid="cheat-sheet"
-			className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
+			className="fixed inset-0 z-50 flex items-center justify-center bg-black/45"
 			{...backdropDismiss}
 		>
 			<div
-				className="max-h-[80vh] w-full max-w-[36rem] overflow-y-auto rounded-xl border bg-card p-5 shadow-2xl"
+				className="max-h-[80vh] w-full max-w-[44rem] overflow-y-auto rounded-3xl border border-border bg-card p-6 shadow-2xl"
 				onClick={(e) => e.stopPropagation()}
 			>
-				<div className="mb-4 flex items-baseline justify-between">
-					<span className="text-sm font-medium text-card-foreground">Keyboard shortcuts</span>
-					<span className="text-xs text-muted-foreground">Esc to close</span>
+				<div className="mb-5 flex items-baseline justify-between">
+					<span className="font-display text-[22px] font-bold leading-tight text-foreground">Keyboard shortcuts</span>
+					<span className="text-sm text-muted-foreground">Esc to close</span>
 				</div>
 				{scopes.map((scope) => {
 					const actions = KEYBOARD_ACTIONS.filter((a) => a.scope === scope);
 					if (actions.length === 0) return null;
 					return (
-						<div key={scope} className="mb-4">
-							<div className="mb-1.5 text-xs uppercase tracking-widest text-muted-foreground/70">
+						<div key={scope} className="mb-5 last:mb-0">
+							<div className="mb-2 font-display text-[15px] font-bold text-foreground">
 								{scopeLabels[scope]}
 							</div>
-							<div className="flex flex-col gap-1">
+							<div className="grid grid-cols-1 gap-x-10 gap-y-1 sm:grid-cols-2">
 								{actions.map((a) => (
-									<div key={a.id} className="flex items-center justify-between gap-4 text-sm">
+									<div key={a.id} className="flex items-center justify-between gap-4 rounded-lg px-2 py-1 text-[15px]">
 										<span className="text-muted-foreground">{a.label}</span>
-										<kbd className="rounded-md border border-border bg-background px-1.5 py-0.5 font-mono text-xs text-card-foreground">
+										<kbd className="rounded-md bg-secondary px-1.5 py-0.5 font-mono text-xs text-foreground">
 											{formatBinding(bindingForAction(a.id))}
 										</kbd>
 									</div>

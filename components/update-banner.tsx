@@ -22,7 +22,7 @@ export default function UpdateBanner() {
 	return (
 		<div
 			data-testid="update-banner"
-			className="fixed right-4 bottom-4 z-50 flex items-center gap-3 rounded-lg border border-border bg-popover px-4 py-3 shadow-lg"
+			className="fixed right-4 bottom-4 z-50 flex items-center gap-3 rounded-2xl border border-border bg-popover px-4 py-3 shadow-xl"
 		>
 			<div className="text-sm">
 				<span className="font-medium">Renfy {ready.version ?? "update"} is ready</span>
@@ -31,7 +31,7 @@ export default function UpdateBanner() {
 			<button
 				type="button"
 				onClick={() => window.lh?.installUpdate?.()}
-				className="rounded-md bg-accent px-3 py-1.5 text-sm font-medium transition-colors hover:bg-accent/80"
+				className="h-8 rounded-lg bg-primary px-3.5 text-sm font-semibold text-primary-foreground shadow-[0_2px_0_var(--primary-edge)] transition-all hover:brightness-110 active:translate-y-px active:shadow-[0_1px_0_var(--primary-edge)]"
 			>
 				Restart
 			</button>

@@ -84,7 +84,7 @@ export function ZeroKeysPill({ onOpen, inline = false }: { onOpen: () => void; i
 			type="button"
 			data-testid="setup-cta-keys"
 			onClick={onOpen}
-			className="rounded-sm border border-border bg-card px-3 py-1.5 font-ui text-xs text-foreground transition-colors hover:border-muted-foreground/50 hover:bg-accent cursor-pointer"
+			className="h-8 cursor-pointer rounded-lg bg-primary px-3.5 text-sm font-semibold text-primary-foreground shadow-[0_2px_0_var(--primary-edge)] transition-all hover:brightness-110 active:translate-y-px active:shadow-[0_1px_0_var(--primary-edge)]"
 		>
 			Add a provider key
 		</button>
