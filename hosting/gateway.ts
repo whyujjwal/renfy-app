@@ -8,8 +8,9 @@ import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto
 import * as fs from "node:fs";
 import http from "node:http";
 import * as path from "node:path";
-import { openAccounts, normalizeEmail, type Invite, type User } from "./accounts.ts";
+import { openAccounts, normalizeEmail, checkHandle, type Invite, type User } from "./accounts.ts";
 import { TZ_SCRIPT_HASH, errorPage, joinPage, resetPage, signInPage, waking } from "./pages.ts";
+import { dayIn, noProfilePage, profilePage, readPublicProfile, tooManyPage } from "./profile-page.ts";
 import { passwordProblem, verifyPasswordHash } from "./passwords.ts";
 import { proxyRequest } from "./proxy.ts";
 import { SESSION_COOKIE, clearSessionCookie, parseCookies, readSession, sessionCookie, signSession } from "./session.ts";
@@ -69,10 +70,24 @@ const PAGE_HEADERS: http.OutgoingHttpHeaders = {
 		`default-src 'none'; script-src 'sha256-${TZ_SCRIPT_HASH}'; style-src 'unsafe-inline'; img-src data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`,
 };
 
+/** Public profile pages: requests per client address per minute. */
+const PROFILE_WINDOW_MS = 60 * 1000;
+const PROFILE_MAX_PER_IP = 60;
+/** Headers for the public profile route only (it must not take the shared no-store). */
+const PROFILE_SECURITY: http.OutgoingHttpHeaders = {
+	"content-type": "text/html; charset=utf-8",
+	"content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+	"x-robots-tag": "noindex",
+	"x-content-type-options": "nosniff",
+	"x-frame-options": "DENY",
+	"referrer-policy": "no-referrer",
+};
+
 class Limiter {
+	constructor(private readonly windowMs: number = RATE_WINDOW_MS) {}
 	hits = new Map<string, number[]>();
 	recent(key: string, now: number): number {
-		const list = (this.hits.get(key) ?? []).filter((t) => now - t < RATE_WINDOW_MS);
+		const list = (this.hits.get(key) ?? []).filter((t) => now - t < this.windowMs);
 		if (list.length > 0) this.hits.set(key, list);
 		else this.hits.delete(key);
 		return list.length;
@@ -219,6 +234,7 @@ export function createGateway(config: GatewayConfig) {
 		idleMs: config.idleMinutes * 60_000,
 	});
 	const limiter = new Limiter();
+	const profileLimiter = new Limiter(PROFILE_WINDOW_MS);
 	const ownerEmail = normalizeEmail(config.ownerEmail);
 	if (config.setupCode !== undefined && config.setupCode.length < 12) throw new Error("RENFY_SETUP_CODE is too short. Use at least 12 characters, or leave it out and Renfy will make one.");
 	const setupCode = config.setupCode ?? makeSetupCode();
@@ -587,6 +603,49 @@ export function createGateway(config: GatewayConfig) {
 		proxyRequest(req, res, { port: child.port, secret: child.secret }, { stripCookieNames: [SESSION_COOKIE], clientIp: clientIp(req), proto: protoOf(req) });
 	}
 
+	/**
+	 * `/@name`, for anyone. Never reads a cookie, never sets one, and answers
+	 * the same bytes whoever asks. Every reason for "nothing here" gives the
+	 * one same 404.
+	 */
+	function profileRoute(req: http.IncomingMessage, res: http.ServerResponse, p: string): void {
+		const now = Date.now();
+		const ipKey = `profile|${clientIp(req)}`;
+		if (profileLimiter.recent(ipKey, now) >= PROFILE_MAX_PER_IP) {
+			const html = tooManyPage();
+			res.writeHead(429, { ...PROFILE_SECURITY, "cache-control": "no-store", "retry-after": "60", "content-length": Buffer.byteLength(html) });
+			return void res.end(req.method === "HEAD" ? undefined : html);
+		}
+		profileLimiter.fail(ipKey, now);
+		if (req.method !== "GET" && req.method !== "HEAD") {
+			const html = noProfilePage();
+			res.writeHead(405, { ...PROFILE_SECURITY, allow: "GET, HEAD", "cache-control": "no-store", "content-length": Buffer.byteLength(html) });
+			return void res.end(html);
+		}
+		let status = 404;
+		let html = "";
+		let cache = "no-store";
+		const checked = p.slice(2).includes("/") ? { ok: false as const } : checkHandle(p.slice(2));
+		const owner = checked.ok ? accounts.userByHandle(checked.handle) : null;
+		// A person's account decides which folder is read; the handle text is never part of a path.
+		const profile =
+			checked.ok && owner && !owner.disabled && !owner.profileBlocked
+				? readPublicProfile(path.join(spawner.folder(owner.id), "data", "profile", "public.json"), spawner.folder(owner.id))
+				: null;
+		if (checked.ok && owner && profile) {
+			try {
+				html = profilePage(profile, dayIn(validTimeZone(owner.timeZone ?? "") ? owner.timeZone : undefined), checked.handle);
+				status = 200;
+				cache = "public, max-age=300";
+			} catch {
+				html = "";
+			}
+		}
+		if (status !== 200) html = noProfilePage();
+		res.writeHead(status, { ...PROFILE_SECURITY, "cache-control": cache, "content-length": Buffer.byteLength(html) });
+		res.end(req.method === "HEAD" ? undefined : html);
+	}
+
 	// ---- the front door ----------------------------------------------------
 
 	const server = http.createServer(async (req, res) => {
@@ -595,6 +654,7 @@ export function createGateway(config: GatewayConfig) {
 			const method = req.method ?? "GET";
 			const p = url.pathname;
 			if (p === "/healthz") return sendJson(res, 200, { ok: true });
+			if (p.startsWith("/@")) return profileRoute(req, res, p);
 
 			const mutating = !["GET", "HEAD", "OPTIONS"].includes(method);
 			if (mutating) {

@@ -82,6 +82,15 @@ If you want to cover everyone, you can share one of your keys:
 
 Each person can claim an address (their `@name`) in **Settings**, then **Profile**: 3 to 30 letters, numbers or hyphens, unique, and never one of Renfy's own page names. In **People** you can switch any person's public profile off (and back on) with **Switch off** and **Allow**. Their address is kept while it is off.
 
+### Public profiles
+
+When a person turns their profile public (Settings, then Profile), their page is served at `/@name` to anyone, with no sign-in. The gateway reads one small file from that person's own folder (`profile/public.json`, at most 200 KB) and draws plain HTML itself: no scripts, no cookies, no outside requests. What is on the page is only what the person chose to share.
+
+- Pages say `noindex`, so search engines are asked to leave them out. They can be cached for 5 minutes.
+- Unknown names, switched-off or blocked people, turned-off accounts and broken files all show the same "No profile here" page.
+- You can switch any person's public profile off in **People** (**Switch off**), and back on with **Allow**.
+- Each address may ask for 60 profile pages a minute; more gets a plain "Too many requests" page.
+
 ### Plans, monthly budgets and the model lock
 
 When you share an AI key, each person has a plan and a monthly AI budget. You set the plan by hand in **Settings**, then **People**: pick it from the list beside the person's name. You will see how many dollars they have used of their budget.
