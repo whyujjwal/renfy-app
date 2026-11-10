@@ -75,28 +75,57 @@ export function lastSevenDays(studied: ReadonlySet<string>, today: string): Week
 
 /**
  * Spaced review: after a section is ticked done, it comes back for a short
- * practice session 1, 3, 7, 14, 30 and 60 days later — each interval counted
- * from the previous review (or the tick). After the last one it rests.
+ * practice session 1, 3, 7, 14, 30 and 60 days later, each gap counted from the
+ * previous review (or the tick) and picked by the ladder step. At step 6 it rests.
  */
 export const REVIEW_INTERVAL_DAYS = [1, 3, 7, 14, 30, 60] as const;
 
+export type ReviewVerdict = "got" | "shaky" | "lost";
+export type Sure = 1 | 2 | 3; // Not sure, Fairly sure, Very sure
+/** One per entry in `reviews`, same order. null = a review from before results existed. */
+export type ReviewResult = { sure?: Sure; verdict?: ReviewVerdict; note?: string; early?: true } | null;
+export const REVIEW_STEPS = 6;
+
 export interface ReviewState {
-	/** Local day the next review is due, or null when every review is done. */
 	dueOn: string | null;
 	due: boolean;
-	/** Reviews completed so far (sessions started). */
-	completed: number;
+	/** How far up the review ladder the section is, 0 to 6. */
+	step: number;
 	total: number;
+	/** The same as `step`, for the "Review N of 6" label. */
+	completed: number;
 }
 
-export function reviewState(doneAt: string | undefined, reviews: readonly string[], today: string): ReviewState | null {
+/**
+ * Where a ticked section sits on the review ladder. Each review moves it by its
+ * result: got it goes up a step, shaky stays, lost goes down. A review with no
+ * result (from before results existed) counts as one step; an early one counts
+ * for nothing. The step picks the gap to the next review.
+ */
+export function reviewState(
+	doneAt: string | undefined,
+	reviews: readonly string[],
+	results: readonly ReviewResult[],
+	today: string,
+): ReviewState | null {
 	if (!doneAt) return null;
+	let step = 0;
+	let latest: { at: string; verdict?: ReviewVerdict } | null = null;
+	reviews.forEach((at, i) => {
+		const result = results[i] ?? null;
+		if (result === null) step += 1;
+		else if (result.early === true) return;
+		else if (result.verdict === "got") step += 1;
+		else if (result.verdict === "lost") step -= 1;
+		step = Math.min(REVIEW_STEPS, Math.max(0, step));
+		latest = { at, verdict: result?.verdict };
+	});
 	const total = REVIEW_INTERVAL_DAYS.length;
-	const completed = reviews.length;
-	if (completed >= total) return { dueOn: null, due: false, completed, total };
-	const from = completed === 0 ? localDay(doneAt) : localDay(reviews[completed - 1]!);
-	const dueOn = addDays(from, REVIEW_INTERVAL_DAYS[completed]!);
-	return { dueOn, due: dueOn <= today, completed, total };
+	if (step >= REVIEW_STEPS) return { dueOn: null, due: false, step, total, completed: step };
+	const last = latest as { at: string; verdict?: ReviewVerdict } | null;
+	const from = localDay(last ? last.at : doneAt);
+	const dueOn = last?.verdict === "lost" ? addDays(from, 1) : addDays(from, REVIEW_INTERVAL_DAYS[step]!);
+	return { dueOn, due: dueOn <= today, step, total, completed: step };
 }
 
 /** "today", "yesterday", "3 days ago", "in 2 days", or a short date. */

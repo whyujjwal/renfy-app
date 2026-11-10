@@ -11,6 +11,8 @@ import * as path from "node:path";
 import { describe, it } from "node:test";
 import {
 	applyCourseUpdate,
+	applyReviewVerdict,
+	EMPTY_COURSE_PROGRESS,
 	buildCourseView,
 	courseLessonPrompt,
 	coursePracticePrompt,
@@ -105,6 +107,60 @@ describe("course: updates", () => {
 		p = applyCourseUpdate(p, { sectionId: "2.1", chatId: "c2", done: true }, now);
 		assert.deepEqual(p.sections["2.1"]!.chatIds, ["c1", "c2"]);
 		assert.equal(p.sections["2.1"]!.done, true);
+	});
+});
+
+describe("course: review results", () => {
+	it("starting a review records a result beside its date", () => {
+		const p0 = applyCourseUpdate(EMPTY_COURSE_PROGRESS, { sectionId: "1.1", done: true }, new Date("2026-11-01T10:00:00"));
+		const p1 = applyCourseUpdate(p0, { sectionId: "1.1", reviewChatId: "c1", reviewSure: 3 }, new Date("2026-11-02T10:00:00"));
+		assert.deepEqual(p1.sections["1.1"]!.reviewResults, [{ sure: 3 }]);
+	});
+	it("a review started before its due day is marked early", () => {
+		const p0 = applyCourseUpdate(EMPTY_COURSE_PROGRESS, { sectionId: "1.1", done: true }, new Date("2026-11-01T10:00:00"));
+		const p1 = applyCourseUpdate(p0, { sectionId: "1.1", reviewChatId: "c1" }, new Date("2026-11-01T12:00:00"));
+		assert.deepEqual(p1.sections["1.1"]!.reviewResults, [{ early: true }]);
+	});
+	it("old reviews are padded with null when a new one is added", () => {
+		const old = parseCourseProgress({ sections: { "1.1": { done: true, doneAt: "2026-10-01T10:00:00", reviews: ["2026-10-02T10:00:00"], reviewChatIds: ["c0"] } } });
+		const p1 = applyCourseUpdate(old, { sectionId: "1.1", reviewChatId: "c1" }, new Date("2026-11-02T10:00:00"));
+		assert.deepEqual(p1.sections["1.1"]!.reviewResults, [null, {}]);
+	});
+	it("a verdict lands on the review that ran in that session, once", () => {
+		let p = applyCourseUpdate(EMPTY_COURSE_PROGRESS, { sectionId: "1.1", done: true }, new Date("2026-11-01T10:00:00"));
+		p = applyCourseUpdate(p, { sectionId: "1.1", reviewChatId: "c1", reviewSure: 2 }, new Date("2026-11-02T10:00:00"));
+		p = applyReviewVerdict(p, "1.1", "c1", "got", "Recalled all three ideas.");
+		assert.deepEqual(p.sections["1.1"]!.reviewResults, [{ sure: 2, verdict: "got", note: "Recalled all three ideas." }]);
+		assert.equal(applyReviewVerdict(p, "1.1", "c1", "lost", "x"), p); // already judged: unchanged
+		assert.equal(applyReviewVerdict(p, "1.1", "nope", "got", "x"), p);
+	});
+	it("unticking wipes results with the reviews", () => {
+		let p = applyCourseUpdate(EMPTY_COURSE_PROGRESS, { sectionId: "1.1", done: true }, new Date("2026-11-01T10:00:00"));
+		p = applyCourseUpdate(p, { sectionId: "1.1", reviewChatId: "c1" }, new Date("2026-11-02T10:00:00"));
+		p = applyCourseUpdate(p, { sectionId: "1.1", done: false }, new Date("2026-11-03T10:00:00"));
+		assert.equal(p.sections["1.1"]!.reviewResults, undefined);
+	});
+	it("reads results leniently and never marks an undated section early", () => {
+		const p = parseCourseProgress({ sections: { "1.1": { done: true, reviews: ["a"], reviewResults: [{ sure: 9, verdict: "nope", note: "x".repeat(300), early: true }, 5] } } });
+		assert.deepEqual(p.sections["1.1"]!.reviewResults, [{ note: "x".repeat(200), early: true }, null]);
+		const q = applyCourseUpdate(parseCourseProgress({ sections: { "1.1": { done: true } } }), { sectionId: "1.1", reviewChatId: "c1" }, new Date("2026-11-02T10:00:00"));
+		assert.deepEqual(q.sections["1.1"]!.reviewResults, [{}]);
+	});
+	it("the view carries results, dates and where the section came from", () => {
+		const p = applyCourseUpdate(
+			applyCourseUpdate(EMPTY_COURSE_PROGRESS, { sectionId: "2.1", done: true }, new Date("2026-11-01T10:00:00")),
+			{ sectionId: "2.1", reviewChatId: "c1", reviewSure: 1 },
+			new Date("2026-11-02T10:00:00"),
+		);
+		const imported = parseCourseProgress({ sections: { "21.1": { done: true } } });
+		const view = buildCourseView(d2lCourse(sections), { version: 1, sections: { ...p.sections, ...imported.sections } }, [], "2026-11-03");
+		const all = view.chapters.flatMap((c) => c.sections);
+		const a = all.find((s) => s.id === "2.1")!;
+		assert.deepEqual(a.reviewResults, [{ sure: 1 }]);
+		assert.deepEqual(a.reviewDates, ["2026-11-02"]);
+		assert.equal(a.worked, false);
+		assert.equal(a.imported, false);
+		assert.equal(all.find((s) => s.id === "21.1")!.imported, true);
 	});
 });
 

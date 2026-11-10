@@ -17,7 +17,7 @@
  * book Dive into Deep Learning (d2l.ai), Chapter 1: …".
  */
 
-import { localDay, reviewState, type ReviewState } from "./study.ts";
+import { localDay, reviewState, type ReviewResult, type ReviewState, type ReviewVerdict, type Sure } from "./study.ts";
 
 export const COURSE_TITLE = "Dive into Deep Learning";
 export const COURSE_URL = "https://d2l.ai";
@@ -108,6 +108,8 @@ export interface SectionProgress {
 	reviews?: string[];
 	/** The practice sessions those reviews ran in. */
 	reviewChatIds?: string[];
+	/** The result of each review, same order as `reviews`; null for one from before results existed. */
+	reviewResults?: ReviewResult[];
 	/** Practice workouts (the cool-down) started for this section. */
 	practiceChatIds?: string[];
 	/** When each of those workouts started (ISO). */
@@ -143,6 +145,14 @@ export interface CourseSectionView extends CourseSection {
 	minutes: number;
 	/** Spaced-review state once ticked done (null while not done). */
 	review: ReviewState | null;
+	/** The result of each spaced review, oldest first (same order as `reviewDates`). */
+	reviewResults: ReviewResult[];
+	/** The local day each spaced review started, oldest first. */
+	reviewDates: string[];
+	/** Worked on here: it has a lesson session or a practice session. */
+	worked: boolean;
+	/** Ticked done with no date (imported), so never studied here. */
+	imported: boolean;
 	/** The local day the latest spaced review started, if any. */
 	lastReviewOn?: string;
 	/** The learner's one-line takeaway, and when they wrote it. */
@@ -191,6 +201,8 @@ export interface CourseUpdate {
 	chatId?: string;
 	/** A spaced review started in this practice session. */
 	reviewChatId?: string;
+	/** How sure the learner was before the review began (only with `reviewChatId`). */
+	reviewSure?: Sure;
 	/** A practice workout started in this session. */
 	practiceChatId?: string;
 	/** The learner's one-line takeaway ("" clears it). */
@@ -569,9 +581,26 @@ export function parseCourseProgress(raw: unknown): CourseProgress {
 			const strings = list.filter((c): c is string => typeof c === "string");
 			if (strings.length > 0) entry[key] = strings;
 		}
+		if (Array.isArray(value.reviewResults) && value.reviewResults.length > 0) {
+			entry.reviewResults = value.reviewResults.map(parseReviewResult);
+		}
 		sections[id] = entry;
 	}
 	return { version: 1, sections };
+}
+
+const VERDICTS: readonly ReviewVerdict[] = ["got", "shaky", "lost"];
+const REVIEW_NOTE_MAX = 200;
+
+/** One saved review result, read leniently: anything unreadable becomes null. */
+function parseReviewResult(raw: unknown): ReviewResult {
+	if (!isRecord(raw)) return null;
+	const result: NonNullable<ReviewResult> = {};
+	if (raw.sure === 1 || raw.sure === 2 || raw.sure === 3) result.sure = raw.sure;
+	if (typeof raw.verdict === "string" && (VERDICTS as readonly string[]).includes(raw.verdict)) result.verdict = raw.verdict as ReviewVerdict;
+	if (typeof raw.note === "string" && raw.note.trim()) result.note = raw.note.trim().slice(0, REVIEW_NOTE_MAX);
+	if (raw.early === true) result.early = true;
+	return result;
 }
 
 /** Apply one update. Pure: returns new progress, never mutates the input. */
@@ -587,6 +616,7 @@ export function applyCourseUpdate(progress: CourseProgress, update: CourseUpdate
 		// Unticking restarts the review schedule from the next tick.
 		delete next.reviews;
 		delete next.reviewChatIds;
+		delete next.reviewResults;
 	}
 	if (update.chatId) {
 		const ids = current.chatIds ?? [];
@@ -595,8 +625,18 @@ export function applyCourseUpdate(progress: CourseProgress, update: CourseUpdate
 	if (update.reviewChatId && next.done) {
 		const ids = next.reviewChatIds ?? [];
 		if (!ids.includes(update.reviewChatId)) {
+			const reviews = next.reviews ?? [];
+			// Reviews from before results existed are padded with null.
+			const results: ReviewResult[] = reviews.map((_, i) => current.reviewResults?.[i] ?? null);
+			// A section with no date (imported) is never early.
+			const dueOn = next.doneAt ? reviewState(next.doneAt, reviews, results, localDay(now))?.dueOn : null;
+			const result: NonNullable<ReviewResult> = {
+				...(update.reviewSure ? { sure: update.reviewSure } : {}),
+				...(dueOn && localDay(now) < dueOn ? { early: true as const } : {}),
+			};
 			next.reviewChatIds = [...ids, update.reviewChatId];
-			next.reviews = [...(next.reviews ?? []), now.toISOString()];
+			next.reviews = [...reviews, now.toISOString()];
+			next.reviewResults = [...results, result];
 		}
 	}
 	if (update.takeaway !== undefined) {
@@ -617,6 +657,29 @@ export function applyCourseUpdate(progress: CourseProgress, update: CourseUpdate
 		}
 	}
 	return { version: 1, sections: { ...progress.sections, [update.sectionId]: next } };
+}
+
+/**
+ * Record how a review went, on the review that ran in `chatId`. Only a review
+ * with no verdict yet can be judged, so a second call changes nothing. A null
+ * verdict leaves the result as it is.
+ */
+export function applyReviewVerdict(
+	progress: CourseProgress,
+	sectionId: string,
+	chatId: string,
+	verdict: ReviewVerdict | null,
+	note: string | undefined,
+): CourseProgress {
+	const entry = progress.sections[sectionId];
+	const index = entry?.reviewChatIds?.indexOf(chatId) ?? -1;
+	if (!entry || index < 0 || verdict === null) return progress;
+	const existing = entry.reviewResults?.[index] ?? null;
+	if (existing?.verdict) return progress;
+	const results: ReviewResult[] = (entry.reviews ?? []).map((_, i) => entry.reviewResults?.[i] ?? null);
+	const trimmed = note?.trim().slice(0, REVIEW_NOTE_MAX);
+	results[index] = { ...existing, verdict, ...(trimmed ? { note: trimmed } : {}) };
+	return { version: 1, sections: { ...progress.sections, [sectionId]: { ...entry, reviewResults: results } } };
 }
 
 /** The view of a course whose sections could not be read. */
@@ -680,7 +743,11 @@ export function buildCourseView(
 			practiceSessions: newestFirst(practiceFor.get(s.id)?.values()),
 			minutes: minutesOf(s),
 			// Undated ticks (imported as already done) have no review schedule.
-			review: entry.done && entry.doneAt ? reviewState(entry.doneAt, entry.reviews ?? [], today) : null,
+			review: entry.done && entry.doneAt ? reviewState(entry.doneAt, entry.reviews ?? [], entry.reviewResults ?? [], today) : null,
+			reviewResults: (entry.reviews ?? []).map((_, i) => entry.reviewResults?.[i] ?? null),
+			reviewDates: (entry.reviews ?? []).map(localDay),
+			worked: (entry.chatIds?.length ?? 0) > 0 || (entry.practiceChatIds?.length ?? 0) > 0 || (teachFor.get(s.id)?.size ?? 0) > 0 || (practiceFor.get(s.id)?.size ?? 0) > 0,
+			imported: entry.done === true && !entry.doneAt,
 			...(entry.reviews?.length ? { lastReviewOn: localDay(entry.reviews.at(-1)!) } : {}),
 			...(entry.takeaway ? { takeaway: entry.takeaway, ...(entry.takeawayAt ? { takeawayAt: entry.takeawayAt } : {}) } : {}),
 		};

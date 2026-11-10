@@ -12,6 +12,7 @@ import {
 	localDay,
 	relativeDay,
 	reviewState,
+	REVIEW_STEPS,
 	streakSummary,
 } from "../src/core/study.ts";
 import { applyCourseUpdate, buildCourseView, d2lCourse, parseCourseProgress, parseCourseSections, reviewPrompt, reviewTitle } from "../src/core/course.ts";
@@ -68,14 +69,45 @@ describe("study: the last seven days", () => {
 
 describe("study: spaced reviews", () => {
 	it("schedules 1, 3, 7… days apart, from the tick and then from each review", () => {
-		assert.equal(reviewState(undefined, [], "2026-11-09"), null);
-		const fresh = reviewState("2026-11-08T10:00:00", [], "2026-11-09")!;
-		assert.deepEqual(fresh, { dueOn: "2026-11-09", due: true, completed: 0, total: REVIEW_INTERVAL_DAYS.length });
-		const once = reviewState("2026-11-08T10:00:00", ["2026-11-09T10:00:00"], "2026-11-10")!;
+		assert.equal(reviewState(undefined, [], [], "2026-11-09"), null);
+		const fresh = reviewState("2026-11-08T10:00:00", [], [], "2026-11-09")!;
+		assert.deepEqual(fresh, { dueOn: "2026-11-09", due: true, step: 0, completed: 0, total: REVIEW_INTERVAL_DAYS.length });
+		const once = reviewState("2026-11-08T10:00:00", ["2026-11-09T10:00:00"], [null], "2026-11-10")!;
 		assert.equal(once.dueOn, "2026-11-12");
 		assert.equal(once.due, false);
-		const all = reviewState("2026-01-01T10:00:00", REVIEW_INTERVAL_DAYS.map(() => "2026-02-01T10:00:00"), "2026-11-09")!;
-		assert.deepEqual(all, { dueOn: null, due: false, completed: REVIEW_INTERVAL_DAYS.length, total: REVIEW_INTERVAL_DAYS.length });
+		const all = reviewState("2026-01-01T10:00:00", REVIEW_INTERVAL_DAYS.map(() => "2026-02-01T10:00:00"), REVIEW_INTERVAL_DAYS.map(() => null), "2026-11-09")!;
+		assert.deepEqual(all, { dueOn: null, due: false, step: REVIEW_STEPS, completed: REVIEW_STEPS, total: REVIEW_INTERVAL_DAYS.length });
+	});
+	it("an old review with no result counts as one step", () => {
+		const s = reviewState("2026-11-01T10:00:00", ["2026-11-02T10:00:00"], [], "2026-11-03")!;
+		assert.equal(s.step, 1);
+		assert.equal(s.dueOn, "2026-11-05"); // 3 days after the review
+	});
+	it("got it moves on, shaky repeats, lost steps back and is due tomorrow", () => {
+		const d = ["2026-11-02T10:00:00", "2026-11-05T10:00:00", "2026-11-12T10:00:00"];
+		assert.equal(reviewState("2026-11-01T10:00:00", d.slice(0, 1), [{ verdict: "got" }], "2026-11-03")!.dueOn, "2026-11-05");
+		assert.equal(reviewState("2026-11-01T10:00:00", d.slice(0, 2), [{ verdict: "got" }, { verdict: "shaky" }], "2026-11-06")!.dueOn, "2026-11-08"); // step 1 again: +3
+		const lost = reviewState("2026-11-01T10:00:00", d, [{ verdict: "got" }, { verdict: "got" }, { verdict: "lost" }], "2026-11-12")!;
+		assert.equal(lost.step, 1);
+		assert.equal(lost.dueOn, "2026-11-13");
+	});
+	it("an unfinished review is ungraded: same step, due a gap after it", () => {
+		const s = reviewState("2026-11-01T10:00:00", ["2026-11-02T10:00:00"], [{}], "2026-11-02")!;
+		assert.equal(s.step, 0);
+		assert.equal(s.due, false);
+		assert.equal(s.dueOn, "2026-11-03");
+	});
+	it("an early review changes nothing", () => {
+		const s = reviewState("2026-11-01T10:00:00", ["2026-11-01T12:00:00"], [{ verdict: "got", early: true }], "2026-11-02")!;
+		assert.equal(s.step, 0);
+		assert.equal(s.dueOn, "2026-11-02");
+	});
+	it("six steps rest; a lost at six comes back", () => {
+		const six = Array.from({ length: 6 }, () => "2026-01-01T10:00:00");
+		assert.equal(reviewState("2025-12-01T10:00:00", six, [], "2026-11-09")!.dueOn, null);
+		const s = reviewState("2025-12-01T10:00:00", [...six, "2026-11-08T10:00:00"], [null, null, null, null, null, null, { verdict: "lost" }], "2026-11-09")!;
+		assert.equal(s.step, 5);
+		assert.equal(s.due, true);
 	});
 });
 

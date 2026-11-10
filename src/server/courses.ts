@@ -140,6 +140,9 @@ export function updateCourseById(id: string, body: unknown): CourseUpdateOutcome
 			return { ok: false, status: 400, error: `${key} is not a session id` };
 		}
 	}
+	if (b.reviewSure !== undefined && (typeof b.reviewChatId !== "string" || (b.reviewSure !== 1 && b.reviewSure !== 2 && b.reviewSure !== 3))) {
+		return { ok: false, status: 400, error: "Pick how sure you are." };
+	}
 	if (b.takeaway !== undefined && typeof b.takeaway !== "string") return { ok: false, status: 400, error: "takeaway must be text" };
 	if (b.done === undefined && b.chatId === undefined && b.reviewChatId === undefined && b.practiceChatId === undefined && b.takeaway === undefined) {
 		return { ok: false, status: 400, error: "nothing to update" };
@@ -153,6 +156,7 @@ export function updateCourseById(id: string, body: unknown): CourseUpdateOutcome
 		...(typeof b.done === "boolean" ? { done: b.done } : {}),
 		...(typeof b.chatId === "string" ? { chatId: b.chatId } : {}),
 		...(typeof b.reviewChatId === "string" ? { reviewChatId: b.reviewChatId } : {}),
+		...(b.reviewSure === 1 || b.reviewSure === 2 || b.reviewSure === 3 ? { reviewSure: b.reviewSure } : {}),
 		...(typeof b.practiceChatId === "string" ? { practiceChatId: b.practiceChatId } : {}),
 		...(typeof b.takeaway === "string" ? { takeaway: b.takeaway } : {}),
 	};

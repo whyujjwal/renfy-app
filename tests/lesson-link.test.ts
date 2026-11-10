@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
 	applyCourseUpdate,
+	applyReviewVerdict,
 	buildCourseView,
 	EMPTY_COURSE_PROGRESS,
 	parseCourseDefinition,
@@ -166,7 +167,8 @@ describe("lesson link", () => {
 	});
 
 	it("leaves the workout out for a review from an earlier day", () => {
-		const progress = applyCourseUpdate(oneDone, { sectionId: "1.1", reviewChatId: "chat_review" }, new Date(YESTERDAY));
+		// Judged "got it" yesterday, so the section is not due again today.
+		const progress = applyReviewVerdict(applyCourseUpdate(oneDone, { sectionId: "1.1", reviewChatId: "chat_review" }, new Date(YESTERDAY)), "1.1", "chat_review", "got", undefined);
 		const found = link("chat_review", [{ course: lessons, progress }], [lessonChat(), reviewChat], {
 			reviewSessions: [{ chatId: "chat_review", courseId: "c-la01", sectionId: "1.1", startedAt: YESTERDAY }],
 		});

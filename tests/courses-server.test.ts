@@ -73,6 +73,17 @@ describe("courses server", () => {
 		assert.equal(server.updateCourseById("c-nothere", { sectionId: "1.1", done: true }).ok, false);
 	});
 
+	it("takes how sure a learner was only with a review session, and only 1 to 3", async () => {
+		const chat = (await import("../src/store/chats.ts")).chatStore.createChat("Practice: LA 1.2: Matrices", "practice");
+		server.updateCourseById("c-la000001", { sectionId: "1.2", done: true });
+		const sure = "Pick how sure you are.";
+		assert.deepEqual(server.updateCourseById("c-la000001", { sectionId: "1.2", reviewChatId: chat.id, reviewSure: 4 }), { ok: false, status: 400, error: sure });
+		assert.deepEqual(server.updateCourseById("c-la000001", { sectionId: "1.2", done: true, reviewSure: 2 }), { ok: false, status: 400, error: sure });
+		const ok = server.updateCourseById("c-la000001", { sectionId: "1.2", reviewChatId: chat.id, reviewSure: 2 });
+		assert.equal(ok.ok, true);
+		assert.deepEqual(store.readCourseProgressFor("c-la000001").sections["1.2"]!.reviewResults, [{ sure: 2, early: true }]);
+	});
+
 	it("saves a takeaway on its own and refuses one that isn't text", () => {
 		const saved = server.updateCourseById("c-la000001", { sectionId: "1.2", takeaway: "Matrices are linear maps." });
 		assert.equal(saved.ok, true);
