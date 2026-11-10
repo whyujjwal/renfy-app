@@ -23,7 +23,7 @@ import { filterNotebook, notebookDay, notebookMonths, type NotebookItem, type No
 const sectionTitle = "font-display text-[19px] font-bold leading-tight";
 
 const chip = (on: boolean) =>
-	`inline-flex h-9 max-w-full items-center gap-2 rounded-full border px-3.5 text-sm font-semibold transition-colors ${
+	`inline-flex h-9 max-md:h-10 max-w-full items-center gap-2 rounded-full border px-3.5 text-sm font-semibold transition-colors ${
 		on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground"
 	}`;
 

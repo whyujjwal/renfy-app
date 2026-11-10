@@ -63,7 +63,7 @@ export function StudySectionBody({
 									aria-checked={active}
 									data-testid={`workout-${m}`}
 									onClick={() => onSave(composeStudy(study, { workoutMinutes: m }))}
-									className={`h-8 rounded-full px-3.5 text-sm font-semibold transition-colors ${active ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground hover:bg-accent hover:text-foreground"}`}
+									className={`h-8 max-md:h-10 rounded-full px-3.5 text-sm font-semibold transition-colors ${active ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground hover:bg-accent hover:text-foreground"}`}
 								>
 									{m} min
 								</button>
@@ -98,7 +98,7 @@ export function StudySectionBody({
 									aria-checked={active}
 									data-testid={`weekly-${h}`}
 									onClick={() => onSave(composeStudy(study, { weeklyHours: h }))}
-									className={`h-8 rounded-full px-3.5 text-sm font-semibold transition-colors ${active ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground hover:bg-accent hover:text-foreground"}`}
+									className={`h-8 max-md:h-10 rounded-full px-3.5 text-sm font-semibold transition-colors ${active ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground hover:bg-accent hover:text-foreground"}`}
 								>
 									{h} hours
 								</button>

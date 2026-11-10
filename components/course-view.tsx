@@ -115,7 +115,7 @@ function DoneBox({ section, color, busy, onToggle }: { section: CourseSectionVie
 			aria-label={`${sectionLabel(section)}: ${problem ? (section.done ? "solved" : "not solved yet") : section.done ? "read" : "not read yet"}`}
 			disabled={busy}
 			onClick={onToggle}
-			className="group/tick flex size-8 shrink-0 items-center justify-center rounded-full disabled:opacity-50"
+			className="group/tick flex size-8 max-md:size-10 shrink-0 items-center justify-center rounded-full disabled:opacity-50"
 		>
 			<span
 				className={cn(
@@ -394,12 +394,12 @@ function Chapter({
 										rel="noreferrer"
 										aria-label={problem ? `Open problem: ${s.title}${host ? ` on ${host}` : ""}` : `${sectionLabel(s)}: open the material${host ? ` on ${host}` : ""}`}
 										title={problem ? `Open problem${host ? ` on ${host}` : ""}` : `Open the material${host ? ` on ${host}` : ""}`}
-										className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+										className="flex size-8 max-md:size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
 									>
 										<ExternalLinkIcon className="size-4" aria-hidden="true" />
 									</a>
 								) : linked ? (
-									<span className="size-8 shrink-0" aria-hidden="true" />
+									<span className="size-8 max-md:size-10 shrink-0" aria-hidden="true" />
 								) : null}
 							</div>
 							{takeawayId === s.id ? (
@@ -419,7 +419,7 @@ function Chapter({
 										type="button"
 										data-testid={`edit-takeaway-${s.id}`}
 										aria-label={`Edit the takeaway for ${sectionLabel(s)}`}
-										className="shrink-0 rounded text-[13px] font-semibold text-muted-foreground underline-offset-2 hover:text-[var(--gym-cobalt-text)] hover:underline"
+										className="shrink-0 rounded max-md:-my-2.5 max-md:min-h-10 max-md:px-2 text-[13px] font-semibold text-muted-foreground underline-offset-2 hover:text-[var(--gym-cobalt-text)] hover:underline"
 										onClick={() => onTakeawayEdit(s)}
 									>
 										Edit
@@ -765,7 +765,7 @@ export function CoursePage({ initial, today }: { initial: CourseView; today: str
 	return (
 		<div className="flex h-dvh flex-col">
 			<TopBar>
-				<Link href="/tracks" className="text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground">Tracks</Link>
+				<Link href="/tracks" className="max-md:-mx-2 max-md:inline-flex max-md:min-h-10 max-md:items-center max-md:px-2 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground">Tracks</Link>
 				<span className="text-sm text-muted-foreground" aria-hidden="true">/</span>
 				<span className="min-w-0 truncate text-sm font-semibold">{view.title}</span>
 				{host && (

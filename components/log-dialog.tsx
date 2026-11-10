@@ -49,7 +49,7 @@ export function bodyOf(d: LogDraft): Record<string, unknown> {
 }
 
 const chip = (on: boolean) =>
-	`h-9 rounded-full border px-4 text-sm font-semibold transition-colors ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground"}`;
+	`h-9 max-md:h-10 rounded-full border px-4 text-sm font-semibold transition-colors ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground"}`;
 
 export function LogFormBody({
 	draft,

@@ -359,7 +359,7 @@ function WorkoutStage({
 						</div>
 					</div>
 				</div>
-				<WorkoutRack sets={sets.sets} selected={selected} onSelect={setPicked} className="relative z-10 self-end" />
+				<WorkoutRack sets={sets.sets} selected={selected} onSelect={setPicked} className="relative z-10 self-end md:max-xl:max-w-md" />
 			</div>
 			<LogButton onLog={onLog} />
 		</section>
@@ -522,7 +522,7 @@ export function TodayBody({
 				<section aria-label="Your tracks" data-testid="today-courses">
 					<div className="flex items-baseline justify-between gap-2">
 						<h2 className={sectionTitle}>Your tracks</h2>
-						<Link href="/tracks" className="text-[13px] font-semibold text-[var(--gym-cobalt-text)] hover:underline">All tracks</Link>
+						<Link href="/tracks" className="max-md:-mx-2 max-md:inline-flex max-md:min-h-10 max-md:items-center max-md:px-2 text-[13px] font-semibold text-[var(--gym-cobalt-text)] hover:underline">All tracks</Link>
 					</div>
 					<div className="mt-3">
 						{view.courses.length > 0 ? <CourseList view={view} /> : <p className="text-sm text-muted-foreground">None yet. Add one and it shows up here.</p>}

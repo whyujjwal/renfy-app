@@ -189,7 +189,7 @@ function TimelineRow({ item, onEdit, onDelete }: { item: TimelineItem; onEdit?: 
 }
 
 const segment = (on: boolean) =>
-	`rounded-lg px-3 py-1.5 text-[13px] font-semibold transition-colors ${on ? "bg-card text-foreground ring-1 ring-border" : "text-muted-foreground hover:text-foreground"}`;
+	`rounded-lg px-3 py-1.5 max-md:min-h-10 text-[13px] font-semibold transition-colors ${on ? "bg-card text-foreground ring-1 ring-border" : "text-muted-foreground hover:text-foreground"}`;
 
 /** The page body: pure props in, markup out. */
 export function ProgressBody({
@@ -272,7 +272,7 @@ export function ProgressBody({
 				<div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
 					<h2 className={sectionTitle}>The last 30 days</h2>
 					<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-						<Link href="/notebook" data-testid="progress-open-notebook" className={`text-[13px] ${quietLink}`}>Open the notebook</Link>
+						<Link href="/notebook" data-testid="progress-open-notebook" className={`text-[13px] max-md:inline-flex max-md:min-h-10 max-md:items-center ${quietLink}`}>Open the notebook</Link>
 						<div role="group" aria-label="Show in the timeline" className="inline-flex items-center gap-0.5 rounded-xl bg-secondary p-1">
 							<button type="button" aria-pressed={!onlyTakeaways} data-testid="timeline-everything" className={segment(!onlyTakeaways)} onClick={() => { if (onlyTakeaways) onToggleTakeaways(); }}>
 								Everything

@@ -149,7 +149,7 @@ export function SettingsPageBody({
 								key={s.id}
 								href={`/settings/${s.id}`}
 								aria-current={shown === s.id ? "page" : undefined}
-								className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${shown === s.id ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground hover:bg-accent"}`}
+								className={`shrink-0 rounded-full px-3.5 py-1.5 max-md:inline-flex max-md:min-h-10 max-md:items-center text-sm font-semibold transition-colors ${shown === s.id ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground hover:bg-accent"}`}
 							>
 								{s.label}
 							</Link>

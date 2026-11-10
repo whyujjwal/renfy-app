@@ -92,7 +92,7 @@ export function QuickSearchPanel({
 					autoComplete="off"
 					spellCheck={false}
 					data-testid="quick-search-input"
-					className="h-14 min-w-0 flex-1 text-ellipsis bg-transparent text-base outline-none placeholder:text-muted-foreground"
+					className="h-14 min-w-0 flex-1 text-ellipsis bg-transparent text-base outline-none placeholder:text-muted-foreground max-sm:placeholder:text-xs"
 				/>
 			</div>
 			<div id="quick-search-list" role="listbox" aria-label="Results" className="max-h-[min(26rem,60vh)] overflow-y-auto p-2">
