@@ -10,6 +10,7 @@ import { parseLogInput, type LogEntry } from "../core/learning-log.ts";
 import { localDay } from "../core/study.ts";
 import { readLogEntries, writeLogEntries } from "../store/learning-log.ts";
 import { availableCourses } from "./courses.ts";
+import { republishProfile } from "./profile.ts";
 
 export type LogOutcome = { ok: true; entry: LogEntry } | { ok: false; status: 400 | 404; error: string };
 export type LogRemoveOutcome = { ok: true } | { ok: false; status: 404; error: string };
@@ -33,6 +34,7 @@ export function createLogEntry(body: unknown, now: Date = new Date(), root: stri
 	if (missing) return { ok: false, status: 400, error: missing };
 	const entry: LogEntry = { id: `l-${randomBytes(6).toString("hex")}`, at: now.toISOString(), day: localDay(now), ...fields };
 	writeLogEntries([...readLogEntries(root), entry], root);
+	republishProfile();
 	return { ok: true, entry };
 }
 
@@ -57,6 +59,7 @@ export function updateLogEntry(id: string, body: unknown, now: Date = new Date()
 	}
 	const entry: LogEntry = { id: old.id, at: old.at, day: old.day, ...fields };
 	writeLogEntries(entries.map((e, i) => (i === index ? entry : e)), root);
+	republishProfile();
 	return { ok: true, entry };
 }
 
@@ -64,5 +67,6 @@ export function deleteLogEntry(id: string, root: string = PATHS.data): LogRemove
 	const entries = readLogEntries(root);
 	if (!entries.some((e) => e.id === id)) return { ok: false, status: 404, error: "No such entry." };
 	writeLogEntries(entries.filter((e) => e.id !== id), root);
+	republishProfile();
 	return { ok: true };
 }

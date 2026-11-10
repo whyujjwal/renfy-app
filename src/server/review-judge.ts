@@ -14,6 +14,7 @@ import { readCourseProgressFor, writeCourseProgressFor } from "../store/courses.
 import { admit, refusalText, sessionIsOpen } from "./budget.ts";
 import { engineWithGate } from "./course-designs.ts";
 import { courseById, courseViewById } from "./courses.ts";
+import { republishProfile } from "./profile.ts";
 import { stores } from "./stores.ts";
 
 export interface JudgeDeps {
@@ -125,5 +126,6 @@ export async function finishReview(courseId: string, body: unknown, deps?: Judge
 	const parsed = parseVerdict(reply);
 	if (!parsed) return ungraded(`${UNGRADED}. The tutor couldn't judge it this time.`);
 	writeCourseProgressFor(course.id, applyReviewVerdict(readCourseProgressFor(course.id), section.id, b.chatId, parsed.verdict, parsed.note));
+	republishProfile();
 	return { ok: true, verdict: parsed.verdict, note: parsed.note, view: view() };
 }

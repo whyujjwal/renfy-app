@@ -3,10 +3,10 @@
  * profile settings, composed into the pure view (src/core/profile.ts).
  */
 import type { CourseView } from "../core/course.ts";
-import { buildProfile, parseProfileSettings, type ProfileSettings, type ProfileView } from "../core/profile.ts";
+import { buildProfile, parseProfileSettings, publicProfile, type ProfileSettings, type ProfileView } from "../core/profile.ts";
 import { localDay } from "../core/study.ts";
 import { readLogEntries } from "../store/learning-log.ts";
-import { readProfileSettings, writeProfileSettings } from "../store/profile.ts";
+import { readProfileSettings, removePublicProfile, writeProfileSettings, writePublicProfile } from "../store/profile.ts";
 import { courseViews } from "./courses.ts";
 import { isHosted } from "./platform.ts";
 import { progressView } from "./progress.ts";
@@ -67,10 +67,35 @@ export function saveProfileSettings(
 		if (!c.hosted) return { ok: false, status: 400, error: "Publishing your profile needs hosted Renfy." };
 	}
 	writeProfileSettings(next, c.root);
+	republishProfile(new Date(), { root: c.root, hosted: c.hosted, build: () => ({ view: profileView().view, settings: next }) });
 	return { ok: true, settings: next };
 }
 
 /** The stored settings, for the Notebook's share toggles. */
 export function profileSettings(): ProfileSettings {
 	return readProfileSettings();
+}
+
+export interface RepublishDeps {
+	root?: string;
+	hosted?: boolean;
+	build?: () => { view: ProfileView; settings: ProfileSettings };
+}
+
+/**
+ * Keep <data>/profile/public.json in step with the profile: written while the
+ * learner is hosted, has switched it on and has a name; removed otherwise.
+ * Called after anything that changes what it shows. Never throws.
+ */
+export function republishProfile(now: Date = new Date(), deps: RepublishDeps = {}): void {
+	try {
+		const hosted = deps.hosted ?? isHosted();
+		const settings = deps.build ? undefined : readProfileSettings(deps.root);
+		if (!hosted || (settings && (!settings.public || !settings.name))) return removePublicProfile(deps.root);
+		const built = deps.build ? deps.build() : profileView(now);
+		if (!built.settings.public || !built.settings.name) return removePublicProfile(deps.root);
+		writePublicProfile(publicProfile(built.view, built.settings), deps.root);
+	} catch (err) {
+		console.error(`[lh] profile republish failed: ${err instanceof Error ? err.message : String(err)}`);
+	}
 }

@@ -47,6 +47,7 @@ import {
 	writeCourseProgressFor,
 	writeStoredCourse,
 } from "../store/courses.ts";
+import { republishProfile } from "./profile.ts"; // a cycle (profile.ts reads the courses); only called at run time
 import { stores } from "./stores.ts";
 
 export type { CourseSummary } from "../core/course.ts";
@@ -161,6 +162,7 @@ export function updateCourseById(id: string, body: unknown): CourseUpdateOutcome
 		...(typeof b.takeaway === "string" ? { takeaway: b.takeaway } : {}),
 	};
 	writeCourseProgressFor(course.id, applyCourseUpdate(readCourseProgressFor(course.id), update, new Date()));
+	republishProfile();
 	return { ok: true, view: viewOf(course) };
 }
 
@@ -178,6 +180,7 @@ export function editCourse(id: string, body: unknown): CourseEditOutcome {
 	if (id === D2L_COURSE_ID) {
 		if (title !== undefined) return { ok: false, status: 400, error: "The D2L book track can't be renamed." };
 		setD2lArchived(archived === true);
+		republishProfile();
 		const { archived: _was, ...rest } = course;
 		return { ok: true, course: archived ? { ...rest, archived: true } : rest };
 	}
@@ -188,6 +191,7 @@ export function editCourse(id: string, body: unknown): CourseEditOutcome {
 		...((archived ?? course.archived) ? { archived: true } : {}),
 	};
 	writeStoredCourse(next);
+	republishProfile();
 	return { ok: true, course: next };
 }
 
@@ -196,6 +200,7 @@ export function removeCourse(id: string): CourseRemoveOutcome {
 	if (id === D2L_COURSE_ID) return { ok: false, status: 400, error: "The D2L book track can't be removed. You can archive it." };
 	if (!isCourseId(id) || !readStoredCourse(id)) return { ok: false, status: 404, error: "No such track" };
 	deleteStoredCourse(id);
+	republishProfile();
 	return { ok: true };
 }
 
@@ -277,5 +282,6 @@ export function importTrack(body: unknown): CourseImportOutcome {
 			sections: Object.fromEntries(doneIds.map((sectionId) => [sectionId, { done: true }])),
 		});
 	}
+	republishProfile();
 	return { ok: true, course };
 }

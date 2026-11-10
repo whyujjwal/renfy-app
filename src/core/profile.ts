@@ -251,3 +251,75 @@ export function parseProfileSettings(raw: unknown): ProfileSettings {
 		sharedTakeaways: strings(r.sharedTakeaways),
 	};
 }
+
+/**
+ * THE PUBLIC FILE: the only thing about a learner that ever leaves their
+ * private data. Built one named field at a time, never by copying or trimming
+ * the private view, so a field added to the view later cannot leak. No ids
+ * (track, topic, section, chat) are published.
+ */
+export interface PublicProfile {
+	version: 1;
+	builtOn: string;
+	name: string;
+	bio: string;
+	since: string | null;
+	hoursPerWeek: number | null;
+	topics?: { name: string; strength: number; marker: number | null; label: TopicLabel; fadesOn: string | null; track: number; sections: number }[];
+	moreTopics?: number;
+	calibration?: string;
+	tracks?: { title: string; done: number; total: number; line: string; lastActiveOn: string | null }[];
+	map?: boolean;
+	takeaways?: { text: string; section: string; on: string | null }[];
+	days?: { day: string; level: 1 | 2 }[];
+}
+
+export const PUBLIC_TOPICS_MAX = 12;
+export const PUBLIC_TAKEAWAYS_MAX = 10;
+const round2 = (n: number): number => Math.round(n * 100) / 100;
+
+export function publicProfile(view: ProfileView, settings: ProfileSettings): PublicProfile {
+	const shown = (b: ProfileBlock) => !settings.hide.includes(b);
+	const hiddenTrack = (id: string) => settings.hiddenTracks.includes(id);
+	const out: PublicProfile = {
+		version: 1,
+		builtOn: view.builtOn,
+		name: settings.name,
+		bio: settings.bio,
+		since: view.since,
+		hoursPerWeek: Number.isFinite(view.hoursPerWeek) ? round2(view.hoursPerWeek) : null,
+	};
+
+	if (shown("topics")) {
+		const visible = view.topics.filter((t) => !hiddenTrack(t.trackId));
+		const order: string[] = [];
+		for (const t of visible) if (!order.includes(t.trackId)) order.push(t.trackId);
+		out.topics = visible.slice(0, PUBLIC_TOPICS_MAX).map((t) => ({
+			name: t.name,
+			strength: round2(t.strength),
+			marker: t.marker === null ? null : round2(t.marker),
+			label: t.label,
+			fadesOn: t.fadesOn,
+			track: order.indexOf(t.trackId),
+			sections: t.sections,
+		}));
+		if (visible.length > PUBLIC_TOPICS_MAX) out.moreTopics = visible.length - PUBLIC_TOPICS_MAX;
+		// The map is drawn from the topics, so it needs them to be public.
+		if (shown("map") && out.topics.length > 0) out.map = true;
+	}
+	if (shown("calibration") && view.calibration) out.calibration = view.calibration.sentence;
+	if (shown("tracks")) {
+		out.tracks = view.tracks
+			.filter((t) => !hiddenTrack(t.id))
+			.map((t) => ({ title: t.title, done: t.done, total: t.total, line: t.line, lastActiveOn: t.lastActiveOn }));
+	}
+	if (shown("takeaways")) {
+		const picked = view.takeaways
+			.filter((t) => settings.sharedTakeaways.includes(t.id) && !settings.hiddenTracks.some((id) => t.id.startsWith(`${id}:`)))
+			.slice(0, PUBLIC_TAKEAWAYS_MAX)
+			.map((t) => ({ text: t.text, section: t.section, on: t.on }));
+		if (picked.length > 0) out.takeaways = picked;
+	}
+	if (shown("calendar")) out.days = view.days.filter((d) => d.level > 0).map((d) => ({ day: d.day, level: d.level === 2 ? 2 : 1 }));
+	return out;
+}
