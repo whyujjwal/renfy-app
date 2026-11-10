@@ -109,3 +109,4 @@ export * from "./learning-log.ts";
 export * from "./study-time.ts";
 export * from "./progress.ts";
 export * from "./notebook.ts";
+export * from "./profile.ts";

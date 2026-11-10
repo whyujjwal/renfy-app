@@ -199,3 +199,39 @@ export function buildProfile(input: {
 		hoursPerWeek: minutes / 4 / 60,
 	};
 }
+
+export type ProfileBlock = "topics" | "calibration" | "tracks" | "map" | "takeaways" | "calendar";
+export const PROFILE_BLOCKS: readonly ProfileBlock[] = ["topics", "calibration", "tracks", "map", "takeaways", "calendar"];
+export interface ProfileSettings {
+	/** "" until set, at most 60 characters. */
+	name: string;
+	/** At most 140 characters. */
+	bio: string;
+	public: boolean;
+	/** Blocks switched off. */
+	hide: ProfileBlock[];
+	hiddenTracks: string[];
+	/** `${trackId}:${sectionId}` */
+	sharedTakeaways: string[];
+}
+export const EMPTY_PROFILE_SETTINGS: ProfileSettings = { name: "", bio: "", public: false, hide: [], hiddenTracks: [], sharedTakeaways: [] };
+const NAME_MAX = 60;
+const BIO_MAX = 140;
+
+function strings(v: unknown): string[] {
+	return Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === "string" && x !== ""))] : [];
+}
+
+/** Lenient: anything unusable becomes the empty settings; text is trimmed and cut to its limit. */
+export function parseProfileSettings(raw: unknown): ProfileSettings {
+	if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ...EMPTY_PROFILE_SETTINGS, hide: [], hiddenTracks: [], sharedTakeaways: [] };
+	const r = raw as Record<string, unknown>;
+	return {
+		name: typeof r.name === "string" ? r.name.trim().slice(0, NAME_MAX).trim() : "",
+		bio: typeof r.bio === "string" ? r.bio.trim().slice(0, BIO_MAX).trim() : "",
+		public: r.public === true,
+		hide: strings(r.hide).filter((b): b is ProfileBlock => (PROFILE_BLOCKS as readonly string[]).includes(b)),
+		hiddenTracks: strings(r.hiddenTracks),
+		sharedTakeaways: strings(r.sharedTakeaways),
+	};
+}

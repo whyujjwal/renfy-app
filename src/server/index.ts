@@ -67,4 +67,5 @@ export * from "./course-designs.ts";
 export * from "./learning-log.ts";
 export * from "./progress.ts";
 export * from "./notebook.ts";
+export * from "./profile.ts";
 export * from "./quick-search.ts";
