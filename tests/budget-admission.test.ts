@@ -84,6 +84,14 @@ describe("budget states and admission", () => {
 		assert.equal(chatInProgress({ updatedAt: "2026-11-20T11:00:00Z", messages: [{ role: "user" }] }, env, NOW), false);
 		assert.equal(chatInProgress(undefined, env, NOW), false);
 	});
+	it("a running trial reports its last day, an ended one does not", () => {
+		write(ent({ plan: "trial", anchor: "2026-11-18T08:00:00.000Z" }));
+		assert.equal(publicBudget(env, NOW)!.trialEnds, "25 November");
+		write(ent({ plan: "trial", anchor: "2026-11-02T08:00:00.000Z" }));
+		assert.equal(publicBudget(env, NOW)!.trialEnds, undefined);
+		write(ent());
+		assert.equal(publicBudget(env, NOW)!.trialEnds, undefined);
+	});
 	it("an ended trial reads as fully used, never 0%", () => {
 		write(ent({ plan: "trial", anchor: "2026-11-02T08:00:00.000Z" }));
 		const pub = publicBudget(env, NOW)!;

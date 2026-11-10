@@ -22,7 +22,7 @@ export function TutoringMeter({ budget }: { budget: PublicBudget | null }) {
 			</span>
 			<p className="mt-2 text-[13.5px] text-muted-foreground">
 				<span className="tabular-nums">{budget.percentUsed}% used.</span>
-				{budget.comesBack ? ` Comes back ${budget.comesBack}.` : ""}
+				{budget.comesBack ? ` Comes back ${budget.comesBack}.` : budget.trialEnds ? ` Your free trial ends on ${budget.trialEnds}.` : ""}
 			</p>
 			{budget.notice && budget.state !== "ok" && <div className="mt-3"><BudgetNoticeCard notice={budget.notice} /></div>}
 		</div>

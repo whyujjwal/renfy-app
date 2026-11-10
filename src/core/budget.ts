@@ -18,6 +18,8 @@ export interface PublicBudget {
 	/** "12 December", or null when there is no refill (own key, an ended or running trial). */
 	comesBack: string | null;
 	ownerName: string;
+	/** "17 November": the last day of a running free trial. Absent otherwise. */
+	trialEnds?: string;
 	/** The two models this plan uses (provider:id), when locked. */
 	models?: { tutor: string; helper: string };
 	/** Present once tutoring is paused for new sessions. */

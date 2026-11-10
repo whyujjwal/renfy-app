@@ -22,6 +22,13 @@ describe("tutoring meter", () => {
 		assert.doesNotMatch(html, /\$/);
 		assert.doesNotMatch(html, /uppercase/);
 	});
+	it("tells a trial member when the trial ends, never dollars", () => {
+		const html = renderToStaticMarkup(<TutoringMeter budget={{ ...ok, plan: "trial", comesBack: null, trialEnds: "17 November" }} />);
+		assert.match(html, /34% used\./);
+		assert.match(html, /Your free trial ends on 17 November\./);
+		assert.doesNotMatch(html, /Comes back/);
+		assert.doesNotMatch(html, /\$/);
+	});
 	it("shows nothing for the desktop app or for a plan with no limit", () => {
 		assert.equal(renderToStaticMarkup(<TutoringMeter budget={null} />), "");
 		assert.equal(renderToStaticMarkup(<TutoringMeter budget={{ ...ok, percentUsed: null, comesBack: null }} />), "");
