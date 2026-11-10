@@ -11,6 +11,9 @@
  * nothing loads when a learner switches between them.
  */
 import { useState } from "react";
+import { StartError, TutoringMeter } from "@/components/budget-notice";
+import { useBudget } from "@/components/use-budget";
+import type { PublicBudget } from "@/src/core";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRightIcon, BookOpenIcon, DumbbellIcon, ExternalLinkIcon, PlusIcon } from "lucide-react";
@@ -506,8 +509,11 @@ export function TodayBody({
 	onSaveDone = () => {},
 	onLog = () => {},
 	welcome,
+	budget = null,
 }: {
 	view: TodayView;
+	/** Hosted only: this month's tutoring. */
+	budget?: PublicBudget | null;
 	busyId: string | null;
 	error: string | null;
 	onStart: SectionAction;
@@ -544,7 +550,7 @@ export function TodayBody({
 					welcome={welcome}
 				/>
 			)}
-			{error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+			{error && <StartError message={error} />}
 
 			<div className="grid gap-x-10 gap-y-9 px-1 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)]">
 				<section aria-label="This week">
@@ -557,6 +563,7 @@ export function TodayBody({
 						<span className="block h-full rounded-full bg-primary" style={{ width: `${goalPct}%` }} />
 					</span>
 					<p data-testid="today-week-line" className="mt-3 text-[13.5px] text-muted-foreground">{weekLine(view)}</p>
+					<TutoringMeter budget={budget} />
 				</section>
 
 				<section aria-label="Your tracks" data-testid="today-courses">
@@ -583,6 +590,7 @@ export function TodayBody({
 
 export function TodayPage({ initial, welcome }: { initial: TodayView; welcome?: WelcomeData }) {
 	const router = useRouter();
+	const budget = useBudget();
 	const [busyId, setBusyId] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [takeawayFor, setTakeawayFor] = useState<string | null>(null);
@@ -630,6 +638,7 @@ export function TodayPage({ initial, welcome }: { initial: TodayView; welcome?: 
 				<div className="mx-auto max-w-[72rem] px-4 pb-12 sm:px-6">
 					<TodayBody
 						view={initial}
+						budget={budget}
 						busyId={busyId}
 						error={error}
 						onStart={(courseId, s) => void launch(courseId, s, startCourseLesson)}

@@ -14,8 +14,9 @@ import { StatsBar } from "@/components/stats-bar";
 import { ChainTableOverlay } from "@/components/chain-table.tsx";
 import { ComposerActions, NodePickerControl } from "@/components/composer-actions";
 import { OPENING_PROMPT_FAILURE } from "@/components/opening-prompt";
+import { StartError } from "@/components/budget-notice";
 import { SessionStarter } from "@/components/start-session";
-import type { ChatSettings, GraphSnapshot } from "@/src/core";
+import { parseBudgetRefusal, type ChatSettings, type GraphSnapshot } from "@/src/core";
 
 /** The draft's pick set (owner round 10): the SAME shape the home pick
  *  bar lifts — resolved nodes as the learner SAW them at pick time. */
@@ -74,7 +75,7 @@ export function DraftShell({
 	text,
 	onChange,
 	onSend,
-	startError = false,
+	startError = false as boolean | string,
 	setupCta,
 	mode = "teach",
 	picks = [],
@@ -86,7 +87,8 @@ export function DraftShell({
 	text: string;
 	onChange: (v: string) => void;
 	onSend: () => void;
-	startError?: boolean;
+	/** true = the usual failure line; a string = that message (the budget notice rides in one). */
+	startError?: boolean | string;
 	/** The practice draft (owner, 2026-10-04): ?mode=practice — the
 	 *  created session carries kind:"practice" and the copy changes
 	 *  (the practice agent opens; no probing). */
@@ -197,7 +199,7 @@ export function DraftShell({
 									)}
 									setup={setupCta}
 								/>
-								{startError && <p role="alert" className="pointer-events-auto mb-2 text-sm text-destructive">{OPENING_PROMPT_FAILURE}</p>}
+								{startError && <StartError className="pointer-events-auto mb-2 text-sm text-destructive" message={typeof startError === "string" ? startError : OPENING_PROMPT_FAILURE} />}
 								<div data-attachment-composer="" className="pointer-events-auto overflow-hidden rounded-2xl border bg-card shadow-lg">
 									<Composer
 										busy={busy}
@@ -253,7 +255,7 @@ export function NewSession({ initialConfigured, mode = "teach" }: { initialConfi
 	const [busy, setBusy] = useState(false);
 	const startingRef = useRef(false);
 	const starterRef = useRef(new SessionStarter());
-	const [startError, setStartError] = useState(false);
+	const [startError, setStartError] = useState<boolean | string>(false);
 	// THE PICK BAR (owner round 10): the draft's lifted pick set + the
 	// snapshot the standalone chain-table picker reads. Lazy — the graph
 	// is fetched on FIRST open only, then reused.
@@ -320,10 +322,10 @@ export function NewSession({ initialConfigured, mode = "teach" }: { initialConfi
 				if (target) router.push(target);
 				else { startingRef.current = false; setBusy(false); }
 			})
-			.catch(() => {
+			.catch((err: unknown) => {
 				startingRef.current = false;
 				setBusy(false);
-				setStartError(true);
+				setStartError(err instanceof Error && parseBudgetRefusal(err.message) ? err.message : true);
 			});
 	}, [router, configured, zeroKeys, catalog, mode]);
 

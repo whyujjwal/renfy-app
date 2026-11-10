@@ -39,6 +39,7 @@ import {
 	effectiveSettings,
 	fileAccessConfigurationError,
 	hostedRefusal,
+	lockWriteRefusal,
 	promptOverrides,
 	readSettingsRecord,
 	validateChatSettings,
@@ -65,6 +66,10 @@ export async function PUT(request: Request, ctx: { params: Promise<{ section: st
 	const parsed = parser(body);
 	if (!parsed.ok) {
 		return Response.json({ error: parsed.error }, { status: 400 });
+	}
+	if (section === "models" || section === "agent" || section === "chat") {
+		const locked = lockWriteRefusal(parsed.settings);
+		if (locked) return locked;
 	}
 	// Hosted Renfy: no Claude Code CLI (it is bound to this machine's login).
 	if (section === "claudeCode") {

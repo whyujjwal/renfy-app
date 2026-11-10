@@ -1,12 +1,13 @@
 // Regenerate the Windows/Linux icon set from the flat design source
-// (build/icon-flat.svg — the owner's Affinity export, rounded squircle
-// with baked transparency, owner ruling 2026-10-13).
+// (build/icon-flat.svg: the Renfy tile, rounded with baked transparency).
+// Renfy: scripts/render-logo.mjs writes that SVG and runs this script, so
+// run that one after changing the logo.
 //
 //   build/icon.ico  — Windows (.ico with 16/24/32/48/64/128/256 PNG entries)
 //   build/icon.png  — Linux (512×512; AppImage/deb/desktop entry)
 //
 // macOS does NOT come from here: build/icon.icon (the Icon Composer
-// document) is the mac source of truth, compiled by actool at package
+// document, also written by scripts/render-logo.mjs) is the mac source of truth, compiled by actool at package
 // time into Assets.car (macOS 26 Liquid Glass) + a fallback icns; the
 // hand-packed build/icon.icns replaces that fallback's 256px cap via
 // scripts/after-pack.cjs (pre-Tahoe keeps full-res).

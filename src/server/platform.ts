@@ -8,6 +8,7 @@ import type { FileAccessPolicy } from "../agent/tools/file-access.ts";
 import { extractionStatuses } from "../agent/subagents/extraction.ts";
 import { anyRunningJob } from "../store/jobs.ts";
 import { anyTurnRunning } from "./turn-liveness.ts";
+import { publicBudget } from "./budget.ts";
 import { DEFAULT_SOURCE_URL, platformFeatures, type PlatformInfo, type PlatformMode } from "../core/platform.ts";
 
 export function platformMode(env: Record<string, string | undefined> = process.env): PlatformMode {
@@ -50,5 +51,6 @@ export function platformInfo(env: Record<string, string | undefined> = process.e
 		sourceUrl: env.RENFY_SOURCE_URL?.trim() || DEFAULT_SOURCE_URL,
 		features: platformFeatures(mode),
 		busy: serverBusy(),
+		...(publicBudget(env) ? { budget: publicBudget(env) } : {}),
 	};
 }

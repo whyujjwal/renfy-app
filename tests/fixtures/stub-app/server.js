@@ -45,6 +45,10 @@ const server = http.createServer((req, res) => {
 				TZ: process.env.TZ,
 				SHARED: process.env.SHARED_TEST_KEY,
 				LEAK: process.env.RENFY_TEST_LEAK,
+				ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
+				TAVILY_API_KEY: process.env.TAVILY_API_KEY,
+				RENFY_ENTITLEMENT_FILE: process.env.RENFY_ENTITLEMENT_FILE,
+				RENFY_USAGE_FILE: process.env.RENFY_USAGE_FILE,
 				SECRET_SET: Boolean(process.env.LH_DESKTOP_API_SECRET),
 			}),
 		);

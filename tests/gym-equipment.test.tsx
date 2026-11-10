@@ -1,18 +1,21 @@
 /**
  * The mind gym's equipment (Renfy redesign): names, colours, the track-to-
  * object rule, and the picture component. The 3D builders need WebGL and are
- * checked by rendering them (scripts/render-equipment.mjs), not here.
+ * checked by rendering them (scripts/render-equipment.mjs), not here. Also the
+ * Renfy logo (components/gym/logo-art.ts) and its icons.
  */
 import React from "react";
 (globalThis as Record<string, unknown>).React = React;
 
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Equipment } from "../components/gym/equipment-img.tsx";
-import { equipmentFiles, equipmentSrc, GYM_COLORS, gymVar, LOGO_BLANK_SRC, trackColor, trackEquipment } from "../components/gym/palette.ts";
+import { LOGO, LOGO_BLUE, renfyLogoSvg, tileBody } from "../components/gym/logo-art.ts";
+import { equipmentFiles, equipmentSrc, GYM_COLORS, gymVar, trackColor, trackEquipment } from "../components/gym/palette.ts";
+import { RenfyLogo } from "../components/gym/renfy-logo.tsx";
 
 describe("equipment names", () => {
 	it("gives one image to a plain object and one per colour to books and kettlebells", () => {
@@ -32,8 +35,7 @@ describe("equipment names", () => {
 	it("every image the app can ask for has been rendered into public/gym", () => {
 		const missing = equipmentFiles().filter((f) => !existsSync(join(import.meta.dirname, "..", "public", "gym", f)));
 		assert.deepEqual(missing, []);
-		assert.ok(equipmentFiles().includes(LOGO_BLANK_SRC.replace("/gym/", "")));
-		assert.equal(equipmentFiles().length, 8 + 2 * GYM_COLORS.length + 1 + 2);
+		assert.equal(equipmentFiles().length, 8 + 2 * GYM_COLORS.length + 1);
 	});
 
 	it("names the CSS variable for a colour", () => {
@@ -74,5 +76,45 @@ describe("<Equipment>", () => {
 	it("passes colour and ghost through", () => {
 		assert.match(renderToStaticMarkup(<Equipment kind="bookClosed" color="violet" />), /book-closed-violet\.webp/);
 		assert.match(renderToStaticMarkup(<Equipment kind="kettlebell" ghost />), /kettlebell-ghost\.webp/);
+	});
+});
+
+describe("the Renfy logo", () => {
+	it("is two shapes, a post and a ball, drawn as an SVG with no picture behind it", () => {
+		const html = renderToStaticMarkup(<RenfyLogo size={42} />);
+		assert.match(html, /^<svg[^>]*aria-hidden="true"[^>]*data-testid="renfy-logo"/);
+		assert.match(html, /viewBox="0 0 100 100"/);
+		assert.match(html, /width="42"[^>]*height="42"/);
+		assert.equal((html.match(/<rect /g) ?? []).length, 1);
+		assert.equal((html.match(/<circle /g) ?? []).length, 1);
+		assert.doesNotMatch(html, /<img|\.webp|gradient|filter|<path/);
+	});
+
+	it("takes the blue of the current mode", () => {
+		const html = renderToStaticMarkup(<RenfyLogo />);
+		assert.match(html, /class="[^"]*text-primary/);
+		assert.doesNotMatch(html, /fill="#/);
+	});
+
+	it("keeps the ball clear of the post", () => {
+		const { post, ball } = LOGO;
+		assert.ok(ball.cx - ball.r > post.x + post.w, "the ball touches the post");
+		assert.ok(ball.cy - ball.r >= 0 && post.y + post.h <= 100, "the mark leaves its box");
+	});
+
+	it("has a standalone SVG, a tile, and both icons rendered from them", () => {
+		assert.match(renfyLogoSvg({ size: 256 }), /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 100 100" width="256" height="256">/);
+		assert.ok(renfyLogoSvg().includes(LOGO_BLUE));
+		assert.match(tileBody(), new RegExp(`fill="${LOGO_BLUE}"[\\s\\S]*fill="#ffffff"`));
+		for (const icon of ["app/icon.png", "electron/dev-icon.png"]) assert.ok(existsSync(join(import.meta.dirname, "..", icon)), icon);
+	});
+
+	it("is the packaged app's icon too: the Mac Icon Composer document and the Windows/Linux source", () => {
+		const doc = join(import.meta.dirname, "..", "build", "icon.icon");
+		const json = JSON.parse(readFileSync(join(doc, "icon.json"), "utf8")) as { groups: { layers: { "image-name": string }[] }[] };
+		const layers = json.groups.flatMap((g) => g.layers.map((l) => l["image-name"]));
+		assert.deepEqual(layers, ["renfy-r.svg"]);
+		for (const l of layers) assert.ok(existsSync(join(doc, "Assets", l)), l);
+		assert.ok(readFileSync(join(import.meta.dirname, "..", "build", "icon-flat.svg"), "utf8").includes(LOGO_BLUE));
 	});
 });

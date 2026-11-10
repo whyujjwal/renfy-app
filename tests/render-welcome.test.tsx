@@ -116,6 +116,15 @@ describe("welcome step 3", () => {
 	it("gives each length its own sentence", () => {
 		assert.equal(new Set(Object.values(LENGTH_LINE)).size, 4);
 	});
+	it("shows a failed start as a red line, and a budget refusal as the plain notice (hosted Renfy)", () => {
+		assert.match(panel({ step: 3, pickedId: "python", error: "Couldn’t start the session. Try again." }), /role="alert"[^>]*>Couldn’t start the session\./);
+		const notice = { title: "Your free trial has ended", body: "Everything you have learned is kept.", ask: "To keep going, ask Ujjwal to put you on a plan." };
+		const html = panel({ step: 3, pickedId: "python", error: JSON.stringify({ code: "budget_used", error: notice.title, notice }) });
+		assert.match(html, /data-testid="budget-notice"/);
+		assert.match(html, /Your free trial has ended/);
+		assert.doesNotMatch(html, /budget_used/);
+		assert.doesNotMatch(html, /text-destructive/);
+	});
 });
 
 const NOW = new Date("2026-11-10T12:00:00.000Z");

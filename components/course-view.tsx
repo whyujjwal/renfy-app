@@ -33,6 +33,7 @@ import { gymVar, trackEquipment, type GymColor } from "@/components/gym/palette"
 import { START_FAILURE, startCourseLesson, startCourseReview } from "@/components/course-actions";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { StartError } from "@/components/budget-notice";
 import { relativeDay, sectionLabel, TAKEAWAY_MAX, type CourseChapterView, type CourseSectionView, type CourseView } from "@/src/core";
 
 export const COURSE_AUTHORS = "Aston Zhang, Zachary C. Lipton, Mu Li and Alexander J. Smola";
@@ -586,7 +587,7 @@ export function CourseBody({
 							) : (
 								<h2 className="font-display text-[26px] font-bold leading-[1.15]">{isBook ? "You’ve read the whole book." : practice ? "You’ve solved every problem." : "You’ve finished the track."}</h2>
 							)}
-							{error && <p role="alert" className="mt-4 text-sm text-destructive">{error}</p>}
+							{error && <StartError className="mt-4 text-sm text-destructive" message={error} />}
 						</div>
 					</div>
 					<div className="relative z-10 order-first lg:order-none lg:self-end" aria-hidden="true">

@@ -13,7 +13,9 @@ import { TZ_SCRIPT_HASH, errorPage, joinPage, resetPage, signInPage, waking } fr
 import { passwordProblem, verifyPasswordHash } from "./passwords.ts";
 import { proxyRequest } from "./proxy.ts";
 import { SESSION_COOKIE, clearSessionCookie, parseCookies, readSession, sessionCookie, signSession } from "./session.ts";
-import { createSpawner } from "./spawner.ts";
+import { readLedger, sumLedger } from "./ledger.ts";
+import { DEFAULT_ALLOWED_MODELS, PLANS, budgetFor, parseAllowedModels, parseBudgets, periodFor, planOf, type Entitlement, type Plan, type PlanConfig } from "./plans.ts";
+import { SEARCH_KEY_NAMES, createSpawner } from "./spawner.ts";
 
 export type Signups = "invite" | "open" | "closed";
 
@@ -32,6 +34,18 @@ export interface GatewayConfig {
 	setupCode?: string;
 	/** Believe x-forwarded-for / x-forwarded-proto (only behind Caddy or another proxy you run). */
 	trustProxy?: boolean;
+	/** Monthly AI budgets, the trial length and the two allowed models. Defaults apply when left out. */
+	limits?: Partial<Limits>;
+}
+
+export interface Limits {
+	budgets: Record<string, number>;
+	trialDays: number;
+	allowedModels: { tutor: string; helper: string };
+	defaultPlan: Plan;
+	finishAllowanceUsd: number;
+	sessionGraceMinutes: number;
+	unpricedCallUsd: number;
 }
 
 const MAX_BODY = 64 * 1024;
@@ -161,8 +175,39 @@ const validTimeZone = (tz: string): boolean => {
 export function createGateway(config: GatewayConfig) {
 	fs.mkdirSync(config.dataDir, { recursive: true, mode: 0o700 });
 	const secret = loadSecret(config);
-	const accounts = openAccounts(path.join(config.dataDir, "accounts.json"));
+	const limits: Limits = {
+		budgets: config.limits?.budgets ?? parseBudgets(undefined),
+		trialDays: config.limits?.trialDays ?? 7,
+		allowedModels: config.limits?.allowedModels ?? parseAllowedModels(undefined),
+		defaultPlan: config.limits?.defaultPlan ?? "trial",
+		finishAllowanceUsd: config.limits?.finishAllowanceUsd ?? 1,
+		sessionGraceMinutes: config.limits?.sessionGraceMinutes ?? 30,
+		unpricedCallUsd: config.limits?.unpricedCallUsd ?? 0.1,
+	};
+	const planConfig: PlanConfig = { budgets: limits.budgets, trialDays: limits.trialDays };
+	const hasAiKeys = Object.keys(config.sharedEnv).some((n) => !SEARCH_KEY_NAMES.includes(n));
+	const accounts = openAccounts(path.join(config.dataDir, "accounts.json"), { defaultPlan: limits.defaultPlan });
+	/** What one person's Renfy is told about their plan; their process reads it fresh. */
+	const entitlementFor = (id: string): Entitlement | undefined => {
+		const u = accounts.byId(id);
+		if (!u) return undefined;
+		const plan = planOf(u.plan);
+		return {
+			plan,
+			anchor: u.planStartedAt ?? u.createdAt,
+			sharedKey: hasAiKeys && plan !== "own_key",
+			budgets: limits.budgets,
+			trialDays: limits.trialDays,
+			allowedModels: limits.allowedModels,
+			ownerName: accounts.list().find((m) => m.role === "owner")?.name ?? "",
+			finishAllowanceUsd: limits.finishAllowanceUsd,
+			sessionGraceMinutes: limits.sessionGraceMinutes,
+			unpricedCallUsd: limits.unpricedCallUsd,
+			updatedAt: new Date().toISOString(),
+		};
+	};
 	const spawner = createSpawner({
+		entitlementFor,
 		envFor: (id): Record<string, string> => {
 			const timeZone = accounts.byId(id)?.timeZone;
 			return timeZone ? { TZ: timeZone } : {};
@@ -391,7 +436,23 @@ export function createGateway(config: GatewayConfig) {
 		...(u.lastActiveAt ? { lastActiveAt: u.lastActiveAt } : {}),
 		disabled: Boolean(u.disabled),
 		status: spawner.status(u.id),
+		...planView(u),
 	});
+	/** The owner's view of one person's plan and this period's spend, in dollars. */
+	function planView(u: User) {
+		const plan = planOf(u.plan);
+		const anchor = u.planStartedAt ?? u.createdAt;
+		const period = periodFor(plan, anchor, Date.now(), planConfig);
+		const budgetUsd = budgetFor(plan, planConfig);
+		const lines = readLedger(spawner.usageFile(u.id));
+		return {
+			plan,
+			planStartedAt: anchor,
+			budgetUsd,
+			spentUsd: budgetUsd === null ? sumLedger(lines, period.start) : Math.round(sumLedger(lines, period.start, period.end) * 100) / 100,
+			periodEnd: Number.isFinite(period.end) ? new Date(period.end).toISOString() : null,
+		};
+	}
 
 	async function apiRoute(req: http.IncomingMessage, res: http.ServerResponse, url: URL, user: User): Promise<void> {
 		const method = req.method ?? "GET";
@@ -449,6 +510,12 @@ export function createGateway(config: GatewayConfig) {
 			if (target && parts.length === 2 && method === "PATCH") {
 				if (target.id === user.id) return sendJson(res, 400, { error: "You cannot turn off your own account." });
 				const f = await readFields(req);
+				if (f.plan !== undefined) {
+					if (!(PLANS as readonly unknown[]).includes(f.plan)) return sendJson(res, 400, { error: "Choose Trial, Steady, Daily, Own key or Unlimited." });
+					const changed = accounts.setPlan(target.id, f.plan as Plan);
+					spawner.refreshEntitlement(target.id);
+					return sendJson(res, 200, memberView(changed ?? target));
+				}
 				if (typeof f.disabled !== "boolean") return sendJson(res, 400, { error: "Say whether to turn the account off or on." });
 				const updated = accounts.setDisabled(target.id, f.disabled);
 				if (f.disabled) await spawner.stop(target.id);
@@ -578,6 +645,24 @@ export async function main(env: Record<string, string | undefined> = process.env
 		const value = env[name];
 		if (value) sharedEnv[name] = value;
 	}
+	const num = (name: string, fallback: number): number => {
+		const raw = env[name];
+		if (raw === undefined || raw.trim() === "") return fallback;
+		const n = Number(raw);
+		if (!Number.isFinite(n) || n < 0) throw new Error(`${name} must be a number, zero or more.`);
+		return n;
+	};
+	const defaultPlan = planOf(env.RENFY_DEFAULT_PLAN || "trial");
+	if (env.RENFY_DEFAULT_PLAN && env.RENFY_DEFAULT_PLAN !== defaultPlan) throw new Error(`RENFY_DEFAULT_PLAN must be one of ${PLANS.join(", ")}.`);
+	const limits: Limits = {
+		budgets: parseBudgets(env.RENFY_PLAN_BUDGETS),
+		trialDays: num("RENFY_TRIAL_DAYS", 7),
+		allowedModels: parseAllowedModels(env.RENFY_ALLOWED_MODELS || DEFAULT_ALLOWED_MODELS),
+		defaultPlan,
+		finishAllowanceUsd: num("RENFY_FINISH_ALLOWANCE_USD", 1),
+		sessionGraceMinutes: num("RENFY_SESSION_GRACE_MINUTES", 30),
+		unpricedCallUsd: num("RENFY_UNPRICED_CALL_USD", 0.1),
+	};
 	const setupCode = env.RENFY_SETUP_CODE?.trim() || undefined;
 	if (setupCode !== undefined && setupCode.length < 12) {
 		throw new Error("RENFY_SETUP_CODE is too short. Use at least 12 characters, or leave it out and Renfy will make one.");
@@ -594,6 +679,7 @@ export async function main(env: Record<string, string | undefined> = process.env
 		sourceUrl: env.RENFY_SOURCE_URL?.trim() ?? "",
 		trustProxy: env.RENFY_TRUST_PROXY === "1",
 		setupCode,
+		limits,
 	});
 	const port = Number(env.PORT ?? 8080);
 	const host = env.HOST ?? "0.0.0.0";

@@ -93,6 +93,15 @@ describe("set complete panel", () => {
 		assert.match(render({ error: "Couldn’t start the session. Try again." }), /role="alert"[^>]*>Couldn’t start the session\./);
 	});
 
+	it("shows the budget notice, not raw text, when the next set is refused (hosted Renfy)", () => {
+		const notice = { title: "You've used this month's tutoring", body: "Your tutoring comes back on 12 December.", ask: "If you need more before then, ask Ujjwal." };
+		const html = render({ error: JSON.stringify({ code: "budget_used", error: notice.title, notice }) });
+		assert.match(html, /data-testid="budget-notice"/);
+		assert.match(html, /Your tutoring comes back on 12 December\./);
+		assert.doesNotMatch(html, /budget_used/);
+		assert.doesNotMatch(html, /text-destructive/);
+	});
+
 	it("leaves the week and the streak out while they are unknown", () => {
 		const html = render({ week: null, streak: null });
 		assert.doesNotMatch(html, /week-row|set-complete-streak/);

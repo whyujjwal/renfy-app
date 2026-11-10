@@ -13,6 +13,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CheckIcon } from "lucide-react";
+import { StartError } from "@/components/budget-notice";
 import { Equipment } from "@/components/gym/equipment-img";
 import type { EquipmentKind, GymColor } from "@/components/gym/palette";
 import { WeekRow } from "@/components/week-row";
@@ -176,7 +177,8 @@ export function SetCompleteView({ facts, takeaway, week, streak, next, titleId =
 						)}
 					</div>
 				)}
-				{error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+				{/* A next set the budget refused shows as the plain notice (hosted Renfy), anything else as the red line. */}
+				{error && <div className="text-left"><StartError className="text-center text-sm text-destructive" message={error} /></div>}
 				<div className="flex flex-col gap-2">
 					<Button ref={mainRef} size="xl" className="max-md:h-12" data-testid="set-complete-main" disabled={busy} onClick={onMain}>
 						{busy ? "Starting…" : buttons.main}

@@ -2,6 +2,7 @@ import {
 	clampChatLevel,
 	effectiveSettings,
 	getChat,
+	lockWriteRefusal,
 	parseSettingsBody,
 	stores,
 	validateChatSettings,
@@ -32,6 +33,8 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
 	const parsed = parseSettingsBody(body);
 	if (!parsed.ok) return Response.json({ error: parsed.error }, { status: 400 });
 
+	const locked = lockWriteRefusal(parsed.settings);
+	if (locked) return locked;
 	const verdict = validateChatSettings(parsed.settings);
 	if (!verdict.ok) {
 		return Response.json({ error: verdict.error, supported: verdict.supported }, { status: 400 });

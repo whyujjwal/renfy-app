@@ -21,11 +21,25 @@ import { Equipment } from "@/components/gym/equipment-img";
 import type { EquipmentKind } from "@/components/gym/palette";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { TAKEAWAY_MAX, type CourseView, type LessonLink } from "@/src/core";
+import { StartError } from "@/components/budget-notice";
 import { markJustFinished, setKeyAt } from "@/components/gym/just-finished";
 import { trackEquipment } from "@/components/gym/palette";
 import { SetCompleteDialog, type SetTakeaway } from "@/components/set-complete";
-import { lastSevenDays, localDay, notebookDay, streakSentence, type LessonFacts, type NextSetKind, type ProgressView, type SetFacts, type WeekDay } from "@/src/core";
+import {
+	lastSevenDays,
+	localDay,
+	notebookDay,
+	parseBudgetRefusal,
+	streakSentence,
+	TAKEAWAY_MAX,
+	type CourseView,
+	type LessonFacts,
+	type LessonLink,
+	type NextSetKind,
+	type ProgressView,
+	type SetFacts,
+	type WeekDay,
+} from "@/src/core";
 
 const TICK_FAILURE = "That tick wasn’t saved. Try again.";
 
@@ -259,7 +273,7 @@ export function LessonBarView({
 					)}
 				</div>
 			</div>
-			{error && <p role="alert" className="px-4 pb-2 text-right text-sm text-destructive">{error}</p>}
+			{error && <StartError className="px-4 pb-2 text-right text-sm text-destructive" message={error} />}
 		</div>
 	);
 }
@@ -360,8 +374,8 @@ export function LessonBar({ chatId }: { chatId: string }) {
 			const section = course?.chapters.flatMap((c) => c.sections).find((s) => s.id === next.sectionId);
 			if (!course || !section) throw new Error();
 			router.push(await startCoursePractice(course, section));
-		} catch {
-			setError(START_FAILURE);
+		} catch (err) {
+			setError(err instanceof Error && parseBudgetRefusal(err.message) ? err.message : START_FAILURE);
 			setStarting(false);
 		}
 	};

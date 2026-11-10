@@ -1,4 +1,6 @@
 "use client";
+
+import { useBudget } from "@/components/use-budget";
 /**
  * The Agent section (settings-app wave): the THREE MODEL SLOTS, the tool
  * toggles + the search-engine preference, and the prompt override
@@ -636,6 +638,8 @@ export function AgentSection({
 
 
 
+	const budget = useBudget();
+
 	// Resolved through the SAME core resolver the server's effective
 	// settings use (the GraphSection precedent): the hint and placeholder
 	// report exactly the number the trigger waits for.
@@ -645,7 +649,17 @@ export function AgentSection({
 
 	return (
 		<>
-			{(has("models") || has("modelDetails")) && <div data-testid={has("models") ? "group-models" : "group-model-details"} className="flex flex-col gap-2">
+			{(has("models") || has("modelDetails")) && budget?.locked && budget.models && (
+				<div data-testid="group-models-locked" className="flex flex-col gap-2">
+					<SettingsRow label={SLOT_META.strong.label} hint="Chosen for your plan. It can't be changed here." testid="slot-row-strong">
+						<span className="text-sm">{prettyModel(budget.models.tutor.slice(budget.models.tutor.indexOf(":") + 1))}</span>
+					</SettingsRow>
+					<SettingsRow label={SLOT_META.cheap.label} hint="Chosen for your plan. It can't be changed here." testid="slot-row-cheap">
+						<span className="text-sm">{prettyModel(budget.models.helper.slice(budget.models.helper.indexOf(":") + 1))}</span>
+					</SettingsRow>
+				</div>
+			)}
+			{(has("models") || has("modelDetails")) && !(budget?.locked && budget.models) && <div data-testid={has("models") ? "group-models" : "group-model-details"} className="flex flex-col gap-2">
 				{catalogFailed && <p role="alert" className="text-sm text-red-500">The list of models could not be loaded. Check your connection. <button type="button" className="underline" onClick={refreshCatalog}>Try again</button></p>}
 				{MODEL_SLOTS.map((slot) => {
 					const override = models?.[slot];

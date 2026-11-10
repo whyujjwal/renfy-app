@@ -341,54 +341,6 @@ function stopwatch(): THREE.Group {
 	return g;
 }
 
-/** Where the logo's eye sits, in the logo's own space (RenfyLogo needs it). */
-export const LOGO_EYE = { x: -0.2, y: 0.63, z: 0.12, r: 0.4 } as const;
-
-/**
- * The Renfy mark: a one-eyed letter R that lifts. The stem is a post, the bowl
- * is a ring with an eye looking out of it, and the leg is a loaded dumbbell.
- * `pupil: false` leaves the eye blank so the app can draw a pupil that moves.
- */
-function logo(pupil: boolean): THREE.Group {
-	const g = new THREE.Group();
-	const stem = box(0.62, 2.5, 0.62, 0.29, clay(hex("cobalt")));
-	stem.position.set(-0.62, 0, 0);
-	g.add(stem);
-	const bowl = mesh(new THREE.TorusGeometry(0.62, 0.29, 32, 72, Math.PI), clay(hex("coral")));
-	bowl.rotation.z = -Math.PI / 2;
-	bowl.position.set(-0.5, 0.63, 0);
-	g.add(bowl);
-	const eye = mesh(new THREE.SphereGeometry(LOGO_EYE.r, 48, 32), clay(TONE.white, { roughness: 0.3 }));
-	eye.position.set(LOGO_EYE.x, LOGO_EYE.y, LOGO_EYE.z);
-	g.add(eye);
-	if (pupil) {
-		const dir = new THREE.Vector3(0.34, -0.06, 1).normalize();
-		const p = mesh(new THREE.SphereGeometry(0.2, 40, 28), clay(TONE.ink, { roughness: 0.2 }));
-		p.scale.set(1, 1, 0.42);
-		p.position.copy(eye.position).addScaledVector(dir, 0.36);
-		p.lookAt(eye.position.clone().addScaledVector(dir, 4));
-		g.add(p);
-		const glint = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-		glint.position.copy(eye.position).addScaledVector(new THREE.Vector3(0.14, 0.18, 1).normalize(), 0.44);
-		g.add(glint);
-	}
-	const leg = new THREE.Group();
-	leg.add(mesh(new THREE.CylinderGeometry(0.15, 0.15, 1.5, 28), clay(TONE.ink, { roughness: 0.8 })));
-	const big = disc(0.5, 0.26, 0.09, clay(hex("sun")));
-	big.position.y = -0.48;
-	leg.add(big);
-	const small = disc(0.37, 0.2, 0.08, clay(hex("mint")));
-	small.position.y = -0.72;
-	leg.add(small);
-	const cap = disc(0.2, 0.1, 0.04, metal());
-	cap.position.y = -0.87;
-	leg.add(cap);
-	leg.rotation.z = 0.74;
-	leg.position.set(0.18, -0.62, 0);
-	g.add(leg);
-	return g;
-}
-
 /** A pedestal for the rack. */
 export function pedestal(color: THREE.ColorRepresentation = TONE.bone): THREE.Mesh {
 	return disc(1.05, 0.26, 0.09, clay(color, { roughness: 0.8 }));
@@ -424,14 +376,11 @@ export const POSE: Record<EquipmentKind, [number, number, number]> = {
 	molecule: [0.15, -0.3, 0],
 	notebook: [-0.15, -0.5, 0.12],
 	stopwatch: [-0.12, -0.42, 0.1],
-	logo: [0.04, -0.3, 0],
 };
 
 export interface BuildOptions {
 	color?: GymColor;
 	ghost?: boolean;
-	/** The logo only: false leaves the eye blank. */
-	pupil?: boolean;
 }
 
 /** Build one piece of equipment, unposed, centred roughly on the origin. */
@@ -457,8 +406,6 @@ export function buildEquipment(kind: EquipmentKind, opts: BuildOptions = {}): TH
 			return notebook();
 		case "stopwatch":
 			return stopwatch();
-		case "logo":
-			return logo(opts.pupil ?? true);
 	}
 }
 

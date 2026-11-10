@@ -5,6 +5,8 @@
  * RENFY_HOSTED=1. Features tied to one machine or one account, or that
  * could aim server requests at private addresses, are off when hosted.
  */
+import type { PublicBudget } from "./budget.ts";
+
 export type PlatformMode = "personal" | "hosted";
 
 export interface PlatformFeatures {
@@ -25,6 +27,8 @@ export interface PlatformInfo {
 	features: PlatformFeatures;
 	/** Work is running that a restart would cut off (jobs, designs, turns). */
 	busy: boolean;
+	/** Hosted only: the person's monthly tutoring, in percent and dates. */
+	budget?: PublicBudget;
 }
 
 export const DEFAULT_SOURCE_URL = "https://github.com/amosblomqvist/learnharness";

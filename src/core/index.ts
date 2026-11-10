@@ -101,6 +101,7 @@ export * from "./coverage.ts";
 // export share it. Pure, browser-safe.
 export * from "./session-markdown.ts";
 export * from "./platform.ts";
+export * from "./budget.ts";
 export * from "./course-design.ts";
 
 export * from "./track-import.ts";

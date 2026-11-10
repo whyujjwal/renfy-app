@@ -15,6 +15,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { StartError } from "@/components/budget-notice";
 import { shelfColor, TrackShelfCard } from "@/components/track-shelf-card";
 import { Equipment } from "@/components/gym/equipment-img";
 import { trackEquipment, type GymColor } from "@/components/gym/palette";
@@ -217,7 +218,8 @@ export function WelcomePanel({
 							The tutor needs an AI to teach you. Your track is added first, then Settings → AI opens.
 						</p>
 					)}
-					{error && <p role="alert" className="mt-4 text-sm text-destructive">{error}</p>}
+					{/* A first lesson the budget refused shows as the plain notice (hosted Renfy), anything else as the red line. */}
+					{error && <div className="mt-4"><StartError message={error} /></div>}
 					<div className="mt-6 flex flex-wrap items-center gap-2">
 						<Button size="xl" data-testid="welcome-finish" disabled={busy} onClick={onFinish}>
 							{busy ? "Setting up…" : !picked ? "Plan my first track" : configured ? "Start my first lesson" : "Connect an AI"}

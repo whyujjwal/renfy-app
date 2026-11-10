@@ -76,7 +76,43 @@ If you want to cover everyone, you can share one of your keys:
 1. In `.env`, set `RENFY_SHARED_KEYS` to the key's name, for example `RENFY_SHARED_KEYS=OPENAI_API_KEY`, and add the key on the next line (`OPENAI_API_KEY=...`).
 2. Run `docker compose up -d` again.
 
-**Only share a key that has a spend limit.** Set the limit in your AI provider's billing page first. Renfy does not cap how much each person uses.
+**Only share a key that has a spend limit.** Set the limit in your AI provider's billing page first, as a safety net. Renfy also limits each person (next section).
+
+### Plans, monthly budgets and the model lock
+
+When you share an AI key, each person has a plan and a monthly AI budget. You set the plan by hand in **Settings**, then **People**: pick it from the list beside the person's name. You will see how many dollars they have used of their budget.
+
+| Plan | AI budget |
+|---|---|
+| Free trial | $3 over the first 7 days. It does not refill. |
+| Steady | $10 a month |
+| Daily | $20 a month |
+| Own key | None. The person adds their own AI key and pays for it. |
+| Unlimited | None. Meant for you. |
+
+- **When it refills.** On the person's own monthly date: a month after their plan started, then the same day every month. If the month is shorter, it refills on the last day. Moving someone between Steady and Daily keeps their date, and what they already used this month counts. Any other change (for example from the trial to Steady) starts a fresh period that day.
+- **Existing members become trial members.** The first time you start the gateway after this update, everyone who joined before it becomes a trial member starting that day. You become Unlimited. Move people to their plan in People straight away. New people start on `RENFY_DEFAULT_PLAN`.
+- **When it runs out.** A lesson already in progress (any chat with activity in the last 30 minutes) may finish. New lessons, new tracks and new background work do not start. Reading lessons and seeing progress still work. The person sees a plain notice with the date their tutoring comes back and who to ask. As a hard stop, once a person is `RENFY_FINISH_ALLOWANCE_USD` over their budget, every call stops, even mid-lesson, and they see the same notice. So the most one person can use is their budget plus that allowance.
+- **What learners see.** A meter on Today: "Tutoring this month", a bar and a percentage. They never see dollars. You see dollars in People.
+- **The model lock.** Anyone using your shared key can only use the two models you choose: the first teaches (and reads photos of work), the second does background jobs. This is enforced on the server, not only in the picker. If a model is not in Pi's price list, Renfy refuses to use it on the shared key rather than run it uncounted.
+- **Own key.** For someone on Own key, Renfy leaves your shared AI keys out of their process, so they use their own key and the lock and budget do not apply. Shared search keys (`TAVILY_API_KEY`, `BRAVE_API_KEY`, `EXA_API_KEY`, `FIRECRAWL_API_KEY`, `OLLAMA_API_KEY`) are kept for them: they are listed by name in `hosting/spawner.ts`. If you share some other key that is not an AI-provider key, it is also left out for Own key people.
+- **Search-key spend is not budgeted.** The budget counts AI model use only. What Tavily, Brave, Exa or Firecrawl charge for searches is not counted or limited.
+- **Plan changes take effect straight away** for a running person, without restarting them. Moving someone to or from Own key restarts their Renfy when it is next idle (within a minute or so), because their keys change.
+- **Where the records are.** Each person's spend is a file called `usage.jsonl` in their folder under `/data/users/`, outside the folder they can delete from. Back it up with everything else.
+
+Settings (put them in `.env`; all are optional):
+
+| Name | Default | What it does |
+|---|---|---|
+| `RENFY_ALLOWED_MODELS` | `anthropic:claude-sonnet-5-5,anthropic:claude-haiku-5-5` | The two models, `provider:id`, tutor first then helper. |
+| `RENFY_PLAN_BUDGETS` | `trial=3,steady=10,daily=20` | Dollars of AI per period. |
+| `RENFY_TRIAL_DAYS` | `7` | Length of the free trial. |
+| `RENFY_DEFAULT_PLAN` | `trial` | The plan new people start on. |
+| `RENFY_FINISH_ALLOWANCE_USD` | `1` | How far over budget a lesson in progress may go before everything stops. |
+| `RENFY_SESSION_GRACE_MINUTES` | `30` | How recent a chat's last activity must be to count as in progress. |
+| `RENFY_UNPRICED_CALL_USD` | `0.1` | The charge for a call whose cost cannot be worked out. |
+
+Make sure each of those models has a key in `RENFY_SHARED_KEYS`. Without the entitlement setup described here (for example the desktop app, or a hosted process not started by this gateway), budgets and the lock are off.
 
 ## Backups
 

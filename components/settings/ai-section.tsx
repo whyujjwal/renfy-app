@@ -56,7 +56,7 @@ export function AiSection({ platform, agent, models, graph, compaction, initialR
 				</SettingsGroup>
 			)}
 
-			<SettingsGroup label="Models" description="Pick which AI does each job. You can change these at any time." testid="group-models-panel">
+			<SettingsGroup label="Models" description={platform.budget?.locked ? "These are the models your plan uses." : "Pick which AI does each job. You can change these at any time."} testid="group-models-panel">
 				<AgentSection parts={["models"]} {...agentProps} />
 			</SettingsGroup>
 

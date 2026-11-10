@@ -18,6 +18,7 @@ import type { PiEngine } from "../agent/models.ts";
 import type { SearchProvider } from "../core/search.ts";
 import { readDesign, writeDesign, type DesignRecord } from "../store/course-designs.ts";
 import { readCourseProgressFor, readStoredCourse, writeCourseProgressFor, writeStoredCourse } from "../store/courses.ts";
+import { admit, refusalText } from "./budget.ts";
 import { resolveEngine } from "./chat-handler.ts";
 import { availableCourses, newCourseId } from "./courses.ts";
 import { providerKeyPresent } from "./keys.ts";
@@ -74,7 +75,7 @@ export const defaultDeps: DesignDeps = {
 	newId: () => newCourseId("d", 8),
 };
 
-export type StartOutcome = { ok: true; design: DesignRecord } | { ok: false; status: 400 | 409 | 412; error: string };
+export type StartOutcome = { ok: true; design: DesignRecord } | { ok: false; status: 400 | 402 | 409 | 412; error: string };
 
 /** A failure the route turns into a status code. */
 export class DesignError extends Error {
@@ -125,6 +126,8 @@ export function startDesign(body: unknown, deps: DesignDeps = defaultDeps): Star
 	const engine = deps.engine();
 	if (engine === undefined) return { ok: false, status: 412, error: "Choose a tutor model in Settings → AI first." };
 	if (isEngineError(engine)) return { ok: false, status: 412, error: engine.error };
+	const budgetRefusal = admit("design", false);
+	if (budgetRefusal) return { ok: false, status: 402, error: refusalText(budgetRefusal) };
 	if (runningDesignCount() >= MAX_RUNNING) {
 		return { ok: false, status: 409, error: "Renfy is already designing two tracks. Wait for one to finish." };
 	}
