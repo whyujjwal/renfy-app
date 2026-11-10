@@ -53,8 +53,15 @@ function Calendar({ view }: { view: ProgressView }) {
 		if (!el) return;
 		const toEnd = () => { el.scrollLeft = el.scrollWidth; };
 		toEnd();
+		// The first layout isn't final (fonts, the sidebar): follow size changes too.
+		const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(toEnd);
+		observer?.observe(el);
+		if (el.firstElementChild) observer?.observe(el.firstElementChild);
 		window.addEventListener("resize", toEnd);
-		return () => window.removeEventListener("resize", toEnd);
+		return () => {
+			observer?.disconnect();
+			window.removeEventListener("resize", toEnd);
+		};
 	}, [weeks.length]);
 	return (
 		<div ref={scroller} className="overflow-x-auto pb-1" data-testid="progress-calendar">
