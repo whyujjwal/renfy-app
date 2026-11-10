@@ -6,7 +6,7 @@
  *
  * Node built-ins only; nothing is imported from `src/`.
  */
-import { FONT_CSS, FAVICON_LINK, LOGO_SVG, esc } from "./pages.ts";
+import { FONT_CSS, FAVICON_LINK, LOGO_SVG, esc, requestFields } from "./pages.ts";
 
 const TITLE = "Renfy, a gym for your mind";
 const DESCRIPTION = "Renfy turns anything you want to learn into a short daily workout, with a patient coach beside you and a memory that won't let it fade.";
@@ -197,6 +197,15 @@ h2{font-size:clamp(34px,4.7vw,60px);margin-top:12px}
 .ticks li::before{content:"";flex:none;width:22px;height:22px;margin-top:3px;border-radius:50%;background:var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath d='M6 11.5l3.2 3.2L16 8' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 
 /* final */
+.ask{display:grid;grid-template-columns:1fr minmax(0,26rem);gap:64px;align-items:center}
+.ask form{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:10px 26px 28px}
+.ask label{display:block;margin:18px 0 7px;font-size:14.5px;font-weight:600}
+.ask input:not([type=hidden]){width:100%;height:48px;padding:0 15px;border:1px solid var(--line);border-radius:12px;background:var(--page);color:var(--ink);font:inherit}
+.ask input:focus-visible,.ask button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.ask button{width:100%;height:50px;margin-top:24px;border:0;border-bottom:2px solid var(--edge);border-radius:10px;background:var(--blue);color:#fff;font:inherit;font-weight:700;font-size:16.5px;cursor:pointer}
+.ask button:active{border-bottom-width:0}
+.ask .hp{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+.ask .fine{margin-top:14px;font-size:13.5px;color:var(--muted)}
 .final{position:relative;margin-top:150px;border-radius:20px;background:var(--blue);color:#fff;padding:96px 40px;overflow:hidden;text-align:center}
 .final .arc{position:absolute;left:50%;top:60%;width:1200px;height:1200px;margin-left:-600px;border-radius:50%;border:90px solid rgb(255 255 255/.1)}
 .final h2{position:relative;margin:0 auto;font-size:clamp(40px,6.4vw,88px);max-width:12ch}
@@ -252,6 +261,7 @@ h2{font-size:clamp(34px,4.7vw,60px);margin-top:12px}
  .tracks,.tiles{grid-template-columns:repeat(2,1fr)}
 }
 @media (max-width:900px){
+ .ask{grid-template-columns:1fr;gap:28px}
  .wrap{padding:0 16px}
  .sec{margin-top:100px}
  .grid3,.split{grid-template-columns:1fr}
@@ -368,6 +378,12 @@ export function landingPage(opts: { sourceUrl?: string; signups?: "invite" | "op
    <h3>${title}</h3><p>${line}</p>
    <span class="go" aria-hidden="true">${ARROW}</span>
   </div>`).join("");
+	const ask = opts.signups === "invite"
+		? `<section class="sec ask" id="request" aria-labelledby="ask-h">
+ <div><p class="eyebrow">No invite yet?</p><h2 id="ask-h">Ask for a place.</h2><p class="sub">Leave your email and what you want to learn. The person who runs Renfy reads every request and sends invite links themself, so it can take a few days.</p></div>
+ <form method="post" action="/auth/request-invite">${requestFields({ ids: "lrq" })}<button type="submit">Request an invite</button><p class="fine">Nothing is sent to your email until you get a link.</p></form>
+</section>`
+		: "";
 	const body = `
 <header class="top"><div class="wrap nav">
  <a class="brand" href="/" aria-label="Renfy home">${LOGO_SVG}Renfy</a>
@@ -467,6 +483,7 @@ export function landingPage(opts: { sourceUrl?: string; signups?: "invite" | "op
  </div>
 </section>
 
+${ask}
 <div class="final">
  <div class="arc"></div>
  <img class="a" src="/site/kettlebell-sun.webp" width="256" height="256" alt=""><img class="b" src="/site/dumbbell.webp" width="400" height="400" alt="">

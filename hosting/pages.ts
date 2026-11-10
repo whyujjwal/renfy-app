@@ -92,6 +92,26 @@ export const TZ_SCRIPT_HASH = createHash("sha256").update(TZ_SCRIPT).digest("bas
 const TZ_FIELD = `<input type="hidden" name="tz" value="">`;
 const TZ_TAG = `<script>${TZ_SCRIPT}</script>`;
 
+/** The honeypot and the form fields of "Request an invite", shared by the join page, the landing page and the stand-alone page. */
+export const REQUEST_NOTE_MAX = 280;
+export function requestFields(opts: { email?: string; note?: string; ids?: string } = {}): string {
+	const k = opts.ids ?? "rq";
+	return `<div class="hp" aria-hidden="true"><label for="${k}-web">Leave this empty</label><input id="${k}-web" name="website" tabindex="-1" autocomplete="off"></div>
+<label for="${k}-email">Email</label><input id="${k}-email" name="email" type="email" autocomplete="email" required maxlength="254" value="${esc(opts.email ?? "")}">
+<label for="${k}-note">What do you want to learn? (optional)</label><input id="${k}-note" name="note" maxlength="${REQUEST_NOTE_MAX}" autocomplete="off" value="${esc(opts.note ?? "")}">`;
+}
+const REQUEST_CSS = `.closed{width:100%;max-width:25rem;margin:auto}
+.hp{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+details.req{margin:26px 0 0;max-width:25rem;width:100%;margin-inline:auto}
+details.req summary{cursor:pointer;font-size:15px;font-weight:600;color:var(--blue);text-underline-offset:2px;list-style:none}
+details.req summary::-webkit-details-marker{display:none}
+details.req summary::after{content:" +"}
+details.req[open] summary::after{content:" -"}
+details.req summary:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:4px}
+details.req p{margin:10px 0 0;font-size:14px;color:var(--muted)}
+details.req button{margin-top:18px}
+`;
+
 const HEAD_COMMON = `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">`;
 
 /** A centred card page (reset, waking, errors). */
@@ -101,7 +121,7 @@ function layout(title: string, body: string, head = ""): string {
 <title>${esc(title)} - Renfy</title>
 <meta name="color-scheme" content="light dark">
 ${FAVICON_LINK}
-${head}<style>${BASE_CSS}${CARD_CSS}</style></head>
+${head}<style>${BASE_CSS}${CARD_CSS}${REQUEST_CSS}</style></head>
 <body><main><div class="card"><a class="brand" href="/" aria-label="Renfy home">${LOGO_SVG}Renfy</a>${body}</div></main></body></html>`;
 }
 
@@ -112,7 +132,7 @@ function splitLayout(title: string, form: string, panel: { headline: string; tex
 <title>${esc(title)} - Renfy</title>
 <meta name="color-scheme" content="light dark">
 ${FAVICON_LINK}
-<style>${BASE_CSS}${SPLIT_CSS}</style></head>
+<style>${BASE_CSS}${SPLIT_CSS}${REQUEST_CSS}</style></head>
 <body>
 <main class="left">
 <a class="brand" href="/" aria-label="Renfy home">${LOGO_SVG}Renfy</a>
@@ -147,8 +167,18 @@ ${message("error", opts.error)}${message("notice", opts.notice)}
 	);
 }
 
-export function joinPage(opts: { mode: "owner" | "invite"; open?: boolean; code?: string; error?: string; email?: string; name?: string }): string {
+export function joinPage(opts: { mode: "owner" | "invite"; open?: boolean; code?: string; error?: string; email?: string; name?: string; signups?: "invite" | "open" | "closed" }): string {
 	const owner = opts.mode === "owner";
+	if (!owner && opts.signups === "closed") {
+		return splitLayout(
+			"Sign-ups are closed",
+			`<div class="closed"><h1>Sign-ups are closed</h1><p class="sub">Nobody can join this Renfy right now.</p><p class="foot">Already have an account? <a href="/auth/sign-in">Sign in</a></p></div>`,
+			{ headline: "Come back soon.", text: "The person who runs this Renfy is not taking new people at the moment." },
+		);
+	}
+	const requestBlock = !owner && !opts.open && opts.signups === "invite"
+		? `<details class="req"><summary>No invite yet? Ask for one</summary><form method="post" action="/auth/request-invite"><p>The person who runs this Renfy reads every request and sends invite links themself. It can take a few days.</p>${requestFields({ ids: "jrq" })}<button type="submit">Request an invite</button></form></details>`
+		: "";
 	// The owner's email is never printed here: whoever opens this page must already know it.
 	const codeField = owner
 		? `<label for="code">Setup code</label><input id="code" name="code" required autocomplete="off" spellcheck="false" aria-describedby="code-hint">
@@ -166,9 +196,30 @@ ${codeField}
 <label for="password">Password</label><input id="password" name="password" type="password" autocomplete="new-password" required minlength="10" aria-describedby="pw-hint">
 <p class="hint" id="pw-hint">Use at least 10 characters.</p>
 <button type="submit">${owner ? "Create owner account" : "Create account"}</button>
-<p class="foot">Already have an account? <a href="/auth/sign-in">Sign in</a></p></form>${TZ_TAG}`,
+<p class="foot">Already have an account? <a href="/auth/sign-in">Sign in</a></p></form>${requestBlock}${TZ_TAG}`,
 		{ headline: "Your first set is waiting.", text: "Fifteen minutes today is enough to start." },
 	);
+}
+
+/** The stand-alone request form (also what a bad email comes back to). */
+export function requestInvitePage(opts: { email?: string; note?: string; error?: string } = {}): string {
+	return layout(
+		"Request an invite",
+		`<h1>Request an invite</h1><p>Renfy is invite only for now. Leave your email and the person who runs it will send you an invite link themself. It can take a few days. Nothing is sent to you automatically.</p>
+${message("error", opts.error)}
+<form method="post" action="/auth/request-invite">${requestFields({ email: opts.email, note: opts.note })}
+<button type="submit">Request an invite</button></form>
+<p class="foot"><a href="/auth/join">I already have an invite link</a></p>`,
+	);
+}
+
+/** The one answer to every valid request, whether or not the email was already known. */
+export function requestSentPage(): string {
+	return errorPage({
+		title: "Thanks, your request is in",
+		message: "The person who runs this Renfy will read it and, if there is room, send you an invite link. That can take a few days. Nothing has been sent to your email.",
+		action: { href: "/", label: "Back to Renfy" },
+	});
 }
 
 export function resetPage(opts: { token: string; error?: string }): string {

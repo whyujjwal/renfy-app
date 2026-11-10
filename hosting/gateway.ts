@@ -10,7 +10,8 @@ import http from "node:http";
 import * as path from "node:path";
 import { openAccounts, normalizeEmail, checkHandle, type Invite, type User } from "./accounts.ts";
 import { landingPage, LANDING_CSP } from "./landing-page.ts";
-import { TZ_SCRIPT_HASH, errorPage, joinPage, resetPage, signInPage, waking } from "./pages.ts";
+import { TZ_SCRIPT_HASH, errorPage, joinPage, requestInvitePage, requestSentPage, resetPage, signInPage, waking } from "./pages.ts";
+import { cleanRequestEmail, openRequests } from "./requests.ts";
 import { dayIn, noProfilePage, profilePage, readPublicProfile, tooManyPage } from "./profile-page.ts";
 import { passwordProblem, verifyPasswordHash } from "./passwords.ts";
 import { proxyRequest } from "./proxy.ts";
@@ -58,6 +59,11 @@ const SLOW_AFTER_PER_EMAIL = 40;
 const SLOW_DELAY_MS = 1000;
 /** Failures from one address across all emails: scrypt costs CPU. */
 const RATE_MAX_PER_IP = 50;
+/** Invite requests: posts per client address per hour, and sign-up / reset attempts per address per window. */
+const REQUEST_WINDOW_MS = 60 * 60 * 1000;
+const REQUEST_MAX_PER_IP = 5;
+const JOIN_MAX_PER_IP = 20;
+const RESET_MAX_PER_IP = 20;
 const SWEEP_ABOVE = 2000;
 const WAKE_WAIT_MS = 30_000;
 const OWNER_ONLY = { error: "Only the owner can do that." };
@@ -257,6 +263,8 @@ export function createGateway(config: GatewayConfig) {
 		idleMs: config.idleMinutes * 60_000,
 	});
 	const limiter = new Limiter();
+	const requestLimiter = new Limiter(REQUEST_WINDOW_MS);
+	const requests = openRequests(path.join(config.dataDir, "invite-requests.json"));
 	const profileLimiter = new Limiter(PROFILE_WINDOW_MS);
 	const addressLimiter = new Limiter(ADDRESS_WINDOW_MS);
 	const ownerEmail = normalizeEmail(config.ownerEmail);
@@ -358,7 +366,12 @@ export function createGateway(config: GatewayConfig) {
 		const password = str(f.password);
 		const hasOwner = ownerExists();
 		const mode = hasOwner ? "invite" : "owner";
-		const show = (status: number, error: string) => sendHtml(res, status, joinPage({ mode, open: hasOwner && config.signups === "open", code: hasOwner ? code : "", error, email, name }));
+		const show = (status: number, error: string) => sendHtml(res, status, joinPage({ mode, open: hasOwner && config.signups === "open", code: hasOwner ? code : "", error, email, name, signups: config.signups }));
+		// Every attempt counts (account creation costs CPU, and invite codes must not be guessable by volume).
+		const joinKey = `join|${clientIp(req)}`;
+		const joinNow = Date.now();
+		if (limiter.recent(joinKey, joinNow) >= JOIN_MAX_PER_IP) return show(429, "Too many tries. Wait 15 minutes.");
+		limiter.fail(joinKey, joinNow);
 
 		if (!hasOwner) {
 			// Guessing the setup code is limited like guessing a password.
@@ -402,9 +415,32 @@ export function createGateway(config: GatewayConfig) {
 		redirect(res, 303, "/", [cookieFor(user, req)]);
 	}
 
+	/** Always the same calm page for a valid request, whether or not the email was known, full, or a bot. */
+	async function requestInvitePost(req: http.IncomingMessage, res: http.ServerResponse, offered: boolean): Promise<void> {
+		const f = await readFields(req);
+		if (!offered) return redirect(res, 303, "/auth/join");
+		const now = Date.now();
+		const key = `request|${clientIp(req)}`;
+		if (requestLimiter.recent(key, now) >= REQUEST_MAX_PER_IP) {
+			return void sendHtml(res, 429, errorPage({ title: "Too many requests", message: "Please try again in an hour.", action: { href: "/", label: "Back to Renfy" } }), { "retry-after": "3600" });
+		}
+		requestLimiter.fail(key, now);
+		if (str(f.website).trim()) return void sendHtml(res, 200, requestSentPage());
+		const email = str(f.email);
+		const note = str(f.note);
+		// Someone who already has an account is not stored, and is told nothing different.
+		const result = accounts.byEmail(email) ? (cleanRequestEmail(email) ? "duplicate" : "invalid") : requests.add({ email, note });
+		if (result === "invalid") return void sendHtml(res, 400, requestInvitePage({ email: email.slice(0, 254), note: note.slice(0, 280), error: "Enter a valid email address." }));
+		sendHtml(res, 200, requestSentPage());
+	}
+
 	async function resetPost(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
 		const f = await readFields(req);
 		const token = str(f.token);
+		const resetKey = `reset|${clientIp(req)}`;
+		const resetNow = Date.now();
+		if (limiter.recent(resetKey, resetNow) >= RESET_MAX_PER_IP) return void sendHtml(res, 429, errorPage({ title: "Too many tries", message: "Wait 15 minutes, then try again.", action: { href: "/auth/sign-in", label: "Go to sign in" } }));
+		limiter.fail(resetKey, resetNow);
 		const bad = () => sendHtml(res, 400, errorPage({ title: "This reset link does not work", message: "It has expired or was already used. Ask the owner for a new link.", action: { href: "/auth/sign-in", label: "Go to sign in" } }));
 		if (!accounts.resetUsable(token, Date.now())) return bad();
 		const problem = passwordProblem(str(f.password));
@@ -431,9 +467,17 @@ export function createGateway(config: GatewayConfig) {
 		if (p === "/auth/join") {
 			if (get) {
 				const code = url.searchParams.get("code") ?? "";
-				return sendHtml(res, 200, joinPage({ mode: ownerExists() ? "invite" : "owner", open: ownerExists() && config.signups === "open", code: ownerExists() ? code : "" }));
+				return sendHtml(res, 200, joinPage({ mode: ownerExists() ? "invite" : "owner", open: ownerExists() && config.signups === "open", code: ownerExists() ? code : "", signups: config.signups }));
 			}
 			if (method === "POST") return joinPost(req, res);
+		}
+		if (p === "/auth/request-invite") {
+			const offered = config.signups === "invite" && ownerExists();
+			if (get) {
+				if (!offered) return redirect(res, 302, "/auth/join");
+				return sendHtml(res, 200, requestInvitePage());
+			}
+			if (method === "POST") return requestInvitePost(req, res, offered);
 		}
 		if (p === "/auth/reset") {
 			if (get) {
@@ -546,7 +590,7 @@ export function createGateway(config: GatewayConfig) {
 			return sendJson(res, 204, undefined, { "set-cookie": clearSessionCookie({ secure: secureOf(req) }) });
 		}
 
-		if (a === "invites" || a === "members") {
+		if (a === "invites" || a === "members" || a === "invite-requests") {
 			if (!isOwner) return sendJson(res, 403, OWNER_ONLY);
 		}
 		if (a === "invites") {
@@ -558,6 +602,21 @@ export function createGateway(config: GatewayConfig) {
 			}
 			if (parts.length === 2 && method === "DELETE") {
 				return accounts.revokeInvite(b as string) ? sendJson(res, 204) : sendJson(res, 404, { error: "There is no invite with that code." });
+			}
+		}
+		if (a === "invite-requests") {
+			const view = (r: { id: string; email: string; note: string; createdAt: string }) => ({ id: r.id, email: r.email, note: r.note, createdAt: r.createdAt });
+			if (parts.length === 1 && method === "GET") return sendJson(res, 200, { requests: requests.list().map(view) });
+			const found = b ? requests.get(b) : undefined;
+			if (b && !found) return sendJson(res, 404, { error: "That request is already gone." });
+			if (found && parts.length === 3 && c === "invite" && method === "POST") {
+				const invite = accounts.createInvite({ createdBy: user.id, note: found.email });
+				requests.close(found.id);
+				return sendJson(res, 201, inviteView(invite, origin));
+			}
+			if (found && parts.length === 2 && method === "DELETE") {
+				requests.close(found.id);
+				return sendJson(res, 204);
 			}
 		}
 		if (a === "members") {
