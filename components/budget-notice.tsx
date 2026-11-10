@@ -1,4 +1,4 @@
-import type { BudgetNotice, PublicBudget } from "@/src/core";
+import { parseBudgetRefusal, type BudgetNotice, type PublicBudget } from "@/src/core";
 
 /** Shown when tutoring is paused. Calm and plain: what happened, what still works, who to ask. */
 export function BudgetNoticeCard({ notice }: { notice: BudgetNotice }) {
@@ -27,4 +27,10 @@ export function TutoringMeter({ budget }: { budget: PublicBudget | null }) {
 			{budget.notice && budget.state !== "ok" && <div className="mt-3"><BudgetNoticeCard notice={budget.notice} /></div>}
 		</div>
 	);
+}
+
+/** A failed start: the plain notice when the budget refused it, otherwise the usual red line. */
+export function StartError({ message, className = "text-sm text-destructive" }: { message: string; className?: string }) {
+	const notice = parseBudgetRefusal(message);
+	return notice ? <div className="pointer-events-auto mb-2"><BudgetNoticeCard notice={notice} /></div> : <p role="alert" className={className}>{message}</p>;
 }

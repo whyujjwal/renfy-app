@@ -4,6 +4,7 @@
  * the chat page as its opening message, and remember the session on its
  * section. Returns the chat URL to navigate to.
  */
+import { startFailure } from "@/components/budget-refusal";
 import { clearOpeningPrompt, stashOpeningPrompt } from "@/components/opening-prompt";
 import {
 	courseLessonPrompt,
@@ -33,7 +34,7 @@ async function startSession(
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify({ title: session.title, ...(session.kind ? { kind: session.kind } : {}) }),
 	});
-	if (!res.ok) throw new Error(START_FAILURE);
+	if (!res.ok) throw await startFailure(res, START_FAILURE);
 	const { id } = (await res.json()) as { id?: unknown };
 	if (typeof id !== "string" || !/^[A-Za-z0-9_-]+$/.test(id)) throw new Error(START_FAILURE);
 	if (!stashOpeningPrompt(id, session.opening)) {

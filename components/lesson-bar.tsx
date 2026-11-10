@@ -21,7 +21,8 @@ import { Equipment } from "@/components/gym/equipment-img";
 import type { EquipmentKind } from "@/components/gym/palette";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { TAKEAWAY_MAX, type CourseView, type LessonLink } from "@/src/core";
+import { StartError } from "@/components/budget-notice";
+import { parseBudgetRefusal, TAKEAWAY_MAX, type CourseView, type LessonLink } from "@/src/core";
 
 const TICK_FAILURE = "That tick wasn’t saved. Try again.";
 
@@ -212,7 +213,7 @@ export function LessonBarView({
 					)}
 				</div>
 			</div>
-			{error && <p role="alert" className="px-4 pb-2 text-right text-sm text-destructive">{error}</p>}
+			{error && <StartError className="px-4 pb-2 text-right text-sm text-destructive" message={error} />}
 		</div>
 	);
 }
@@ -280,8 +281,8 @@ export function LessonBar({ chatId }: { chatId: string }) {
 			const section = course?.chapters.flatMap((c) => c.sections).find((s) => s.id === next.sectionId);
 			if (!course || !section) throw new Error();
 			router.push(await startCoursePractice(course, section));
-		} catch {
-			setError(START_FAILURE);
+		} catch (err) {
+			setError(err instanceof Error && parseBudgetRefusal(err.message) ? err.message : START_FAILURE);
 			setStarting(false);
 		}
 	};
