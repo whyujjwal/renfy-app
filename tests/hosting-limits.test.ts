@@ -120,7 +120,7 @@ describe("gateway limits", () => {
 	it("starts the process with the limits files, and drops only AI keys for Own key", async () => {
 		const readEnv = async (id: string) => {
 			const child = await (gw as unknown as { spawner: { ensure(id: string): Promise<{ port: number; secret: string }> } }).spawner.ensure(id);
-			return (await (await fetch(`http://127.0.0.1:${child.port}/echo-env`, { headers: { "x-learnharness-desktop": child.secret } })).json()) as Record<string, string>;
+			return (await (await fetch(`http://127.0.0.1:${child.port}/echo-env`, { headers: { "x-renfy-desktop": child.secret } })).json()) as Record<string, string>;
 		};
 		const steady = await readEnv(samId);
 		assert.equal(steady.ANTHROPIC_API_KEY, "shared-ai");
@@ -139,7 +139,7 @@ describe("spawner without limits", () => {
 		const sp = createSpawner({ appDir: STUB_DIR, usersDir: path.join(dataDir, "plain"), sharedEnv: { ANTHROPIC_API_KEY: "k" }, idleMs: 1000, startTimeoutMs: 15000 });
 		try {
 			const child = await sp.ensure("u");
-			const env = (await (await fetch(`http://127.0.0.1:${child.port}/echo-env`, { headers: { "x-learnharness-desktop": child.secret } })).json()) as Record<string, string>;
+			const env = (await (await fetch(`http://127.0.0.1:${child.port}/echo-env`, { headers: { "x-renfy-desktop": child.secret } })).json()) as Record<string, string>;
 			assert.equal(env.RENFY_ENTITLEMENT_FILE, undefined);
 			assert.equal(env.ANTHROPIC_API_KEY, "k");
 		} finally {

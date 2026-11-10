@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 
 /** Mode "system" follows the OS before first paint (no flash of the wrong theme). */
 const SYSTEM_MODE_SCRIPT =
-	"(function(){var d=document.documentElement;if(!d.classList.contains('lh-system'))return;" +
+	"(function(){var d=document.documentElement;if(!d.classList.contains('renfy-system'))return;" +
 	"var m=window.matchMedia('(prefers-color-scheme: dark)').matches;d.classList.add(m?'dark':'light');})();";
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -40,7 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 			className={`${theme} ${ui.variable} ${display.variable} ${reading.variable} ${code.variable}`}
 		>
 			<body className="min-h-dvh antialiased">
-			<Script id="lh-system-mode" strategy="beforeInteractive">{SYSTEM_MODE_SCRIPT}</Script>
+			<Script id="renfy-system-mode" strategy="beforeInteractive">{SYSTEM_MODE_SCRIPT}</Script>
 			{/* The notification channel rides OUTSIDE everything: sidebar, dock,
 				 and pages all subscribe as the polls retire (push S3, 2026-10-02). */}
 			<ServerEventsProvider>

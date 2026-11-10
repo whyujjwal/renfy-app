@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / "skills" / "renfy" / "scripts"
 GOLDEN = ROOT / "tests" / "fixtures" / "golden-data"
 sys.path.insert(0, str(SCRIPTS))
-spec = importlib.util.spec_from_file_location("lh_sessions_reader", SCRIPTS / "sessions.py")
+spec = importlib.util.spec_from_file_location("renfy_sessions_reader", SCRIPTS / "sessions.py")
 sessions = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(sessions)
 

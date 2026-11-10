@@ -13,19 +13,19 @@ import {
 } from "@earendil-works/pi-ai";
 import type { PiEngine } from "../src/agent/models.ts";
 import type { AgentBuildOptions } from "../src/agent/teacher-agent.ts";
-import type { LhMessage } from "../src/core/native-messages.ts";
+import type { RenfyMessage } from "../src/core/native-messages.ts";
 
 // Set the data/auth seams BEFORE importing app modules. Do not read local
 // keys, recordings, or learner sessions, even if a dev server is running.
-const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "lh-send-to-user-"));
+const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "renfy-send-to-user-"));
 const originalEnv = process.env;
 const originalFetch = globalThis.fetch;
 process.env = {
 	...(originalEnv.NODE_TEST_CONTEXT ? { NODE_TEST_CONTEXT: originalEnv.NODE_TEST_CONTEXT } : {}),
 	...(originalEnv.NODE_OPTIONS ? { NODE_OPTIONS: originalEnv.NODE_OPTIONS } : {}),
 	NODE_ENV: "test",
-	LH_DATA_DIR: path.join(scratch, "data"),
-	LH_AUTH_FILE: path.join(scratch, "auth.json"),
+	RENFY_DATA_DIR: path.join(scratch, "data"),
+	RENFY_AUTH_FILE: path.join(scratch, "auth.json"),
 	HOME: path.join(scratch, "home"),
 };
 globalThis.fetch = async () => { throw new Error("CLOSED: unexpected network request"); };
@@ -68,10 +68,10 @@ const factories = {
 function outputCall(message: string | number | null = "An explanation.", id = "send-1") {
 	return { type: "toolCall" as const, id, name: SEND_TO_USER_TOOL, arguments: { message } };
 }
-function assistant(content: unknown[], id = "a1"): LhMessage {
-	return { ...fauxAssistantMessage(""), content, id } as LhMessage;
+function assistant(content: unknown[], id = "a1"): RenfyMessage {
+	return { ...fauxAssistantMessage(""), content, id } as RenfyMessage;
 }
-function ack(callId = "send-1", isError = false): LhMessage {
+function ack(callId = "send-1", isError = false): RenfyMessage {
 	return {
 		id: `result-${callId}`, role: "toolResult", toolCallId: callId, toolName: SEND_TO_USER_TOOL,
 		content: [{ type: "text", text: isError ? "Invalid tool input" : "Message received for display." }],
@@ -270,7 +270,7 @@ describe("send_to_user native flow (offline)", () => {
 		const agent = createPracticeAgent({ chatId, chatStore }, { engine });
 		await agent.prompt("Explain this synthetic practice attempt.");
 		assert.equal(faux.state.callCount, 1);
-		const messages = agent.state.messages.map((m, i) => ({ ...m, id: `practice-${i}` })) as LhMessage[];
+		const messages = agent.state.messages.map((m, i) => ({ ...m, id: `practice-${i}` })) as RenfyMessage[];
 		assert.deepEqual(prose(projectView(messages)), [lesson]);
 		assert.ok(!agent.state.messages.some((m) => m.role === "toolResult"));
 	});
@@ -320,7 +320,7 @@ describe("send_to_user native flow (offline)", () => {
 			await agent.prompt("Pose a synthetic problem.");
 			assert.equal(faux.state.callCount, 1);
 			assert.ok(!agent.state.messages.some((m) => m.role === "toolResult"));
-			const messages = agent.state.messages.map((m, i) => ({ ...m, id: `interrupted-${i}` })) as LhMessage[];
+			const messages = agent.state.messages.map((m, i) => ({ ...m, id: `interrupted-${i}` })) as RenfyMessage[];
 			assert.equal(activeProblemOf(messages), null);
 			assert.deepEqual(prose(projectView(messages)), []);
 		});
@@ -477,7 +477,7 @@ describe("narration guard native flow (offline)", () => {
 		for (const callId of ["send-1", "undelivered-question"]) {
 			assert.ok(agent.state.messages.some((m) => m.role === "toolResult" && m.toolCallId === callId && m.isError));
 		}
-		const messages = agent.state.messages.map((m, i) => ({ ...m, id: `repair-${i}` })) as LhMessage[];
+		const messages = agent.state.messages.map((m, i) => ({ ...m, id: `repair-${i}` })) as RenfyMessage[];
 		assert.deepEqual(prose(projectView(messages)), ["A repaired lesson."]);
 	});
 
@@ -542,7 +542,7 @@ describe("narration guard native flow (offline)", () => {
 			const results = agent.state.messages.filter((m) => m.role === "toolResult" && m.toolName === SEND_TO_USER_TOOL);
 			assert.equal(results.length, stopReason === "length" ? 1 : 0);
 			assert.ok(results.every((m) => m.role === "toolResult" && m.isError));
-			const messages = agent.state.messages.map((m, i) => ({ ...m, id: `failed-${i}` })) as LhMessage[];
+			const messages = agent.state.messages.map((m, i) => ({ ...m, id: `failed-${i}` })) as RenfyMessage[];
 			assert.deepEqual(prose(projectView(messages)), []);
 		});
 	}

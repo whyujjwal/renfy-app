@@ -11,12 +11,12 @@ cd "$(dirname "$0")/.."
 REAL_HOME="$HOME"
 SCRATCH="${RENFY_SCRATCH:-${TMPDIR:-/tmp}/renfy-scratch}"
 mkdir -p "$SCRATCH/home" "$SCRATCH/data"
-export PATH="$REAL_HOME/.local/share/learnharness/node/bin:$PATH"
+export PATH="$REAL_HOME/.local/share/renfy/node/bin:$PATH"
 export HOME="$SCRATCH/home"
-export LH_DATA_DIR="$SCRATCH/data"
-export LH_AUTH_FILE="$SCRATCH/auth.json"
-if [ -z "$LH_COURSE_FILE" ] && [ -f "$REAL_HOME/Learning/d2l/sections.json" ]; then
-	export LH_COURSE_FILE="$REAL_HOME/Learning/d2l/sections.json"
+export RENFY_DATA_DIR="$SCRATCH/data"
+export RENFY_AUTH_FILE="$SCRATCH/auth.json"
+if [ -z "$RENFY_COURSE_FILE" ] && [ -f "$REAL_HOME/Learning/d2l/sections.json" ]; then
+	export RENFY_COURSE_FILE="$REAL_HOME/Learning/d2l/sections.json"
 fi
 export NEXT_TELEMETRY_DISABLED=1
 echo "Scratch Renfy on http://127.0.0.1:${PORT:-3111} (data in $SCRATCH)"

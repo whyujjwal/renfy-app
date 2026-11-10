@@ -64,16 +64,6 @@ class DataHelpersTest(unittest.TestCase):
         with patch.object(_data.sys, "platform", "darwin"), patch.object(Path, "home", return_value=self.base):
             self.assertEqual(_data.data_root(), source.resolve())
 
-    def test_old_learnharness_folder_is_the_last_fallback(self):
-        old = self.base / "Library" / "Application Support" / "LearnHarness" / "data"
-        old.mkdir(parents=True)
-        with patch.object(_data.sys, "platform", "darwin"), patch.object(Path, "home", return_value=self.base):
-            self.assertEqual(_data.data_root(), old.resolve())
-        new = self.base / "Library" / "Application Support" / "Renfy" / "data"
-        new.mkdir(parents=True)
-        with patch.object(_data.sys, "platform", "darwin"), patch.object(Path, "home", return_value=self.base):
-            self.assertEqual(_data.data_root(), new.resolve())
-
     def test_windows_standard_root(self):
         expected = self.base / "roaming" / "Renfy" / "data"
         expected.mkdir(parents=True)

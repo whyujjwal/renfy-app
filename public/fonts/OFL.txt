@@ -1,7 +1,7 @@
 Copyright (C) Authors of original metafont fonts:
 Donald Ervin Knuth (cm, concrete fonts)
 1995, 1996, 1997 J"org Knappen, 1990, 1992 Norbert Schwarz (ec fonts)
-1992-2006 A.Khodulev, O.Lapko, A.Berdnikov, V.Volovich (lh fonts)
+1992-2006 A.Khodulev, O.Lapko, A.Berdnikov, V.Volovich (renfy fonts)
 1997-2005 Claudio Beccari (cb greek fonts)
 2002 FUKUI Rei (tipa fonts)
 2003-2005 Han The Thanh (Vietnamese fonts)

@@ -138,10 +138,10 @@ export function browserServiceSpawnEnv(
 ): Record<string, string | undefined> {
 	const out: Record<string, string | undefined> = { ...env };
 	delete out.ELECTRON_RUN_AS_NODE;
-	delete out.LH_DEV_URL;
+	delete out.RENFY_DEV_URL;
 	// The artifact renderer is not an authorized app API client.
-	delete out.LH_DESKTOP_API_SECRET;
-	delete out.LH_DESKTOP_SERVER;
+	delete out.RENFY_DESKTOP_API_SECRET;
+	delete out.RENFY_DESKTOP_SERVER;
 	return out;
 }
 
@@ -284,7 +284,7 @@ function tempDir(prefix: string): string {
 
 async function runDemo(html: string, opts: RunDemoOptions = {}): Promise<DemoRunResult> {
 	const settleMs = opts.settleMs ?? 2000;
-	const dir = tempDir("lh-demo-");
+	const dir = tempDir("renfy-demo-");
 	const file = path.join(dir, "demo.html");
 	fs.writeFileSync(file, html, "utf-8");
 
@@ -436,7 +436,7 @@ async function renderSvg(svg: string, opts: RenderSvgOptions = {}): Promise<Buff
 		if (opts.nativeOnly) throw error;
 		/* fall through to the browser path */
 	}
-	const dir = tempDir("lh-visual-");
+	const dir = tempDir("renfy-visual-");
 	const file = path.join(dir, "figure.html");
 	fs.writeFileSync(
 		file,

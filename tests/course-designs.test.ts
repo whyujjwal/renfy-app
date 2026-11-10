@@ -10,8 +10,8 @@ import * as path from "node:path";
 import { describe, it } from "node:test";
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "renfy-course-designs-"));
-process.env.LH_DATA_DIR = path.join(tmp, "data");
-process.env.LH_COURSE_FILE = path.join(tmp, "no-sections.json"); // D2L absent
+process.env.RENFY_DATA_DIR = path.join(tmp, "data");
+process.env.RENFY_COURSE_FILE = path.join(tmp, "no-sections.json"); // D2L absent
 
 const designs = await import("../src/server/course-designs.ts");
 const store = await import("../src/store/course-designs.ts");

@@ -12,36 +12,12 @@ export const ROOT = path.dirname(fileURLToPath(import.meta.url));
  * so updating, re-cloning or cleaning the checkout can never take lessons
  * with it. data/ holds chats, graph and settings; auth.json and the
  * subscription credential files sit beside it (they follow AUTH_FILE's
- * folder). Explicit LH_DATA_DIR / LH_AUTH_FILE still win (the packaged app,
+ * folder). Explicit RENFY_DATA_DIR / RENFY_AUTH_FILE still win (the packaged app,
  * dev-fresh), and tests (NODE_ENV=test) keep the repo-local defaults so a
  * test run never touches real lessons.
  */
 export const LEARNING_HOME = path.join(os.homedir(), "Learning", "renfy-data");
-/** The same folder's name before the app was renamed Renfy (2026-11-10). */
-export const OLD_LEARNING_HOME = path.join(os.homedir(), "Learning", "learnharness-data");
 const useLearningHome = process.env.NODE_ENV !== "test";
-
-/**
- * One-time rename of ~/Learning/learnharness-data to ~/Learning/renfy-data
- * (the app took the name Renfy on 2026-11-10). Runs only while the new folder
- * doesn't exist yet, so it is a no-op after the first start. A rename never
- * copies or deletes: if it fails, the old folder keeps being used. Returns the
- * folder to use. Parameters exist for tests (temp folders).
- */
-export function renfyLearningHome(home = LEARNING_HOME, old = OLD_LEARNING_HOME): string {
-	if (fs.existsSync(home) || !fs.existsSync(old)) return home;
-	try {
-		fs.renameSync(old, home);
-	} catch (err) {
-		console.error(`[lh] could not rename ${old} to ${home}; still using the old folder`, err);
-		return old;
-	}
-	console.log(`[lh] renamed your learning data folder to ${home}`);
-	return home;
-}
-
-/** The learning folder this run uses (only looked at when an env var doesn't name the place). */
-const learningHome = useLearningHome && (!process.env.LH_DATA_DIR || !process.env.LH_AUTH_FILE) ? renfyLearningHome() : LEARNING_HOME;
 
 /** Files that moved with the data: the key store and its credential siblings. */
 const MOVED_BESIDE_DATA = ["auth.json", "chatgpt-credentials.json", "github-copilot-credentials.json", "xai-credentials.json"];
@@ -61,7 +37,7 @@ export function learningDataRoot(root = ROOT, learningHome = LEARNING_HOME): str
 		fs.mkdirSync(learningHome, { recursive: true });
 		fs.renameSync(legacy, target);
 	} catch (err) {
-		console.error(`[lh] could not move ${legacy} to ${target}; still using the old folder`, err);
+		console.error(`[renfy] could not move ${legacy} to ${target}; still using the old folder`, err);
 		return legacy;
 	}
 	for (const name of MOVED_BESIDE_DATA) {
@@ -70,15 +46,15 @@ export function learningDataRoot(root = ROOT, learningHome = LEARNING_HOME): str
 		try {
 			if (fs.existsSync(from) && !fs.existsSync(to)) fs.renameSync(from, to);
 		} catch (err) {
-			console.error(`[lh] could not move ${from} to ${to}`, err);
+			console.error(`[renfy] could not move ${from} to ${to}`, err);
 		}
 	}
-	console.log(`[lh] moved your learning data to ${learningHome}`);
+	console.log(`[renfy] moved your learning data to ${learningHome}`);
 	return target;
 }
 
 /**
- * THE data-location seam (the Electron contract, 2026-09-17): LH_DATA_DIR
+ * THE data-location seam (the Electron contract, 2026-09-17): RENFY_DATA_DIR
  * relocates every MUTABLE record — chat sessions, graph ledgers, the
  * embedding model cache — when set. The desktop shell points it at
  * userData so nothing is written inside the read-only .app bundle
@@ -87,10 +63,10 @@ export function learningDataRoot(root = ROOT, learningHome = LEARNING_HOME): str
  * byte-for-byte as before. Read-only assets (prompts) stay ROOT-anchored
  * on purpose: they ship inside the app bundle by design.
  */
-const DATA_ROOT = process.env.LH_DATA_DIR
-	? path.resolve(process.env.LH_DATA_DIR)
+const DATA_ROOT = process.env.RENFY_DATA_DIR
+	? path.resolve(process.env.RENFY_DATA_DIR)
 	: useLearningHome
-		? learningDataRoot(ROOT, learningHome)
+		? learningDataRoot(ROOT, LEARNING_HOME)
 		: path.join(ROOT, "data");
 
 export const PATHS = {
@@ -209,7 +185,7 @@ export const PROMPTS_OVERRIDE_DIR = path.join(DATA_ROOT, "prompts");
  * THE AUTH/KEY STORE (auth-keys wave, 2026-09-19): BYOK provider keys in a
  * flat {VAR: value} JSON map — the SAME file the Electron app has always
  * hand-edited (owner decision: option A, zero migration). Desktop main.cjs
- * passes LH_AUTH_FILE pointing at userData/auth.json (mode 0600); in dev
+ * passes RENFY_AUTH_FILE pointing at userData/auth.json (mode 0600); in dev
  * (no Electron) the default is the repo-root auth.json (gitignored, same
  * pattern as .env.local — a worktree may symlink it to the master copy).
  * The SERVER reads/writes this file directly at call time (no restart to
@@ -219,10 +195,10 @@ export const PROMPTS_OVERRIDE_DIR = path.join(DATA_ROOT, "prompts");
  * re-read from disk on every API access. Secrets NEVER go in settings.json
  * — this file keeps that role, alongside .env.local.
  */
-export const AUTH_FILE = process.env.LH_AUTH_FILE
-	? path.resolve(process.env.LH_AUTH_FILE)
+export const AUTH_FILE = process.env.RENFY_AUTH_FILE
+	? path.resolve(process.env.RENFY_AUTH_FILE)
 	// Lesson saving: keys live beside the moved data, unless the one-time
 	// move failed and the app is still on the repo-local data/.
 	: useLearningHome && DATA_ROOT !== path.join(ROOT, "data")
-		? path.join(learningHome, "auth.json")
+		? path.join(LEARNING_HOME, "auth.json")
 		: path.join(ROOT, "auth.json");

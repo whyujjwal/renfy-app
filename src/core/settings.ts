@@ -396,10 +396,10 @@ export interface MdRenderingSettings {
 /** The color mode (LAMPLIGHT redesign, learning fork: "system" added). */
 export type ThemeMode = "dark" | "light" | "system";
 
-/** The <html> class a mode renders with: "dark"/"light", or "lh-system",
+/** The <html> class a mode renders with: "dark"/"light", or "renfy-system",
  *  which a pre-paint script resolves to dark/light from the OS setting. */
-export function themeClassFor(mode: unknown): "dark" | "light" | "lh-system" {
-	return mode === "light" ? "light" : mode === "system" ? "lh-system" : "dark";
+export function themeClassFor(mode: unknown): "dark" | "light" | "renfy-system" {
+	return mode === "light" ? "light" : mode === "system" ? "renfy-system" : "dark";
 }
 
 /** Appearance settings — mode, colors, type, markdown emphasis. */

@@ -41,9 +41,8 @@ def data_root(override: str | None = None) -> Path:
     """Resolve an explicit data directory or the first normal location that exists.
 
     Order: the explicit override, then ~/Learning/renfy-data/data (running Renfy
-    from source), then the packaged app's Renfy/data folder, then the older
-    LearnHarness/data folder. Never create a missing directory. For another
-    copy, or an app launched with LH_DATA_DIR, pass --data-dir.
+    from source), then the packaged app's Renfy/data folder. Never create a missing directory. For another
+    copy, or an app launched with RENFY_DATA_DIR, pass --data-dir.
     """
     try:
         if override is not None:
@@ -53,7 +52,6 @@ def data_root(override: str | None = None) -> Path:
                 raise DataError("Unknown desktop data location on this OS; specify --data-dir.")
             candidates = [Path.home() / "Learning" / "renfy-data" / "data"]
             candidates += _app_data_roots("Renfy")
-            candidates += _app_data_roots("LearnHarness")
             if sys.platform == "win32" and not os.environ.get("APPDATA"):
                 # Only the source-run folder can be tried without APPDATA.
                 found = [c for c in candidates if c.is_dir()]

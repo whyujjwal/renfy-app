@@ -9,7 +9,7 @@ const dom = parseHTML("<html><body></body></html>");
 Object.assign(globalThis, { window: dom.window, document: dom.document });
 const originalFetch = globalThis.fetch;
 const action = "/api/subscriptions/browser?id=00000000-0000-4000-8000-000000000001";
-afterEach(() => { globalThis.fetch = originalFetch; delete window.lh; });
+afterEach(() => { globalThis.fetch = originalFetch; delete window.renfy; });
 
 test("web ChatGPT reserves a new tab before async login, navigates only to an opaque action and receives push/resync", async () => {
 	const calls: string[] = [];
@@ -17,7 +17,7 @@ test("web ChatGPT reserves a new tab before async login, navigates only to an op
 	window.open = (() => { calls.push("tab"); return tab; }) as unknown as typeof window.open;
 	const safe = { available: true, pending: true, allowBackgroundUse: true, activeId: null, accounts: [], error: null };
 	globalThis.fetch = async (url, options) => {
-		assert.equal(url, "/api/subscriptions"); assert.equal(new Headers(options?.headers).get("x-learnharness-subscriptions"), "1");
+		assert.equal(url, "/api/subscriptions"); assert.equal(new Headers(options?.headers).get("x-renfy-subscriptions"), "1");
 		if (!options?.method) return Response.json({ chatgpt: safe, native: [] });
 		calls.push("login"); assert.equal(tab.opener, null);
 		assert.deepEqual(JSON.parse(String(options.body)), { providerId: "chatgpt", op: "login" });
@@ -60,7 +60,7 @@ test("native web login retains device prompts; only the explicit Open browser ac
 
 test("Electron dev uses its narrow external-browser bridge, without attempting a renderer popup", async () => {
 	const opened: string[] = [];
-	window.lh = { expandWindow() {}, subscriptionTransport: "web", openSubscriptionBrowser: async (target) => { opened.push(target); } };
+	window.renfy = { expandWindow() {}, subscriptionTransport: "web", openSubscriptionBrowser: async (target) => { opened.push(target); } };
 	window.open = () => assert.fail("Electron denies renderer popups");
 	globalThis.fetch = async () => Response.json({ value: { pending: true }, browserAction: action });
 	await createWebChatGPTBridge(null).login(); assert.deepEqual(opened, [action]);

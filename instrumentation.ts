@@ -5,6 +5,6 @@ export async function register(): Promise<void> {
 		const { republishProfile } = await import("@/src/server/profile");
 		republishProfile();
 	} catch (err) {
-		console.error(`[lh] profile republish at start failed: ${err instanceof Error ? err.message : String(err)}`);
+		console.error(`[renfy] profile republish at start failed: ${err instanceof Error ? err.message : String(err)}`);
 	}
 }

@@ -112,7 +112,7 @@ export function ThinkingBlock({
 				// NO band — the accent lift read too light; rail only.
 				// Renfy (learning fork): no side rail — the same 3ch inset as
 				// plain padding keeps the chevrons aligned.
-				"lh-card-enter my-2 w-full rounded-sm py-1 pl-[3ch] pr-4 font-ui text-xs",
+				"renfy-card-enter my-2 w-full rounded-sm py-1 pl-[3ch] pr-4 font-ui text-xs",
 				inCard ? "" : "bg-card",
 			)}
 		>
@@ -130,7 +130,7 @@ export function ThinkingBlock({
 				<ChevronDownIcon className={cn("size-4 shrink-0 transition-transform", open ? "rotate-180" : "rotate-0")} />
 			</button>
 			{open && (
-				<span className="lh-prose mt-1.5 block whitespace-pre-wrap text-[15px] italic text-foreground/50"><PathText text={text} /></span>
+				<span className="renfy-prose mt-1.5 block whitespace-pre-wrap text-[15px] italic text-foreground/50"><PathText text={text} /></span>
 			)}
 		</div>
 	);

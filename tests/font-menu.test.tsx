@@ -134,17 +134,17 @@ describe("the appearance section's font control (thin SSR)", () => {
 describe("the emphasis-ink factory ruling (globals.css)", () => {
 	it("the old emphasis hexes are GONE from the ink token declarations", () => {
 		const css = fs.readFileSync("app/globals.css", "utf-8");
-		assert.ok(!css.includes("--lh-ink-strong: #ee928c"), "bold factory is not the old orange");
-		assert.ok(!css.includes("--lh-ink-italic: #6fa9d6"), "italic factory is not the old blue");
+		assert.ok(!css.includes("--renfy-ink-strong: #ee928c"), "bold factory is not the old orange");
+		assert.ok(!css.includes("--renfy-ink-italic: #6fa9d6"), "italic factory is not the old blue");
 	});
 
 	it("the theme block defaults the inks to the regular text color (light mode inherits it)", () => {
 		const css = fs.readFileSync("app/globals.css", "utf-8");
 		// LAMPLIGHT: one shared :root/.dark block; html.light only swaps the
 		// colors, so var(--foreground) resolves to the light text there.
-		assert.equal((css.match(/--lh-ink-strong: var\(--foreground\)/g) ?? []).length, 1, "the shared theme block");
-		assert.equal((css.match(/--lh-ink-italic: var\(--foreground\)/g) ?? []).length, 1, "the shared theme block");
-		assert.ok(!/html\.light \{[^}]*--lh-ink-/.test(css), "light mode never pins its own ink hexes");
+		assert.equal((css.match(/--renfy-ink-strong: var\(--foreground\)/g) ?? []).length, 1, "the shared theme block");
+		assert.equal((css.match(/--renfy-ink-italic: var\(--foreground\)/g) ?? []).length, 1, "the shared theme block");
+		assert.ok(!/html\.light \{[^}]*--renfy-ink-/.test(css), "light mode never pins its own ink hexes");
 	});
 
 	it("the appearance rows' empty-state hints say to leave them empty to match normal text", () => {

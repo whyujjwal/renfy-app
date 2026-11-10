@@ -60,12 +60,12 @@ after(async () => {
 describe("proxyRequest", () => {
 	it("injects the secret, drops the client's copy, and sets forwarding headers", async () => {
 		const res = await fetch(`http://127.0.0.1:${frontPort}/page?x=1`, {
-			headers: { "x-learnharness-desktop": "client-forged", "x-forwarded-for": "6.6.6.6", connection: "keep-alive" },
+			headers: { "x-renfy-desktop": "client-forged", "x-forwarded-for": "6.6.6.6", connection: "keep-alive" },
 		});
 		assert.equal(res.status, 200);
 		assert.equal(res.headers.get("x-upstream"), "yes");
 		assert.equal(seen?.url, "/page?x=1");
-		assert.equal(seen?.headers["x-learnharness-desktop"], SECRET);
+		assert.equal(seen?.headers["x-renfy-desktop"], SECRET);
 		assert.equal(seen?.headers["x-forwarded-for"], "203.0.113.9");
 		assert.equal(seen?.headers["x-forwarded-proto"], "https");
 		assert.equal(seen?.headers["x-forwarded-host"], `127.0.0.1:${frontPort}`);

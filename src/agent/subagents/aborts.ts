@@ -18,13 +18,13 @@
  * (status error "Aborted by learner" + the abort steer); the runner only unwinds.
  */
 
-interface LhAbortGlobal {
-	__lhJobAborts?: Map<string, AbortController>;
+interface RenfyAbortGlobal {
+	__renfyJobAborts?: Map<string, AbortController>;
 }
 
 function registry(): Map<string, AbortController> {
-	const g = globalThis as typeof globalThis & LhAbortGlobal;
-	return (g.__lhJobAborts ??= new Map());
+	const g = globalThis as typeof globalThis & RenfyAbortGlobal;
+	return (g.__renfyJobAborts ??= new Map());
 }
 
 /** The runner registers its controller at job start (idempotent overwrite). */

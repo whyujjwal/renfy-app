@@ -9,7 +9,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { describe, it } from "node:test";
 
-process.env.LH_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "renfy-busy-"));
+process.env.RENFY_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "renfy-busy-"));
 const { anyRunningJob, jobStore } = await import("../src/store/jobs.ts");
 const { anyTurnRunning, beginTurn, endTurn } = await import("../src/server/turn-liveness.ts");
 const { serverBusy } = await import("../src/server/platform.ts");

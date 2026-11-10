@@ -2,7 +2,7 @@
 
 Date: 2026-11-10. Status: waiting for the owner's approval. Nothing is built.
 
-This file sits in `~/Learning/` so the owner can open it. Once approved it goes into the app repo (`~/Developer/renfy-app`, moved there from `~/Developer/learnharness` on 2026-11-10) at `docs/superpowers/specs/2026-11-10-public-profile-design.md`.
+This file sits in `~/Learning/` so the owner can open it. Once approved it goes into the app repo (`~/Developer/renfy-app`, moved there from `~/Developer/renfy/app` on 2026-11-10) at `docs/superpowers/specs/2026-11-10-public-profile-design.md`.
 
 ## What it is and why
 

@@ -1,6 +1,6 @@
 # Getting started
 
-Renfy is a personal fork of [LearnHarness](https://github.com/amosblomqvist/learnharness). The owner runs it from source with `Start Renfy.command`; see [Development](development.md) and the README.
+The owner runs it from source with `Start Renfy.command`; see [Development](development.md) and the README.
 
 ## Connect models
 
@@ -54,7 +54,7 @@ The graph stores propositions and reasoning chains with source provenance, **not
 
 ## Data, privacy, and usage
 
-Chats, graph records, settings, and credentials live on your machine. When run from source with the launcher, data lives in `~/Learning/renfy-data/data`. Packaged desktop data normally lives under (older installs used a `LearnHarness` folder with the same layout):
+Chats, graph records, settings, and credentials live on your machine. When run from source with the launcher, data lives in `~/Learning/renfy-data/data`. Packaged desktop data normally lives under:
 
 | OS | Learning-data folder |
 | --- | --- |

@@ -23,7 +23,7 @@ function make(idleMs = 50, extra: { envFor?: (id: string) => Record<string, stri
 	return spawner;
 }
 const get = (child: { port: number; secret: string }, p: string) =>
-	fetch(`http://127.0.0.1:${child.port}${p}`, { headers: { "x-learnharness-desktop": child.secret } });
+	fetch(`http://127.0.0.1:${child.port}${p}`, { headers: { "x-renfy-desktop": child.secret } });
 
 beforeEach(() => {
 	usersDir = fs.mkdtempSync(path.join(os.tmpdir(), "renfy-spawner-"));
@@ -51,8 +51,8 @@ describe("spawner", () => {
 		assert.equal(s.status("u1"), "running");
 		assert.match(child.secret, /^[0-9a-f]{64}$/);
 		const env = (await (await get(child, "/echo-env")).json()) as Record<string, unknown>;
-		assert.equal(env.LH_DATA_DIR, path.join(usersDir, "u1", "data"));
-		assert.equal(env.LH_AUTH_FILE, path.join(usersDir, "u1", "auth.json"));
+		assert.equal(env.RENFY_DATA_DIR, path.join(usersDir, "u1", "data"));
+		assert.equal(env.RENFY_AUTH_FILE, path.join(usersDir, "u1", "auth.json"));
 		assert.equal(env.HOME, path.join(usersDir, "u1", "home"));
 		assert.equal(env.RENFY_HOSTED, "1");
 		assert.equal(env.RENFY_SOURCE_URL, "https://example.test/src");

@@ -5,7 +5,7 @@
  * the factory defaults and applied as RUNTIME CSS variables on <html>.
  *
  * Why variables and not className swaps: every seam the settings touch was
- * built token-first (--font-prose, --lh-prose-size, --lh-ink-strong, …),
+ * built token-first (--font-prose, --renfy-prose-size, --renfy-ink-strong, …),
  * so application is setProperty and nothing re-renders. The ONE thing the
  * variables can't reach — the mode — is dark-only this wave (the light
  * palette is designed in the later design wave; <html class="dark"> is
@@ -70,8 +70,8 @@ export function derivedPalette(background: string, mode: "dark" | "light" = "dar
 			"--accent": raise(background, -13),
 			"--border": border,
 			"--input": raise(background, -32),
-			"--lh-shell": raise(background, -13),
-			"--lh-sidebar": raise(background, -13),
+			"--renfy-shell": raise(background, -13),
+			"--renfy-sidebar": raise(background, -13),
 		};
 	}
 	const card = raise(background, 8);
@@ -86,8 +86,8 @@ export function derivedPalette(background: string, mode: "dark" | "light" = "dar
 		"--accent": accent,
 		"--border": border,
 		"--input": border,
-		"--lh-shell": raise(background, -8),
-		"--lh-sidebar": raise(background, -8),
+		"--renfy-shell": raise(background, -8),
+		"--renfy-sidebar": raise(background, -8),
 	};
 }
 
@@ -110,16 +110,16 @@ export function appearanceVars(
 	}
 	// The ONE documented reading-size variable (typography round 4): prose,
 	// inputs, and session titles all read it, so one setProperty moves them.
-	vars["--lh-prose-size"] = `${a.proseFontSize}px`;
+	vars["--renfy-prose-size"] = `${a.proseFontSize}px`;
 	// Session names: CMU Serif by default; the toggle swaps the title font
 	// to the prose family — covers chat.tsx + new-session.tsx titles with
 	// zero component edits (they use the .font-title utility).
 	if (!a.sessionNameSerif) vars["--font-title"] = "var(--font-prose)";
 	// Markdown rendering: heading weight + the emphasis inks (the vars
 	// were built "ready for the settings UI").
-	vars["--lh-heading-weight"] = String(a.mdRendering.headingWeight);
-	if (a.mdRendering.boldColor !== null) vars["--lh-ink-strong"] = a.mdRendering.boldColor;
-	if (a.mdRendering.italicColor !== null) vars["--lh-ink-italic"] = a.mdRendering.italicColor;
+	vars["--renfy-heading-weight"] = String(a.mdRendering.headingWeight);
+	if (a.mdRendering.boldColor !== null) vars["--renfy-ink-strong"] = a.mdRendering.boldColor;
+	if (a.mdRendering.italicColor !== null) vars["--renfy-ink-italic"] = a.mdRendering.italicColor;
 	return vars;
 }
 
@@ -177,7 +177,7 @@ export function AppearanceProvider({ children }: { children: React.ReactNode }) 
 		const root = document.documentElement;
 		root.classList.toggle("dark", shown === "dark");
 		root.classList.toggle("light", shown === "light");
-		root.classList.toggle("lh-system", mode === "system");
+		root.classList.toggle("renfy-system", mode === "system");
 	}, [delta, mode, shown]);
 
 	// The vars apply on every change — stringified as the change signal.

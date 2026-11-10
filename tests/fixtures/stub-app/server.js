@@ -1,10 +1,10 @@
 /**
  * A tiny stand-in for the Next standalone server, used by the hosting tests.
- * It honours PORT and HOSTNAME, requires the x-learnharness-desktop secret,
+ * It honours PORT and HOSTNAME, requires the x-renfy-desktop secret,
  * and exposes a few paths the gateway tests lean on.
  *
  *   /api/platform   {mode, sourceUrl, features, busy}; busy is true while the
- *                   file <LH_DATA_DIR>/busy exists
+ *                   file <RENFY_DATA_DIR>/busy exists
  *   /echo-env       the env the gateway gave this process
  *   /sse            two SSE chunks, 600 ms apart
  *   /echo           method, url, headers and body of the request
@@ -14,11 +14,11 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 
-const secret = process.env.LH_DESKTOP_API_SECRET;
-const dataDir = process.env.LH_DATA_DIR ?? "";
+const secret = process.env.RENFY_DESKTOP_API_SECRET;
+const dataDir = process.env.RENFY_DATA_DIR ?? "";
 
 const server = http.createServer((req, res) => {
-	if (secret && req.headers["x-learnharness-desktop"] !== secret) {
+	if (secret && req.headers["x-renfy-desktop"] !== secret) {
 		res.writeHead(403, { "content-type": "application/json" });
 		res.end(JSON.stringify({ error: "forbidden" }));
 		return;
@@ -34,8 +34,8 @@ const server = http.createServer((req, res) => {
 		res.writeHead(200, { "content-type": "application/json" });
 		res.end(
 			JSON.stringify({
-				LH_DATA_DIR: process.env.LH_DATA_DIR,
-				LH_AUTH_FILE: process.env.LH_AUTH_FILE,
+				RENFY_DATA_DIR: process.env.RENFY_DATA_DIR,
+				RENFY_AUTH_FILE: process.env.RENFY_AUTH_FILE,
 				HOME: process.env.HOME,
 				RENFY_HOSTED: process.env.RENFY_HOSTED,
 				RENFY_SOURCE_URL: process.env.RENFY_SOURCE_URL,
@@ -49,7 +49,7 @@ const server = http.createServer((req, res) => {
 				TAVILY_API_KEY: process.env.TAVILY_API_KEY,
 				RENFY_ENTITLEMENT_FILE: process.env.RENFY_ENTITLEMENT_FILE,
 				RENFY_USAGE_FILE: process.env.RENFY_USAGE_FILE,
-				SECRET_SET: Boolean(process.env.LH_DESKTOP_API_SECRET),
+				SECRET_SET: Boolean(process.env.RENFY_DESKTOP_API_SECRET),
 			}),
 		);
 		return;

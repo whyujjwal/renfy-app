@@ -12,8 +12,8 @@
 
 ## Global Constraints
 
-- Work only in the worktree `~/Developer/learnharness-redesign` (branch `renfy-redesign`). Never edit `~/Developer/learnharness` or `~/Learning/learnharness-data`.
-- Node: `export PATH="$HOME/.local/share/learnharness/node/bin:$PATH"` before any `node`, `npm` or `npx`.
+- Work only in the worktree `~/Developer/renfy/app` (branch `renfy-redesign`). Never edit `~/Developer/renfy/app` or `~/Learning/renfy-data`.
+- Node: `export PATH="$HOME/.local/share/renfy/node/bin:$PATH"` before any `node`, `npm` or `npx`.
 - Tests: `NODE_ENV=test npx tsx --test tests/<file>` for one file; `npm test` for all (baseline: 3961 tests, 0 fail).
 - A dev server for checking runs only as `scripts/dev-scratch.sh` (disposable HOME and data, `127.0.0.1:3111`).
 - Copy: plain words, sentence case, no all-caps labels, no middle-dot chains longer than two items, no emoji. Learner-facing word is "track".
@@ -49,7 +49,7 @@
 
 ### Task 2: Tokens, type, shell and logo (lead)
 
-**Files:** Modify `app/globals.css`, `app/layout.tsx`, `components/sidebar.tsx`, `components/top-bar.tsx`, `components/ui/button.tsx`, `components/lh-mark.tsx`, `app/icon.*`, `electron/dev-icon.png`, `components/settings/appearance.tsx` (derived palette keeps working). Create `components/gym/renfy-logo.tsx`, `scripts/dev-scratch.sh`.
+**Files:** Modify `app/globals.css`, `app/layout.tsx`, `components/sidebar.tsx`, `components/top-bar.tsx`, `components/ui/button.tsx`, `components/renfy-mark.tsx`, `app/icon.*`, `electron/dev-icon.png`, `components/settings/appearance.tsx` (derived palette keeps working). Create `components/gym/renfy-logo.tsx`, `scripts/dev-scratch.sh`.
 
 **Produces:** the token table in the spec; `--font-display`, utility class `font-display`; shared classes `.rf-stage`, `.rf-lanes`; `<RenfyLogo size />` (eye follows the pointer); sidebar with Today, Tracks, Progress, Notebook, Knowledge graph, a New session menu, and a drawer below 768px; Button `size="xl"` and the pressable primary.
 

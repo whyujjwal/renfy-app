@@ -19,7 +19,7 @@ export function proxy(request: NextRequest) {
 	const env = process.env;
 	if (requiresCapability(request.nextUrl.pathname, env)) {
 		// Hosted fails closed: without a valid secret nothing is let through.
-		const effective = env.RENFY_HOSTED === "1" ? { ...env, LH_DESKTOP_SERVER: "1" } : env;
+		const effective = env.RENFY_HOSTED === "1" ? { ...env, RENFY_DESKTOP_SERVER: "1" } : env;
 		if (!desktopAPIAuthorized(request.headers, effective)) {
 			return NextResponse.json(
 				{ error: "Desktop API access requires the trusted Renfy window." },

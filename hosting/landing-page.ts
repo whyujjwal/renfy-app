@@ -480,7 +480,7 @@ export function landingPage(opts: { sourceUrl?: string; signups?: "invite" | "op
 <footer class="foot-site"><div class="wrap"><div class="fg">
  <div><a class="brand" href="/" aria-label="Renfy home">${LOGO_SVG}Renfy</a><p>A gym for thinking and learning. One short workout a day, and a memory that keeps it.</p></div>
  <div><p class="fh">Renfy</p><ul><li><a href="/auth/sign-in">Sign in</a></li><li><a href="/auth/join">${open ? "Create an account" : "Join with an invite"}</a></li></ul></div>
- <div><p class="fh">About</p><ul><li>Built on <a href="https://github.com/amosblomqvist/learnharness">LearnHarness</a> (AGPL-3.0)</li>${sourceLi}</ul></div>
+ <div><p class="fh">About</p><ul><li>Open source (AGPL-3.0)</li>${sourceLi}</ul></div>
 </div></div></footer>
 `;
 	return `<!doctype html>

@@ -6,8 +6,8 @@ import * as path from "node:path";
 import { describe, it } from "node:test";
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "renfy-profile-public-"));
-process.env.LH_DATA_DIR = path.join(tmp, "data");
-process.env.LH_COURSE_FILE = path.join(tmp, "no-such-sections.json");
+process.env.RENFY_DATA_DIR = path.join(tmp, "data");
+process.env.RENFY_COURSE_FILE = path.join(tmp, "no-such-sections.json");
 
 const { publicProfile, EMPTY_PROFILE_SETTINGS } = await import("../src/core/profile.ts");
 type ProfileView = import("../src/core/profile.ts").ProfileView;
@@ -202,7 +202,7 @@ describe("the public file", () => {
 		} finally {
 			console.error = orig;
 		}
-		assert.ok(logged.some((l) => l.includes("[lh]") && l.includes("boom")));
+		assert.ok(logged.some((l) => l.includes("[renfy]") && l.includes("boom")));
 	});
 	it("a failed republish removes the old file instead of leaving it", () => {
 		const root = fs.mkdtempSync(path.join(tmp, "root-"));

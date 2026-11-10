@@ -2,8 +2,6 @@
 
 Renfy is a gym for thinking and learning. It is an AI tutor with learning tracks for any subject, a daily workout, and a place to see how far you have come.
 
-It is a personal fork of LearnHarness (see "Built on LearnHarness" below).
-
 ## The main parts
 
 - **Today.** A daily workout: warm up with spaced reviews, learn the next lesson, then practise with a few problems.
@@ -26,10 +24,8 @@ These two launchers are not part of the git repo.
 
 Chats, the knowledge graph, settings and track progress live outside the code folder, in `~/Learning/renfy-data`. API keys and sign-in files sit beside the data folder, in the same place.
 
-## Built on LearnHarness
+## Licence
 
-Renfy is a personal fork of [LearnHarness](https://github.com/amosblomqvist/learnharness) by Amos Blomqvist. The teaching agents, the knowledge graph and most of the app come from that project. Thank you to its author.
-
-LearnHarness is licensed under AGPL-3.0, and so is Renfy. See [LICENSE](LICENSE). If you host a modified Renfy for other people, you must offer them its source.
+Renfy is licensed under AGPL-3.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). If you host a modified Renfy for other people, you must offer them its source.
 
 For more on how the code works, see [docs/README.md](docs/README.md).

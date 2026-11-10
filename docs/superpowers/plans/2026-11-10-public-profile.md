@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Work in a new worktree `~/Developer/renfy-app-profile` on branch `renfy-profile`, cut from `learning`. Do not touch `~/Developer/renfy-app` or `~/Learning/renfy-data`.
-- Run tools with the private Node: `export PATH="$HOME/.local/share/learnharness/node/bin:$PATH"`. First run `npm ci` in the worktree.
+- Run tools with the private Node: `export PATH="$HOME/.local/share/renfy/node/bin:$PATH"`. First run `npm ci` in the worktree.
 - One test file: `NODE_ENV=test npx tsx --test tests/<file>`. Everything: `npm test`, `npm run typecheck`, `npm run lint`. The suite had 4,152 passing tests on 2026-11-10; it must still pass.
 - Never run app code without `NODE_ENV=test` unless `HOME` points at a disposable folder (the app moves data using `os.homedir()`).
 - `hosting/` imports Node built-ins and other `hosting/` files only. It must not import from `src/`.
@@ -432,7 +432,7 @@ export function parseProfileSettings(raw: unknown): ProfileSettings; // lenient,
 - [ ] **Step 2: Run** both files. Expected: FAIL.
 - [ ] **Step 3: Implement** store, server, route, page, component, sidebar and quick search.
 - [ ] **Step 4: Run** `npm test`, `npm run typecheck`, `npm run lint`. Expected: PASS.
-- [ ] **Step 5: See it.** Start the app against sample data with a disposable `HOME` (`HOME=$(mktemp -d) LH_DATA_DIR=<scratch>/data npx next dev -H 127.0.0.1 -p 3100`), open `/profile` in light and dark, save screenshots to `~/Learning/redesign-preview/profile/`. Then `git checkout -- AGENTS.md`.
+- [ ] **Step 5: See it.** Start the app against sample data with a disposable `HOME` (`HOME=$(mktemp -d) RENFY_DATA_DIR=<scratch>/data npx next dev -H 127.0.0.1 -p 3100`), open `/profile` in light and dark, save screenshots to `~/Learning/redesign-preview/profile/`. Then `git checkout -- AGENTS.md`.
 - [ ] **Step 6: Commit** "A private Profile page".
 
 ---

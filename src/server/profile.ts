@@ -110,7 +110,7 @@ export function republishProfile(now: Date = new Date(), deps: RepublishDeps = {
 		if (!built.settings.public || !built.settings.name) return removePublicProfile(deps.root);
 		writePublicProfile(publicProfile(built.view, built.settings, built.calibrationOf), deps.root);
 	} catch (err) {
-		console.error(`[lh] profile republish failed: ${err instanceof Error ? err.message : String(err)}`);
+		console.error(`[renfy] profile republish failed: ${err instanceof Error ? err.message : String(err)}`);
 		// Fail closed: never leave an old public file serving what may have been withdrawn.
 		try {
 			removePublicProfile(deps.root);

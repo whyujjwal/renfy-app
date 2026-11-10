@@ -7,7 +7,7 @@
 import { normalizeContext } from "@earendil-works/pi-ai";
 import { applyReviewVerdict, type CourseView } from "../core/course.ts";
 import { judgePrompt, parseVerdict, type JudgeTurn } from "../core/review-judge.ts";
-import { failedOutputCallIds, userFacingTextOf, type LhMessage } from "../core/native-messages.ts";
+import { failedOutputCallIds, userFacingTextOf, type RenfyMessage } from "../core/native-messages.ts";
 import type { ReviewVerdict } from "../core/study.ts";
 import type { PiEngine } from "../agent/models.ts";
 import { readCourseProgressFor, writeCourseProgressFor } from "../store/courses.ts";
@@ -64,7 +64,7 @@ function realDeps(sessionUpdatedAt: string | undefined): JudgeDeps {
 }
 
 /** The learner's and the tutor's own words, in order. No tool output, no system text. */
-function transcriptOf(messages: readonly LhMessage[]): JudgeTurn[] {
+function transcriptOf(messages: readonly RenfyMessage[]): JudgeTurn[] {
 	const failed = failedOutputCallIds(messages);
 	const turns: JudgeTurn[] = [];
 	for (const m of messages) {

@@ -15,16 +15,16 @@
 
 ## Global Constraints
 
-- **Shell setup.** Every command starts with this, from `~/Developer/learnharness`:
+- **Shell setup.** Every command starts with this, from `~/Developer/renfy/app`:
 
   ```bash
-  export PATH="$HOME/.local/share/learnharness/node/bin:$PATH"; unset CONDA_PREFIX CONDA_DEFAULT_ENV CONDA_SHLVL
+  export PATH="$HOME/.local/share/renfy/node/bin:$PATH"; unset CONDA_PREFIX CONDA_DEFAULT_ENV CONDA_SHLVL
   ```
 
 - **Tests never touch real data.**
   - `npm test` sets `NODE_ENV=test`.
-  - Any manual run uses scratch `LH_DATA_DIR`, `LH_AUTH_FILE` and `HOME` under the session scratchpad.
-  - Nothing may read or write `~/Learning/learnharness-data`.
+  - Any manual run uses scratch `RENFY_DATA_DIR`, `RENFY_AUTH_FILE` and `HOME` under the session scratchpad.
+  - Nothing may read or write `~/Learning/renfy-data`.
 - **Dependencies.** No new npm dependencies. The gateway uses Node built-ins only and must run with `node hosting/gateway.ts` (erasable TypeScript only: no enums, namespaces or parameter properties).
 - **D2L.** Keep existing behaviour: session titles `D2L <id>: <title>` and `Review of D2L <id>: <title>`, the legacy `D2L <id> · …` form, progress in `<data>/course/d2l-progress.json`, and `/course` (now a redirect).
 - **UI copy.**
@@ -314,7 +314,7 @@
 - `platformMode(env = process.env): "personal"|"hosted"`
 - `platformInfo(): {mode; sourceUrl: string; features: {subscriptions: boolean; claudeCode: boolean; customProvider: boolean; fileAccess: boolean; localSearch: boolean}; busy: boolean}`
   - `busy` is true when there are running jobs, running designs or live turns.
-  - `sourceUrl` is `RENFY_SOURCE_URL`, defaulting to `"https://github.com/amosblomqvist/learnharness"`.
+  - `sourceUrl` is `RENFY_SOURCE_URL`, defaulting to `"https://github.com/whyujjwal/renfy-app"`.
 - `isBlockedAddress(ip: string): boolean` covers:
   - loopback
   - private ranges (10/8, 172.16/12, 192.168/16)
@@ -377,21 +377,21 @@
   NODE_ENV=production
   PORT
   HOSTNAME=127.0.0.1
-  LH_DATA_DIR
-  LH_AUTH_FILE
+  RENFY_DATA_DIR
+  RENFY_AUTH_FILE
   HOME
-  LH_DESKTOP_API_SECRET=<64 hex>
+  RENFY_DESKTOP_API_SECRET=<64 hex>
   RENFY_HOSTED=1
   RENFY_SOURCE_URL
   PATH
   ```
 
   plus `sharedEnv` (the shared keys).
-- Readiness: poll `GET /api/platform` with the header `x-learnharness-desktop` until it returns 200.
+- Readiness: poll `GET /api/platform` with the header `x-renfy-desktop` until it returns 200.
 - `sweep` stops children idle longer than `idleMs` whose `/api/platform` returns `busy: false`.
 - `proxyRequest(req, res, {port, secret}, {stripCookieNames: string[]}): void`:
   - Streams both directions.
-  - Drops hop-by-hop headers and any incoming `x-learnharness-desktop`.
+  - Drops hop-by-hop headers and any incoming `x-renfy-desktop`.
   - Sets the secret and `x-forwarded-host/proto/for`.
   - A client abort ends the upstream request.
   - A failure to reach the upstream gives a 502 page.
@@ -401,7 +401,7 @@
   - `renfy_session` is stripped from the cookie.
   - SSE chunks arrive before the stream ends.
   - The POST body arrives intact.
-  - `ensure` passes `LH_DATA_DIR`, `HOME` and `RENFY_HOSTED`.
+  - `ensure` passes `RENFY_DATA_DIR`, `HOME` and `RENFY_HOSTED`.
   - A second `ensure` reuses the port.
   - `sweep` keeps a busy child and stops an idle one.
   - A crashed child restarts on the next `ensure`.
@@ -457,7 +457,7 @@
 - [ ] Failing tests over real HTTP, with the stub app as the per-person server:
   - The owner joins without a code, and a stranger without a code is refused.
   - An owner-created invite lets a member join, and the code then reads as used.
-  - The owner's request and the member's request reach different stub processes (the stub echoes `LH_DATA_DIR`).
+  - The owner's request and the member's request reach different stub processes (the stub echoes `RENFY_DATA_DIR`).
   - A forged cookie redirects to sign-in.
   - A disabled member is signed out.
   - A bad Origin on POST gives 403.

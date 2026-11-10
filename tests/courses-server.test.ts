@@ -10,13 +10,13 @@ import * as path from "node:path";
 import { describe, it } from "node:test";
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "renfy-courses-server-"));
-process.env.LH_DATA_DIR = path.join(tmp, "data");
+process.env.RENFY_DATA_DIR = path.join(tmp, "data");
 const sectionsFile = path.join(tmp, "sections.json");
 fs.writeFileSync(sectionsFile, JSON.stringify([
 	{ id: "2", chapter: 2, chapterTitle: "Preliminaries", title: "Preliminaries", isIntro: true, framework: "PyTorch", file: "/b/02.md", url: "https://d2l.ai/chapter_preliminaries/index.html", words: 400 },
 	{ id: "2.1", chapter: 2, chapterTitle: "Preliminaries", title: "Data Manipulation", isIntro: false, framework: "PyTorch", file: "/b/02.01.md", url: "https://d2l.ai/chapter_preliminaries/ndarray.html", words: 2000 },
 ]));
-process.env.LH_COURSE_FILE = sectionsFile;
+process.env.RENFY_COURSE_FILE = sectionsFile;
 
 const server = await import("../src/server/courses.ts");
 const store = await import("../src/store/courses.ts");

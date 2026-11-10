@@ -10,7 +10,7 @@ import * as path from "node:path";
 import { test } from "node:test";
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "renfy-review-judge-"));
-process.env.LH_DATA_DIR = path.join(tmp, "data");
+process.env.RENFY_DATA_DIR = path.join(tmp, "data");
 
 const { finishReview } = await import("../src/server/review-judge.ts");
 const server = await import("../src/server/courses.ts");

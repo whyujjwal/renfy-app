@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 import { groupQuick, kbdEventForAction, QUICK_GROUP_LABEL, searchQuick, type QuickItem } from "@/src/core";
 
 /** Other parts of the app open the box by dispatching this on window. */
-export const OPEN_QUICK_SEARCH = "lh:open-quick-search";
+export const OPEN_QUICK_SEARCH = "renfy:open-quick-search";
 
 const PAGE_ICON: Record<string, typeof SunIcon> = {
 	"/": SunIcon,

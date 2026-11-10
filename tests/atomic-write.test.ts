@@ -15,7 +15,7 @@ import { spawnSync } from "node:child_process";
 import { after, describe, it, type TestContext } from "node:test";
 import { removeLeftoverTemps, writeFileAtomicSync } from "../src/store/atomic-write.ts";
 
-const root = fs.mkdtempSync(path.join(os.tmpdir(), "lh-atomic-write-"));
+const root = fs.mkdtempSync(path.join(os.tmpdir(), "renfy-atomic-write-"));
 after(() => fs.rmSync(root, { recursive: true, force: true }));
 const onWindows = { skip: process.platform !== "win32" && "Windows rename semantics" };
 
@@ -67,7 +67,7 @@ describe("writeFileAtomicSync", () => {
 	});
 
 	it("crashes right before the rename keep the chat (the #403 repro)", () => {
-		const env = { ...process.env, NODE_ENV: "test" as const, LH_DATA_DIR: fs.mkdtempSync(path.join(root, "data-")) };
+		const env = { ...process.env, NODE_ENV: "test" as const, RENFY_DATA_DIR: fs.mkdtempSync(path.join(root, "data-")) };
 		const run = (...args: string[]) => spawnSync(process.execPath, ["--import", "tsx", "tests/helpers/chat-save-crash.ts", ...args], { env, encoding: "utf8", timeout: 30000 });
 		const id = run("create").stdout.trim();
 		assert.equal(run("crash", id).status, 77);

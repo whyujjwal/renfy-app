@@ -151,8 +151,8 @@ describe("gateway", () => {
 	it("sends the owner's and the member's requests to different processes", async () => {
 		const o = await (await owner.req("GET", "/echo-env", { headers: { accept: "application/json" } })).json();
 		const s = await (await sam.req("GET", "/echo-env", { headers: { accept: "application/json" } })).json();
-		assert.notEqual(o.LH_DATA_DIR, s.LH_DATA_DIR);
-		assert.match(s.LH_DATA_DIR, new RegExp(`${samId}/data$`));
+		assert.notEqual(o.RENFY_DATA_DIR, s.RENFY_DATA_DIR);
+		assert.match(s.RENFY_DATA_DIR, new RegExp(`${samId}/data$`));
 		assert.equal(s.RENFY_HOSTED, "1");
 		const members = await owner.json("GET", "/hosting-api/members");
 		assert.equal(members.body.members.length, 2);
@@ -160,10 +160,10 @@ describe("gateway", () => {
 	});
 
 	it("does not pass the session cookie or a forged secret header to the person's process", async () => {
-		const res = await owner.req("GET", "/echo", { headers: { "x-learnharness-desktop": "forged", accept: "application/json" } });
+		const res = await owner.req("GET", "/echo", { headers: { "x-renfy-desktop": "forged", accept: "application/json" } });
 		const seen = await res.json();
-		assert.notEqual(seen.headers["x-learnharness-desktop"], "forged");
-		assert.match(seen.headers["x-learnharness-desktop"], /^[0-9a-f]{64}$/);
+		assert.notEqual(seen.headers["x-renfy-desktop"], "forged");
+		assert.match(seen.headers["x-renfy-desktop"], /^[0-9a-f]{64}$/);
 		assert.equal(seen.headers.cookie, undefined);
 		assert.equal(seen.headers["x-forwarded-proto"], "http");
 	});
@@ -318,7 +318,7 @@ describe("gateway", () => {
 		for (let i = 0; i < 100 && gw.spawner.status(o.body.id) !== "running"; i++) await new Promise((r) => setTimeout(r, 50));
 		const next = await owner.req("GET", "/echo-env", { headers: { accept: "text/html" } });
 		assert.equal(next.status, 200);
-		assert.match(await next.text(), /LH_DATA_DIR/);
+		assert.match(await next.text(), /RENFY_DATA_DIR/);
 	});
 
 	it("answers WebSocket upgrades with 501", async () => {

@@ -6,8 +6,8 @@ import * as path from "node:path";
 import { describe, it } from "node:test";
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "renfy-profile-settings-"));
-process.env.LH_DATA_DIR = path.join(tmp, "data");
-process.env.LH_COURSE_FILE = path.join(tmp, "no-such-sections.json");
+process.env.RENFY_DATA_DIR = path.join(tmp, "data");
+process.env.RENFY_COURSE_FILE = path.join(tmp, "no-such-sections.json");
 
 const core = await import("../src/core/profile.ts");
 const server = await import("../src/server/profile.ts");

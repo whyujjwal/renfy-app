@@ -2,10 +2,10 @@
 
 /**
  * The auto-update banner (Wave C, owner 2026-10-10: silent download +
- * restart-banner UX). The shell pushes "lh:update-status" once a staged
+ * restart-banner UX). The shell pushes "renfy:update-status" once a staged
  * update exists (electron/main.cjs update-downloaded). Snapshot retrieval
  * also covers a late load. The card offers Restart alongside Settings.
- * Browser builds have no window.lh and never see a push: renders null.
+ * Browser builds have no window.renfy and never see a push: renders null.
  *
  * Dismissing hides this version for the mounted window only; the update
  * still installs on quit (autoInstallOnAppQuit) or via Settings.
@@ -30,7 +30,7 @@ export default function UpdateBanner() {
 			</div>
 			<button
 				type="button"
-				onClick={() => window.lh?.installUpdate?.()}
+				onClick={() => window.renfy?.installUpdate?.()}
 				className="h-8 rounded-lg bg-primary px-3.5 text-sm font-semibold text-primary-foreground shadow-[0_2px_0_var(--primary-edge)] transition-all hover:brightness-110 active:translate-y-px active:shadow-[0_1px_0_var(--primary-edge)]"
 			>
 				Restart

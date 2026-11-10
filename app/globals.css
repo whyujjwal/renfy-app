@@ -11,7 +11,7 @@
  *   - The type scale below is a declared modular ladder (each --text-* token
  *     carries its own line-height); components never invent pixel sizes.
  *   - Radii ladder is 4 / 8 / 12 / 16px multiples of the 4px base.
- *   - Emphasis colors live in tokens (--lh-ink-strong / --lh-ink-italic) so a
+ *   - Emphasis colors live in tokens (--renfy-ink-strong / --renfy-ink-italic) so a
  *     future settings UI reassigns them (configurable per the owner).
  */
 
@@ -33,14 +33,14 @@
    stay quiet: a warm near-white page panel on a slightly darker window, ink
    text, and one blue for the things you act on. The equipment's five colours
    double as track colours. The html class picks the mode (.dark default,
-   .light, or .lh-system resolved before paint).
+   .light, or .renfy-system resolved before paint).
    ───────────────────────────────────────────────────────────────────────── */
 :root,
 .dark {
 	color-scheme: dark;
 	--radius: 12px;
 	/* The window behind the sidebar; the page is a panel set into it. */
-	--lh-shell: #0b0c0f;
+	--renfy-shell: #0b0c0f;
 	--background: #131419;
 	--foreground: #f1f1f4;
 	--card: #1a1c23;
@@ -62,11 +62,11 @@
 	--input: #353945;
 	--ring: #6f8dff;
 	--brand-soft: rgb(77 116 255 / 0.18);
-	--lh-sidebar: var(--lh-shell);
+	--renfy-sidebar: var(--renfy-shell);
 	--success: #3fd19d;
 	--warning: #f2b24c;
 	--info: #93abff;
-	--lh-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.28);
+	--renfy-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.28);
 	/* Equipment colours (bars, dots) and their readable-as-text versions. */
 	--gym-cobalt: #4d74ff;
 	--gym-coral: #ff6b4a;
@@ -86,22 +86,22 @@
 	/* Emphasis inks default to the REGULAR TEXT COLOR (owner ruling,
 	   appearance wave 2026-09-26). Explicit overrides land via the
 	   appearance settings vars. */
-	--lh-ink-strong: var(--foreground);
-	--lh-ink-italic: var(--foreground);
+	--renfy-ink-strong: var(--foreground);
+	--renfy-ink-italic: var(--foreground);
 	/* THE READING SIZE = the ladder's 16px rung (--text-lg). Can't be
 	   var()-linked: @theme inline inlines literals into utilities without
 	   emitting runtime vars — so this is the one documented duplication:
 	   change one, change both. */
-	--lh-prose-size: 16px;
-	--lh-prose-leading: 1.6;
+	--renfy-prose-size: 16px;
+	--renfy-prose-leading: 1.6;
 	/* Markdown heading weight (appearance settings; 900 = the Black cut). */
-	--lh-heading-weight: 900;
+	--renfy-heading-weight: 900;
 }
 
 /* Light (Settings → Appearance → Mode). */
 html.light {
 	color-scheme: light;
-	--lh-shell: #eeede8;
+	--renfy-shell: #eeede8;
 	--background: #fbfbf9;
 	--foreground: #15161b;
 	--card: #ffffff;
@@ -122,11 +122,11 @@ html.light {
 	--input: #d9d7cf;
 	--ring: #2f5bff;
 	--brand-soft: #e8edff;
-	--lh-sidebar: var(--lh-shell);
+	--renfy-sidebar: var(--renfy-shell);
 	--success: #0f7d5c;
 	--warning: #a15c07;
 	--info: #2449e0;
-	--lh-shadow: 0 1px 2px rgb(20 22 30 / 0.05), 0 8px 24px rgb(20 22 30 / 0.06);
+	--renfy-shadow: 0 1px 2px rgb(20 22 30 / 0.05), 0 8px 24px rgb(20 22 30 / 0.06);
 	--gym-cobalt: #2f5bff;
 	--gym-coral: #ff6b4a;
 	--gym-mint: #2cc69a;
@@ -145,7 +145,7 @@ html.light {
 
 /* CMU Serif bold (titles) — bundled local file, no CDN dependency. */
 @font-face {
-	font-family: "lh-cmu";
+	font-family: "renfy-cmu";
 	src: url("/fonts/cmunbx.ttf") format("truetype");
 	font-weight: 700;
 	font-style: normal;
@@ -171,10 +171,10 @@ html.light {
 	   distinction with no visible difference, and 10px sits at the mono
 	   legibility floor; quiet labels get their quiet from color +
 	   tracking, not a notch of size. Reading prose = the 16px rung via
-	   --lh-prose-size.) */
+	   --renfy-prose-size.) */
 	/* --font-title lives in the NON-inline @theme below: inline tokens get
 	   their literal values baked into the utilities (.font-title{font-family:
-	   lh-cmu,serif}), which made the appearance "session names in serif"
+	   renfy-cmu,serif}), which made the appearance "session names in serif"
 	   toggle write a runtime --font-title no consumer ever read (owner, fix
 	   wave: toggle looked dead). Non-inline emits :root { --font-title: … }
 	   and the utility reads var(--font-title) — appearance overrides win. */
@@ -223,11 +223,11 @@ html.light {
 	--color-success: var(--success);
 	--color-warning: var(--warning);
 	--color-info: var(--info);
-	--color-lh-sidebar: var(--lh-sidebar);
-	--color-lh-shell: var(--lh-shell);
+	--color-renfy-sidebar: var(--renfy-sidebar);
+	--color-renfy-shell: var(--renfy-shell);
 	--color-primary-edge: var(--primary-edge);
 	--color-stage-line: var(--stage-line);
-	--shadow-lh: var(--lh-shadow);
+	--shadow-renfy: var(--renfy-shadow);
 }
 
 /* The default border colour lives in the BASE layer (Renfy fix): as plain
@@ -242,7 +242,7 @@ html.light {
 }
 
 body {
-	background: var(--lh-shell);
+	background: var(--renfy-shell);
 	color: var(--color-foreground);
 	font-family: var(--font-ui);
 }
@@ -335,13 +335,13 @@ body {
 	}
 }
 
-/* Teaching prose (the markdown renderer's container gets .lh-prose):
+/* Teaching prose (the markdown renderer's container gets .renfy-prose):
    Source Sans 3 with the size/leading tokens; emphasis color bound to
    the settings-ready tokens. */
-.lh-prose {
+.renfy-prose {
 	font-family: var(--font-prose);
-	font-size: var(--lh-prose-size);
-	line-height: var(--lh-prose-leading);
+	font-size: var(--renfy-prose-size);
+	line-height: var(--renfy-prose-leading);
 }
 
 /* Session-name weight (owner, fix wave round 3): with the serif toggle
@@ -360,13 +360,13 @@ body {
 	background: var(--brand-soft);
 }
 
-.lh-prose :where(strong, b) {
-	color: var(--lh-ink-strong);
+.renfy-prose :where(strong, b) {
+	color: var(--renfy-ink-strong);
 	font-weight: 700;
 }
 
-.lh-prose :where(em, i) {
-	color: var(--lh-ink-italic);
+.renfy-prose :where(em, i) {
+	color: var(--renfy-ink-italic);
 }
 
 /* Markdown lists indent from the prose edge (owner ask, 2026-09-24):
@@ -375,7 +375,7 @@ body {
    [li_&]). 24px — the same measure as that nested-case pl-6 — pulls
    the whole list right as a block. Unlayered CSS beats the utility
    layer; :where keeps specificity zero. */
-.lh-prose :where(ul, ol) {
+.renfy-prose :where(ul, ol) {
 	padding-left: 1.5rem;
 }
 
@@ -384,21 +384,21 @@ body {
    Source Sans 3 axis spans 200–900 (next/font loads the full range), so
    900 draws the real Black cut. Unlayered CSS beats the utility layer;
    :where keeps specificity zero. Chrome titles (CMU Serif) don't live
-   under .lh-prose and stay untouched. */
-.lh-prose :where(h1, h2, h3, h4, h5, h6) {
-	font-weight: var(--lh-heading-weight, 900);
+   under .renfy-prose and stay untouched. */
+.renfy-prose :where(h1, h2, h3, h4, h5, h6) {
+	font-weight: var(--renfy-heading-weight, 900);
 }
 
-/* lh-input (owner, typography round 2): lh-prose's 1.5 READING leading
+/* renfy-input (owner, typography round 2): renfy-prose's 1.5 READING leading
    makes typing carets tower over the glyphs — the caret fills the line
    box (24px at 16px text, ~2× the glyph height). Inputs are not
    paragraphs: a tighter 1.25 leading brings the caret to the font-metric
    floor (~20px, as close to the glyphs as Chromium will draw it) while
    wrapped lines in growing textareas still read fine. Rendered prose keeps
    1.5 — the two share family and size, they differ only in leading. */
-.lh-input {
+.renfy-input {
 	font-family: var(--font-prose);
-	font-size: var(--lh-prose-size);
+	font-size: var(--renfy-prose-size);
 	line-height: 1.25;
 }
 
@@ -470,7 +470,7 @@ body {
 }
 
 /* Figures in a lesson get the same soft corners as everything else. */
-.lh-prose img {
+.renfy-prose img {
 	border-radius: 12px;
 }
 
@@ -528,7 +528,7 @@ body {
 	   visibly lagged the 16px chat text at streamdown's 12.5px text-sm).
 	   Unlayered CSS beats the cells' own utility-layer text-sm, and the
 	   :where keeps specificity zero — the override wins on layering alone. */
-	font-size: var(--lh-prose-size);
+	font-size: var(--renfy-prose-size);
 }
 [data-streamdown="table"] :where(th, td) {
 	font-size: inherit;
@@ -552,7 +552,7 @@ body {
    overriding mermaid's inline max-width cap. Later + same-specificity
    than the column rule above, so the !important tie breaks our way; the
    overlay's svg never sits under [data-streamdown="mermaid"] anyway. */
-[data-lh-overlay-chart] svg {
+[data-renfy-overlay-chart] svg {
 	max-width: none !important;
 	width: 100% !important;
 	height: auto !important;
@@ -653,26 +653,26 @@ body {
    Electron merged chrome (owner, 2026-09-17). The system title bar is
    hidden (macOS hiddenInset; Windows/Linux hidden + native controls
    overlay in electron/main.cjs); the app's 60px bands are the drag surface.
-   Everything here is inert in the plain browser — it keys off <html class="lh-electron">, which
+   Everything here is inert in the plain browser — it keys off <html class="renfy-electron">, which
    SidebarProvider sets after mount when it detects the Electron shell.
 
-   - .lh-drag        window-drag region — on a dedicated mask div in
+   - .renfy-drag        window-drag region — on a dedicated mask div in
                        home.tsx placed FIRST in the page DOM (the mask
                        resolves by DOM order, not z-index: no-drag subtracts
                        only regions added earlier in the tree)
-   - .lh-no-drag     carve-out for interactive elements inside a drag band
+   - .renfy-no-drag     carve-out for interactive elements inside a drag band
                        (native interactive elements carve out AUTOMATICALLY —
                        see the auto carve-out rule below; manual use is for
                        clickable non-natives only)
-   - .lh-lights-gutter  the sidebar LH band's traffic-light gutter: lights
+   - .renfy-lights-gutter  the sidebar RENFY band's traffic-light gutter: lights
                        end at x≈68, the wordmark starts at 80px (5rem)
-   - .lh-closed-toggle  same gutter for the sidebar toggle when the sidebar
+   - .renfy-closed-toggle  same gutter for the sidebar toggle when the sidebar
                        is closed — the lights are static, the toggle moves
    ───────────────────────────────────────────────────────────────────────── */
-.lh-electron .lh-drag {
+.renfy-electron .renfy-drag {
 	-webkit-app-region: drag;
 }
-.lh-electron .lh-no-drag {
+.renfy-electron .renfy-no-drag {
 	-webkit-app-region: no-drag;
 }
 /* THE AUTO CARVE-OUT (owner standardization ruling, 2026-09-29 night):
@@ -680,45 +680,45 @@ body {
    a no-drag island — "draggable anywhere that is not a clickable
    element" becomes structural, not per-child discipline. TopBar
    contents can differ arbitrarily; buttons/inputs/links always stay
-   clickable with zero opt-out bookkeeping. Manual .lh-no-drag remains
+   clickable with zero opt-out bookkeeping. Manual .renfy-no-drag remains
    only for clickable NON-native elements (spans/divs with onClick —
    e.g. the graph chrome's control column). */
-.lh-electron .lh-drag :is(button, input, textarea, select, a, summary, [contenteditable]) {
+.renfy-electron .renfy-drag :is(button, input, textarea, select, a, summary, [contenteditable]) {
 	-webkit-app-region: no-drag;
 }
 /* 92px = measured lights' right edge (~75pt) + the lights' own 16px
    inset from the window edge — comfortable, symmetric air (owner).
    PHYSICAL-CONSTANT under zoom (owner round 7, 2026-10-05): ⌘±/⌘0 scale
    every CSS px by the zoomFactor while the native lights never move —
-   so these lengths DIVIDE by --lh-zoom (published by the renderer from
-   the lh:zoom IPC) to render at the same physical size at every zoom.
+   so these lengths DIVIDE by --renfy-zoom (published by the renderer from
+   the renfy:zoom IPC) to render at the same physical size at every zoom.
    The graph button stays glued next to the lights zoomed in; nothing
    slides under them zoomed out. Default 1 until the first push lands. */
-.lh-electron {
-	--lh-zoom: 1;
+.renfy-electron {
+	--renfy-zoom: 1;
 }
-.lh-electron[data-lh-platform="darwin"] .lh-lights-gutter {
-	padding-left: calc(92px / var(--lh-zoom));
+.renfy-electron[data-renfy-platform="darwin"] .renfy-lights-gutter {
+	padding-left: calc(92px / var(--renfy-zoom));
 }
-.lh-electron[data-lh-platform="darwin"] .lh-closed-toggle {
-	margin-left: calc(92px / var(--lh-zoom));
+.renfy-electron[data-renfy-platform="darwin"] .renfy-closed-toggle {
+	margin-left: calc(92px / var(--renfy-zoom));
 }
 
 /* Windows/Linux Window Controls Overlay: Chromium publishes the usable
    titlebar rectangle in CSS coordinates (including resize/zoom changes).
    Reserve the native buttons' actual right-side extent, no fixed width
    and no second zoom division. The env fallbacks make fullscreen/absent
-   overlay a zero gutter. Keep this independent of .lh-drag: rename mode
+   overlay a zero gutter. Keep this independent of .renfy-drag: rename mode
    still needs to clear the native buttons when dragging is disabled. */
-.lh-electron:is([data-lh-platform="win32"], [data-lh-platform="linux"]) {
-	--lh-wco-right: max(0px, calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)));
+.renfy-electron:is([data-renfy-platform="win32"], [data-renfy-platform="linux"]) {
+	--renfy-wco-right: max(0px, calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)));
 }
-.lh-electron .lh-wco-gutter {
-	padding-right: calc(0.75rem + var(--lh-wco-right, 0px));
+.renfy-electron .renfy-wco-gutter {
+	padding-right: calc(0.75rem + var(--renfy-wco-right, 0px));
 }
-.lh-electron .lh-wco-floating {
-	right: calc(0.5rem + var(--lh-wco-right, 0px));
-	max-width: max(0px, calc(100% - 5.5rem - var(--lh-wco-right, 0px)));
+.renfy-electron .renfy-wco-floating {
+	right: calc(0.5rem + var(--renfy-wco-right, 0px));
+	max-width: max(0px, calc(100% - 5.5rem - var(--renfy-wco-right, 0px)));
 }
 
 /* --font-title deliberately NOT @theme inline (see comment above): the
@@ -733,7 +733,7 @@ body {
    dock-variant/settings-pop taste). Nothing on update, nothing on
    unmount. Applied by the unified ThinkingBlock and the practice
    cards; honors reduced-motion by appearing. */
-@keyframes lh-card-enter {
+@keyframes renfy-card-enter {
 	from {
 		opacity: 0;
 		transform: translateY(4px);
@@ -744,21 +744,21 @@ body {
 	}
 }
 
-.lh-card-enter {
-	animation: lh-card-enter 120ms ease-out;
+.renfy-card-enter {
+	animation: renfy-card-enter 120ms ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.lh-card-enter {
+	.renfy-card-enter {
 		animation: none;
 	}
 }
 
 /* Source-message arrival: a brief, static theme-colored spotlight. */
-.lh-source-passage {
+.renfy-source-passage {
 	scroll-margin-top: 1rem;
 }
-.lh-source-highlight {
+.renfy-source-highlight {
 	background-color: var(--accent);
 	outline: 1px solid var(--border);
 	border-radius: 0.25rem;

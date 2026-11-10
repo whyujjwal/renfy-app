@@ -32,8 +32,8 @@ Everything else stays quiet so the objects carry the personality: plain words, c
 
 ## Constraints
 
-- The owner's data (`~/Learning/learnharness-data`) is never touched by this work. Dev servers for checking run with a disposable `HOME`, `LH_DATA_DIR` and `LH_AUTH_FILE`.
-- The app runs from source on Node 26 (`~/.local/share/learnharness/node/bin`). The desktop window is Electron; hosted mode is the standalone server. Both must keep working, including offline: no CDN at runtime.
+- The owner's data (`~/Learning/renfy-data`) is never touched by this work. Dev servers for checking run with a disposable `HOME`, `RENFY_DATA_DIR` and `RENFY_AUTH_FILE`.
+- The app runs from source on Node 26 (`~/.local/share/renfy/node/bin`). The desktop window is Electron; hosted mode is the standalone server. Both must keep working, including offline: no CDN at runtime.
 - Upstream files (the chat, the graph, the settings controls) get token and class changes only where possible, so `Update Renfy` (a rebase onto `origin/main`) stays workable. Renfy's own pages can be rewritten.
 - `three` is the only new runtime dependency. It loads only in the browser, only where a live scene is shown.
 - Server rendering and the test suite (Node, no WebGL) must render every page: live 3D always has an image fallback.
@@ -46,7 +46,7 @@ Everything else stays quiet so the objects carry the personality: plain words, c
 
 | Role | Light | Dark |
 | --- | --- | --- |
-| Window behind the sidebar (`--lh-shell`) | `#eeede8` | `#0b0c0f` |
+| Window behind the sidebar (`--renfy-shell`) | `#eeede8` | `#0b0c0f` |
 | Page panel (`--background`) | `#fbfbf9` | `#131419` |
 | Card (`--card`) | `#ffffff` | `#1a1c23` |
 | Text (`--foreground`) | `#15161b` | `#f1f1f4` |

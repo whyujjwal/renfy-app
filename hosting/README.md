@@ -157,7 +157,7 @@ Anyone who opens your address without signing in sees a public landing page: wha
 
 ## The licence (please read before you launch)
 
-Renfy is built on LearnHarness, which uses the AGPL-3.0 licence. If you run a changed copy for other people, you must offer those people the source code of your copy. In practice:
+Renfy uses the AGPL-3.0 licence. If you run a changed copy for other people, you must offer those people the source code of your copy. In practice:
 
 1. Publish your fork, for example on GitHub.
 2. Put its address in `RENFY_SOURCE_URL`. Renfy shows it to everyone as a **Source code** link.

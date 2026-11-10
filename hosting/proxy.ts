@@ -6,7 +6,7 @@ import http from "node:http";
 import { parseCookies } from "./session.ts";
 import { badGatewayPage } from "./pages.ts";
 
-export const SECRET_HEADER = "x-learnharness-desktop";
+export const SECRET_HEADER = "x-renfy-desktop";
 
 const HOP_BY_HOP = new Set(["connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "proxy-connection", "te", "trailer", "transfer-encoding", "upgrade"]);
 

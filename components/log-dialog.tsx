@@ -234,7 +234,7 @@ export function LogDialog({
 
 	return (
 		<div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 sm:items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-			<div ref={panelRef} role="dialog" aria-modal="true" aria-label={entry ? "Edit log entry" : "Log learning"} data-testid="log-dialog" className="w-full max-w-md rounded-3xl border border-border bg-card p-6 shadow-lh sm:p-7">
+			<div ref={panelRef} role="dialog" aria-modal="true" aria-label={entry ? "Edit log entry" : "Log learning"} data-testid="log-dialog" className="w-full max-w-md rounded-3xl border border-border bg-card p-6 shadow-renfy sm:p-7">
 				<LogFormBody draft={draft} tracks={tracks} error={error} busy={busy} editing={Boolean(entry)} whatRef={whatRef} onChange={setDraft} onSubmit={() => void save()} onCancel={onClose} />
 			</div>
 		</div>

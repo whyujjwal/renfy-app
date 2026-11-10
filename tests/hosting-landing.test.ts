@@ -178,7 +178,7 @@ describe("page markup", () => {
 		const all = [landingPage({ sourceUrl: "https://example.test" }), signInPage(), joinPage({ mode: "owner" }), joinPage({ mode: "invite" }), resetPage({ token: "t" }), waking(), errorPage({ title: "x", message: "y" })];
 		for (const html of all) {
 			assert.ok(!/fonts\.(googleapis|gstatic)/.test(html));
-			assert.ok(!/(src|href)="https?:\/\/(?!github\.com\/amosblomqvist|example\.test)/.test(html));
+			assert.ok(!/(src|href)="https?:\/\/(?!example\.test)/.test(html));
 			assert.ok(!/#ff6b4a|#ffc53d"\/><\/svg>/i.test(/<svg[^>]*>.*?<\/svg>/s.exec(html.split('class="brand"')[1] ?? "")?.[0] ?? ""), "mascot colours in brand");
 			assert.ok(!/<ellipse/.test(html));
 			assert.match(html, /<link rel="icon" href="data:image\/svg\+xml,/);

@@ -245,7 +245,7 @@ test("account catalog is scoped, visibility filtered, and cleared on disconnect"
 });
 
 test("private JSON file round-trips global state; creation and atomic replacement are owner-only", async () => {
-	const dir = await fs.mkdtemp(path.join(os.tmpdir(), "lh-chatgpt-storage-"));
+	const dir = await fs.mkdtemp(path.join(os.tmpdir(), "renfy-chatgpt-storage-"));
 	const file = path.join(dir, "private", "chatgpt-credentials.json");
 	try {
 		const store = fileStore(file);
@@ -393,7 +393,7 @@ for (const holdVerification of [false, true]) test(`observed file write failure 
 
 test("strict JSON schema rejects malformed marker/duplicates/token/active identity without changing original bytes", async () => {
 	const f = await loggedIn(); f.service.close();
-	const dir = await fs.mkdtemp(path.join(os.tmpdir(), "lh-chatgpt-corrupt-"));
+	const dir = await fs.mkdtemp(path.join(os.tmpdir(), "renfy-chatgpt-corrupt-"));
 	const file = path.join(dir, "chatgpt-credentials.json");
 	try {
 		for (const mutate of [(s: any) => s.registrations[0].reconnectRequired = false, (s: any) => s.registrations[0].reconnectRequired = "true", (s: any) => s.registrations.push(s.registrations[0]), (s: any) => s.activeId = "missing", (s: any) => s.registrations[0].tokens.scopes = "not-array", (s: any) => s.registrations[0].tokens.expiresAt = -1, (s: any) => s.allowBackgroundUse = "true", (s: any) => s.allowBackgroundUse = null, (s: any) => s.registrations[0].background = "false"]) {

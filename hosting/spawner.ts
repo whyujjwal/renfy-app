@@ -47,7 +47,7 @@ interface Entry {
 	exited: Promise<void>;
 }
 
-const SECRET_HEADER = "x-learnharness-desktop";
+const SECRET_HEADER = "x-renfy-desktop";
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function freePort(): Promise<number> {
@@ -104,10 +104,10 @@ export function createSpawner(opts: SpawnerOptions) {
 			NODE_ENV: "production",
 			PORT: String(port),
 			HOSTNAME: "127.0.0.1",
-			LH_DATA_DIR: f.data,
-			LH_AUTH_FILE: f.auth,
+			RENFY_DATA_DIR: f.data,
+			RENFY_AUTH_FILE: f.auth,
 			HOME: f.home,
-			LH_DESKTOP_API_SECRET: child.secret,
+			RENFY_DESKTOP_API_SECRET: child.secret,
 			RENFY_HOSTED: "1",
 			...(entitlement ? { RENFY_ENTITLEMENT_FILE: f.entitlement, RENFY_USAGE_FILE: f.usage } : {}),
 			RENFY_SOURCE_URL: opts.sourceUrl ?? "",

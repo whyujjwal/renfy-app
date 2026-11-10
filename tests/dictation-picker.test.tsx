@@ -114,7 +114,7 @@ test("the real picker searches by language, chooses with Arrow/Enter, and restor
 		assert.ok(trigger().className.split(" ").includes(token), `shared settings trigger: ${token}`);
 	}
 	await click(trigger());
-	assert.match(input().className, /lh-input/);
+	assert.match(input().className, /renfy-input/);
 	assert.equal(document.activeElement, input());
 	assert.equal(document.querySelector('[data-testid="dictation-language-list"] button')!.textContent, "Multilingual");
 	await search("Polish");

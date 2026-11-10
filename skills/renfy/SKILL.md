@@ -13,7 +13,7 @@ of work; it does not require a particular study, assessment, or reporting workfl
 
 ## What Renfy is
 
-Renfy is an agent harness for learning (a personal fork of LearnHarness). Its teaching agents first probe the
+Renfy is an agent harness for learning. Its teaching agents first probe the
 learner's current understanding and clarify the goal, then plan a dependency path
 between them. Teaching builds understanding one reasoning step at a time, checking
 and repairing gaps along the way. The aim is for the goal to feel obviously true,
@@ -88,7 +88,7 @@ Readers use the first of these that exists, in this order:
 
 Each is the directory **containing** `chats/` and `graph/`, not their parent
 profile directory. For a moved installation, backup, development copy, or an app
-configured with `LH_DATA_DIR`, use `--data-dir` explicitly. Readers print the
+configured with `RENFY_DATA_DIR`, use `--data-dir` explicitly. Readers print the
 selected directory and never create a missing folder.
 
 ## Small readers

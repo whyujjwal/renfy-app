@@ -375,7 +375,7 @@ describe("release gate — CLI (offline, repo config)", () => {
 	}
 
 	function workspace(tagForm: "v" | "bare" = "v", version = VERSION) {
-		const root = fs.mkdtempSync(path.join(os.tmpdir(), "lh-release-gate-"));
+		const root = fs.mkdtempSync(path.join(os.tmpdir(), "renfy-release-gate-"));
 		const release = healthyRelease(version, tagForm);
 		fs.writeFileSync(path.join(root, "releases.json"), JSON.stringify([release]));
 		fs.mkdirSync(path.join(root, "metadata"));

@@ -1,6 +1,6 @@
 # Renfy platform: design
 
-Date: 2026-11-09. Branch: `learning` (local fork of LearnHarness v0.5.0, AGPL-3.0).
+Date: 2026-11-09. Branch: `learning` (AGPL-3.0).
 
 ## Intent
 
@@ -46,7 +46,7 @@ Renfy becomes "a gym for thinking and learning" that other people can use (owner
    - **Personal:** today's desktop app, with no sign-in and every feature.
    - **Hosted:** a website, for example `learn.renfy.org`. Invite-only by default: the owner creates invite links in Settings → People.
 2. **Hosted architecture: a front door plus one private Renfy per person**, the design JupyterHub uses for single-user apps. *(my call)*
-   - The gateway (`hosting/`) handles accounts, sessions, invites and password resets. It starts a Renfy server process per person with that person's own `LH_DATA_DIR`, `LH_AUTH_FILE` and `HOME`, and forwards their requests to it.
+   - The gateway (`hosting/`) handles accounts, sessions, invites and password resets. It starts a Renfy server process per person with that person's own `RENFY_DATA_DIR`, `RENFY_AUTH_FILE` and `HOME`, and forwards their requests to it.
    - Processes that are idle and not busy stop after 30 minutes.
    - **Why:** the app keeps AI keys in `process.env` (pi-ai reads them there) and holds global state on `globalThis`: the event bus, the jobs and wake pipeline, and the model collection. A process per person isolates all of it without rewriting internals, and keeps the diff to upstream small.
    - **Cost:** about 150–300 MB of memory per active person.
@@ -62,11 +62,11 @@ Renfy becomes "a gym for thinking and learning" that other people can use (owner
 5. **D2L.**
    - The owner's local-file course stays, built from `~/Learning/d2l/sections.json` with progress in `<data>/course/d2l-progress.json`.
    - A library copy that uses d2l.ai links (no book text is copied) lets anyone add D2L with one click.
-6. **Licence.** LearnHarness is AGPL-3.0. Hosting a modified Renfy means offering its source to the people who use it.
+6. **Licence.** Renfy is AGPL-3.0 (see NOTICE). Hosting a modified Renfy means offering its source to the people who use it.
    - The app shows a "Source code" link (`RENFY_SOURCE_URL`).
    - Publishing the fork, for example on GitHub, is the owner's decision. The deploy guide says so before the first launch.
 7. **Hosted security.**
-   - Per-person process capability: the existing `LH_DESKTOP_API_SECRET` header, required on every path (pages too) when `RENFY_HOSTED=1`.
+   - Per-person process capability: the existing `RENFY_DESKTOP_API_SECRET` header, required on every path (pages too) when `RENFY_HOSTED=1`.
    - Web fetches to private, loopback, link-local and metadata addresses are blocked after DNS resolution, re-checked on each redirect.
    - File tools are confined to the person's own (empty) home folder.
    - Passwords are hashed with scrypt.

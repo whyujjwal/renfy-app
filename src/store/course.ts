@@ -2,7 +2,7 @@
  * D2L course storage (personal "learning" branch).
  *
  *   sections  read-only: the converted book's sections.json, by default
- *             ~/Learning/d2l/sections.json (LH_COURSE_FILE overrides).
+ *             ~/Learning/d2l/sections.json (RENFY_COURSE_FILE overrides).
  *   progress  <data root>/course/d2l-progress.json — the done ticks and the
  *             sessions the course started, saved with the learner's other
  *             records (so it moves, backs up and survives updates with them).
@@ -15,8 +15,8 @@ import { parseCourseProgress, parseCourseSections, type CourseProgress, type Cou
 import { writeFileAtomicSync } from "./atomic-write.ts";
 
 export function courseSectionsFile(): string {
-	return process.env.LH_COURSE_FILE
-		? path.resolve(process.env.LH_COURSE_FILE)
+	return process.env.RENFY_COURSE_FILE
+		? path.resolve(process.env.RENFY_COURSE_FILE)
 		: path.join(os.homedir(), "Learning", "d2l", "sections.json");
 }
 

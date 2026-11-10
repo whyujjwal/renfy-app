@@ -5,7 +5,7 @@ interface AuthBoot {
 	/** Names reflected into process.env by Renfy's key store. */
 	fillGap: Set<string>;
 }
-const BOOT_KEY = Symbol.for("lh.authBoot");
+const BOOT_KEY = Symbol.for("renfy.authBoot");
 
 export function authEnvRecord(): AuthBoot {
 	const g = globalThis as Record<symbol, AuthBoot | undefined>;

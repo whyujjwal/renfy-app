@@ -23,7 +23,7 @@ export function AboutSection({
 }) {
 	// The desktop app is the only place with an updater; decided after mount.
 	const [desktop, setDesktop] = useState(false);
-	useEffect(() => setDesktop(typeof window !== "undefined" && window.lh !== undefined), []);
+	useEffect(() => setDesktop(typeof window !== "undefined" && window.renfy !== undefined), []);
 	return (
 		<SettingsSection title="About" testid="section-about">
 			<SettingsGroup label="Renfy" testid="group-version">

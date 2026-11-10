@@ -198,7 +198,7 @@ describe("today: the page model", () => {
 describe("appearance: theme classes", () => {
 	it("maps saved modes to the html class (anything unknown stays dark)", () => {
 		assert.equal(themeClassFor("light"), "light");
-		assert.equal(themeClassFor("system"), "lh-system");
+		assert.equal(themeClassFor("system"), "renfy-system");
 		assert.equal(themeClassFor("dark"), "dark");
 		assert.equal(themeClassFor(undefined), "dark");
 		assert.equal(themeClassFor("neon"), "dark");

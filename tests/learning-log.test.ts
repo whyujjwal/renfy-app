@@ -9,8 +9,8 @@ import * as path from "node:path";
 import { describe, it } from "node:test";
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "renfy-log-"));
-process.env.LH_DATA_DIR = path.join(tmp, "data");
-process.env.LH_COURSE_FILE = path.join(tmp, "no-such-sections.json");
+process.env.RENFY_DATA_DIR = path.join(tmp, "data");
+process.env.RENFY_COURSE_FILE = path.join(tmp, "no-such-sections.json");
 
 const core = await import("../src/core/learning-log.ts");
 const store = await import("../src/store/learning-log.ts");
