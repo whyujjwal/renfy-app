@@ -104,7 +104,7 @@ export function publicBudget(env: Env = process.env, now: number = Date.now()): 
 	const info = budgetInfo(env, now);
 	if (!info.active) return undefined;
 	const notice = noticeFor(info);
-	const percent = info.budgetUsd === null ? null : info.budgetUsd > 0 ? Math.min(100, Math.floor((info.spentUsd / info.budgetUsd) * 100)) : 100;
+	const percent = info.budgetUsd === null ? null : info.ended ? 100 : info.budgetUsd > 0 ? Math.min(100, Math.floor((info.spentUsd / info.budgetUsd) * 100)) : 100;
 	return {
 		state: info.state,
 		plan: info.entitlement?.plan ?? "trial",
