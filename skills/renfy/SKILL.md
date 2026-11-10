@@ -1,19 +1,19 @@
 ---
-name: learnharness
-description: Read and understand a person's local LearnHarness learning data—teaching and practice sessions, answers, confidence, learner thinking, propositions, and reasoning chains. Use when a request benefits from their learning history or asks to explore, connect, or analyze that history.
+name: renfy
+description: Read and understand a person's local Renfy learning data—teaching and practice sessions, answers, confidence, learner thinking, propositions, and reasoning chains. Use when a request benefits from their learning history or asks to explore, connect, or analyze that history.
 license: AGPL-3.0-only
-compatibility: Python 3.10+ and access to the user's local LearnHarness data folder. Standard library only; no network, running app, or repository checkout required.
+compatibility: Python 3.10+ and access to the user's local Renfy data folder. Standard library only; no network, running app, or repository checkout required.
 ---
 
-# LearnHarness learning data
+# Renfy learning data
 
 This skill is a field guide and a few convenient readers for the user's learning
 record. Use that record in service of the user's request. It can inform many kinds
 of work; it does not require a particular study, assessment, or reporting workflow.
 
-## What LearnHarness is
+## What Renfy is
 
-LearnHarness is an agent harness for learning. Its teaching agents first probe the
+Renfy is an agent harness for learning (a personal fork of LearnHarness). Its teaching agents first probe the
 learner's current understanding and clarify the goal, then plan a dependency path
 between them. Teaching builds understanding one reasoning step at a time, checking
 and repairing gaps along the way. The aim is for the goal to feel obviously true,
@@ -51,7 +51,7 @@ JSON/JSONL; use your own read-only analysis when the bundled readers aren't enou
 
 ## Read-only boundary
 
-**Never modify LearnHarness's data.** This applies to the bundled scripts and any
+**Never modify Renfy's data.** This applies to the bundled scripts and any
 ad hoc analysis you perform. Do not migrate, repair, reformat, delete, import into,
 regenerate, or write back to the record. Do not create indexes, caches, reports, or
 analysis scripts inside the data folder. If the user requests a report file, use a
@@ -71,19 +71,25 @@ separately chosen location outside that folder.
 
 ## Locate the data
 
-The default is the normal installed application's data folder:
+Readers use the first of these that exists, in this order:
 
-| OS | Data folder |
-| --- | --- |
-| macOS | `~/Library/Application Support/LearnHarness/data` |
-| Windows | `%APPDATA%\LearnHarness\data` |
-| Linux | `$XDG_CONFIG_HOME/LearnHarness/data`, or `~/.config/LearnHarness/data` |
+1. `--data-dir PATH`, when given.
+2. `~/Learning/renfy-data/data`: how the owner runs Renfy from source.
+3. The packaged desktop app's folder:
 
-This is the directory **containing** `chats/` and `graph/`, not their parent
-`LearnHarness/` profile directory. For a moved installation, backup, development
-copy, or an app configured with `LH_DATA_DIR`, use `--data-dir` explicitly. Readers
-print the selected directory and never create a missing folder or silently switch
-to another copy.
+   | OS | Data folder |
+   | --- | --- |
+   | macOS | `~/Library/Application Support/Renfy/data` |
+   | Windows | `%APPDATA%\Renfy\data` |
+   | Linux | `$XDG_CONFIG_HOME/Renfy/data`, or `~/.config/Renfy/data` |
+
+4. The same folders under the old name `Renfy` (`.../Renfy/data`),
+   for installs made before the rename.
+
+Each is the directory **containing** `chats/` and `graph/`, not their parent
+profile directory. For a moved installation, backup, development copy, or an app
+configured with `LH_DATA_DIR`, use `--data-dir` explicitly. Readers print the
+selected directory and never create a missing folder.
 
 ## Small readers
 

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Run this checkout's dev server for looking at pages, with a THROWAWAY home
-# and data folder so nothing can touch the real ~/Learning/learnharness-data
+# and data folder so nothing can touch the real ~/Learning/renfy-data
 # (the app moves an old data/ folder using os.homedir(), so HOME matters).
 #
 #   RENFY_SCRATCH=/some/folder PORT=3111 scripts/dev-scratch.sh

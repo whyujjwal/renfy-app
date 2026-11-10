@@ -1,5 +1,6 @@
 /**
- * LearnHarness — the Electron shell (wrapper milestone, 2026-09-17).
+ * Renfy — the Electron shell (wrapper milestone, 2026-09-17; renamed from
+ * LearnHarness on 2026-11-10).
  *
  * What this process is and is not:
  *   IS:  a thin launcher + security guard around the app's real server —
@@ -43,15 +44,38 @@ const path = require("node:path");
 // renderer owns the number; this is the IPC widen target).
 const SIDEBAR_AUTOCLOSE = 928;
 
-const PRODUCT_NAME = "LearnHarness";
+const PRODUCT_NAME = "Renfy";
+/** The app's name before it became Renfy (2026-11-10); its folder is moved once. */
+const OLD_PRODUCT_NAME = "LearnHarness";
 
 // APP NAME → userData (owner, 2026-10-10): the Application Support dir is
-// exactly "LearnHarness" in dev AND packaged. Packaged Electron would
-// otherwise derive it from package.json "name" (now lowercase
-// "learnharness"), and productName metadata alone doesn't reach app.name.
-// Must run before the LH_DEV_URL suffix below — dev becomes
-// "LearnHarness-dev".
+// exactly the product name ("Renfy") in dev AND packaged. Packaged Electron
+// would otherwise derive it from package.json "name" (lowercase "renfy"),
+// and productName metadata alone doesn't reach app.name. Must run before the
+// LH_DEV_URL suffix below — dev becomes "Renfy-dev".
 app.setName(PRODUCT_NAME);
+
+/**
+ * One-time move of the settings folder a source run had as LearnHarness
+ * (Application Support/LearnHarness-dev) to its Renfy name (Renfy-dev), so
+ * window state, local storage and logs carry over. Source runs only: a
+ * packaged Renfy starts fresh and never takes the folder of an installed
+ * LearnHarness app. Runs before the single-instance lock, which is the first
+ * thing written there. A rename never copies or deletes; if it fails the old
+ * folder keeps being used.
+ */
+function moveOldUserData() {
+	if (!process.env.LH_DEV_URL) return;
+	const now = app.getPath("userData");
+	const old = path.join(path.dirname(now), path.basename(now).replace(PRODUCT_NAME, OLD_PRODUCT_NAME));
+	if (old === now || fs.existsSync(now) || !fs.existsSync(old)) return;
+	try {
+		fs.renameSync(old, now);
+	} catch (err) {
+		console.error(`could not move ${old} to ${now}; still using the old folder`, err);
+		app.setPath("userData", old);
+	}
+}
 const AUTH_FILE = () => path.join(app.getPath("userData"), "auth.json");
 const DATA_DIR = () => path.join(app.getPath("userData"), "data");
 
@@ -117,6 +141,7 @@ if (process.argv.includes("--browser-service")) {
 	if (process.env.LH_DEV_URL) {
 		app.setPath("userData", `${app.getPath("userData")}-dev`);
 	}
+	moveOldUserData();
 
 	// The whole normal boot — lock included — lives in this else: a helper is
 	// a SECOND instance of this very binary on purpose (the running app owns

@@ -8,7 +8,7 @@ export const ROOT = path.dirname(fileURLToPath(import.meta.url));
 
 /**
  * LESSON SAVING (personal "learning" branch): a source run keeps the
- * learner's records OUTSIDE the code folder, in ~/Learning/learnharness-data,
+ * learner's records OUTSIDE the code folder, in ~/Learning/renfy-data,
  * so updating, re-cloning or cleaning the checkout can never take lessons
  * with it. data/ holds chats, graph and settings; auth.json and the
  * subscription credential files sit beside it (they follow AUTH_FILE's
@@ -16,8 +16,32 @@ export const ROOT = path.dirname(fileURLToPath(import.meta.url));
  * dev-fresh), and tests (NODE_ENV=test) keep the repo-local defaults so a
  * test run never touches real lessons.
  */
-export const LEARNING_HOME = path.join(os.homedir(), "Learning", "learnharness-data");
+export const LEARNING_HOME = path.join(os.homedir(), "Learning", "renfy-data");
+/** The same folder's name before the app was renamed Renfy (2026-11-10). */
+export const OLD_LEARNING_HOME = path.join(os.homedir(), "Learning", "learnharness-data");
 const useLearningHome = process.env.NODE_ENV !== "test";
+
+/**
+ * One-time rename of ~/Learning/learnharness-data to ~/Learning/renfy-data
+ * (the app took the name Renfy on 2026-11-10). Runs only while the new folder
+ * doesn't exist yet, so it is a no-op after the first start. A rename never
+ * copies or deletes: if it fails, the old folder keeps being used. Returns the
+ * folder to use. Parameters exist for tests (temp folders).
+ */
+export function renfyLearningHome(home = LEARNING_HOME, old = OLD_LEARNING_HOME): string {
+	if (fs.existsSync(home) || !fs.existsSync(old)) return home;
+	try {
+		fs.renameSync(old, home);
+	} catch (err) {
+		console.error(`[lh] could not rename ${old} to ${home}; still using the old folder`, err);
+		return old;
+	}
+	console.log(`[lh] renamed your learning data folder to ${home}`);
+	return home;
+}
+
+/** The learning folder this run uses (only looked at when an env var doesn't name the place). */
+const learningHome = useLearningHome && (!process.env.LH_DATA_DIR || !process.env.LH_AUTH_FILE) ? renfyLearningHome() : LEARNING_HOME;
 
 /** Files that moved with the data: the key store and its credential siblings. */
 const MOVED_BESIDE_DATA = ["auth.json", "chatgpt-credentials.json", "github-copilot-credentials.json", "xai-credentials.json"];
@@ -66,7 +90,7 @@ export function learningDataRoot(root = ROOT, learningHome = LEARNING_HOME): str
 const DATA_ROOT = process.env.LH_DATA_DIR
 	? path.resolve(process.env.LH_DATA_DIR)
 	: useLearningHome
-		? learningDataRoot()
+		? learningDataRoot(ROOT, learningHome)
 		: path.join(ROOT, "data");
 
 export const PATHS = {
@@ -199,5 +223,5 @@ export const AUTH_FILE = process.env.LH_AUTH_FILE
 	// Lesson saving: keys live beside the moved data, unless the one-time
 	// move failed and the app is still on the repo-local data/.
 	: useLearningHome && DATA_ROOT !== path.join(ROOT, "data")
-		? path.join(LEARNING_HOME, "auth.json")
+		? path.join(learningHome, "auth.json")
 		: path.join(ROOT, "auth.json");

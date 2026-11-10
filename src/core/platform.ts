@@ -31,7 +31,7 @@ export interface PlatformInfo {
 	budget?: PublicBudget;
 }
 
-export const DEFAULT_SOURCE_URL = "https://github.com/amosblomqvist/learnharness";
+export const DEFAULT_SOURCE_URL = "https://github.com/whyujjwal/renfy-app";
 
 export function platformFeatures(mode: PlatformMode): PlatformFeatures {
 	const personal = mode === "personal";

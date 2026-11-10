@@ -173,11 +173,73 @@ describe("course: storage on a temp data root", () => {
 	});
 });
 
+describe("the rename to Renfy: ~/Learning/learnharness-data becomes ~/Learning/renfy-data", () => {
+	const setup = () => {
+		const base = fs.mkdtempSync(path.join(os.tmpdir(), "lh-rename-"));
+		const old = path.join(base, "Learning", "learnharness-data");
+		const home = path.join(base, "Learning", "renfy-data");
+		fs.mkdirSync(path.join(old, "data", "chats"), { recursive: true });
+		fs.writeFileSync(path.join(old, "data", "chats", "chat_1.json"), "{\"id\":\"chat_1\"}");
+		fs.writeFileSync(path.join(old, "auth.json"), "{}", { mode: 0o600 });
+		return { base, old, home };
+	};
+
+	it("renames the old folder once, keeping every file and its permissions", async () => {
+		const { renfyLearningHome } = await import("../config.ts");
+		const { base, old, home } = setup();
+		const originalLog = console.log;
+		console.log = () => {};
+		try {
+			assert.equal(renfyLearningHome(home, old), home);
+			assert.equal(fs.existsSync(old), false);
+			assert.equal(fs.readFileSync(path.join(home, "data", "chats", "chat_1.json"), "utf-8"), "{\"id\":\"chat_1\"}");
+			assert.equal(fs.statSync(path.join(home, "auth.json")).mode & 0o777, 0o600);
+			// A later start: nothing left to move.
+			assert.equal(renfyLearningHome(home, old), home);
+		} finally {
+			console.log = originalLog;
+			fs.rmSync(base, { recursive: true, force: true });
+		}
+	});
+
+	it("never touches an existing renfy-data, and starts fresh when there is no old folder", async () => {
+		const { renfyLearningHome } = await import("../config.ts");
+		const { base, old, home } = setup();
+		try {
+			fs.mkdirSync(home, { recursive: true });
+			assert.equal(renfyLearningHome(home, old), home);
+			assert.ok(fs.existsSync(path.join(old, "data", "chats", "chat_1.json")), "the old folder stays where it was");
+			const fresh = path.join(base, "fresh", "renfy-data");
+			assert.equal(renfyLearningHome(fresh, path.join(base, "fresh", "learnharness-data")), fresh);
+			assert.equal(fs.existsSync(fresh), false, "nothing is created");
+		} finally {
+			fs.rmSync(base, { recursive: true, force: true });
+		}
+	});
+
+	it("keeps using the old folder when the rename fails", async () => {
+		const { renfyLearningHome } = await import("../config.ts");
+		const { base, old } = setup();
+		const originalError = console.error;
+		console.error = () => {};
+		try {
+			// A file where the new folder's parent should be makes the rename fail.
+			const blocked = path.join(base, "blocked");
+			fs.writeFileSync(blocked, "");
+			assert.equal(renfyLearningHome(path.join(blocked, "renfy-data"), old), old);
+			assert.ok(fs.existsSync(path.join(old, "data", "chats", "chat_1.json")));
+		} finally {
+			console.error = originalError;
+			fs.rmSync(base, { recursive: true, force: true });
+		}
+	});
+});
+
 describe("lesson saving: the one-time move out of the code folder", () => {
 	const setup = () => {
 		const base = fs.mkdtempSync(path.join(os.tmpdir(), "lh-move-"));
 		const root = path.join(base, "repo");
-		const home = path.join(base, "Learning", "learnharness-data");
+		const home = path.join(base, "Learning", "renfy-data");
 		fs.mkdirSync(path.join(root, "data", "chats"), { recursive: true });
 		fs.writeFileSync(path.join(root, "data", "chats", "chat_1.json"), "{\"id\":\"chat_1\"}");
 		fs.writeFileSync(path.join(root, "auth.json"), "{}", { mode: 0o600 });
@@ -229,7 +291,7 @@ describe("lesson saving: the one-time move out of the code folder", () => {
 			const originalError = console.error;
 			console.error = () => {};
 			try {
-				assert.equal(learningDataRoot(root, path.join(blocked, "learnharness-data")), path.join(root, "data"));
+				assert.equal(learningDataRoot(root, path.join(blocked, "renfy-data")), path.join(root, "data"));
 			} finally {
 				console.error = originalError;
 			}

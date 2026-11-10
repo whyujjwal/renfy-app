@@ -22,7 +22,7 @@ export function proxy(request: NextRequest) {
 		const effective = env.RENFY_HOSTED === "1" ? { ...env, LH_DESKTOP_SERVER: "1" } : env;
 		if (!desktopAPIAuthorized(request.headers, effective)) {
 			return NextResponse.json(
-				{ error: "Desktop API access requires the trusted LearnHarness window." },
+				{ error: "Desktop API access requires the trusted Renfy window." },
 				{ status: 403, headers: { "Cache-Control": "no-store" } },
 			);
 		}

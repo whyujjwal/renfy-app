@@ -75,7 +75,7 @@ describe("platformInfo", () => {
 	it("personal", () => {
 		const info = platformInfo({});
 		assert.equal(info.mode, "personal");
-		assert.equal(info.sourceUrl, "https://github.com/amosblomqvist/learnharness");
+		assert.equal(info.sourceUrl, "https://github.com/whyujjwal/renfy-app");
 		assert.deepEqual(info.features, { subscriptions: true, claudeCode: true, customProvider: true, fileAccess: true });
 		assert.equal(typeof info.busy, "boolean");
 	});
