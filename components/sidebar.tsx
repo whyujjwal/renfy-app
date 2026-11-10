@@ -6,10 +6,10 @@ import { usePathname, useRouter } from "next/navigation";
 import { MenuShell } from "@/components/menu-shell";
 import { DeleteSessionDialog } from "@/components/delete-session-dialog";
 import type { ChatDeleteMode } from "@/src/core";
-import { BookOpenIcon, ChartNoAxesColumnIcon, DumbbellIcon, PanelLeftCloseIcon, SunIcon, WaypointsIcon, PanelLeftOpenIcon, PlusIcon, SearchIcon, SettingsIcon } from "lucide-react";
+import { BookOpenIcon, ChartNoAxesColumnIcon, DumbbellIcon, NotebookPenIcon, PanelLeftCloseIcon, SunIcon, WaypointsIcon, PanelLeftOpenIcon, PlusIcon, SearchIcon, SettingsIcon } from "lucide-react";
 import { ActivitySection } from "@/components/activity-dock";
 import { CoverageMenuBlock } from "@/components/extraction-coverage";
-import { LhMark } from "@/components/lh-mark";
+import { RenfyLogo } from "@/components/gym/renfy-logo";
 import { BrailleSpinner } from "@/components/braille-spinner";
 import { KeyboardShortcuts } from "@/components/keyboard-shortcuts";
 import { ChatGPTUIProvider } from "@/components/settings/chatgpt-connection.tsx";
@@ -57,6 +57,10 @@ const SIDEBAR_AUTOCLOSE = 928;
 
 // Module scope, guarded for SSR (the server has no navigator).
 const IS_ELECTRON = typeof navigator !== "undefined" && navigator.userAgent.includes("Electron");
+
+/** Below this width (plain browser) the sidebar is a drawer over the page. */
+const PHONE_WIDTH = 768;
+const isPhoneWidth = () => !IS_ELECTRON && typeof window !== "undefined" && window.innerWidth < PHONE_WIDTH;
 
 declare global {
 	interface Window {
@@ -133,8 +137,9 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
 		void window.lh?.getZoom?.().then(setZoomVar);
 
 		const stored = localStorage.getItem(STORAGE_KEY);
-		// Default: open (first run introduces the sidebar).
-		setOpen(stored === null ? true : stored === "1");
+		// Default: open (first run introduces the sidebar). On a phone-width
+		// browser the sidebar is a drawer over the page, so it starts closed.
+		setOpen(isPhoneWidth() ? false : stored === null ? true : stored === "1");
 		setMounted(true);
 		return () => off?.();
 	}, []);
@@ -164,7 +169,8 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
 			return;
 		}
 		setOpen((v) => {
-			localStorage.setItem(STORAGE_KEY, v ? "0" : "1");
+			// A phone's drawer opens and closes without changing the saved choice.
+			if (!isPhoneWidth()) localStorage.setItem(STORAGE_KEY, v ? "0" : "1");
 			return !v;
 		});
 	}, [narrow, open]);
@@ -185,7 +191,7 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
 	return (
 		<SidebarContext.Provider value={{ open: open && !narrow, toggle }}>
 			{/* transitions gated on mount: no slide-in flash on page load */}
-			<div className={cn("flex h-dvh", mounted && "[&_.sidebar-motion]:transition-[width,margin,opacity]")}>{children}</div>
+			<div className={cn("flex h-dvh", mounted && "[&_.sidebar-motion]:transition-[width,margin,opacity,padding]")}>{children}</div>
 		</SidebarContext.Provider>
 	);
 }
@@ -312,7 +318,7 @@ export function SessionRow({
 			onContextMenu={onContextMenu}
 			data-testid={kbdSelected ? "session-row-kbd" : "session-row"}
 			className={cn(
-				"relative mb-0.5 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left transition-colors hover:bg-accent/60",
+				"relative mb-0.5 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left transition-colors hover:bg-accent/70",
 				active && "bg-accent",
 				kbdSelected && !active && "bg-accent/60 ring-1 ring-border",
 			)}
@@ -358,10 +364,10 @@ export function NavRow({
 			data-testid={testid}
 			aria-current={active ? "page" : undefined}
 			className={cn(
-				"flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors",
+				"flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm font-medium transition-colors",
 				active
-					? "bg-accent font-medium text-accent-foreground [&_svg]:text-primary"
-					: "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+					? "bg-card font-semibold text-foreground shadow-[0_1px_2px_rgb(20_22_30/0.06)] ring-1 ring-border [&_svg]:text-primary"
+					: "text-muted-foreground hover:bg-accent/70 hover:text-foreground",
 			)}
 		>
 			{icon}
@@ -370,7 +376,7 @@ export function NavRow({
 	);
 }
 
-/** The sidebar's destinations (Renfy): Today, Tracks, Practice, Knowledge graph. */
+/** The sidebar's destinations (Renfy): Today, Tracks, Progress, Notebook, Knowledge graph. */
 export function MainNav({ pathname }: { pathname: string | null }) {
 	return (
 		<>
@@ -383,13 +389,7 @@ export function MainNav({ pathname }: { pathname: string | null }) {
 				active={pathname === "/tracks" || (pathname?.startsWith("/tracks/") ?? false)}
 			/>
 			<NavRow href="/progress" icon={<ChartNoAxesColumnIcon className="size-4" />} label="Progress" testid="open-progress" active={pathname === "/progress"} />
-			<NavRow
-				href="/chat/new?mode=practice"
-				icon={<DumbbellIcon className="size-4" />}
-				label="Practice"
-				testid="new-session-practice"
-				active={false}
-			/>
+			<NavRow href="/notebook" icon={<NotebookPenIcon className="size-4" />} label="Notebook" testid="open-notebook" active={pathname === "/notebook"} />
 			<NavRow href="/graph" icon={<WaypointsIcon className="size-4" />} label="Knowledge graph" testid="open-graph" active={pathname === "/graph"} />
 		</>
 	);
@@ -715,6 +715,12 @@ function SessionsSidebar() {
 		listRef.current?.querySelectorAll("button")[kbdIndex]?.scrollIntoView({ block: "nearest" });
 	}, [kbdIndex]);
 
+	// A phone's drawer gets out of the way once a destination is chosen.
+	useEffect(() => {
+		if (open && isPhoneWidth()) toggle();
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [pathname]);
+
 	useEffect(() => {
 		if (!open) return;
 		void refresh();
@@ -723,16 +729,19 @@ function SessionsSidebar() {
 	}, [open, pathname, refresh]);
 
 	return (
+		<>
+		{/* Phone drawer backdrop: tap outside to close. */}
+		{open && <button type="button" aria-label="Close sidebar" tabIndex={-1} onClick={toggle} className="fixed inset-0 z-30 bg-black/40 md:hidden" />}
 		<aside
-			className={cn("sidebar-motion shrink-0 overflow-hidden duration-200", open ? "w-72" : "w-0")}
+			className={cn("sidebar-motion shrink-0 overflow-hidden duration-200 max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:shadow-2xl", open ? "w-68" : "w-0")}
 			aria-hidden={!open}
 		>
-			<div className="flex h-full w-72 flex-col border-r border-border bg-lh-sidebar">
+			<div className="flex h-full w-68 flex-col bg-lh-sidebar">
 				{/* LH wordmark — the owner's header; close toggle sits at the edge.
 				    Merged chrome (2026-09-17): in Electron this band is the
 				    window's drag surface and starts after the traffic lights
 				    (.lh-lights-gutter); in the browser those classes are inert. */}
-				<div className="lh-drag lh-lights-gutter flex items-center justify-between px-4 py-3">
+				<div className="lh-drag lh-lights-gutter flex items-center justify-between px-3 py-2.5">
 					{/* The owner's mark (2026-09-17) replaces the "LH" text — still the
 					    home link, still vertically centered by the band's items-center.
 					    The 92px .lh-lights-gutter keeps it clear of the traffic lights
@@ -751,12 +760,12 @@ function SessionsSidebar() {
 						<Link
 							href="/"
 							aria-label="Home"
-							className="lh-no-drag flex size-9 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50"
+							className="lh-no-drag flex size-11 shrink-0 items-center justify-center rounded-xl transition-colors hover:bg-accent/70"
 						>
-							<LhMark size={28} />
+							<RenfyLogo size={42} />
 						</Link>
 					</Hint>
-					<span className="lh-no-drag mr-auto ml-2.5 select-none text-[18px] font-bold leading-none tracking-tight text-foreground">
+					<span className="lh-no-drag font-display mr-auto ml-0.5 select-none text-[21px] font-extrabold leading-none text-foreground">
 						Renfy
 					</span>
 					<Hint label="Close sidebar" action="toggle-sidebar">
@@ -779,22 +788,40 @@ function SessionsSidebar() {
 				{/* LAMPLIGHT navigation (redesign, learning fork): one amber call
 				    to action, then the places a learner goes. Test ids keep the
 				    original doors' names. */}
-				<div className="mx-3 mb-3 flex flex-col gap-1">
-					<button
-						type="button"
-						data-testid="new-session"
-						onClick={() => void newSession()}
-						className="mb-3 flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground shadow-lh transition-colors hover:bg-primary/90"
-					>
-						<PlusIcon className="size-4" />
-						New lesson
-						<span className="sr-only">create a new teaching session</span>
-					</button>
+				{/* MIND GYM navigation: the places a learner goes. Starting a
+				    session lives with the session list below (the two doors keep
+				    their test ids). */}
+				<div className="mx-3 mb-2 mt-1 flex flex-col gap-0.5">
 					<MainNav pathname={pathname} />
 				</div>
 
+				<div className="mx-3 mb-1.5 mt-3 flex items-center gap-1 pl-2.5">
+					<span className="mr-auto text-[12.5px] font-semibold text-muted-foreground">Sessions</span>
+					<Hint label="New practice session" side="bottom">
+						<Link
+							href="/chat/new?mode=practice"
+							data-testid="new-session-practice"
+							aria-label="New practice session"
+							className="flex size-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground"
+						>
+							<DumbbellIcon className="size-4" />
+						</Link>
+					</Hint>
+					<Hint label="New lesson" side="bottom">
+						<button
+							type="button"
+							data-testid="new-session"
+							aria-label="New lesson"
+							onClick={() => void newSession()}
+							className="flex size-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground"
+						>
+							<PlusIcon className="size-4" />
+							<span className="sr-only">create a new teaching session</span>
+						</button>
+					</Hint>
+				</div>
+
 				<div className="mx-3 mb-2 flex items-center gap-2">
-					<span className="text-xs font-medium text-muted-foreground">Sessions</span>
 					<Hint label="Search sessions" action="sessions-search" side="bottom">
 					<span className="relative flex-1">
 						<Input
@@ -845,11 +872,11 @@ function SessionsSidebar() {
 									e.currentTarget.blur();
 								}
 							}}
-							placeholder="Search…"
+							placeholder="Search sessions"
 							aria-label="Search sessions"
-							className="h-6 rounded-sm border-border bg-background pl-6 text-xs placeholder:text-muted-foreground/60"
+							className="h-8 rounded-lg border-border bg-card pl-8 text-[13px] placeholder:text-muted-foreground/70"
 						/>
-						<SearchIcon className="pointer-events-none absolute left-1.5 top-1/2 size-3 -translate-y-1/2 text-muted-foreground/70" />
+						<SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground/80" />
 					</span>
 					</Hint>
 				</div>
@@ -861,7 +888,7 @@ function SessionsSidebar() {
 				    Practice / All — the real modes first, "All" as the escape
 				    hatch on the right, mirroring the create-buttons above.
 				    Persisted client-side. */}
-				<div className="mx-3 flex items-center gap-0.5 rounded-md border border-border/60 bg-background p-0.5" data-testid="session-kind-filter">
+				<div className="mx-3 flex items-center gap-0.5 rounded-lg bg-accent/60 p-0.5" data-testid="session-kind-filter">
 					{(["teach", "practice", "all"] as const).map((f) => (
 						<button
 							key={f}
@@ -869,9 +896,9 @@ function SessionsSidebar() {
 							data-testid={`kind-filter-${f}`}
 							onClick={() => setFilter(f)}
 							className={cn(
-								"flex-1 rounded-sm px-2 py-1 text-[13px] transition-colors",
+								"flex-1 rounded-md px-2 py-1 text-[12.5px] font-medium transition-colors",
 								kindFilter === f
-									? "bg-accent text-foreground"
+									? "bg-card text-foreground shadow-[0_1px_2px_rgb(20_22_30/0.08)]"
 									: "text-muted-foreground hover:text-foreground",
 							)}
 						>
@@ -1022,6 +1049,18 @@ function SessionsSidebar() {
 					onDeleted={onDeleted}
 				/>
 			</aside>
+		</>
+	);
+}
+
+/** The page as a panel set into the window (mind gym): a small gap all round,
+ *  none on the sidebar's side while it is open, and none at all on a phone. */
+function PagePanel({ children }: { children: React.ReactNode }) {
+	const { open } = useSidebar();
+	return (
+		<FilePathDropZone className={cn("sidebar-motion relative min-w-0 flex-1 duration-200 md:py-2 md:pr-2", open ? "md:pl-0" : "md:pl-2")}>
+			<div className="rf-panel">{children}</div>
+		</FilePathDropZone>
 	);
 }
 
@@ -1033,7 +1072,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 	return (
 		<ChatGPTUIProvider><NativeSubscriptionUIProvider>
 			<SessionsSidebar />
-			<FilePathDropZone className="relative min-w-0 flex-1">{children}</FilePathDropZone>
+			<PagePanel>{children}</PagePanel>
 			{/* The single document-level keydown listener (keyboard wave A) —
 			    after the content in the tree, but it's window-level so order only
 			    matters for the events it dispatches, never for DOM priority. */}

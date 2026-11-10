@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono, Source_Sans_3 } from "next/font/google";
+import { Bricolage_Grotesque, Instrument_Sans, JetBrains_Mono, Source_Sans_3 } from "next/font/google";
 import Script from "next/script";
 import "katex/dist/katex.min.css";
 import "./globals.css";
@@ -11,10 +11,11 @@ import UpdateBanner from "@/components/update-banner";
 import { readSettingsRecord } from "@/src/server";
 import { themeClassFor } from "@/src/core";
 
-// RENFY (renfy.org brand, learning fork): Inter for the interface and titles,
-// Source Sans 3 for lesson reading (the plan diagram's text metrics are
-// fitted to it), JetBrains Mono for code.
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+// RENFY mind gym: Instrument Sans for the interface, Bricolage Grotesque for
+// titles, Source Sans 3 for lesson reading (the plan diagram's text metrics
+// are fitted to it), JetBrains Mono for code.
+const ui = Instrument_Sans({ subsets: ["latin"], variable: "--font-instrument" });
+const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage", axes: ["opsz"] });
 const reading = Source_Sans_3({ subsets: ["latin"], variable: "--font-sans3" });
 const code = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains" });
 
@@ -36,7 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 		<html
 			lang="en"
 			suppressHydrationWarning
-			className={`${theme} ${inter.variable} ${reading.variable} ${code.variable}`}
+			className={`${theme} ${ui.variable} ${display.variable} ${reading.variable} ${code.variable}`}
 		>
 			<body className="min-h-dvh antialiased">
 			<Script id="lh-system-mode" strategy="beforeInteractive">{SYSTEM_MODE_SCRIPT}</Script>

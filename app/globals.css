@@ -28,42 +28,61 @@
 }
 
 /* ─────────────────────────────────────────────────────────────────────────
-   RENFY — the renfy.org blue (personal "learning" fork).
-   Navy and one bright blue on clean surfaces: blue marks actions, selection
-   and progress; text is ink; cards are white on a cool page by day and navy
-   by night. Inter throughout, soft rounded corners. The html class picks the
-   mode (.dark default, .light, or .lh-system resolved before paint).
+   RENFY — THE MIND GYM (redesign 2026-11-10).
+   The 3D equipment carries the personality (components/gym), so the surfaces
+   stay quiet: a warm near-white page panel on a slightly darker window, ink
+   text, and one blue for the things you act on. The equipment's five colours
+   double as track colours. The html class picks the mode (.dark default,
+   .light, or .lh-system resolved before paint).
    ───────────────────────────────────────────────────────────────────────── */
 :root,
 .dark {
 	color-scheme: dark;
-	--radius: 10px;
-	--background: #0b1322;
-	--foreground: #e6ecf6;
-	--card: #111c31;
-	--card-foreground: #e6ecf6;
-	--popover: #15213a;
-	--popover-foreground: #e6ecf6;
-	--primary: #2f68eb;
+	--radius: 12px;
+	/* The window behind the sidebar; the page is a panel set into it. */
+	--lh-shell: #0b0c0f;
+	--background: #131419;
+	--foreground: #f1f1f4;
+	--card: #1a1c23;
+	--card-foreground: #f1f1f4;
+	--popover: #1f2129;
+	--popover-foreground: #f1f1f4;
+	--primary: #4268f5;
 	--primary-foreground: #ffffff;
-	--secondary: #16233d;
-	--secondary-foreground: #e6ecf6;
-	--muted: #111c31;
-	--muted-foreground: #a3afc2;
-	--accent: #172744;
+	/* The darker lip under a primary button (it looks pressable). */
+	--primary-edge: #2a47b8;
+	--secondary: #1f2129;
+	--secondary-foreground: #f1f1f4;
+	--muted: #1f2129;
+	--muted-foreground: #a4a8b6;
+	--accent: #262933;
 	--accent-foreground: #ffffff;
 	--destructive: #f2707a;
-	--border: #1f2c47;
-	--input: #2a3a5c;
-	--ring: #3571f3;
-	/* Renfy extras: the soft blue behind selected and highlighted things, the
-	   sidebar's own surface, semantic signals, and the card shadow. */
-	--brand-soft: rgb(53 113 243 / 0.16);
-	--lh-sidebar: #0e182b;
-	--success: #45c98f;
+	--border: #272a33;
+	--input: #353945;
+	--ring: #6f8dff;
+	--brand-soft: rgb(77 116 255 / 0.18);
+	--lh-sidebar: var(--lh-shell);
+	--success: #3fd19d;
 	--warning: #f2b24c;
-	--info: #8ab4ff;
-	--lh-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+	--info: #93abff;
+	--lh-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.28);
+	/* Equipment colours (bars, dots) and their readable-as-text versions. */
+	--gym-cobalt: #4d74ff;
+	--gym-coral: #ff6b4a;
+	--gym-mint: #2cc69a;
+	--gym-violet: #8e78ff;
+	--gym-sun: #ffc53d;
+	--gym-cobalt-text: #93abff;
+	--gym-coral-text: #ff9179;
+	--gym-mint-text: #56d8b0;
+	--gym-violet-text: #b3a4ff;
+	--gym-sun-text: #ffd166;
+	/* The hero stage: a soft blue light from the top right. */
+	--stage: radial-gradient(120% 150% at 88% 0%, #263466 0%, #1b2140 36%, #15171d 72%);
+	--stage-line: #2a3050;
+	--lane: rgb(111 141 255 / 0.1);
+	--lane-line: rgb(111 141 255 / 0.2);
 	/* Emphasis inks default to the REGULAR TEXT COLOR (owner ruling,
 	   appearance wave 2026-09-26). Explicit overrides land via the
 	   appearance settings vars. */
@@ -79,33 +98,49 @@
 	--lh-heading-weight: 900;
 }
 
-/* Light: a cool white page, white cards, ink text (Settings → Appearance → Mode). */
+/* Light (Settings → Appearance → Mode). */
 html.light {
 	color-scheme: light;
-	--background: #f6f8fc;
-	--foreground: #0f1729;
+	--lh-shell: #eeede8;
+	--background: #fbfbf9;
+	--foreground: #15161b;
 	--card: #ffffff;
-	--card-foreground: #0f1729;
+	--card-foreground: #15161b;
 	--popover: #ffffff;
-	--popover-foreground: #0f1729;
-	--primary: #2f68eb;
+	--popover-foreground: #15161b;
+	--primary: #2f5bff;
 	--primary-foreground: #ffffff;
-	--secondary: #eef3fb;
-	--secondary-foreground: #1f4fbf;
-	--muted: #eef2f8;
-	--muted-foreground: #5e6a79;
-	--accent: #eef3fb;
-	--accent-foreground: #1f4fbf;
+	--primary-edge: #1f43c9;
+	--secondary: #f1f0eb;
+	--secondary-foreground: #15161b;
+	--muted: #f1f0eb;
+	--muted-foreground: #5b5e6a;
+	--accent: #eceae3;
+	--accent-foreground: #15161b;
 	--destructive: #d63b47;
-	--border: #e3e8f0;
-	--input: #d5dce8;
-	--ring: #3571f3;
-	--brand-soft: rgb(53 113 243 / 0.1);
-	--lh-sidebar: #ffffff;
-	--success: #15803d;
-	--warning: #b45309;
-	--info: #1d4ed8;
-	--lh-shadow: 0 1px 2px rgb(15 23 41 / 0.04), 0 4px 16px rgb(15 23 41 / 0.06);
+	--border: #e7e5de;
+	--input: #d9d7cf;
+	--ring: #2f5bff;
+	--brand-soft: #e8edff;
+	--lh-sidebar: var(--lh-shell);
+	--success: #0f7d5c;
+	--warning: #a15c07;
+	--info: #2449e0;
+	--lh-shadow: 0 1px 2px rgb(20 22 30 / 0.05), 0 8px 24px rgb(20 22 30 / 0.06);
+	--gym-cobalt: #2f5bff;
+	--gym-coral: #ff6b4a;
+	--gym-mint: #2cc69a;
+	--gym-violet: #7b61ff;
+	--gym-sun: #ffc53d;
+	--gym-cobalt-text: #2449e0;
+	--gym-coral-text: #c8401f;
+	--gym-mint-text: #0f7d5c;
+	--gym-violet-text: #5b43d6;
+	--gym-sun-text: #8a6400;
+	--stage: radial-gradient(120% 150% at 88% 0%, #dfe7ff 0%, #eef2ff 36%, #fbfbf9 72%);
+	--stage-line: #e0e4f3;
+	--lane: rgb(47 91 255 / 0.045);
+	--lane-line: rgb(47 91 255 / 0.13);
 }
 
 /* CMU Serif bold (titles) — bundled local file, no CDN dependency. */
@@ -124,10 +159,12 @@ html.light {
 	   fonts: `font-mono`/`font-sans` utilities would otherwise fall to the
 	   SYSTEM stacks — a fourth font the app never chose — and streamdown's
 	   code-block chrome + mermaid-error + demo-card all use them. */
-	--font-ui: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+	--font-ui: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
 	--font-prose: var(--font-sans3), ui-sans-serif, system-ui, sans-serif;
 	--font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
-	--font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+	--font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
+	/* Renfy mind gym: Bricolage Grotesque for page and section titles. */
+	--font-display: var(--font-bricolage), var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
 	/* The modular type ladder — each size carries its own line-height.
 	   Component sizes must pull from this ladder. (owner, typography
 	   round 4: the 10px rung is merged into 11 — one pixel apart was a
@@ -156,13 +193,14 @@ html.light {
 	--text-3xl: 32px;
 	--text-3xl--line-height: 1.25;
 	/* Radii ladder — 4/8/12/16 multiples of the 4px base. */
-	/* Renfy: soft rounded corners. */
-	--radius-sm: 6px;
-	--radius-md: 8px;
-	--radius-lg: 10px;
-	--radius-xl: 14px;
-	--radius-2xl: 18px;
-	--radius: 10px;
+	/* Renfy mind gym: soft, generous corners; hero stages use the 28px rung. */
+	--radius-sm: 8px;
+	--radius-md: 10px;
+	--radius-lg: 12px;
+	--radius-xl: 16px;
+	--radius-2xl: 20px;
+	--radius-3xl: 28px;
+	--radius: 12px;
 	--color-background: var(--background);
 	--color-foreground: var(--foreground);
 	--color-card: var(--card);
@@ -186,6 +224,9 @@ html.light {
 	--color-warning: var(--warning);
 	--color-info: var(--info);
 	--color-lh-sidebar: var(--lh-sidebar);
+	--color-lh-shell: var(--lh-shell);
+	--color-primary-edge: var(--primary-edge);
+	--color-stage-line: var(--stage-line);
 	--shadow-lh: var(--lh-shadow);
 }
 
@@ -201,9 +242,117 @@ html.light {
 }
 
 body {
-	background: var(--color-background);
+	background: var(--lh-shell);
 	color: var(--color-foreground);
 	font-family: var(--font-ui);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   THE PAGE PANEL (Renfy mind gym). The sidebar sits on the window colour and
+   every page is a rounded panel set into it. Pages size themselves with
+   h-dvh (an upstream habit); inside the panel that means "fill the panel",
+   so the rule below maps it there without touching each page. Unlayered CSS
+   beats the utility layer. On a phone the panel is the whole screen.
+   ───────────────────────────────────────────────────────────────────────── */
+.rf-panel {
+	position: relative;
+	height: 100%;
+	overflow: hidden;
+	background: var(--background);
+	border: 1px solid var(--border);
+	border-radius: 18px;
+}
+.rf-panel :where(.h-dvh) {
+	height: 100%;
+}
+@media (max-width: 767px) {
+	.rf-panel {
+		border: 0;
+		border-radius: 0;
+	}
+}
+
+/* Titles in the display face. */
+.font-display {
+	font-family: var(--font-display);
+	letter-spacing: -0.03em;
+}
+
+/* THE STAGE: the hero panel a page opens with (Today's rack, a track's
+   object). A soft light from the top right and, with .rf-lanes, the curve
+   of a running track behind the equipment. */
+.rf-stage {
+	position: relative;
+	overflow: hidden;
+	border-radius: var(--radius-3xl);
+	border: 1px solid var(--stage-line);
+	background: var(--stage);
+}
+.rf-lanes::before {
+	content: "";
+	position: absolute;
+	inset: auto -10% -62% 34%;
+	height: 110%;
+	border-radius: 50%;
+	border: 1.5px solid var(--lane-line);
+	box-shadow:
+		0 0 0 46px var(--lane),
+		0 0 0 47.5px var(--lane-line),
+		0 0 0 94px var(--lane),
+		0 0 0 95.5px var(--lane-line);
+	pointer-events: none;
+}
+@media (max-width: 1023px) {
+	.rf-lanes::before {
+		inset: auto -30% -70% 10%;
+	}
+}
+
+/* Keyboard focus on Renfy's own pages. The app-wide no-ring law above is an
+   upstream ruling for the session view; these pages have no quiz keys to
+   collide with, so a visible ring comes back for links and buttons. */
+.rf-page :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+	outline: 2px solid var(--ring);
+	outline-offset: 2px;
+}
+
+/* The logo's eye blinks now and then. */
+@keyframes rf-blink {
+	0%,
+	95.5%,
+	100% {
+		transform: scaleY(1);
+	}
+	97.5% {
+		transform: scaleY(0.08);
+	}
+}
+.rf-blink {
+	animation: rf-blink 6.5s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+	.rf-blink {
+		animation: none;
+	}
+}
+
+/* Equipment that floats while it waits (the piece to pick up now). */
+@keyframes rf-float {
+	0%,
+	100% {
+		transform: translateY(0);
+	}
+	50% {
+		transform: translateY(-5px);
+	}
+}
+.rf-float {
+	animation: rf-float 3.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+	.rf-float {
+		animation: none;
+	}
 }
 
 /* Teaching prose (the markdown renderer's container gets .lh-prose):
@@ -223,8 +372,8 @@ body {
    available weight — the same rendering it already had. */
 .font-title {
 	font-weight: 700;
-	letter-spacing: -0.02em;
-	line-height: 1.15;
+	letter-spacing: -0.03em;
+	line-height: 1.1;
 }
 
 ::selection {
@@ -591,7 +740,7 @@ body {
    session-name-serif toggle overrides this var at runtime, so the
    .font-title utility must read it through var(), not carry a baked copy. */
 @theme {
-	--font-title: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+	--font-title: var(--font-bricolage), var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
 }
 
 /* Card enter (owner round, 2026-10-05): the transcript cards' one-shot

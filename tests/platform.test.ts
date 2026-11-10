@@ -37,7 +37,7 @@ describe("requiresCapability", () => {
 		assert.equal(requiresCapability("/", { RENFY_HOSTED: "0" }), false);
 	});
 	it("uses a static literal matcher that skips static assets", () => {
-		assert.deepEqual(config.matcher, ["/((?!_next/static|_next/image|favicon.ico|icon.svg).*)"]);
+		assert.deepEqual(config.matcher, ["/((?!_next/static|_next/image|favicon.ico|icon.svg|icon.png).*)"]);
 	});
 });
 
