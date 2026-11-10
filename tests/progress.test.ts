@@ -162,8 +162,9 @@ describe("buildProgressView", () => {
 		const last = view.calendar.weeks.at(-1)!;
 		assert.deepEqual(last.map((d) => d.day), ["2026-11-09"]);
 		assert.ok(view.calendar.weeks.slice(0, -1).every((w) => w.length === 7));
-		assert.deepEqual(view.calendar.months.map((m) => m.label), ["May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov"]);
-		assert.equal(view.calendar.months[0]!.week, 0);
+		// The partial May at week 0 would overlap Jun at week 2, so Jun wins.
+		assert.deepEqual(view.calendar.months.map((m) => m.label), ["Jun", "Jul", "Aug", "Sep", "Oct", "Nov"]);
+		assert.equal(view.calendar.months[0]!.week, 2);
 	});
 
 	it("describes a day in a plain summary", () => {
@@ -278,5 +279,31 @@ describe("buildProgressView", () => {
 		assert.equal(view.empty, true);
 		assert.equal(view.timeline.length, 0);
 		assert.equal(view.week.days, 0);
+	});
+});
+
+describe("progress: review polish", () => {
+	it("counts at most five finished sections a day toward pace", () => {
+		const burst = progressWith(Array.from({ length: 12 }, (_, i) => ({ id: `1.${i + 1}`, at: new Date(2026, 10, 9, 9, i) })));
+		const view = build({ courses: [buildCourseView({ ...course, sections: [...course.sections, { ...course.sections[0]!, id: "2.1", chapter: 2, title: "Later" }] }, burst, [], TODAY)] });
+		assert.equal(view.tracks[0]!.pacePerWeek, 5 / 4, "a 12-section burst counts as 5");
+	});
+
+	it("orders tracks by their latest activity, log entries included", () => {
+		const other = parseCourseDefinition({ id: "c-other0001", code: "OT", title: "Other", origin: "designed", materials: [], sections: course.sections });
+		const view = build({
+			courses: [
+				buildCourseView(course, progressWith([{ id: "1.1", at: new Date(2026, 10, 5, 10, 0) }]), [], TODAY),
+				buildCourseView(other, EMPTY_COURSE_PROGRESS, [], TODAY),
+			],
+			log: [logEntry("l1", "2026-11-08", { trackId: "c-other0001" })],
+		});
+		assert.deepEqual(view.tracks.map((t) => t.summary.id), ["c-other0001", "c-la000001"]);
+	});
+
+	it("never puts two month labels within three weeks of each other", () => {
+		const { months } = build().calendar;
+		for (let i = 1; i < months.length; i++) assert.ok(months[i]!.week - months[i - 1]!.week >= 3, `${months[i - 1]!.label} and ${months[i]!.label} collide`);
+		assert.equal(months.at(-1)!.label, "Nov");
 	});
 });

@@ -42,6 +42,8 @@ export interface ProgressDay {
 
 export interface TrackProgress {
 	summary: CourseSummary;
+	/** The latest session, tick or log entry for this track (ISO), or null. */
+	lastActivity: string | null;
 	unit: "section" | "problem";
 	/** Sections finished per week over the last 4 weeks. */
 	pacePerWeek: number;
@@ -86,6 +88,8 @@ export interface ProgressView {
 }
 
 export const CALENDAR_WEEKS = 26;
+/** The most finished sections a single day adds to a track's pace. */
+export const PACE_DAY_CAP = 5;
 export const TIMELINE_DAYS = 30;
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -174,7 +178,14 @@ function trackRow(view: CourseView, log: readonly LogEntry[], today: string): Tr
 	const sections = sectionsOf(view);
 	const unit = sections.length > 0 && sections.every((s) => s.kind === "problem") ? "problem" : "section";
 	const since = addDays(today, -27);
-	const finished = sections.filter((s) => s.doneAt && localDay(s.doneAt) >= since).length;
+	// A backlog ticked in one sitting is not a pace: at most PACE_DAY_CAP a day count.
+	const perDay = new Map<string, number>();
+	for (const s of sections) {
+		if (!s.doneAt) continue;
+		const day = localDay(s.doneAt);
+		if (day >= since) perDay.set(day, (perDay.get(day) ?? 0) + 1);
+	}
+	const finished = [...perDay.values()].reduce((sum, n) => sum + Math.min(PACE_DAY_CAP, n), 0);
 	const pacePerWeek = finished / 4;
 	const remaining = summary.total - summary.done;
 	let weeks: number | null = remaining > 0 && pacePerWeek > 0 ? Math.ceil(remaining / pacePerWeek) : null;
@@ -185,6 +196,7 @@ function trackRow(view: CourseView, log: readonly LogEntry[], today: string): Tr
 	const nudge = remaining > 0 && quiet !== null && quiet >= 14 ? `No study in ${plural(Math.floor(quiet / 7), "week", "weeks")}` : null;
 	return {
 		summary,
+		lastActivity: last ?? null,
 		unit,
 		pacePerWeek,
 		weeksToFinish: weeks,
@@ -285,7 +297,12 @@ export function buildProgressView(input: ProgressInput): ProgressView {
 			week.push({ day, ...b, level: studyLevel(studied.has(day), b.minutes) });
 		}
 		const month = parts(addDays(first, w * 7))[1];
-		if (month !== lastMonth) months.push({ week: w, label: MONTHS[month - 1]! });
+		if (month !== lastMonth) {
+			// Labels closer than three columns overlap: the newer month wins.
+			const previous = months.at(-1);
+			if (previous && w - previous.week < 3) months.pop();
+			months.push({ week: w, label: MONTHS[month - 1]! });
+		}
 		lastMonth = month;
 		weeks.push(week);
 	}
@@ -312,7 +329,7 @@ export function buildProgressView(input: ProgressInput): ProgressView {
 	const tracks = input.courses
 		.filter((c) => c.available && !c.archived)
 		.map((c) => trackRow(c, input.log, today))
-		.sort((a, b) => (b.summary.lastActive ?? "").localeCompare(a.summary.lastActive ?? ""));
+		.sort((a, b) => (b.lastActivity ?? "").localeCompare(a.lastActivity ?? ""));
 
 	return {
 		today,
