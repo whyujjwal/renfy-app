@@ -202,12 +202,12 @@ export function AppearanceSection({
 			</SettingsRow>
 			<SettingsRow
 				label="Background"
-				hint={`Empty = ${resolved.background ?? (resolved.mode === "light" ? "#f6f8fc" : "#0b1322")}`}
+				hint={`Empty = ${resolved.background ?? (resolved.mode === "light" ? "#fbfbf9" : "#131419")}`}
 				testid="row-background"
 			>
 				<CommitInput
 					value={appearance?.background ?? ""}
-					placeholder={resolved.mode === "light" ? "#f6f8fc" : "#0b1322"}
+					placeholder={resolved.mode === "light" ? "#fbfbf9" : "#131419"}
 					ariaLabel="background hex"
 					testid="input-background"
 					onCommit={(v) => onSectionChange({ ...appearance, background: v === "" ? null : v })}

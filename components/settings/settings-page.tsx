@@ -139,37 +139,38 @@ export function SettingsPageBody({
 	return (
 		<div className="flex h-dvh flex-col" data-testid="settings-page">
 			<TopBar>
-				<span className="text-sm font-medium text-muted-foreground">Settings</span>
+				<span className="text-sm font-semibold">Settings</span>
 			</TopBar>
 			<div className="flex min-h-0 flex-1 flex-col md:flex-row">
-				<div className="shrink-0 border-b border-border px-4 py-3 md:hidden">
-					<select
-						data-testid="settings-section-menu"
-						aria-label="Settings section"
-						value={shown}
-						onChange={(e) => onNavigate(e.target.value as SettingsSectionId)}
-						className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground"
-					>
+				<div data-testid="settings-section-menu" className="shrink-0 border-b border-border md:hidden">
+					<div className="flex gap-2 overflow-x-auto px-4 py-3">
 						{nav.map((s) => (
-							<option key={s.id} value={s.id}>{s.label}</option>
+							<Link
+								key={s.id}
+								href={`/settings/${s.id}`}
+								aria-current={shown === s.id ? "page" : undefined}
+								className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${shown === s.id ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground hover:bg-accent"}`}
+							>
+								{s.label}
+							</Link>
 						))}
-					</select>
+					</div>
 				</div>
-				<nav aria-label="Settings sections" data-testid="settings-nav" className="hidden w-56 shrink-0 flex-col gap-1 overflow-y-auto border-r border-border p-3 md:flex">
+				<nav aria-label="Settings sections" data-testid="settings-nav" className="hidden w-56 shrink-0 flex-col gap-1 overflow-y-auto p-3 md:flex">
 					{nav.map((s) => (
 						<Link
 							key={s.id}
 							href={`/settings/${s.id}`}
 							data-testid={`settings-nav-${s.id}`}
 							aria-current={shown === s.id ? "page" : undefined}
-							className={`rounded-lg px-3 py-2 text-sm transition-colors ${shown === s.id ? "bg-accent font-medium text-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground"}`}
+							className={`rounded-xl px-2.5 py-2 text-base transition-colors ${shown === s.id ? "bg-card font-semibold text-foreground ring-1 ring-border" : "text-muted-foreground hover:bg-accent/70"}`}
 						>
 							{s.label}
 						</Link>
 					))}
 				</nav>
 				<main className="min-h-0 min-w-0 flex-1 overflow-y-auto">
-					<div className="mx-auto max-w-[44rem] px-4 py-8 md:px-8">
+					<div className="mx-auto max-w-[46rem] px-4 pb-12 pt-6 md:px-8 md:pt-8">
 						{error && (
 							<p role="alert" data-testid="settings-error" className="mb-4 rounded-xl border border-destructive/40 px-4 py-3 text-sm text-destructive">
 								{error}

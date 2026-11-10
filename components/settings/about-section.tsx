@@ -6,6 +6,7 @@
  */
 import { useEffect, useState } from "react";
 import type { PlatformInfo } from "@/src/core";
+import { Equipment } from "@/components/gym/equipment-img";
 import { SettingsGroup, SettingsRow, SettingsSection } from "./controls.tsx";
 import { APP_VERSION, UpdateSettings } from "./update-settings.tsx";
 
@@ -26,6 +27,13 @@ export function AboutSection({
 	return (
 		<SettingsSection title="About" testid="section-about">
 			<SettingsGroup label="Renfy" testid="group-version">
+				<div className="flex items-center gap-4 pb-3">
+					<Equipment kind="logo" size={72} />
+					<div className="min-w-0">
+						<p className="font-display text-xl font-bold leading-tight">Renfy</p>
+						<p className="text-sm text-muted-foreground">A gym for thinking and learning.</p>
+					</div>
+				</div>
 				{desktop ? (
 					<UpdateSettings autoUpdate={autoUpdate} onAutoUpdateChange={onAutoUpdateChange} />
 				) : (

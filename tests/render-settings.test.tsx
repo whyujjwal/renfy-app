@@ -41,7 +41,7 @@ describe("the shared settings dropdown trigger", () => {
 		for (const [html, id] of surfaces) {
 			const tag = tagOf(html, id);
 			const classes = tag.match(/class="([^"]+)"/)![1]!.split(" ");
-			for (const token of ["h-8", "rounded-lg", "border", "border-input", "bg-background", "px-2.5", "text-sm", "hover:border-muted-foreground/50"]) {
+			for (const token of ["h-9", "rounded-lg", "border", "border-input", "bg-background", "px-2.5", "text-sm", "hover:border-muted-foreground/50"]) {
 				assert.ok(classes.includes(token), `${id}: ${token}`);
 			}
 			assert.ok(html.includes("▾"), `${id}: shared dropdown indicator`);
@@ -61,7 +61,7 @@ describe("the shared settings dropdown trigger", () => {
 describe("Providers settings-label typography", () => {
 	it("Language uses the standard sans SettingsRow label without changing its mono trigger", () => {
 		const html = renderToStaticMarkup(<DictationLanguageSetting />);
-		assert.ok(html.includes('<span class="block text-sm text-foreground">Language</span>'));
+		assert.ok(html.includes('<span class="block text-sm font-semibold text-foreground">Language</span>'));
 		assert.ok(tagOf(html, "dictation-language").includes("text-sm"));
 	});
 
@@ -265,7 +265,7 @@ describe("AppearanceSection (thin SSR)", () => {
 
 	it("hex inputs carry the factory placeholders; prose size resolves against the factory", () => {
 		const html = renderToStaticMarkup(<AppearanceSection appearance={undefined} onSectionChange={() => {}} />);
-		assert.ok(html.includes(`placeholder="#0b1322"`));
+		assert.ok(html.includes(`placeholder="#131419"`));
 		// The reading font is the searchable dropdown now (font-menu
 		// wave): its trigger shows the factory family; the emphasis
 		// inks' empty state is "same as text" (the old hexes died with

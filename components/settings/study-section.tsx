@@ -52,7 +52,7 @@ export function StudySectionBody({
 		<SettingsSection title="Study" hint="How Renfy plans your day." testid="section-study">
 			<SettingsGroup label="Daily workout" testid="group-workout">
 				<SettingsRow label="How long is a workout?" hint="Today suggests enough steps to fill this time." testid="row-workout-minutes">
-					<div role="radiogroup" aria-label="Workout length" className="flex flex-wrap gap-1 rounded-lg border border-border bg-muted/40 p-0.5">
+					<div role="radiogroup" aria-label="Workout length" className="flex flex-wrap gap-1.5">
 						{WORKOUT_MINUTES.map((m) => {
 							const active = current.workoutMinutes === m;
 							return (
@@ -63,7 +63,7 @@ export function StudySectionBody({
 									aria-checked={active}
 									data-testid={`workout-${m}`}
 									onClick={() => onSave(composeStudy(study, { workoutMinutes: m }))}
-									className={`h-8 rounded-md px-3 text-sm font-medium transition-colors ${active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+									className={`h-8 rounded-full px-3.5 text-sm font-semibold transition-colors ${active ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground hover:bg-accent hover:text-foreground"}`}
 								>
 									{m} min
 								</button>
@@ -87,7 +87,7 @@ export function StudySectionBody({
 			</SettingsGroup>
 			<SettingsGroup label="Weekly goal" testid="group-weekly-goal">
 				<SettingsRow label="How many hours a week?" hint="Today and Progress show your week against this. It is a guide, not a rule." testid="row-weekly-hours">
-					<div role="radiogroup" aria-label="Weekly goal in hours" className="flex flex-wrap gap-1 rounded-lg border border-border bg-muted/40 p-0.5">
+					<div role="radiogroup" aria-label="Weekly goal in hours" className="flex flex-wrap gap-1.5">
 						{WEEKLY_HOURS.map((h) => {
 							const active = current.weeklyHours === h;
 							return (
@@ -98,7 +98,7 @@ export function StudySectionBody({
 									aria-checked={active}
 									data-testid={`weekly-${h}`}
 									onClick={() => onSave(composeStudy(study, { weeklyHours: h }))}
-									className={`h-8 rounded-md px-3 text-sm font-medium transition-colors ${active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+									className={`h-8 rounded-full px-3.5 text-sm font-semibold transition-colors ${active ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground hover:bg-accent hover:text-foreground"}`}
 								>
 									{h} hours
 								</button>

@@ -28,8 +28,8 @@ export function SettingsSection({
 }) {
 	return (
 		<section data-testid={testid} className="min-w-0">
-			<h2 className="font-title text-[28px] leading-tight tracking-tight text-foreground">{title}</h2>
-			{hint && <p className="mt-1 text-sm text-muted-foreground">{hint}</p>}
+			<h2 className="font-display text-[32px] font-bold leading-tight text-foreground">{title}</h2>
+			{hint && <p className="mt-1.5 text-base text-muted-foreground">{hint}</p>}
 			<div className="mt-6 flex flex-col gap-6">{children}</div>
 		</section>
 	);
@@ -50,9 +50,9 @@ export function SettingsGroup({
 }) {
 	return (
 		<div data-testid={testid} className="min-w-0 rounded-2xl border border-border bg-card p-5">
-			<h3 className="text-base font-semibold text-card-foreground">{label}</h3>
+			<h3 className="font-display text-[17px] font-bold text-card-foreground">{label}</h3>
 			{description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
-			<div className="mt-3 flex flex-col gap-2">{children}</div>
+			<div className="mt-2 flex flex-col divide-y divide-border">{children}</div>
 		</div>
 	);
 }
@@ -99,9 +99,9 @@ export function SettingsRow({
 	dimmed?: boolean;
 }) {
 	return (
-		<div data-testid={testid} className={cn("flex flex-col gap-2 py-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4", dimmed && "opacity-40")}>
+		<div data-testid={testid} className={cn("flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4", dimmed && "opacity-40")}>
 			<span className="min-w-0">
-				<span className="block text-sm text-foreground">{label}</span>
+				<span className="block text-sm font-semibold text-foreground">{label}</span>
 				{hint && <span className="mt-0.5 block text-[13px] text-muted-foreground">{hint}</span>}
 			</span>
 			{children}
@@ -123,7 +123,7 @@ export function SettingsMenuTrigger({
 		{...props}
 		disabled={disabled}
 		className={cn(
-			"flex h-8 max-w-full items-center gap-1 rounded-lg border border-input bg-background px-2.5 text-sm text-foreground transition-colors",
+			"flex h-9 max-w-full items-center gap-1 rounded-lg border border-input bg-background px-2.5 text-sm text-foreground transition-colors",
 			disabled || unavailable ? "cursor-not-allowed" : "hover:border-muted-foreground/50",
 			className,
 		)}
@@ -168,7 +168,7 @@ export function Toggle({
 				"relative h-4.5 w-8 shrink-0 rounded-full border border-border transition-colors",
 				// Owner (2026-09-20): on is a gray track with a WHITE disc (a full-white
 				// track was too loud); off stays the muted track.
-				checked ? "border-primary bg-primary" : "bg-muted",
+				checked ? "border-primary bg-primary" : "bg-secondary",
 				disabled && "cursor-not-allowed",
 			)}
 		>
@@ -221,7 +221,7 @@ export function ThinSelect({
 			disabled={disabled}
 			onChange={(e) => onChange(e.target.value)}
 			className={cn(
-				"h-8 max-w-full rounded-lg border border-input bg-background px-2 text-sm text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+				"h-9 max-w-full rounded-lg border border-input bg-background px-2 text-sm text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
 				disabled && "cursor-not-allowed",
 			)}
 		>
@@ -280,7 +280,7 @@ export function CommitInput({
 					e.currentTarget.blur();
 				}
 			}}
-			className="h-8 w-full max-w-full rounded-lg border border-input bg-background px-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:w-40"
+			className="h-9 w-full max-w-full rounded-lg border border-input bg-background px-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:w-40"
 		/>
 	);
 }
