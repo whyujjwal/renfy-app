@@ -27,9 +27,9 @@ const view = (over: Partial<ProfileView> = {}): ProfileView => ({
 	hoursPerWeek: 3.2,
 	...over,
 });
-const render = (v: ProfileView, o: { hosted?: boolean; shared?: string[]; name?: string } = {}) =>
+const render = (v: ProfileView, o: { hosted?: boolean; shared?: string[]; name?: string; fallback?: string } = {}) =>
 	renderToStaticMarkup(
-		<ProfileViewPage view={v} settings={{ ...EMPTY_PROFILE_SETTINGS, name: o.name ?? "", sharedTakeaways: o.shared ?? [] }} hosted={o.hosted ?? false} today="2026-11-10" />,
+		<ProfileViewPage view={v} settings={{ ...EMPTY_PROFILE_SETTINGS, name: o.name ?? "", sharedTakeaways: o.shared ?? [] }} hosted={o.hosted ?? false} today="2026-11-10" fallbackName={o.fallback} />,
 	);
 
 describe("profile page", () => {
@@ -84,11 +84,38 @@ describe("profile page", () => {
 		assert.equal((html.match(/>Shared</g) ?? []).length, 1);
 		assert.match(html, /data-testid="profile-calendar"/);
 	});
-	it("says so honestly when there is nothing yet", () => {
+	it("invites a brand new learner and hides the map, calendar and the showed-up line", () => {
 		const html = render(view({ topics: [], tracks: [], takeaways: [], days: [], since: null, hoursPerWeek: 0 }));
 		assert.match(html, /data-testid="profile-empty"/);
-		assert.match(html, /Finish a section and its first review, and your profile starts here\./);
+		assert.match(html, /Your profile fills in as you train\. Finish a section and it shows up here\./);
+		assert.match(html, /href="\/"/);
 		assert.doesNotMatch(html, /data-testid="profile-map"/);
+		assert.doesNotMatch(html, /data-testid="profile-calendar"/);
+		assert.doesNotMatch(html, /Showed up/);
 		assert.doesNotMatch(html, /Training here since/);
+		assert.doesNotMatch(html, />\?</);
+	});
+	it("says section in the singular when there is one", () => {
+		const html = render(view({ topics: [topic(1, { sections: 1, finished: 1 }), topic(2, { sections: 4, finished: 2 })] }));
+		assert.match(html, /1 of 1 section finished/);
+		assert.match(html, /2 of 4 sections finished/);
+	});
+	it("greets with the Settings name when there is no profile name", () => {
+		const html = render(view(), { fallback: "Maya" });
+		assert.match(html, />Maya</);
+		assert.doesNotMatch(html, /Add your name in/);
+		assert.match(render(view(), { name: "Sam", fallback: "Maya" }), />Sam</);
+		assert.match(render(view()), /Add your name in/);
+	});
+	it("groups the map by track, each with its own label and labelled dots", () => {
+		const v = view({
+			topics: [topic(1), topic(2, { label: "fading" }), topic(3, { id: "u:1", trackId: "u", name: "Joins" })],
+			tracks: [...view().tracks, { id: "u", title: "SQL with SQLBolt", done: 1, total: 2, line: "x", lastActiveOn: "2026-11-09" }],
+		});
+		const html = render(v);
+		assert.equal((html.match(/data-testid="profile-map-track"/g) ?? []).length, 2);
+		assert.match(html, /SQL with SQLBolt/);
+		assert.match(html, /aria-label="Topic 2: Fading"/);
+		assert.match(html, /aria-label="2026-11-09: studied"/);
 	});
 });

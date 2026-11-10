@@ -9,6 +9,7 @@
  * `ProfileViewPage` is pure props in, markup out (the render-test seam).
  */
 import Link from "next/link";
+import { User } from "lucide-react";
 import { TopBar } from "@/components/top-bar";
 import { Equipment } from "@/components/gym/equipment-img";
 import { addDays, hoursLine, showedUp, TOPIC_LABELS, type ProfileSettings, type ProfileTopic, type ProfileView, type TopicLabel } from "@/src/core";
@@ -45,13 +46,12 @@ function Stage() {
 	);
 }
 
-function Header({ view, settings, hosted, today }: { view: ProfileView; settings: ProfileSettings; hosted: boolean; today: string }) {
-	const name = settings.name.trim();
+function Header({ view, settings, hosted, today, name, fresh }: { view: ProfileView; settings: ProfileSettings; hosted: boolean; today: string; name: string; fresh: boolean }) {
 	return (
 		<section data-testid="profile-header" className={card}>
 			<div className="flex items-start gap-4">
 				<div data-testid="profile-initial" aria-hidden="true" className="font-display flex size-14 shrink-0 items-center justify-center rounded-full bg-primary text-2xl font-bold text-primary-foreground">
-					{name ? [...name][0]!.toUpperCase() : "?"}
+					{name ? [...name][0]!.toUpperCase() : <User className="size-7" strokeWidth={1.75} />}
 				</div>
 				<div className="min-w-0 flex-1">
 					{name ? (
@@ -63,9 +63,11 @@ function Header({ view, settings, hosted, today }: { view: ProfileView; settings
 					)}
 					{settings.bio && <p className="mt-1 break-words text-base text-muted-foreground">{settings.bio}</p>}
 					{view.since && <p className="mt-2 text-sm text-muted-foreground">{sinceLine(view.since)}</p>}
-					<p className="mt-1 text-sm text-muted-foreground">
-						{showedUp(view.days, today)} {hoursLine(view.hoursPerWeek)}
-					</p>
+					{!fresh && (
+						<p className="mt-1 text-sm text-muted-foreground">
+							{showedUp(view.days, today)} {hoursLine(view.hoursPerWeek)}
+						</p>
+					)}
 					{!hosted && <p data-testid="profile-desktop-note" className="mt-3 text-sm text-muted-foreground">Publishing your profile needs hosted Renfy.</p>}
 				</div>
 			</div>
@@ -88,7 +90,7 @@ function TopicRow({ t }: { t: ProfileTopic }) {
 					<span data-testid="profile-marker" className="absolute -top-1 h-4 w-0.5 -translate-x-1/2 rounded-full bg-foreground" style={{ left: `${Math.round(t.marker * 100)}%` }} />
 				)}
 			</div>
-			<p className="mt-1 text-[13px] text-muted-foreground">{t.finished} of {t.sections} sections finished</p>
+			<p className="mt-1 text-[13px] text-muted-foreground">{t.finished} of {t.sections} {t.sections === 1 ? "section" : "sections"} finished</p>
 		</li>
 	);
 }
@@ -120,6 +122,15 @@ function Empty() {
 	);
 }
 
+function Invite() {
+	return (
+		<section data-testid="profile-empty" className={card}>
+			<p className="text-base text-muted-foreground">Your profile fills in as you train. Finish a section and it shows up here.</p>
+			<Link href="/" className="mt-3 inline-block text-base font-semibold text-primary underline-offset-2 hover:underline">Go to Today</Link>
+		</section>
+	);
+}
+
 function Tracks({ view, today }: { view: ProfileView; today: string }) {
 	const from = addDays(today, -30);
 	const live = view.tracks.filter((t) => t.lastActiveOn !== null && t.lastActiveOn >= from);
@@ -145,50 +156,43 @@ function Tracks({ view, today }: { view: ProfileView; today: string }) {
 	);
 }
 
-const DOT_FILL: Record<TopicLabel, { fill: string; opacity: number }> = {
-	solid: { fill: "var(--primary)", opacity: 1 },
-	building: { fill: "var(--primary)", opacity: 0.55 },
-	fading: { fill: "var(--warning)", opacity: 1 },
-	"just-started": { fill: "var(--muted-foreground)", opacity: 0.45 },
+const DOT_CLASS: Record<TopicLabel, string> = {
+	solid: "bg-primary",
+	building: "bg-primary/55",
+	fading: "bg-warning",
+	"just-started": "bg-muted-foreground/45",
 };
-const radius = (sections: number) => Math.min(14, 5 + 2 * Math.sqrt(Math.max(0, sections)));
+/** Diameter in px: more sections, a bigger dot. */
+const diameter = (sections: number) => Math.round(2 * Math.min(14, 5 + 2 * Math.sqrt(Math.max(0, sections))));
 const chapterOf = (t: ProfileTopic) => Number(t.id.slice(t.trackId.length + 1)) || 0;
 
 function TopicMap({ view }: { view: ProfileView }) {
 	const titles = new Map(view.tracks.map((t) => [t.id, t.title]));
 	const order = [...new Set(view.topics.map((t) => t.trackId))];
-	const STEP = 44;
-	const GAP = 36;
-	let x = 20;
-	const groups = order.map((id) => {
-		const topics = view.topics.filter((t) => t.trackId === id).sort((a, b) => chapterOf(a) - chapterOf(b));
-		const dots = topics.map((t, i) => ({ t, cx: x + i * STEP }));
-		const start = x;
-		x += Math.max(0, topics.length - 1) * STEP + GAP;
-		return { id, dots, start };
-	});
-	const width = Math.max(120, x - GAP + 20);
+	const groups = order.map((id) => ({
+		id,
+		topics: view.topics.filter((t) => t.trackId === id).sort((a, b) => chapterOf(a) - chapterOf(b)),
+	}));
 	return (
 		<section data-testid="profile-map" className={card}>
 			<h2 className={sectionTitle}>My map</h2>
 			<p className="mt-1 text-sm text-muted-foreground">One dot for each topic. Bigger means more sections.</p>
-			<div className="mt-4 overflow-x-auto">
-				<svg width={width} height={92} viewBox={`0 0 ${width} 92`} role="img" aria-label="A map of my topics, grouped by track" className="max-w-none">
-					{groups.map((g) => (
-						<g key={g.id}>
-							{g.dots.length > 1 && (
-								<polyline points={g.dots.map((d) => `${d.cx},34`).join(" ")} fill="none" stroke="var(--border)" strokeWidth={2} />
-							)}
-							{g.dots.map(({ t, cx }) => (
-								<circle key={t.id} cx={cx} cy={34} r={radius(t.sections)} fill={DOT_FILL[t.label].fill} fillOpacity={DOT_FILL[t.label].opacity}>
-									<title>{`${t.name}: ${TOPIC_LABELS[t.label]}`}</title>
-								</circle>
-							))}
-							<text x={g.start - 12} y={80} fontSize={12} fill="var(--muted-foreground)">{(titles.get(g.id) ?? "").slice(0, 28)}</text>
-						</g>
-					))}
-				</svg>
-			</div>
+			<ul className="mt-4 space-y-4">
+				{groups.map((g) => (
+					<li key={g.id} data-testid="profile-map-track">
+						<p className="break-words text-[15px] font-semibold">{titles.get(g.id) ?? g.id}</p>
+						<div className="mt-2 flex flex-wrap items-center gap-2">
+							{g.topics.map((t) => {
+								const d = diameter(t.sections);
+								const text = `${t.name}: ${TOPIC_LABELS[t.label]}`;
+								return (
+									<span key={t.id} role="img" aria-label={text} title={text} className={`inline-block shrink-0 rounded-full ${DOT_CLASS[t.label]}`} style={{ width: d, height: d }} />
+								);
+							})}
+						</div>
+					</li>
+				))}
+			</ul>
 		</section>
 	);
 }
@@ -216,26 +220,52 @@ function Takeaways({ view, settings }: { view: ProfileView; settings: ProfileSet
 }
 
 const WEEKS = 26;
+const LEVEL_WORDS = ["did not study", "studied a little", "studied"];
 function Calendar({ view, today }: { view: ProfileView; today: string }) {
-	// Monday of the week 25 weeks back, then one cell a day up to today.
+	// Monday of the week 25 weeks back; weeks before the learner started are left out.
 	const dow = (new Date(`${today}T12:00:00`).getDay() + 6) % 7;
-	const start = addDays(today, -dow - (WEEKS - 1) * 7);
+	let start = addDays(today, -dow - (WEEKS - 1) * 7);
+	if (view.since) {
+		const first = `${view.since}-01`;
+		const firstDow = (new Date(`${first}T12:00:00`).getDay() + 6) % 7;
+		const firstMonday = addDays(first, -firstDow);
+		if (firstMonday > start) start = firstMonday;
+	}
 	const level = new Map(view.days.map((d) => [d.day, d.level]));
-	const cells: { day: string; level: number }[] = [];
-	for (let i = 0; i < WEEKS * 7; i++) {
+	const cells: { day: string; level: number; week: number; row: number }[] = [];
+	const months: { week: number; label: string }[] = [];
+	let seen = "";
+	for (let i = 0; ; i++) {
 		const day = addDays(start, i);
 		if (day > today) break;
-		cells.push({ day, level: level.get(day) ?? 0 });
+		const week = Math.floor(i / 7);
+		if (!view.since || day >= `${view.since}-01`) cells.push({ day, level: level.get(day) ?? 0, week, row: i % 7 });
+		const month = day.slice(0, 7);
+		if (month !== seen && i % 7 === 0 && (day.slice(8) <= "07" || months.length === 0)) {
+			months.push({ week, label: SHORT_MONTHS[Number(day.slice(5, 7)) - 1] ?? "" });
+			seen = month;
+		}
 	}
+	if (months.length > 1 && months[1]!.week - months[0]!.week < 3) months.shift();
+	const weeks = Math.floor((new Date(`${today}T12:00:00`).getTime() - new Date(`${start}T12:00:00`).getTime()) / 86400000 / 7) + 1;
+	const cols = { gridTemplateColumns: `repeat(${weeks}, minmax(0, 1fr))` };
 	const shade = ["bg-secondary", "bg-primary/45", "bg-primary"];
 	return (
 		<section data-testid="profile-calendar" className={card}>
 			<h2 className={sectionTitle}>Showing up</h2>
-			<div className="mt-4 overflow-x-auto">
-				<div className="grid grid-flow-col grid-rows-7 gap-1" style={{ gridTemplateColumns: `repeat(${WEEKS}, 14px)`, gridAutoColumns: "14px" }}>
-					{cells.map((c) => (
-						<span key={c.day} data-level={c.level} title={c.day} className={`size-3.5 rounded-[3px] ${shade[c.level]}`} />
+			<div className="mt-4">
+				<div className="grid h-5 gap-x-[3px] text-xs text-muted-foreground sm:gap-x-1" style={cols}>
+					{months.map((m) => (
+						<span key={`${m.week}-${m.label}`} style={{ gridColumnStart: m.week + 1 }} className={`whitespace-nowrap ${m.week >= weeks - 2 ? "justify-self-end" : ""}`}>{m.label}</span>
 					))}
+				</div>
+				<div role="group" aria-label={`Study in the last ${weeks} weeks`} className="grid gap-[3px] sm:gap-1" style={cols}>
+					{cells.map((c) => {
+						const text = `${c.day}: ${LEVEL_WORDS[c.level] ?? LEVEL_WORDS[0]}`;
+						return (
+							<span key={c.day} role="img" aria-label={text} title={text} data-level={c.level} style={{ gridColumn: c.week + 1, gridRow: c.row + 1 }} className={`aspect-square rounded-[3px] ${shade[c.level]}`} />
+						);
+					})}
 				</div>
 			</div>
 		</section>
@@ -243,7 +273,9 @@ function Calendar({ view, today }: { view: ProfileView; today: string }) {
 }
 
 /** The page body: pure props in, markup out. */
-export function ProfileViewPage({ view, settings, hosted, today }: { view: ProfileView; settings: ProfileSettings; hosted: boolean; today: string }) {
+export function ProfileViewPage({ view, settings, hosted, today, fallbackName = "" }: { view: ProfileView; settings: ProfileSettings; hosted: boolean; today: string; fallbackName?: string }) {
+	const name = settings.name.trim() || fallbackName.trim();
+	const fresh = view.topics.length === 0 && view.days.length === 0 && view.takeaways.length === 0;
 	return (
 		<div className="flex h-dvh flex-col">
 			<TopBar>
@@ -254,12 +286,18 @@ export function ProfileViewPage({ view, settings, hosted, today }: { view: Profi
 					<div className="space-y-6">
 						<Stage />
 						<div className="mx-auto max-w-[48rem] space-y-6">
-							<Header view={view} settings={settings} hosted={hosted} today={today} />
-							{view.topics.length === 0 ? <Empty /> : <Topics view={view} />}
-							<Tracks view={view} today={today} />
-							{view.topics.length > 0 && <TopicMap view={view} />}
-							<Takeaways view={view} settings={settings} />
-							<Calendar view={view} today={today} />
+							<Header view={view} settings={settings} hosted={hosted} today={today} name={name} fresh={fresh} />
+							{fresh ? (
+								<Invite />
+							) : (
+								<>
+									{view.topics.length === 0 ? <Empty /> : <Topics view={view} />}
+									<Tracks view={view} today={today} />
+									{view.topics.length > 0 && <TopicMap view={view} />}
+									<Takeaways view={view} settings={settings} />
+									<Calendar view={view} today={today} />
+								</>
+							)}
 						</div>
 					</div>
 				</div>

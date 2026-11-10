@@ -6,6 +6,7 @@ import type { CourseView } from "../core/course.ts";
 import { buildProfile, parseProfileSettings, publicProfile, type ProfileSettings, type ProfileView } from "../core/profile.ts";
 import { localDay } from "../core/study.ts";
 import { readLogEntries } from "../store/learning-log.ts";
+import { readSettings } from "../store/settings.ts";
 import { readProfileSettings, removePublicProfile, writeProfileSettings, writePublicProfile } from "../store/profile.ts";
 import { courseViews } from "./courses.ts";
 import { isHosted } from "./platform.ts";
@@ -20,13 +21,13 @@ export function earliestDay(courses: readonly CourseView[], chatCreatedAt: reado
 	return days.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort()[0] ?? null;
 }
 
-export function profileView(now = new Date()): { view: ProfileView; settings: ProfileSettings; hosted: boolean } {
+export function profileView(now = new Date()): { view: ProfileView; settings: ProfileSettings; hosted: boolean; learnerName: string } {
 	const summaries = stores.chatStore.listChats();
 	const courses = courseViews({ includeArchived: true }, summaries);
 	const log = readLogEntries();
 	const firstDay = earliestDay(courses, summaries.map((c) => c.createdAt), log.map((e) => e.day));
 	const view = buildProfile({ courses, progress: progressView(now), today: localDay(now), firstDay });
-	return { view, settings: readProfileSettings(), hosted: isHosted() };
+	return { view, settings: readProfileSettings(), hosted: isHosted(), learnerName: readSettings()?.study?.learnerName ?? "" };
 }
 
 export interface SaveContext {
