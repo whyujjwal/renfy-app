@@ -39,7 +39,7 @@ a:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:1
 .final .btn:focus-visible{outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 3px #15161b}
 
 /* top bar */
-.top{position:sticky;top:0;z-index:20;background:var(--page);background:color-mix(in srgb,var(--page) 78%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.top{position:sticky;top:0;z-index:20;background:var(--page);background:color-mix(in srgb,var(--page) 78%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);border-bottom:1px solid var(--line);border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
 .nav{display:flex;align-items:center;justify-content:space-between;height:64px}
 .brand{display:flex;align-items:center;gap:4px;font:600 22px "Bricolage Grotesque","Instrument Sans",ui-sans-serif,system-ui,sans-serif;letter-spacing:-.04em}
 .brand svg{width:34px;height:34px}
@@ -49,7 +49,7 @@ a:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:1
 .btn.blue{background:var(--blue);color:#fff;border-color:var(--blue)}
 .btn.big{height:52px;padding:0 26px;font-size:17px}
 .btn.text{background:transparent;border-color:transparent;color:var(--ink)}
-.btn.text span{border-bottom:1px solid color-mix(in srgb,var(--ink) 40%,transparent)}
+.btn.text span{border-bottom:1px solid var(--ink);border-bottom:1px solid color-mix(in srgb,var(--ink) 40%,transparent)}
 
 /* hero */
 .hero{position:relative;overflow:hidden;text-align:center;padding:92px 0 0;min-height:700px}
@@ -73,7 +73,7 @@ a:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:1
 .c-note{right:3.5%;top:64px;width:262px;rotate:4deg}
 .c-note p{font-size:17.5px}
 .c-cover{left:10%;top:452px;width:200px;rotate:5deg;padding:12px;-webkit-mask-image:linear-gradient(#000 52%,transparent 96%);mask-image:linear-gradient(#000 52%,transparent 96%)}
-.mini{position:relative;height:150px;border-radius:8px;background-color:var(--t-sky);background-image:repeating-linear-gradient(135deg,transparent 0 9px,color-mix(in srgb,var(--ink) 6%,transparent) 9px 10px);overflow:hidden;padding:12px}
+.mini{position:relative;height:150px;border-radius:8px;background-color:var(--t-sky);background-image:repeating-linear-gradient(135deg,transparent 0 9px,var(--line) 9px 10px);background-image:repeating-linear-gradient(135deg,transparent 0 9px,color-mix(in srgb,var(--ink) 6%,transparent) 9px 10px);overflow:hidden;padding:12px}
 .mini b{font:600 28px/1 "Bricolage Grotesque",sans-serif;letter-spacing:-.04em}
 .mini img{position:absolute;right:-8px;bottom:-14px;width:96px;rotate:-8deg}
 .c-pill{right:9%;top:330px;display:flex;align-items:center;gap:12px;padding:10px 16px;border-radius:14px;background:var(--pillbg);color:var(--pillink);border-color:color-mix(in srgb,#fff 14%,transparent);rotate:-2deg;white-space:nowrap}
@@ -117,7 +117,7 @@ h2{font-size:clamp(34px,4.7vw,60px);margin-top:12px}
 
 /* cover cards (sets) */
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:48px}
-.cv{display:flex;flex-direction:column;border-radius:12px;background:var(--c);padding:16px 16px 18px;border:1px solid color-mix(in srgb,var(--ink) 6%,transparent)}
+.cv{display:flex;flex-direction:column;border-radius:12px;background:var(--c);padding:16px 16px 18px;border:1px solid var(--line);border:1px solid color-mix(in srgb,var(--ink) 6%,transparent)}
 .cv .pic{height:210px;border-radius:8px;background:var(--c);background:color-mix(in srgb,var(--c) 100%,var(--mix) 6%);display:grid;place-items:center;overflow:hidden}
 .cv .pic img{height:78%;width:auto;filter:drop-shadow(0 16px 14px rgb(30 50 140/.2))}
 .cv h3{font-size:27px;margin:22px 4px 0}
@@ -129,17 +129,17 @@ h2{font-size:clamp(34px,4.7vw,60px);margin-top:12px}
 
 /* tracks */
 .tracks{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:44px}
-.tk{position:relative;border-radius:12px;background:var(--c);padding:14px 14px 16px;border:1px solid color-mix(in srgb,var(--ink) 6%,transparent);display:flex;flex-direction:column}
+.tk{position:relative;border-radius:12px;background:var(--c);padding:14px 14px 16px;border:1px solid var(--line);border:1px solid color-mix(in srgb,var(--ink) 6%,transparent);display:flex;flex-direction:column}
 .folder{position:relative;margin-top:12px;aspect-ratio:1/1.02}
 .folder::before{content:"";position:absolute;left:0;top:-12px;width:42%;height:16px;border-radius:7px 7px 0 0;background:var(--c);background:color-mix(in srgb,var(--c),var(--mix) 9%)}
 .face{position:absolute;inset:0;border-radius:0 8px 8px 8px;overflow:hidden;background:var(--c);background:color-mix(in srgb,var(--c),var(--mix) 9%);padding:14px}
-.p1 .face{background-image:repeating-linear-gradient(135deg,transparent 0 9px,color-mix(in srgb,var(--ink) 6%,transparent) 9px 10px)}
-.p2 .face{background-image:radial-gradient(color-mix(in srgb,var(--ink) 11%,transparent) 1.2px,transparent 1.6px);background-size:14px 14px}
-.p3 .face{background-image:linear-gradient(color-mix(in srgb,var(--ink) 6%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--ink) 6%,transparent) 1px,transparent 1px);background-size:16px 16px}
+.p1 .face{background-image:repeating-linear-gradient(135deg,transparent 0 9px,var(--line) 9px 10px);background-image:repeating-linear-gradient(135deg,transparent 0 9px,color-mix(in srgb,var(--ink) 6%,transparent) 9px 10px)}
+.p2 .face{background-image:radial-gradient(var(--line) 1.2px,transparent 1.6px);background-image:radial-gradient(color-mix(in srgb,var(--ink) 11%,transparent) 1.2px,transparent 1.6px);background-size:14px 14px}
+.p3 .face{background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-image:linear-gradient(color-mix(in srgb,var(--ink) 6%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--ink) 6%,transparent) 1px,transparent 1px);background-size:16px 16px}
 .face b{position:relative;display:block;max-width:82%;font:600 clamp(20px,2.1vw,27px)/1.02 "Bricolage Grotesque",sans-serif;letter-spacing:-.045em}
 .face img{position:absolute;right:-10%;bottom:-8%;width:52%;rotate:-9deg;filter:drop-shadow(0 10px 10px rgb(30 50 140/.22))}
 .tk .chip{margin-top:14px;align-self:flex-start;background:var(--card);background:color-mix(in srgb,var(--card) 55%,transparent);border-color:color-mix(in srgb,var(--ink) 10%,transparent)}
-.tk.own{background:transparent;border:1.5px dashed color-mix(in srgb,var(--ink) 28%,transparent)}
+.tk.own{background:transparent;border:1.5px dashed var(--line);border:1.5px dashed color-mix(in srgb,var(--ink) 28%,transparent)}
 .tk.own .face{background:var(--wash);background:color-mix(in srgb,var(--blue) 9%,transparent);display:flex;flex-direction:column;justify-content:flex-end;gap:12px}
 .tk.own .folder::before{background:var(--wash);background:color-mix(in srgb,var(--blue) 9%,transparent)}
 .tk.own b{max-width:none;font-size:clamp(20px,2.1vw,27px)}
@@ -343,7 +343,8 @@ const SETS: Array<[string, string, string, string, string[], string, string]> = 
 	["sky", "dumbbell", "Try it yourself", "Practise", ["Three problems on the last section", "Hints when you are stuck", "Never the spoiler"], "about 10 min", "Practise"],
 ];
 
-export function landingPage(opts: { sourceUrl?: string } = {}): string {
+export function landingPage(opts: { sourceUrl?: string; signups?: "invite" | "open" | "closed" } = {}): string {
+	const open = opts.signups === "open";
 	const src = safeSourceUrl(opts.sourceUrl);
 	const sourceLi = src ? `<li><a href="${esc(src)}">Source code</a></li>` : "";
 	const marqueeItems = SUBJECTS.map((s) => `<li>${BOOK}${esc(s)}</li>`).join("");
@@ -370,7 +371,7 @@ export function landingPage(opts: { sourceUrl?: string } = {}): string {
 	const body = `
 <header class="top"><div class="wrap nav">
  <a class="brand" href="/" aria-label="Renfy home">${LOGO_SVG}Renfy</a>
- <div class="nav-r"><a class="btn pill-o" href="/auth/sign-in">Sign in</a><a class="btn pill-o blue" href="/auth/join">I have an invite</a></div>
+ <div class="nav-r"><a class="btn pill-o" href="/auth/sign-in">Sign in</a><a class="btn pill-o blue" href="/auth/join">${open ? "Join" : "I have an invite"}</a></div>
 </div></header>
 
 <main>
@@ -379,8 +380,8 @@ export function landingPage(opts: { sourceUrl?: string } = {}): string {
   <span class="pill"><i></i>A gym for thinking and learning</span>
   <h1>Train your<br><span class="slot"><b>mind</b><b aria-hidden="true">memory</b><b aria-hidden="true">maths</b><b aria-hidden="true">code</b><b aria-hidden="true">logic</b></span> daily.</h1>
   <p class="lede">Renfy turns anything you want to learn into a short daily workout, with a patient coach beside you and a memory that won't let it fade.</p>
-  <div class="cta"><a class="btn blue big" href="/auth/join">Start with an invite</a><a class="btn text big" href="/auth/sign-in"><span>Sign in</span></a></div>
-  <p class="note">Invite only for now. One workout a day, 15 to 60 minutes.</p>
+  <div class="cta"><a class="btn blue big" href="/auth/join">${open ? "Create an account" : "Start with an invite"}</a><a class="btn text big" href="/auth/sign-in"><span>Sign in</span></a></div>
+  <p class="note">${open ? "Free to join." : "Invite only for now."} One workout a day, 15 to 60 minutes.</p>
  </div>
  <div class="cards" aria-hidden="true">
   <div class="pc c-review"><span class="mono">Review · Linear algebra 2.3</span><p>Why does a determinant of zero mean the matrix flattens space?</p><div class="rrow"><span class="chip">Show answer</span><span class="mono">due today</span></div></div>
@@ -471,14 +472,14 @@ export function landingPage(opts: { sourceUrl?: string } = {}): string {
  <img class="a" src="/site/kettlebell-sun.webp" width="256" height="256" alt=""><img class="b" src="/site/dumbbell.webp" width="400" height="400" alt="">
  <h2>Your first set is waiting.</h2>
  <p>Fifteen minutes today is enough to start.</p>
- <div class="cta"><a class="btn big" href="/auth/join">Start with an invite</a><a class="btn big line" href="/auth/sign-in">Sign in</a></div>
+ <div class="cta"><a class="btn big" href="/auth/join">${open ? "Create an account" : "Start with an invite"}</a><a class="btn big line" href="/auth/sign-in">Sign in</a></div>
 </div>
 </div>
 </main>
 
 <footer class="foot-site"><div class="wrap"><div class="fg">
  <div><a class="brand" href="/" aria-label="Renfy home">${LOGO_SVG}Renfy</a><p>A gym for thinking and learning. One short workout a day, and a memory that keeps it.</p></div>
- <div><p class="fh">Renfy</p><ul><li><a href="/auth/sign-in">Sign in</a></li><li><a href="/auth/join">Join with an invite</a></li></ul></div>
+ <div><p class="fh">Renfy</p><ul><li><a href="/auth/sign-in">Sign in</a></li><li><a href="/auth/join">${open ? "Create an account" : "Join with an invite"}</a></li></ul></div>
  <div><p class="fh">About</p><ul><li>Built on <a href="https://github.com/amosblomqvist/learnharness">LearnHarness</a> (AGPL-3.0)</li>${sourceLi}</ul></div>
 </div></div></footer>
 `;

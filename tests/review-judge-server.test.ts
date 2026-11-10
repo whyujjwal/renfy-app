@@ -101,6 +101,13 @@ test("a failed call or a junk reply is ungraded", async () => {
 	}
 });
 
+test("a dependency that throws closes the review ungraded", async () => {
+	const chatId = reviewSession("1.1");
+	const out = await finishReview("t1", { sectionId: "1.1", chatId }, { refuse: () => { throw new Error("engine"); }, ask: async () => "" });
+	assert.ok(out.ok && out.verdict === null);
+	assert.equal(out.note, "This review is saved without a result. The tutor couldn't judge it this time.");
+});
+
 test("judging twice asks once", async () => {
 	const chatId = reviewSession("1.1");
 	let calls = 0;

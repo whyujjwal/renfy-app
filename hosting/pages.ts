@@ -131,7 +131,7 @@ function message(kind: "error" | "notice", text?: string): string {
 	return text ? `<p class="msg ${kind}" role="${kind === "error" ? "alert" : "status"}">${esc(text)}</p>` : "";
 }
 
-export function signInPage(opts: { error?: string; notice?: string; email?: string; next?: string } = {}): string {
+export function signInPage(opts: { error?: string; notice?: string; email?: string; next?: string; signups?: "invite" | "open" | "closed" } = {}): string {
 	return splitLayout(
 		"Sign in",
 		`<form method="post" action="/auth/sign-in">
@@ -141,19 +141,19 @@ ${message("error", opts.error)}${message("notice", opts.notice)}
 <label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required value="${esc(opts.email ?? "")}">
 <label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required>
 <button type="submit">Sign in</button>
-<p class="foot">New here? Renfy is invite only. <a href="/auth/join">Use your invite link</a> to join.</p></form>${TZ_TAG}`,
+<p class="foot">${opts.signups === "open" ? `New here? <a href="/auth/join">Create an account</a> to join.` : `New here? Renfy is invite only. <a href="/auth/join">Use your invite link</a> to join.`}</p></form>${TZ_TAG}`,
 		{ headline: "Pick up where you left off.", text: "Three sets a day: warm up, learn, practise. The reviews you're due are already lined up." },
 		`<p class="small">Forgot your password? Ask the person who runs this Renfy for a reset link.</p>`,
 	);
 }
 
-export function joinPage(opts: { mode: "owner" | "invite"; code?: string; error?: string; email?: string; name?: string }): string {
+export function joinPage(opts: { mode: "owner" | "invite"; open?: boolean; code?: string; error?: string; email?: string; name?: string }): string {
 	const owner = opts.mode === "owner";
 	// The owner's email is never printed here: whoever opens this page must already know it.
 	const codeField = owner
 		? `<label for="code">Setup code</label><input id="code" name="code" required autocomplete="off" spellcheck="false" aria-describedby="code-hint">
 <p class="hint" id="code-hint">Find it in the server log: run <code>docker compose logs renfy</code> and look for "setup code".</p>`
-		: `<label for="code">Invite code</label><input id="code" name="code" required autocomplete="off" value="${esc(opts.code ?? "")}">`;
+		: opts.open ? "" : `<label for="code">Invite code</label><input id="code" name="code" required autocomplete="off" value="${esc(opts.code ?? "")}">`;
 	return splitLayout(
 		owner ? "Set up Renfy" : "Join Renfy",
 		`<form method="post" action="/auth/join">

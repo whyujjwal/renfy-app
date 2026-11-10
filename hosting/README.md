@@ -86,6 +86,7 @@ Each person can claim an address (their `@name`) in **Settings**, then **Profile
 
 When a person turns their profile public (Settings, then Profile), their page is served at `/@name` to anyone, with no sign-in. The gateway reads one small file from that person's own folder (`profile/public.json`, at most 200 KB) and draws plain HTML itself: no scripts, no cookies, no outside requests. What is on the page is only what the person chose to share.
 
+- Behind a proxy, keep `RENFY_TRUST_PROXY=1`. Without it every visitor looks like the same address and they all share one request allowance on public profile pages.
 - Pages say `noindex`, so search engines are asked to leave them out. They can be cached for 5 minutes.
 - Unknown names, switched-off or blocked people, turned-off accounts and broken files all show the same "No profile here" page.
 - You can switch any person's public profile off in **People** (**Switch off**), and back on with **Allow**.

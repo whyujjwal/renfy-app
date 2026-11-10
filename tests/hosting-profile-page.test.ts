@@ -136,6 +136,8 @@ describe("checkPublicProfile", () => {
 	it("strips bidi and zero-width characters and counts code points", () => {
 		const p = checkPublicProfile({ ...sample, name: "Ev\u202Eil\u200B\uFEFF\u2066x\u2069" })!;
 		assert.equal(p.name, "Evilx");
+		assert.equal(checkPublicProfile({ ...sample, name: "a\u061Cb\u2060c\u2064d\u00ADe" })!.name, "abcde");
+		assert.equal(checkPublicProfile({ ...sample, name: "\u2060".repeat(500) + "ok" })!.name, "ok");
 		const long = "😀".repeat(200);
 		const q = checkPublicProfile({ ...sample, topics: [{ ...sample.topics![0]!, name: long + "x" }], takeaways: [{ text: "t".repeat(600), section: long + "x", on: null }], tracks: [{ title: long + "x", done: 1, total: 2, line: long + "x", lastActiveOn: null }] })!;
 		assert.equal(Array.from(q.topics![0]!.name).length, 200);

@@ -65,6 +65,15 @@ describe("ProfileSectionBody", () => {
 		assert.doesNotMatch(html, /View my public page/);
 		assert.doesNotMatch(draw({ hosted: true, handle: "maya", settings: s, publicOn: true }), /switched off by the person/);
 	});
+	it("blocked but still on underneath: offers Keep it off; once off, only the notice", () => {
+		const s = { ...EMPTY_PROFILE_SETTINGS, name: "Maya", public: true };
+		const on = draw({ hosted: true, handle: "maya", blocked: true, settings: s, publicOn: true });
+		assert.match(on, /data-testid="profile-keep-off"[^>]*>Keep it off</);
+		assert.match(on, /If they allow it again it will come back on, unless you keep it off\./);
+		const off = draw({ hosted: true, handle: "maya", blocked: true, settings: { ...s, public: false }, publicOn: false });
+		assert.doesNotMatch(off, /profile-keep-off/);
+		assert.match(off, /switched off by the person who runs this Renfy/);
+	});
 	it("shows an address refusal by the field", () => {
 		const html = renderToStaticMarkup(
 			<ProfileSectionBody settings={EMPTY_PROFILE_SETTINGS} tracks={[]} hosted handle={null} blocked={false} publicOn={false} error={null} addressError="That address isn't available." onSave={noop} onAddress={noop} onPublic={noop} />,

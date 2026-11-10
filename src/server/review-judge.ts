@@ -111,13 +111,12 @@ export async function finishReview(courseId: string, body: unknown, deps?: Judge
 	if (saved?.verdict) return { ok: true, verdict: saved.verdict, note: saved.note ?? "", view: view() };
 
 	const ungraded = (reason: string): FinishOutcome => ({ ok: true, verdict: null, note: reason, view: view() });
-	const judge = deps ?? realDeps(chat.updatedAt);
-	const refusal = judge.refuse();
-	if (refusal) return ungraded(`${UNGRADED}: ${refusal}`);
-
 	const prompt = judgePrompt({ sectionTitle: section.title, problem: section.kind === "problem", turns: transcriptOf(chat.messages) });
 	let reply: string;
 	try {
+		const judge = deps ?? realDeps(chat.updatedAt);
+		const refusal = judge.refuse();
+		if (refusal) return ungraded(`${UNGRADED}: ${refusal}`);
 		reply = await askWithin(judge, prompt);
 	} catch (err) {
 		console.error(`[renfy] review judge failed: ${err instanceof Error ? err.message : String(err)}`);

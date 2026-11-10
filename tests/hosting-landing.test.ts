@@ -220,3 +220,25 @@ describe("page markup", () => {
 		for (const t of ["1 day", "3 days", "7 days", "14 days", "30 days", "60 days"]) assert.ok(html.includes(`>${t}<`), t);
 	});
 });
+
+describe("sign-up wording follows RENFY_SIGNUPS", () => {
+	it("invite (the default) keeps the invite wording", () => {
+		const html = landingPage({});
+		assert.ok(html.includes("I have an invite") && html.includes("Start with an invite") && !html.includes("Create an account"));
+		assert.match(signInPage(), /invite only/);
+		assert.match(joinPage({ mode: "invite" }), /Invite code/);
+	});
+	it("open says Create an account and Join, and drops the invite code", () => {
+		const html = landingPage({ signups: "open" });
+		assert.ok(html.includes("Create an account") && html.includes(">Join<") && !html.includes("invite"));
+		const si = signInPage({ signups: "open" });
+		assert.ok(si.includes("Create an account") && !/invite only/.test(si));
+		assert.ok(!joinPage({ mode: "invite", open: true }).includes("Invite code"));
+	});
+	it("the landing CSS gives every color-mix border and image a plain line before it", () => {
+		const css = /<style>([\s\S]*?)<\/style>/.exec(landingPage({}))?.[1] ?? "";
+		assert.match(css, /border-bottom:1px solid var\(--line\);border-bottom:1px solid color-mix/);
+		assert.match(css, /\.tk\.own\{[^}]*dashed var\(--line\);border:1\.5px dashed color-mix/);
+		assert.match(css, /\.p2 \.face\{background-image:radial-gradient\(var\(--line\)/);
+	});
+});

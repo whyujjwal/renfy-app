@@ -119,6 +119,12 @@ export function ProfileSectionBody({
 						>
 							<Toggle checked={publicOn && !blocked} disabled={blocked || (!ready && !publicOn)} label="Public profile" onChange={onPublic} />
 						</SettingsRow>
+						{blocked && publicOn && (
+							<p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 pb-2 text-sm text-muted-foreground">
+								<span>The person who runs this Renfy switched your public profile off. If they allow it again it will come back on, unless you keep it off.</span>
+								<button type="button" data-testid="profile-keep-off" onClick={() => onPublic(false)} className="font-semibold text-primary hover:underline">Keep it off</button>
+							</p>
+						)}
 						{publicOn && handle && !blocked && (
 							<p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 pb-2 text-sm">
 								<Link href={`/@${handle}`} target="_blank" data-testid="profile-public-link" className="font-semibold text-primary hover:underline">View my public page</Link>

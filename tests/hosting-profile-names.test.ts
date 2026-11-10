@@ -182,4 +182,22 @@ describe("gateway /hosting-api/profile", () => {
 		assert.equal((await owner.call("PATCH", `/hosting-api/members/${samId}`, { disabled: true })).body.disabled, true);
 		assert.equal((await owner.call("PATCH", `/hosting-api/members/${samId}`, { disabled: false })).body.disabled, false);
 	});
+	it("applies every field in one PATCH", async () => {
+		const both = await owner.call("PATCH", `/hosting-api/members/${samId}`, { profileBlocked: true, disabled: true, plan: "daily" });
+		assert.equal(both.status, 200);
+		assert.equal(both.body.profileBlocked, true);
+		assert.equal(both.body.disabled, true);
+		assert.equal(both.body.plan, "daily");
+		const bad = await owner.call("PATCH", `/hosting-api/members/${samId}`, { profileBlocked: false, plan: "gold" });
+		assert.equal(bad.status, 400);
+		const back = await owner.call("PATCH", `/hosting-api/members/${samId}`, { profileBlocked: false, disabled: false });
+		assert.equal(back.body.profileBlocked, false);
+		assert.equal(back.body.disabled, false);
+	});
+	it("allows ten address changes an hour and then answers 429", async () => {
+		for (let i = 0; i < 10; i++) assert.equal((await owner.call("PUT", "/hosting-api/profile", { handle: `olive-${i}` })).status, 200, String(i));
+		const over = await owner.call("PUT", "/hosting-api/profile", { handle: "olive-last" });
+		assert.equal(over.status, 429);
+		assert.ok(over.body.error);
+	});
 });

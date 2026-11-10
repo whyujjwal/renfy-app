@@ -91,6 +91,8 @@ for (const name of [
 /** Public profile pages: requests per client address per minute. */
 const PROFILE_WINDOW_MS = 60 * 1000;
 const PROFILE_MAX_PER_IP = 60;
+const ADDRESS_WINDOW_MS = 60 * 60 * 1000;
+const ADDRESS_MAX_PER_HOUR = 10;
 /** Headers for the public profile route only (it must not take the shared no-store). */
 const PROFILE_SECURITY: http.OutgoingHttpHeaders = {
 	"content-type": "text/html; charset=utf-8",
@@ -256,6 +258,7 @@ export function createGateway(config: GatewayConfig) {
 	});
 	const limiter = new Limiter();
 	const profileLimiter = new Limiter(PROFILE_WINDOW_MS);
+	const addressLimiter = new Limiter(ADDRESS_WINDOW_MS);
 	const ownerEmail = normalizeEmail(config.ownerEmail);
 	if (config.setupCode !== undefined && config.setupCode.length < 12) throw new Error("RENFY_SETUP_CODE is too short. Use at least 12 characters, or leave it out and Renfy will make one.");
 	const setupCode = config.setupCode ?? makeSetupCode();
@@ -329,7 +332,7 @@ export function createGateway(config: GatewayConfig) {
 		const ipOnlyKey = `ip|${clientIp(req)}`;
 		const now = Date.now();
 		if (limiter.recent(ipKey, now) >= RATE_MAX_PER_EMAIL_IP || limiter.recent(ipOnlyKey, now) >= RATE_MAX_PER_IP) {
-			sendHtml(res, 429, signInPage({ error: "Too many tries. Wait 15 minutes.", email, next }));
+			sendHtml(res, 429, signInPage({ error: "Too many tries. Wait 15 minutes.", email, next, signups: config.signups }));
 			return;
 		}
 		// Many failures for one email from anywhere only slow answers down; they never turn the right password away.
@@ -339,7 +342,7 @@ export function createGateway(config: GatewayConfig) {
 			limiter.fail(ipKey, now);
 			limiter.fail(emailKey, now);
 			limiter.fail(ipOnlyKey, now);
-			sendHtml(res, 401, signInPage({ error: "That email and password do not match. Check them and try again.", email, next }));
+			sendHtml(res, 401, signInPage({ error: "That email and password do not match. Check them and try again.", email, next, signups: config.signups }));
 			return;
 		}
 		limiter.clear(ipKey);
@@ -355,7 +358,7 @@ export function createGateway(config: GatewayConfig) {
 		const password = str(f.password);
 		const hasOwner = ownerExists();
 		const mode = hasOwner ? "invite" : "owner";
-		const show = (status: number, error: string) => sendHtml(res, status, joinPage({ mode, code: hasOwner ? code : "", error, email, name }));
+		const show = (status: number, error: string) => sendHtml(res, status, joinPage({ mode, open: hasOwner && config.signups === "open", code: hasOwner ? code : "", error, email, name }));
 
 		if (!hasOwner) {
 			// Guessing the setup code is limited like guessing a password.
@@ -421,14 +424,14 @@ export function createGateway(config: GatewayConfig) {
 				const user = currentUser(req);
 				const next = url.searchParams.get("next") ?? "";
 				if (user) return redirect(res, 302, safeNext(next));
-				return sendHtml(res, 200, signInPage({ next, notice: url.searchParams.get("reset") ? "Your password is changed. Sign in with the new one." : undefined }));
+				return sendHtml(res, 200, signInPage({ next, signups: config.signups, notice: url.searchParams.get("reset") ? "Your password is changed. Sign in with the new one." : undefined }));
 			}
 			if (method === "POST") return signInPost(req, res);
 		}
 		if (p === "/auth/join") {
 			if (get) {
 				const code = url.searchParams.get("code") ?? "";
-				return sendHtml(res, 200, joinPage({ mode: ownerExists() ? "invite" : "owner", code: ownerExists() ? code : "" }));
+				return sendHtml(res, 200, joinPage({ mode: ownerExists() ? "invite" : "owner", open: ownerExists() && config.signups === "open", code: ownerExists() ? code : "" }));
 			}
 			if (method === "POST") return joinPost(req, res);
 		}
@@ -515,8 +518,11 @@ export function createGateway(config: GatewayConfig) {
 				// Only the person's own address, and only the address: any other field (profileBlocked included) is ignored.
 				const handle = (await readFields(req)).handle;
 				if (typeof handle !== "string") return sendJson(res, 400, { error: "Use 3 to 30 letters, numbers or hyphens." });
+				const now = Date.now();
+				if (addressLimiter.recent(`addr|${user.id}`, now) >= ADDRESS_MAX_PER_HOUR) return sendJson(res, 429, { error: "Too many address changes. Wait an hour." });
 				const set = accounts.setHandle(user.id, handle);
 				if (!set.ok) return sendJson(res, 400, { error: set.error });
+				addressLimiter.fail(`addr|${user.id}`, now);
 				return sendJson(res, 200, view(set.user));
 			}
 		}
@@ -561,20 +567,21 @@ export function createGateway(config: GatewayConfig) {
 			if (target && parts.length === 2 && method === "PATCH") {
 				if (target.id === user.id) return sendJson(res, 400, { error: "You cannot turn off your own account." });
 				const f = await readFields(req);
-				if (f.profileBlocked !== undefined) {
-					if (typeof f.profileBlocked !== "boolean") return sendJson(res, 400, { error: "Say whether to switch the public profile off or on." });
-					return sendJson(res, 200, memberView(accounts.setProfileBlocked(target.id, f.profileBlocked) ?? target));
-				}
+				if (f.profileBlocked === undefined && f.plan === undefined && f.disabled === undefined) return sendJson(res, 400, { error: "Say whether to turn the account off or on." });
+				if (f.profileBlocked !== undefined && typeof f.profileBlocked !== "boolean") return sendJson(res, 400, { error: "Say whether to switch the public profile off or on." });
+				if (f.plan !== undefined && !(PLANS as readonly unknown[]).includes(f.plan)) return sendJson(res, 400, { error: "Choose Trial, Steady, Daily, Own key or Unlimited." });
+				if (f.disabled !== undefined && typeof f.disabled !== "boolean") return sendJson(res, 400, { error: "Say whether to turn the account off or on." });
+				let updated: User | undefined = target;
+				if (typeof f.profileBlocked === "boolean") updated = accounts.setProfileBlocked(target.id, f.profileBlocked) ?? updated;
 				if (f.plan !== undefined) {
-					if (!(PLANS as readonly unknown[]).includes(f.plan)) return sendJson(res, 400, { error: "Choose Trial, Steady, Daily, Own key or Unlimited." });
-					const changed = accounts.setPlan(target.id, f.plan as Plan);
+					updated = accounts.setPlan(target.id, f.plan as Plan) ?? updated;
 					spawner.refreshEntitlement(target.id);
-					return sendJson(res, 200, memberView(changed ?? target));
 				}
-				if (typeof f.disabled !== "boolean") return sendJson(res, 400, { error: "Say whether to turn the account off or on." });
-				const updated = accounts.setDisabled(target.id, f.disabled);
-				if (f.disabled) await spawner.stop(target.id);
-				return sendJson(res, 200, memberView(updated ?? target));
+				if (typeof f.disabled === "boolean") {
+					updated = accounts.setDisabled(target.id, f.disabled) ?? updated;
+					if (f.disabled) await spawner.stop(target.id);
+				}
+				return sendJson(res, 200, memberView(updated));
 			}
 			if (target && parts.length === 3 && c === "reset" && method === "POST") {
 				const token = accounts.createReset(target.id, 24);
@@ -670,7 +677,7 @@ export function createGateway(config: GatewayConfig) {
 	/** `/`, for a visitor who is not signed in: the landing page (or first-time setup when there is no owner yet). */
 	function landingRoute(req: http.IncomingMessage, res: http.ServerResponse): void {
 		if (!ownerExists()) return redirect(res, 302, "/auth/join");
-		const html = landingPage({ sourceUrl: config.sourceUrl });
+		const html = landingPage({ sourceUrl: config.sourceUrl, signups: config.signups });
 		res.writeHead(200, {
 			"content-type": "text/html; charset=utf-8",
 			"cache-control": "no-cache",

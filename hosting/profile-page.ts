@@ -77,7 +77,7 @@ function day(v: unknown): string | null {
 function text(v: unknown, max: number): string {
 	if (typeof v !== "string") return "";
 	// Control, bidi and zero-width characters are dropped. Caps count code points, like the writer's.
-	const clean = v.slice(0, max * 2 + 2).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, "");
+	const clean = v.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\xad\u061c\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/g, "");
 	return clean.length > max ? Array.from(clean).slice(0, max).join("") : clean;
 }
 const unit = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : null);
