@@ -31,13 +31,15 @@ p,ul{margin:0}
 ul{padding:0;list-style:none}
 a{color:inherit;text-decoration:none}
 svg{display:block}
+img{height:auto}
 .wrap{max-width:1200px;margin:0 auto;padding:0 28px}
 .mono{font-family:var(--mono);font-size:12.5px;letter-spacing:-.01em}
 a:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:10px}
 .band a:focus-visible,.final a:focus-visible{outline-color:#fff}
+.final .btn:focus-visible{outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 3px #15161b}
 
 /* top bar */
-.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--page) 78%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.top{position:sticky;top:0;z-index:20;background:var(--page);background:color-mix(in srgb,var(--page) 78%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
 .nav{display:flex;align-items:center;justify-content:space-between;height:64px}
 .brand{display:flex;align-items:center;gap:4px;font:600 22px "Bricolage Grotesque","Instrument Sans",ui-sans-serif,system-ui,sans-serif;letter-spacing:-.04em}
 .brand svg{width:34px;height:34px}
@@ -67,7 +69,7 @@ a:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:1
 .pc p{margin-top:8px;font:500 16.5px/1.35 "Bricolage Grotesque","Instrument Sans",sans-serif;letter-spacing:-.02em}
 .c-review{left:3.5%;top:76px;width:252px;rotate:-5deg}
 .rrow{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
-.chip{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:99px;border:1px solid var(--line);font:12px var(--mono);background:color-mix(in srgb,var(--wash) 60%,transparent)}
+.chip{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:99px;border:1px solid var(--line);font:12px var(--mono);background:var(--wash);background:color-mix(in srgb,var(--wash) 60%,transparent)}
 .c-note{right:3.5%;top:64px;width:262px;rotate:4deg}
 .c-note p{font-size:17.5px}
 .c-cover{left:10%;top:452px;width:200px;rotate:5deg;padding:12px;-webkit-mask-image:linear-gradient(#000 52%,transparent 96%);mask-image:linear-gradient(#000 52%,transparent 96%)}
@@ -77,17 +79,17 @@ a:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:1
 .c-pill{right:9%;top:330px;display:flex;align-items:center;gap:12px;padding:10px 16px;border-radius:14px;background:var(--pillbg);color:var(--pillink);border-color:color-mix(in srgb,#fff 14%,transparent);rotate:-2deg;white-space:nowrap}
 .c-pill .mono{color:inherit;display:inline;font-size:12px}
 .seg{display:flex;gap:3px}
-.seg i{width:5px;height:15px;border-radius:2px;background:color-mix(in srgb,#fff 24%,transparent)}
+.seg i{width:5px;height:15px;border-radius:2px;background:rgb(255 255 255/.24);background:color-mix(in srgb,#fff 24%,transparent)}
 .seg i.on{background:#fff}
 .c-str{right:4%;top:470px;width:226px;rotate:-4deg;-webkit-mask-image:linear-gradient(#000 48%,transparent 96%);mask-image:linear-gradient(#000 48%,transparent 96%)}
 .str{display:grid;grid-template-columns:1fr auto;gap:8px 12px;margin-top:10px;font-size:14.5px;font-weight:600;align-items:center}
 .str span:nth-child(even){font:500 11.5px var(--mono);color:var(--muted)}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;background:var(--blue)}
-.dot.b{background:color-mix(in srgb,var(--blue) 45%,var(--card))}
+.dot.b{background:#a9bbff;background:color-mix(in srgb,var(--blue) 45%,var(--card))}
 .dot.f{background:var(--amber)}
 
 .shot{position:relative;z-index:2;margin:64px auto 0;max-width:920px;border-radius:12px;border:1px solid var(--line);background:var(--card);box-shadow:0 40px 80px -30px rgb(30 50 140/.3),0 2px 8px rgb(0 0 0/.05);overflow:hidden}
-.shot .bar{display:flex;gap:6px;align-items:center;padding:11px 14px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--page) 60%,var(--card))}
+.shot .bar{display:flex;gap:6px;align-items:center;padding:11px 14px;border-bottom:1px solid var(--line);background:var(--page);background:color-mix(in srgb,var(--page) 60%,var(--card))}
 .shot .bar i{width:10px;height:10px;border-radius:50%;background:var(--line)}
 .shot .bar span{margin:0 auto;font:11.5px var(--mono);color:var(--muted);padding:3px 40px;border-radius:99px;background:var(--page)}
 .shot img{display:block;width:100%;height:auto}
@@ -110,18 +112,18 @@ h2,h3{letter-spacing:-.038em}
 .hero h1{letter-spacing:-.05em}
 h2{font-size:clamp(34px,4.7vw,60px);margin-top:12px}
 .sub{max-width:34rem;margin-top:16px;font-size:18.5px;color:var(--muted)}
-.ar{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.ar{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--wash);background:color-mix(in srgb,var(--ink) 9%,transparent)}
 .ar svg{width:15px;height:15px}
 
 /* cover cards (sets) */
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:48px}
 .cv{display:flex;flex-direction:column;border-radius:12px;background:var(--c);padding:16px 16px 18px;border:1px solid color-mix(in srgb,var(--ink) 6%,transparent)}
-.cv .pic{height:210px;border-radius:8px;background:color-mix(in srgb,var(--c) 100%,var(--mix) 6%);display:grid;place-items:center;overflow:hidden}
+.cv .pic{height:210px;border-radius:8px;background:var(--c);background:color-mix(in srgb,var(--c) 100%,var(--mix) 6%);display:grid;place-items:center;overflow:hidden}
 .cv .pic img{height:78%;width:auto;filter:drop-shadow(0 16px 14px rgb(30 50 140/.2))}
 .cv h3{font-size:27px;margin:22px 4px 0}
-.cv ul{margin:14px 4px 0;display:grid;gap:5px;font-size:15.5px;color:color-mix(in srgb,var(--ink) 82%,transparent)}
+.cv ul{margin:14px 4px 0;display:grid;gap:5px;font-size:15.5px;color:var(--ink);color:color-mix(in srgb,var(--ink) 82%,transparent)}
 .cv li::before{content:"+";font-family:var(--mono);margin-right:9px;opacity:.55}
-.cv .chip{margin:18px 4px 0;align-self:flex-start;background:color-mix(in srgb,var(--card) 55%,transparent);border-color:color-mix(in srgb,var(--ink) 10%,transparent)}
+.cv .chip{margin:18px 4px 0;align-self:flex-start;background:var(--card);background:color-mix(in srgb,var(--card) 55%,transparent);border-color:color-mix(in srgb,var(--ink) 10%,transparent)}
 .cv .foot{display:flex;justify-content:space-between;align-items:center;margin:auto 4px 0;padding-top:18px;font-weight:600;font-size:15.5px}
 .cv .chip+.foot{margin-top:22px}
 
@@ -129,17 +131,17 @@ h2{font-size:clamp(34px,4.7vw,60px);margin-top:12px}
 .tracks{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:44px}
 .tk{position:relative;border-radius:12px;background:var(--c);padding:14px 14px 16px;border:1px solid color-mix(in srgb,var(--ink) 6%,transparent);display:flex;flex-direction:column}
 .folder{position:relative;margin-top:12px;aspect-ratio:1/1.02}
-.folder::before{content:"";position:absolute;left:0;top:-12px;width:42%;height:16px;border-radius:7px 7px 0 0;background:color-mix(in srgb,var(--c),var(--mix) 9%)}
-.face{position:absolute;inset:0;border-radius:0 8px 8px 8px;overflow:hidden;background:color-mix(in srgb,var(--c),var(--mix) 9%);padding:14px}
+.folder::before{content:"";position:absolute;left:0;top:-12px;width:42%;height:16px;border-radius:7px 7px 0 0;background:var(--c);background:color-mix(in srgb,var(--c),var(--mix) 9%)}
+.face{position:absolute;inset:0;border-radius:0 8px 8px 8px;overflow:hidden;background:var(--c);background:color-mix(in srgb,var(--c),var(--mix) 9%);padding:14px}
 .p1 .face{background-image:repeating-linear-gradient(135deg,transparent 0 9px,color-mix(in srgb,var(--ink) 6%,transparent) 9px 10px)}
 .p2 .face{background-image:radial-gradient(color-mix(in srgb,var(--ink) 11%,transparent) 1.2px,transparent 1.6px);background-size:14px 14px}
 .p3 .face{background-image:linear-gradient(color-mix(in srgb,var(--ink) 6%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--ink) 6%,transparent) 1px,transparent 1px);background-size:16px 16px}
 .face b{position:relative;display:block;max-width:82%;font:600 clamp(20px,2.1vw,27px)/1.02 "Bricolage Grotesque",sans-serif;letter-spacing:-.045em}
 .face img{position:absolute;right:-10%;bottom:-8%;width:52%;rotate:-9deg;filter:drop-shadow(0 10px 10px rgb(30 50 140/.22))}
-.tk .chip{margin-top:14px;align-self:flex-start;background:color-mix(in srgb,var(--card) 55%,transparent);border-color:color-mix(in srgb,var(--ink) 10%,transparent)}
+.tk .chip{margin-top:14px;align-self:flex-start;background:var(--card);background:color-mix(in srgb,var(--card) 55%,transparent);border-color:color-mix(in srgb,var(--ink) 10%,transparent)}
 .tk.own{background:transparent;border:1.5px dashed color-mix(in srgb,var(--ink) 28%,transparent)}
-.tk.own .face{background:color-mix(in srgb,var(--blue) 9%,transparent);display:flex;flex-direction:column;justify-content:flex-end;gap:12px}
-.tk.own .folder::before{background:color-mix(in srgb,var(--blue) 9%,transparent)}
+.tk.own .face{background:var(--wash);background:color-mix(in srgb,var(--blue) 9%,transparent);display:flex;flex-direction:column;justify-content:flex-end;gap:12px}
+.tk.own .folder::before{background:var(--wash);background:color-mix(in srgb,var(--blue) 9%,transparent)}
 .tk.own b{max-width:none;font-size:clamp(20px,2.1vw,27px)}
 .goal{position:relative;font-size:13.5px;line-height:1.4;padding:9px 11px;border-radius:8px;background:var(--card);border:1px solid var(--line);color:var(--muted)}
 
@@ -151,8 +153,8 @@ h2{font-size:clamp(34px,4.7vw,60px);margin-top:12px}
 .tile .meta span{font-size:11.5px;opacity:.75}
 .tile img{position:absolute;left:50%;top:15%;width:54%;translate:-50% 0;filter:drop-shadow(0 18px 16px rgb(20 30 70/.22))}
 .tile h3{font-size:34px;letter-spacing:-.05em}
-.tile p{margin-top:4px;font-size:14.5px;line-height:1.35;max-width:15rem;padding-right:34px;color:color-mix(in srgb,var(--ink) 78%,transparent)}
-.tile .go{position:absolute;right:16px;bottom:16px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--ink) 12%,transparent)}
+.tile p{margin-top:4px;font-size:14.5px;line-height:1.35;max-width:15rem;padding-right:34px;color:var(--ink);color:color-mix(in srgb,var(--ink) 78%,transparent)}
+.tile .go{position:absolute;right:16px;bottom:16px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--card);background:color-mix(in srgb,var(--ink) 12%,transparent)}
 .tile .go svg{width:17px;height:17px}
 
 /* memory band */
@@ -169,6 +171,7 @@ h2{font-size:clamp(34px,4.7vw,60px);margin-top:12px}
 /* profile board */
 .split{display:grid;grid-template-columns:1.05fr 1fr;gap:64px;align-items:center}
 .board{position:relative;border-radius:14px;background-color:var(--cork);background-image:radial-gradient(rgb(0 0 0/.09) 1px,transparent 1.6px),radial-gradient(rgb(255 255 255/.07) 1px,transparent 1.6px);background-size:9px 9px,13px 13px;background-position:0 0,4px 5px;padding:56px 44px 150px;box-shadow:inset 0 0 0 1px rgb(0 0 0/.1),inset 0 2px 10px rgb(0 0 0/.12)}
+.ex{position:absolute;left:16px;top:12px;z-index:2;padding:3px 10px;border-radius:99px;background:var(--card);color:var(--ink);box-shadow:0 2px 6px rgb(0 0 0/.18)}
 .sheet{position:absolute;left:26px;right:34px;top:26px;bottom:48px;rotate:1.6deg;background-color:var(--sheet);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:18px 18px;box-shadow:0 8px 22px rgb(0 0 0/.18)}
 .prof{position:relative;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:26px 26px 24px;box-shadow:0 20px 40px -14px rgb(0 0 0/.35);rotate:-1.2deg}
 .prof::before{content:"";position:absolute;left:50%;top:-10px;width:17px;height:17px;margin-left:-8px;border-radius:50%;background:var(--blue);box-shadow:0 3px 5px rgb(0 0 0/.35),inset -2px -2px 3px rgb(0 0 0/.25),inset 2px 2px 3px rgb(255 255 255/.35)}
@@ -183,7 +186,7 @@ h2{font-size:clamp(34px,4.7vw,60px);margin-top:12px}
 .topic.build .t i{opacity:.55}
 .topic.fade .t i{background:var(--amber)}
 .topic small{font:12px var(--mono);color:var(--muted);text-align:right}
-.honest{margin-top:22px;padding:14px 16px;border-radius:10px;background:color-mix(in srgb,var(--wash) 70%,transparent);font-size:15.5px}
+.honest{margin-top:22px;padding:14px 16px;border-radius:10px;background:var(--wash);background:color-mix(in srgb,var(--wash) 70%,transparent);font-size:15.5px}
 .stick{position:absolute;width:196px;padding:16px 16px 18px;color:var(--stickyink);background:var(--sticky);font:500 15.5px/1.35 "Instrument Sans",sans-serif;box-shadow:0 10px 18px -6px rgb(0 0 0/.4)}
 .stick small{display:block;margin-bottom:6px;font:11.5px var(--mono);opacity:.7}
 .s1{left:22px;bottom:18px;rotate:-4deg}
@@ -208,7 +211,7 @@ h2{font-size:clamp(34px,4.7vw,60px);margin-top:12px}
 .foot-site{margin-top:120px;border-top:1px solid var(--line);padding:56px 0 48px}
 .fg{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:40px}
 .fg p{margin-top:14px;max-width:20rem;font-size:15px;color:var(--muted)}
-.fg h4{margin:0 0 14px;font:500 12.5px var(--mono);color:var(--muted)}
+.fg .fh{margin:0 0 14px;font:500 12.5px var(--mono);color:var(--muted)}
 .fg li{margin-top:9px;font-size:15px}
 .fg li a{text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px}
 .fg li a:hover{text-decoration-color:currentColor}
@@ -230,10 +233,11 @@ h2{font-size:clamp(34px,4.7vw,60px);margin-top:12px}
  .slot b{animation:swap 15s infinite both}
  .slot b:nth-child(2){animation-delay:3s}.slot b:nth-child(3){animation-delay:6s}.slot b:nth-child(4){animation-delay:9s}.slot b:nth-child(5){animation-delay:12s}
  @keyframes swap{0%{opacity:0;translate:0 .3em;filter:blur(5px)}3%,18%{opacity:1;translate:0 0;filter:blur(0)}21%,100%{opacity:0;translate:0 -.3em;filter:blur(5px)}}
- .marq .track{flex-wrap:nowrap;justify-content:flex-start;width:max-content;gap:0;padding:0;animation:scroll 60s linear infinite}
+ .marq .rail{display:flex;width:max-content;animation:scroll 60s linear infinite}
+ .marq .track{flex:none;flex-wrap:nowrap;justify-content:flex-start;width:max-content;gap:0;padding:0}
  .marq .track li{margin-right:44px}
  .marq .track.dup{display:flex}
- .marq:hover .track{animation-play-state:paused}
+ .marq:hover .rail{animation-play-state:paused}
  @keyframes scroll{to{translate:-50% 0}}
  .band img,.final img{animation:bob 8s ease-in-out infinite}
  .final .b{animation-delay:-3s}
@@ -345,7 +349,7 @@ export function landingPage(opts: { sourceUrl?: string } = {}): string {
 	const marqueeItems = SUBJECTS.map((s) => `<li>${BOOK}${esc(s)}</li>`).join("");
 	const setCards = SETS.map(([tint, img, title, , lines, chip, foot]) => `
   <article class="cv" style="--c:var(--t-${tint})">
-   <div class="pic"><img src="/site/${img}.webp" alt=""></div>
+   <div class="pic"><img src="/site/${img}.webp" width="${img.startsWith("kettlebell") ? 256 : 400}" height="${img.startsWith("kettlebell") ? 256 : 400}" alt=""></div>
    <h3>${title}</h3>
    <ul>${lines.map((l) => `<li>${l}</li>`).join("")}</ul>
    <span class="chip">${chip}</span>
@@ -353,13 +357,13 @@ export function landingPage(opts: { sourceUrl?: string } = {}): string {
   </article>`).join("");
 	const trackCards = TRACKS.map((t) => `
   <div class="tk p${t.pat}" style="--c:var(--t-${t.tint})">
-   <div class="folder"><div class="face"><b>${esc(t.name)}</b><img src="/site/book-closed-${t.book}.webp" alt=""></div></div>
+   <div class="folder"><div class="face"><b>${esc(t.name)}</b><img src="/site/book-closed-${t.book}.webp" width="400" height="400" alt=""></div></div>
    <span class="chip">${t.chip}</span>
   </div>`).join("");
 	const tileCards = TILES.map(([n, title, label, img, line], i) => `
   <div class="tile" style="--c:var(--k${i + 1})">
    <div class="meta"><b>${n}</b><span>${label}</span></div>
-   <img src="/site/${img}.webp" alt="">
+   <img src="/site/${img}.webp" width="${img.startsWith("kettlebell") ? 256 : 400}" height="${img.startsWith("kettlebell") ? 256 : 400}" alt="">
    <h3>${title}</h3><p>${line}</p>
    <span class="go" aria-hidden="true">${ARROW}</span>
   </div>`).join("");
@@ -381,7 +385,7 @@ export function landingPage(opts: { sourceUrl?: string } = {}): string {
  <div class="cards" aria-hidden="true">
   <div class="pc c-review"><span class="mono">Review · Linear algebra 2.3</span><p>Why does a determinant of zero mean the matrix flattens space?</p><div class="rrow"><span class="chip">Show answer</span><span class="mono">due today</span></div></div>
   <div class="pc c-note"><span class="mono">Your takeaway · Python 1.4</span><p>A dict is a shelf of labelled boxes. I look things up by label, not by position.</p></div>
-  <div class="pc c-cover"><div class="mini"><b>SQL</b><img src="/site/book-closed-coral.webp" alt=""></div></div>
+  <div class="pc c-cover"><div class="mini"><b>SQL</b><img src="/site/book-closed-coral.webp" width="400" height="400" alt=""></div></div>
   <div class="pc c-pill"><span class="mono">Set 2 of 3</span><span class="seg"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span><span class="mono">18 of 25 min</span></div>
   <div class="pc c-str"><span class="mono">Strength</span><div class="str"><span><i class="dot"></i>Linear algebra</span><span>Solid</span><span><i class="dot b"></i>Probability</span><span>Building</span><span><i class="dot f"></i>SQL joins</span><span>Fading</span></div></div>
  </div>
@@ -390,7 +394,7 @@ export function landingPage(opts: { sourceUrl?: string } = {}): string {
 
 <div class="marq-wrap">
  <p class="mono">Ready-made tracks, or have one built for your goal</p>
- <div class="marq"><ul class="track">${marqueeItems}</ul><ul class="track dup" aria-hidden="true">${marqueeItems}</ul></div>
+ <div class="marq"><div class="rail"><ul class="track">${marqueeItems}</ul><ul class="track dup" aria-hidden="true">${marqueeItems}</ul></div></div>
 </div>
 
 <div class="wrap">
@@ -423,7 +427,7 @@ export function landingPage(opts: { sourceUrl?: string } = {}): string {
 
 <div class="band">
  <div class="glow"></div>
- <img src="/site/stopwatch.webp" alt="">
+ <img src="/site/stopwatch.webp" width="400" height="400" alt="">
  <p class="eyebrow">A memory that works</p>
  <h2>You forget on a curve. Renfy trains against it.</h2>
  <p class="sub">Everything you finish comes back for a short review after 1, 3, 7, 14, 30 and 60 days: right when it is about to fade.</p>
@@ -440,7 +444,7 @@ export function landingPage(opts: { sourceUrl?: string } = {}): string {
 <section class="sec">
  <div class="split">
   <div class="board">
-   <div class="sheet"></div>
+   <span class="ex mono">Example profile</span><div class="sheet"></div>
    <div class="prof">
     <div class="who"><div class="av">M</div><div><b>Maya</b><span>Training here since March 2026</span></div><span class="url">@maya</span></div>
     <div class="topic"><span>Linear algebra</span><div class="t"><i style="width:88%"></i></div><small>Solid</small></div>
@@ -456,7 +460,7 @@ export function landingPage(opts: { sourceUrl?: string } = {}): string {
   <div>
    <p class="eyebrow">A profile that can't be faked</p>
    <h2>Show what you actually know.</h2>
-   <p class="sub">Not badges or streak counts. Your public page shows what you know today, how well it has held up, and how honest your confidence is.</p>
+   <p class="sub">Here is what an example profile looks like. Not badges or streak counts. Your public page shows what you know today, how well it has held up, and how honest your confidence is.</p>
    <ul class="ticks"><li>Strength comes from reviews you really passed.</li><li>What you stop practising visibly fades.</li><li>Private until you switch it on, and you choose what shows.</li></ul>
   </div>
  </div>
@@ -464,7 +468,7 @@ export function landingPage(opts: { sourceUrl?: string } = {}): string {
 
 <div class="final">
  <div class="arc"></div>
- <img class="a" src="/site/kettlebell-sun.webp" alt=""><img class="b" src="/site/dumbbell.webp" alt="">
+ <img class="a" src="/site/kettlebell-sun.webp" width="256" height="256" alt=""><img class="b" src="/site/dumbbell.webp" width="400" height="400" alt="">
  <h2>Your first set is waiting.</h2>
  <p>Fifteen minutes today is enough to start.</p>
  <div class="cta"><a class="btn big" href="/auth/join">Start with an invite</a><a class="btn big line" href="/auth/sign-in">Sign in</a></div>
@@ -474,8 +478,8 @@ export function landingPage(opts: { sourceUrl?: string } = {}): string {
 
 <footer class="foot-site"><div class="wrap"><div class="fg">
  <div><a class="brand" href="/" aria-label="Renfy home">${LOGO_SVG}Renfy</a><p>A gym for thinking and learning. One short workout a day, and a memory that keeps it.</p></div>
- <div><h4>Renfy</h4><ul><li><a href="/auth/sign-in">Sign in</a></li><li><a href="/auth/join">Join with an invite</a></li></ul></div>
- <div><h4>About</h4><ul><li>Built on <a href="https://github.com/amosblomqvist/learnharness">LearnHarness</a> (AGPL-3.0)</li>${sourceLi}</ul></div>
+ <div><p class="fh">Renfy</p><ul><li><a href="/auth/sign-in">Sign in</a></li><li><a href="/auth/join">Join with an invite</a></li></ul></div>
+ <div><p class="fh">About</p><ul><li>Built on <a href="https://github.com/amosblomqvist/learnharness">LearnHarness</a> (AGPL-3.0)</li>${sourceLi}</ul></div>
 </div></div></footer>
 `;
 	return `<!doctype html>

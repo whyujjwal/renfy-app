@@ -60,20 +60,32 @@ describe("landing page and site files", () => {
 		assert.equal(res.status, 200);
 		const html = await res.text();
 		assert.match(html, /<h1>Train your<br><span class="slot"><b>mind<\/b>/);
-			assert.match(html, /<main>/);
+		assert.match(html, /<main>/);
 		assert.match(html, /<title>Renfy, a gym for your mind<\/title>/);
 		assert.match(html, /property="og:title"/);
 		assert.ok(!/noindex/.test(html));
 		assert.equal(res.headers.get("set-cookie"), null);
 		assert.equal(res.headers.get("cache-control"), "no-cache");
-			assert.equal(res.headers.get("vary"), "Cookie");
+		assert.equal(res.headers.get("vary"), "Cookie");
 		assert.equal(res.headers.get("content-security-policy"), "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
 		assert.equal(res.headers.get("x-robots-tag"), null);
 		assert.match(html, /href="https:\/\/example\.test\/src">Source code/);
 		assert.match(html, /@maya/);
 		assert.match(html, /60 days/);
+		assert.match(html, /Example profile/);
+	});
+
+	it("HEAD / has an empty body and the same headers as GET", async () => {
+		const get = await fetch(`${g.base}/`);
+		const getBody = await get.text();
 		const head = await fetch(`${g.base}/`, { method: "HEAD" });
 		assert.equal(head.status, 200);
+		assert.equal(await head.text(), "");
+		assert.equal(head.headers.get("cache-control"), "no-cache");
+		assert.match(head.headers.get("vary") ?? "", /Cookie/);
+		assert.equal(head.headers.get("content-type"), get.headers.get("content-type"));
+		assert.equal(Number(head.headers.get("content-length")), Buffer.byteLength(getBody));
+		assert.equal(head.headers.get("content-security-policy"), get.headers.get("content-security-policy"));
 	});
 
 	it("other signed-out paths still go to sign-in, and POST / is refused", async () => {
@@ -85,7 +97,13 @@ describe("landing page and site files", () => {
 
 	it("signed in, / is the person's Renfy, not the landing page", async () => {
 		const res = await fetch(`${g.base}/`, { headers: { cookie }, redirect: "manual" });
-		assert.ok(!(await res.text()).includes("Train your <em>mind</em>"));
+		assert.equal(res.status, 200);
+		const text = await res.text();
+		const echoed = JSON.parse(text) as { method: string; url: string; dataDir?: string };
+		assert.ok("dataDir" in echoed, "a field only the stub app adds");
+		assert.deepEqual([echoed.method, echoed.url], ["GET", "/"], "the stub app's own answer");
+		assert.ok(!text.includes('class="slot"') && !text.includes("<!doctype") && !text.includes("Train your"));
+		assert.ok(!/public/.test(res.headers.get("cache-control") ?? ""));
 	});
 
 	it("serves listed files with the right type and cache, and nothing else", async () => {
@@ -107,7 +125,12 @@ describe("landing page and site files", () => {
 		}
 		const post = await fetch(`${g.base}/site/dumbbell.webp`, { method: "POST", headers: { origin: g.base } });
 		assert.ok([404, 405].includes(post.status));
-		assert.equal((await fetch(`${g.base}/site/today.webp`, { method: "HEAD" })).status, 200);
+		const siteHead = await fetch(`${g.base}/site/today.webp`, { method: "HEAD" });
+		assert.equal(siteHead.status, 200);
+		assert.equal(await siteHead.text(), "");
+		assert.equal(siteHead.headers.get("content-type"), "image/webp");
+		assert.ok(Number(siteHead.headers.get("content-length")) > 1000);
+		for (const bad of ["..%2fgateway.ts", "%2e%2e%2f%2e%2e%2fpackage.json"]) assert.equal(await rawStatus(g.base, `/site/${bad}`), 404, bad);
 	});
 
 	it("every picture the pages name is on the list", async () => {
@@ -186,6 +209,10 @@ describe("page markup", () => {
 		const hostile = landingPage({ sourceUrl: `https://x.test/"><script>alert(1)</script>` });
 		assert.ok(!hostile.includes("<script"));
 		assert.match(hostile, /Source code/);
+		const quoted = landingPage({ sourceUrl: `https://x.test/a"onmouseover="alert(1)` });
+		const href = /<li><a href="([^"]*)">Source code/.exec(quoted)?.[1] ?? "";
+		assert.ok(href.startsWith("https://x.test/a") && !/["<>]/.test(href), href);
+		assert.ok(!/onmouseover="/.test(quoted));
 	});
 	it("six review points up to 60 days", () => {
 		const html = landingPage({});

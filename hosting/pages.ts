@@ -37,7 +37,8 @@ input{width:100%;height:52px;padding:0 16px;border:1px solid var(--line);border-
 input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 button{width:100%;height:54px;margin-top:26px;border:0;border-bottom:2px solid var(--edge);border-radius:10px;background:var(--blue);color:#fff;font:inherit;font-weight:700;font-size:17px;cursor:pointer}
 button:hover{filter:brightness(1.06)}
-button:active{border-bottom-width:0;transform:translateY(2px)}
+button:active{border-bottom-width:0}
+@media (prefers-reduced-motion:no-preference){button:active{transform:translateY(2px)}}
 a{color:var(--blue);text-decoration:underline;text-underline-offset:2px}
 .brand,.brand:hover{text-decoration:none}
 .msg{margin:0 0 16px;padding:10px 14px;border-radius:12px;font-size:14px}
