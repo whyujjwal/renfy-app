@@ -8,7 +8,7 @@ import React from "react";
 (globalThis as Record<string, unknown>).React = React;
 
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -107,5 +107,14 @@ describe("the Renfy logo", () => {
 		assert.ok(renfyLogoSvg().includes(LOGO_BLUE));
 		assert.match(tileBody(), new RegExp(`fill="${LOGO_BLUE}"[\\s\\S]*fill="#ffffff"`));
 		for (const icon of ["app/icon.png", "electron/dev-icon.png"]) assert.ok(existsSync(join(import.meta.dirname, "..", icon)), icon);
+	});
+
+	it("is the packaged app's icon too: the Mac Icon Composer document and the Windows/Linux source", () => {
+		const doc = join(import.meta.dirname, "..", "build", "icon.icon");
+		const json = JSON.parse(readFileSync(join(doc, "icon.json"), "utf8")) as { groups: { layers: { "image-name": string }[] }[] };
+		const layers = json.groups.flatMap((g) => g.layers.map((l) => l["image-name"]));
+		assert.deepEqual(layers, ["renfy-r.svg"]);
+		for (const l of layers) assert.ok(existsSync(join(doc, "Assets", l)), l);
+		assert.ok(readFileSync(join(import.meta.dirname, "..", "build", "icon-flat.svg"), "utf8").includes(LOGO_BLUE));
 	});
 });
