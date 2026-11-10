@@ -188,6 +188,11 @@ export function lockChatSettings<S extends { model?: unknown } | undefined>(chat
 	return rest as S;
 }
 
+/** The model picker's list, cut to the owner's two models when the lock applies. */
+export function lockCatalog<C extends { models: { provider: string; id: string }[] }>(catalog: C, env: Env = process.env): C {
+	return lockOf(env) ? { ...catalog, models: catalog.models.filter((m) => modelAllowed(`${m.provider}:${m.id}`, env)) } : catalog;
+}
+
 export const MODEL_LOCK_ERROR = "Tutoring uses the models your plan includes. That choice can't be changed here.";
 
 // ---- recording and the engine guard -------------------------------------

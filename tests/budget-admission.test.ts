@@ -6,7 +6,7 @@ import { beforeEach, describe, it } from "node:test";
 import { appendLedger } from "../hosting/ledger.ts";
 import { DEFAULT_BUDGETS, type Entitlement } from "../hosting/plans.ts";
 import { getEngineGuard, piEngineForSpec } from "../src/agent/models.ts";
-import { admit, budgetInfo, guardAfter, guardBefore, installBudgetGuard, lockChatSettings, lockSettings, chatInProgress, modelAllowed, publicBudget, sessionIsOpen, turnErrorText } from "../src/server/budget.ts";
+import { admit, budgetInfo, guardAfter, guardBefore, installBudgetGuard, lockChatSettings, lockSettings, chatInProgress, lockCatalog, modelAllowed, publicBudget, sessionIsOpen, turnErrorText } from "../src/server/budget.ts";
 
 const NOW = Date.parse("2026-11-20T12:00:00Z");
 let dir = "";
@@ -91,6 +91,11 @@ describe("budget states and admission", () => {
 		assert.equal(publicBudget(env, NOW)!.trialEnds, undefined);
 		write(ent());
 		assert.equal(publicBudget(env, NOW)!.trialEnds, undefined);
+	});
+	it("the model picker's list holds only the two allowed models under the lock", () => {
+		const catalog = { providers: [], models: [{ provider: "anthropic", id: "claude-sonnet-5-5" }, { provider: "anthropic", id: "claude-haiku-5-5" }, { provider: "anthropic", id: "claude-opus-4-5" }, { provider: "openai", id: "gpt-5" }] };
+		assert.deepEqual(lockCatalog(catalog, env).models.map((m) => m.id), ["claude-sonnet-5-5", "claude-haiku-5-5"]);
+		assert.equal(lockCatalog(catalog, {}).models.length, 4);
 	});
 	it("an ended trial reads as fully used, never 0%", () => {
 		write(ent({ plan: "trial", anchor: "2026-11-02T08:00:00.000Z" }));
