@@ -103,10 +103,10 @@ export function QuickSearch() {
 						aria-controls="quick-search-list"
 						aria-activedescendant={current ? `quick-${current.id}` : undefined}
 						aria-label="Search or jump to"
-						placeholder="Search tracks and sessions, or jump to a page"
+						placeholder="Search tracks, sessions and pages"
 						autoComplete="off"
 						spellCheck={false}
-						className="h-14 min-w-0 flex-1 bg-transparent text-lg outline-none placeholder:text-muted-foreground max-sm:text-[16px]"
+						className="h-14 min-w-0 flex-1 text-ellipsis bg-transparent text-lg outline-none placeholder:text-muted-foreground max-sm:text-[16px]"
 					/>
 				</div>
 				<div id="quick-search-list" role="listbox" aria-label="Results" className="max-h-[min(26rem,60vh)] overflow-y-auto p-2">
@@ -145,7 +145,7 @@ export function QuickSearch() {
 						))
 					)}
 				</div>
-				<p className="flex flex-wrap gap-x-4 gap-y-1 border-t border-border px-5 py-2.5 text-sm text-muted-foreground">
+				<p className="flex flex-wrap gap-x-4 gap-y-1 border-t border-border px-5 py-2.5 text-sm text-muted-foreground max-md:hidden">
 					<span>Up and down to move</span>
 					<span>Enter to open</span>
 					<span>Esc to close</span>
