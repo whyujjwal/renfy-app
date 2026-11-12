@@ -57,7 +57,7 @@ export class OpenAiClient implements ModelClient {
 	}
 
 	/** Provider quirks in one place. */
-	private body(req: Pick<ModelRequest, "model" | "system" | "messages" | "maxTokens"> & Partial<Pick<ModelRequest, "tools" | "thinking">>, stream: boolean) {
+	private body(req: Pick<ModelRequest, "model" | "system" | "messages" | "maxTokens"> & Partial<Pick<ModelRequest, "tools" | "thinking" | "toolChoice">>, stream: boolean) {
 		const p = this.o.provider;
 		const body: Record<string, unknown> = { model: req.model, messages: toOpenAiMessages(req.system, req.messages) };
 		body[p === "openai" ? "max_completion_tokens" : "max_tokens"] = req.maxTokens;
@@ -67,7 +67,7 @@ export class OpenAiClient implements ModelClient {
 		}
 		if (req.tools?.length) {
 			body.tools = toOpenAiTools(req.tools, { stripAdditionalProperties: p === "google" });
-			body.tool_choice = "auto";
+			body.tool_choice = req.toolChoice ? { type: "function", function: { name: req.toolChoice.name } } : "auto";
 			if (p === "openai") body.parallel_tool_calls = false;
 		}
 		if (req.thinking && req.thinking !== "off") body.reasoning_effort = req.thinking;

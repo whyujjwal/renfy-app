@@ -38,6 +38,8 @@ export interface ModelRequest {
 	thinking: ThinkingLevel | null;
 	cache: CacheRetention;
 	signal?: AbortSignal;
+	/** Make the model answer by calling this one tool: for helper jobs that need a structured answer. Claude's own search and fetch are left out then. */
+	toolChoice?: { name: string };
 }
 
 export type ModelStatus = "thinking" | "searching" | "writing";

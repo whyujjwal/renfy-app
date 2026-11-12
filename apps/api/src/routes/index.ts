@@ -13,6 +13,7 @@ import billing from "./billing.ts";
 import chats from "./chats.ts";
 import connections from "./connections.ts";
 import designs from "./designs.ts";
+import graph from "./graph.ts";
 import log from "./log.ts";
 import me from "./me.ts";
 import notebook from "./notebook.ts";
@@ -48,6 +49,7 @@ export function createApiRoutes(): Hono<AppEnv> {
 	api.route("/", profile);
 	api.route("/", billing);
 	api.route("/", connections);
+	api.route("/", graph);
 	api.route("/", admin);
 	return api;
 }

@@ -31,17 +31,19 @@ export class AnthropicModelClient implements ModelClient {
 
 	async stream(req: ModelRequest, h: StreamHandlers = {}): Promise<ModelResult> {
 		const cacheControl = req.cache === "none" ? {} : { cache_control: req.cache === "long" ? { type: "ephemeral", ttl: "1h" } : { type: "ephemeral" } };
+		const forced = req.toolChoice;
 		const params = {
 			model: req.model,
 			max_tokens: req.maxTokens,
 			system: [{ type: "text", text: req.system, ...cacheControl }],
 			tools: [
 				...req.tools.map((t) => ({ name: t.name, description: t.description, strict: true, eager_input_streaming: true, input_schema: t.schema })),
-				...SERVER_TOOLS,
+				...(forced ? [] : SERVER_TOOLS),
 			],
-			tool_choice: { type: "auto", disable_parallel_tool_use: true },
+			tool_choice: forced ? { type: "tool", name: forced.name, disable_parallel_tool_use: true } : { type: "auto", disable_parallel_tool_use: true },
 			messages: req.messages.map((m) => ({ role: m.role, content: m.content })),
-			output_config: { effort: req.thinking ? EFFORT[req.thinking] : this.o.defaultEffort },
+			// A forced tool call cannot be combined with extended thinking, so effort is left to the model then.
+			...(forced ? {} : { output_config: { effort: req.thinking ? EFFORT[req.thinking] : this.o.defaultEffort } }),
 			betas: ["server-side-fallback-2026-07-01", "compact-2026-01-12"],
 			fallbacks: "default",
 			context_management: { edits: [{ type: "compact_20260112" }] },
