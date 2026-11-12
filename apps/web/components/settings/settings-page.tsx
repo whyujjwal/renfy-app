@@ -6,6 +6,7 @@ import { PageTitle } from "@/components/shell/top-bar";
 import { useMe } from "@/lib/use-me";
 import { cn } from "@/lib/cn";
 import { AccountSection } from "./account-section";
+import { MyComputerSection } from "@/components/connect/my-computer-section";
 import { AppearanceSection } from "./appearance-section";
 import { BillingSection } from "./billing-section";
 import { DataSection } from "./data-section";
@@ -20,6 +21,7 @@ const INTRO: Record<SectionId, string> = {
 	appearance: "Light, dark, or whatever your device uses.",
 	billing: "Your plan, your tutoring, and your own key.",
 	data: "Download a copy of what you have written.",
+	computer: "Use the AI models on your own computer.",
 };
 
 export function SettingsPage({ section }: { section: SectionId }) {
@@ -70,6 +72,8 @@ export function SettingsPage({ section }: { section: SectionId }) {
 						<AppearanceSection me={me.data} />
 					) : section === "billing" ? (
 						<BillingSection />
+					) : section === "computer" ? (
+						<MyComputerSection />
 					) : (
 						<DataSection />
 					)}

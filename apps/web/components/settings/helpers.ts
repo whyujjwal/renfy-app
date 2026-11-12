@@ -9,6 +9,7 @@ export const SECTIONS = [
 	{ id: "appearance", label: "Appearance" },
 	{ id: "billing", label: "Plan and billing" },
 	{ id: "data", label: "Your data" },
+	{ id: "computer", label: "My computer" },
 ] as const;
 export type SectionId = (typeof SECTIONS)[number]["id"];
 
