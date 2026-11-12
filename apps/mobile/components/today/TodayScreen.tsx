@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Plus } from "lucide-react-native";
+import { ArrowRight, ChevronRight, Plus } from "lucide-react-native";
 import { useApi, useEndpoint } from "@renfy/client/react";
 import type { PublicBudget } from "@renfy/core/budget";
 import type { CourseSectionView } from "@renfy/core/course";
@@ -11,8 +11,9 @@ import { defaultSet, type SetKey } from "@renfy/core/today-sets";
 import { streakSentence } from "@renfy/core/progress";
 import { recallLine } from "@renfy/core/recall";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BudgetNotice, Button, Equipment, Text } from "@/components/ui";
+import { BudgetNotice, Button, Card, Equipment, Row, Text } from "@/components/ui";
 import { useTheme } from "@/lib/theme";
+import { ENTRIES } from "./entries";
 import { tick } from "./haptics";
 import { COLUMN } from "./layout";
 import { LogSheet, SureSheet } from "./Sheets";
@@ -176,7 +177,7 @@ function TodayBody({ today, name, budget }: { today: TodayData; name: string; bu
 			) : null}
 
 			{today.recallDue ? <RecallEntry due={today.recallDue} /> : null}
-			<SessionsEntry />
+			<Entries />
 
 			<Pressable
 				accessibilityRole="button"
@@ -208,34 +209,16 @@ function TodayBody({ today, name, budget }: { today: TodayData; name: string; bu
 	);
 }
 
-/** The way into free sessions and the list of every session, as the sidebar's Sessions block is on the web. */
-function SessionsEntry() {
+/** Sessions, Cards and the rest, as one list of rows. */
+function Entries() {
 	const router = useRouter();
-	const { colors, radii } = useTheme();
+	const { colors } = useTheme();
 	return (
-		<Pressable
-			accessibilityRole="button"
-			onPress={() => router.push("/sessions")}
-			style={({ pressed }) => ({
-				flexDirection: "row",
-				alignItems: "center",
-				justifyContent: "space-between",
-				gap: 12,
-				minHeight: 56,
-				paddingHorizontal: 16,
-				paddingVertical: 10,
-				borderRadius: radii[2],
-				borderWidth: 1,
-				borderColor: colors.border,
-				backgroundColor: colors.card,
-				opacity: pressed ? 0.7 : 1,
-			})}
-		>
-			<Text variant="body" style={{ flex: 1 }}>
-				Sessions: start one on anything, or pick up an earlier one
-			</Text>
-			<ArrowRight size={20} color={colors.mutedForeground} />
-		</Pressable>
+		<Card style={{ paddingVertical: 4 }}>
+			{ENTRIES.map((e, i) => (
+				<Row key={e.href} title={e.title} detail={e.detail} last={i === ENTRIES.length - 1} onPress={() => router.push(e.href)} right={<ChevronRight size={20} color={colors.mutedForeground} />} />
+			))}
+		</Card>
 	);
 }
 
