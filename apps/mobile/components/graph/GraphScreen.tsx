@@ -10,6 +10,7 @@ import { Chip, ChipRow } from "@/components/settings/parts";
 import { QueryGate } from "@/components/tracks/QueryGate";
 import { useStartChat } from "@/components/today/start";
 import { useTheme } from "@/lib/theme";
+import { ArgumentCard } from "./ArgumentCard";
 import { GRAPH_EMPTY, GRAPH_INTRO, NO_IDEAS_TO_PICK, argumentRows, canStart, ideaSections, noMatchLine, pickLine, startLabel, togglePick, workLine } from "./logic";
 
 type Tab = "ideas" | "arguments";
@@ -150,23 +151,7 @@ function Body({ data }: { data: NonNullable<ReturnType<typeof useEndpoint<"graph
 						<Text variant="muted">{query.trim() ? noMatchLine : "No arguments yet. They appear when a session shows how some ideas lead to another."}</Text>
 					) : (
 						args.map((a) => (
-							<Card key={a.id} style={{ gap: 4 }} accessibilityLabel={`${a.premises.join(" and ")} lead to ${a.conclusion}`}>
-								{a.premises.map((p, k) => (
-									<Pressable key={a.premiseIds[k]} accessibilityRole="button" onPress={() => openIdea(a.premiseIds[k]!)} style={{ minHeight: 44, justifyContent: "center" }}>
-										<Text variant="body" style={{ fontWeight: "600" }}>
-											{p}
-										</Text>
-									</Pressable>
-								))}
-								<Text variant="small" tone="muted">
-									lead to
-								</Text>
-								<Pressable accessibilityRole="button" onPress={() => openIdea(a.conclusionId)} style={{ minHeight: 44, justifyContent: "center" }}>
-									<Text variant="body" tone="primary" style={{ fontWeight: "600" }}>
-										{a.conclusion}
-									</Text>
-								</Pressable>
-							</Card>
+							<ArgumentCard key={a.id} premises={a.premises.map((name, k) => ({ id: a.premiseIds[k]!, name }))} conclusion={{ id: a.conclusionId, name: a.conclusion }} onOpen={openIdea} />
 						))
 					)}
 				</>

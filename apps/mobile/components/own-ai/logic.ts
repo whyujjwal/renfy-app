@@ -5,7 +5,7 @@ import { lastSeenText } from "@renfy/core/connect-status";
 export const OWN_AI_INTRO = "Run the tutor on a key from a provider you use, or on the AI on your own computer. Renfy keeps keys private and shows only the last four characters.";
 export const NOT_ON_PLAN =
 	"On the Your own AI plan the tutor runs on the models you choose: a key from any provider, or the AI on your own computer through My computer. Renfy puts no limit on your use. Other plans use Renfy's Claude, even when a computer is paired.";
-export const PAIR_LINE = "Pairing is done from your computer. On your computer, open Settings on renfy.app, choose My computer, and follow the steps there.";
+export const PAIR_LINE = "Pairing is done from your computer. Open Renfy in a browser there, go to Settings, then My computer, and follow the steps.";
 export const MODELS_INTRO = "Strong teaches your sessions. Cheap helps with quick jobs.";
 export const REMOVE_BODY = "Renfy forgets the key. Any model you picked from it is cleared, and chats that used it go back to your saved models.";
 export const COMPUTER_OFFLINE = "My computer is not running, so its models will not answer. Start Renfy Connect on your computer.";

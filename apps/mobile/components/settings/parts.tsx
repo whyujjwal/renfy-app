@@ -7,12 +7,15 @@ import { useTheme } from "@/lib/theme";
 const WEB_THUMB = { activeThumbColor: "#ffffff" } as object;
 
 /** A small round choice (workout length, theme, filters). 40px tall for thumbs. */
-export function Chip({ label, selected, onPress }: { label: string; selected?: boolean; onPress: () => void }) {
+/** `selected` is a choice that is on. `emphasis` only colours the chip (an argument's conclusion), with nothing selected. */
+export function Chip({ label, selected, emphasis, onPress }: { label: string; selected?: boolean; emphasis?: boolean; onPress: () => void }) {
 	const { colors } = useTheme();
+	const strong = selected || emphasis;
 	return (
 		<Pressable
 			accessibilityRole="button"
-			accessibilityState={{ selected: !!selected }}
+			accessibilityState={emphasis ? undefined : { selected: !!selected }}
+			hitSlop={2}
 			onPress={onPress}
 			style={{
 				minHeight: 40,
@@ -20,11 +23,11 @@ export function Chip({ label, selected, onPress }: { label: string; selected?: b
 				justifyContent: "center",
 				borderRadius: 20,
 				borderWidth: 1,
-				borderColor: selected ? colors.primary : colors.border,
-				backgroundColor: selected ? colors.brandSoft : colors.card,
+				borderColor: strong ? colors.primary : colors.border,
+				backgroundColor: strong ? colors.brandSoft : colors.card,
 			}}
 		>
-			<Text variant="small" style={{ fontWeight: "600", color: selected ? colors.primary : colors.foreground }}>
+			<Text variant="small" style={{ fontWeight: "600", color: strong ? colors.primary : colors.foreground }}>
 				{label}
 			</Text>
 		</Pressable>

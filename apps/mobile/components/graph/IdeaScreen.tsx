@@ -8,6 +8,7 @@ import { Button, Card, EmptyState, Screen, Sheet, Text } from "@/components/ui";
 import { QueryGate } from "@/components/tracks/QueryGate";
 import { problemOf, type Problem } from "@/components/common/problem";
 import { useStartChat } from "@/components/today/start";
+import { ArgumentCard } from "./ArgumentCard";
 import { deleteBody } from "./logic";
 
 function Body({ id }: { id: string }) {
@@ -27,13 +28,6 @@ function Body({ id }: { id: string }) {
 				}
 				const arguments_ = chainsOf(graph, id);
 				const origins = ideaOrigins(graph, id);
-				const link = (ideaId: string, name: string, tone?: "primary") => (
-					<Pressable key={ideaId} accessibilityRole="button" onPress={() => router.push({ pathname: "/graph/[id]", params: { id: ideaId } })} style={{ minHeight: 44, justifyContent: "center" }}>
-						<Text variant="body" tone={tone} style={{ fontWeight: "600" }}>
-							{name}
-						</Text>
-					</Pressable>
-				);
 				return (
 					<>
 						<Text variant="title" accessibilityRole="header">
@@ -88,13 +82,7 @@ function Body({ id }: { id: string }) {
 							<Text variant="muted">This idea is not part of an argument yet.</Text>
 						) : (
 							arguments_.map((a) => (
-								<Card key={a.id} style={{ gap: 2 }}>
-									{a.premises.map((p) => link(p.id, p.name))}
-									<Text variant="small" tone="muted">
-										lead to
-									</Text>
-									{link(a.conclusion.id, a.conclusion.name, "primary")}
-								</Card>
+								<ArgumentCard key={a.id} premises={a.premises} conclusion={a.conclusion} onOpen={(ideaId) => router.push({ pathname: "/graph/[id]", params: { id: ideaId } })} />
 							))
 						)}
 

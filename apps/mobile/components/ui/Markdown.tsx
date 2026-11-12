@@ -18,7 +18,9 @@ export function Markdown({ children }: { children: string }) {
 				heading3: { fontFamily: fonts.display, fontSize: 17, lineHeight: 24, fontWeight: "600", marginTop: 12, marginBottom: 4 },
 				link: { color: colors.primary, textDecorationLine: "underline" },
 				blockquote: { backgroundColor: colors.secondary, borderLeftWidth: 0, borderRadius: radii[1], paddingHorizontal: 12, marginVertical: 8 },
-				code_inline: { fontFamily: fonts.mono, fontSize: 14, backgroundColor: colors.secondary, color: colors.foreground, borderRadius: 4 },
+				// The library's own inline code has a border and 10px of padding all round, which made each word a
+				// tall box that ran into the lines above and below. Code in a sentence is a tinted word, in line.
+				code_inline: { fontFamily: fonts.mono, fontSize: 15, backgroundColor: colors.secondary, color: colors.foreground, borderWidth: 0, borderRadius: 4, padding: 0, paddingHorizontal: 4 },
 				code_block: { fontFamily: fonts.mono, fontSize: 13.5, backgroundColor: colors.secondary, color: colors.foreground, borderColor: colors.border, borderRadius: radii[1], padding: 12 },
 				fence: { fontFamily: fonts.mono, fontSize: 13.5, backgroundColor: colors.secondary, color: colors.foreground, borderColor: colors.border, borderRadius: radii[1], padding: 12 },
 				hr: { backgroundColor: colors.border },
