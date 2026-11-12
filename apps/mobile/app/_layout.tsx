@@ -82,8 +82,13 @@ function Gate({ account }: { account: ReturnType<typeof useAccount> }) {
 					<Stack.Screen name="tracks/add" />
 					<Stack.Screen name="recall" />
 					<Stack.Screen name="sessions" />
+					<Stack.Screen name="cards" />
+					<Stack.Screen name="background" />
+					<Stack.Screen name="graph/index" />
+					<Stack.Screen name="graph/[id]" />
 					<Stack.Screen name="week" />
 					<Stack.Screen name="settings" />
+					<Stack.Screen name="own-ai" />
 				</Stack.Protected>
 			</Stack>
 		</>

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { ConnectionBody, PROVIDER_PRESETS, clampLevel, computerConnectionId, computerContextWindow, defaultLevel, fuzzyScore, knownContextWindow, readsImages, splitComputerModel, supportedLevels } from "../src/connections.ts";
+import { ConnectionBody, PROVIDER_PRESETS, clampLevel, computerConnectionId, computerContextWindow, defaultLevel, fuzzyScore, knownContextWindow, modelName, orderModels, readsImages, splitComputerModel, supportedLevels } from "../src/connections.ts";
 
 describe("provider presets", () => {
 	it("covers every provider the owner asked for, plus a custom endpoint", () => {
@@ -74,5 +74,18 @@ describe("My computer", () => {
 	it("has no thinking level and no picture input", () => {
 		assert.deepEqual(supportedLevels("computer", "chatgpt/gpt-5"), ["off"]);
 		assert.equal(readsImages("computer", "chatgpt/gpt-5"), false);
+	});
+});
+
+describe("reading the model catalog", () => {
+	const entry = (connectionId: string, provider: string, id: string, name: string) => ({ connectionId, provider, id, name, connectionLabel: connectionId, contextWindow: null, input: ["text"], price: null, supportedLevels: ["off"] }) as never;
+	const models = [entry("c1", "computer", "chatgpt/gpt-6", "GPT-6 (ChatGPT)"), entry("k1", "anthropic", "claude-a", "Claude A"), entry("k2", "openai", "gpt-4.1", "GPT 4.1")];
+	it("lists saved providers as they were added and My computer last", () => {
+		assert.deepEqual(orderModels(models).map((m) => m.id), ["claude-a", "gpt-4.1", "chatgpt/gpt-6"]);
+	});
+	it("names a model, or falls back to its id", () => {
+		assert.equal(modelName(models, "c1", "chatgpt/gpt-6"), "GPT-6 (ChatGPT)");
+		assert.equal(modelName(models, "zz", "unknown"), "unknown");
+		assert.equal(modelName(undefined, "c1", "x"), "x");
 	});
 });

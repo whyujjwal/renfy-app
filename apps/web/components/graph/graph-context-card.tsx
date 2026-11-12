@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import type { GraphContextView } from "@renfy/core/contract";
 import { cn } from "@/lib/cn";
-import { plural } from "./logic";
+import { plural } from "@renfy/core/graph-lists";
 
 /** Shown at the top of a session started from graph ideas: small, closed, and quiet. Open it to see what the tutor was given. */
 export function GraphContextCard({ data }: { data: GraphContextView }) {

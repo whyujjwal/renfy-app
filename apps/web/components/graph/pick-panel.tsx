@@ -7,7 +7,7 @@ import { Button, Input } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { StartError } from "@/components/today/start-error";
 import type { BudgetNotice } from "@renfy/core/budget";
-import { ideaGroups, matchesQuery, plural } from "./logic";
+import { ideaGroups, matchesQuery, plural } from "@renfy/core/graph-lists";
 
 /** Choose ideas from the graph, then start a teach or practice session that carries them. */
 export function PickPanel({ graph, onStart, busy, error }: { graph: GraphSnapshot; onStart: (kind: FreeSessionKind, ids: string[]) => void; busy: boolean; error: { message: string; notice: BudgetNotice | null } | null }) {

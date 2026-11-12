@@ -15,7 +15,8 @@ import { Button, Card, ChipButton, Dialog, EmptyState, Equipment, Input, Spinner
 import { ChainsList } from "./chains-list";
 import { GraphCanvas } from "./graph-canvas";
 import { GraphSettingsForm } from "./graph-settings";
-import { messageOf, plural } from "./logic";
+import { plural } from "@renfy/core/graph-lists";
+import { messageOf } from "./logic";
 import { NodeDetail } from "./node-detail";
 import { NotesImport } from "./notes-import";
 import { useStartFromGraph } from "./start-from-graph";
