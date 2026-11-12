@@ -231,7 +231,7 @@ export function SessionsList({
 	const searching = query.trim() !== "";
 	const empty = sessionsEmptyLine(sessions.length, filter, searching);
 	return (
-		<section aria-labelledby={`${id}-h`} className="flex flex-1 flex-col gap-2 pt-4">
+		<section aria-labelledby={`${id}-h`} className="flex flex-1 flex-col gap-2 pt-3">
 			<div className="flex items-center justify-between pl-3 pr-1">
 				<h2 id={`${id}-h`} className="text-sm font-medium text-muted-foreground">
 					Sessions
@@ -267,10 +267,11 @@ export function SessionsList({
 					</button>
 				))}
 			</div>
+			{/* The list's base is 0px (not flex-1's 0%), so a long list takes only the free space and scrolls inside, never pushing Settings off screen. */}
 			{shown.length === 0 ? (
 				<p className="px-3 py-2 text-sm text-muted-foreground">{empty}</p>
 			) : (
-				<ul className="-mx-1 min-h-[7rem] flex-1 space-y-0.5 overflow-y-auto px-1">
+				<ul className="-mx-1 min-h-[5.5rem] grow basis-0 space-y-0.5 overflow-y-auto px-1">
 					{shown.map((c) => (
 						<Row key={c.id} chat={c} active={c.id === activeId} now={now} onRename={onRename} onDelete={setDoomed} />
 					))}

@@ -51,18 +51,17 @@ function SidebarBody({ name, onClose }: { name: string; onClose?: () => void }) 
 					</button>
 				) : null}
 			</div>
-			<QuickSearchButton className="mb-3" />
-			<nav aria-label="Main" className="flex flex-col gap-1">
+			<QuickSearchButton className="mb-2" />
+			<nav aria-label="Main" className="flex flex-col gap-0.5">
 				{NAV.map((item) => (
 					<NavLink key={item.href} item={item} pathname={pathname} />
 				))}
 			</nav>
 			<SessionsPanel />
-			{/* Pinned: on a short screen the nav and sessions scroll under it, so Settings and signing out stay in reach. */}
-			<div className="sticky bottom-0 -mx-3 mt-auto flex flex-col gap-1 bg-shell px-3 pt-4">
+			<div className="mt-auto flex flex-col gap-0.5 pt-3">
 				<NavLink item={BACKGROUND_NAV} pathname={pathname} />
 				<NavLink item={SETTINGS_NAV} pathname={pathname} />
-				<div className="mt-2 flex items-center gap-2 rounded-xl px-3 py-1.5">
+				<div className="mt-1 flex items-center gap-2 rounded-xl px-3 py-1.5">
 					<span className="min-w-0 flex-1 truncate text-base font-medium" title={name}>
 						{name}
 					</span>
