@@ -68,6 +68,25 @@ describe("find in session", () => {
 		expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
 	});
 
+	it("finds a phrase that runs through bold or code, and across a line break in the markup", async () => {
+		renderWithApi(lesson(), () => ({}));
+		openFind();
+		const input = await screen.findByLabelText("Find in this session");
+		// "A <strong>slope</strong> needs two points" is three pieces of text on the page.
+		fireEvent.change(input, { target: { value: "a slope needs" } });
+		expect((await screen.findByRole("status")).textContent).toBe("1 of 1");
+		// The match is one stretch from "A" to "needs", selected where the browser has no page highlights.
+		expect(window.getSelection()?.toString().replace(/\s+/g, " ")).toBe("A slope needs");
+	});
+
+	it("does not join the end of one paragraph to the start of the next", async () => {
+		renderWithApi(lesson(), () => ({}));
+		openFind();
+		// "...is a slope." ends one paragraph and "A slope needs..." starts the next.
+		fireEvent.change(await screen.findByLabelText("Find in this session"), { target: { value: "slope.A" } });
+		expect((await screen.findByRole("status")).textContent).toBe("No matches");
+	});
+
 	it("says plainly when there is no match", async () => {
 		renderWithApi(lesson(), () => ({}));
 		openFind();

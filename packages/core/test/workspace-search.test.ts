@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { fuzzyScore } from "../src/fuzzy.ts";
 import { buildQuickIndex, groupQuick, searchQuick } from "../src/quick-search.ts";
-import { findTextMatches, stepMatch } from "../src/session-find.ts";
+import { findAcrossSegments, findTextMatches, stepMatch } from "../src/session-find.ts";
 import { DICTATION_LANGUAGES, deepgramListenUrl, isDictationLanguage, joinDictation } from "../src/dictation.ts";
 
 const index = buildQuickIndex({
@@ -79,6 +79,27 @@ describe("find in session", () => {
 		assert.deepEqual(findTextMatches("Matrix and matrix. MATRIX?", "matrix").map((m) => m.start), [0, 11, 19]);
 		assert.deepEqual(findTextMatches("a (b) c", "(b)"), [{ start: 2, end: 5 }]);
 		assert.deepEqual(findTextMatches("anything", ""), []);
+	});
+
+	it("treats any run of spaces or line breaks as one space, and ignores a search that is only spaces", () => {
+		// A paragraph's text often breaks across lines in the page's markup.
+		assert.deepEqual(findTextMatches("keeps the\n  binding itself", "the binding"), [{ start: 6, end: 19 }]);
+		assert.deepEqual(findTextMatches("a  b", "a b"), [{ start: 0, end: 4 }]);
+		assert.deepEqual(findTextMatches("one two three", "   "), []);
+	});
+
+	it("finds a phrase that runs across pieces of text, such as bold or code inside a sentence", () => {
+		// "It keeps **the binding itself**. Two functions" is three pieces of text on the page.
+		const pieces = ["It keeps ", "the binding itself", ". Two functions"];
+		assert.deepEqual(findAcrossSegments(pieces, "keeps the binding"), [{ start: { segment: 0, offset: 3 }, end: { segment: 1, offset: 11 } }]);
+		// A match inside one piece, and one that ends exactly where a piece ends.
+		assert.deepEqual(findAcrossSegments(pieces, "binding"), [{ start: { segment: 1, offset: 4 }, end: { segment: 1, offset: 11 } }]);
+		assert.deepEqual(findAcrossSegments(pieces, "itself"), [{ start: { segment: 1, offset: 12 }, end: { segment: 1, offset: 18 } }]);
+		// One that starts exactly where a piece starts, and runs over all three.
+		assert.deepEqual(findAcrossSegments(pieces, "the binding itself. two"), [{ start: { segment: 1, offset: 0 }, end: { segment: 2, offset: 5 } }]);
+		assert.deepEqual(findAcrossSegments(["It ", "", "keeps"], "it keeps"), [{ start: { segment: 0, offset: 0 }, end: { segment: 2, offset: 5 } }]);
+		assert.deepEqual(findAcrossSegments(pieces, "zebra"), []);
+		assert.deepEqual(findAcrossSegments([], "anything"), []);
 	});
 
 	it("steps to the next and previous match, wrapping", () => {

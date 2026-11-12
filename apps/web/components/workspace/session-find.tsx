@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronUp, X } from "lucide-react";
 import { keyEventName } from "@renfy/core/keyboard";
-import { findTextMatches, stepMatch } from "@renfy/core/session-find";
+import { findAcrossSegments, stepMatch } from "@renfy/core/session-find";
 
 const SCOPE = "[data-find-scope]";
 const ALL = "renfy-find";
@@ -32,20 +32,51 @@ function readable(node: Text, scope: Element): boolean {
 	return true;
 }
 
+/** Tags that sit inside a line of text. Anything else (a paragraph, a list item, a line break) ends the line. */
+const INLINE = new Set(["A", "ABBR", "B", "CITE", "CODE", "DEL", "EM", "I", "INS", "KBD", "MARK", "Q", "S", "SAMP", "SMALL", "SPAN", "STRONG", "SUB", "SUP", "U", "VAR"]);
+
+/** The nearest element around a piece of text that is not just styling inside a line. */
+function blockOf(node: Text, scope: Element): Element {
+	let el = node.parentElement ?? scope;
+	while (el !== scope && INLINE.has(el.tagName) && el.parentElement) el = el.parentElement;
+	return el;
+}
+
 function collect(scope: Element, query: string): Range[] {
 	const ranges: Range[] = [];
 	if (!query) return ranges;
-	const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
-	for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-		const text = n as Text;
-		if (!readable(text, scope)) continue;
-		for (const m of findTextMatches(text.data, query)) {
+	// The pieces of text of one line in a row: "It keeps ", "the binding itself" (bold), ". Two functions".
+	// A phrase may run across them, so they are searched as one text. A run never crosses into another block.
+	let run: Text[] = [];
+	let block: Element | null = null;
+	const flush = () => {
+		for (const m of findAcrossSegments(run.map((t) => t.data), query)) {
 			const r = document.createRange();
-			r.setStart(text, m.start);
-			r.setEnd(text, m.end);
+			r.setStart(run[m.start.segment]!, m.start.offset);
+			r.setEnd(run[m.end.segment]!, m.end.offset);
 			ranges.push(r);
 		}
+		run = [];
+		block = null;
+	};
+	const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+	for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+		if (n.nodeType === Node.ELEMENT_NODE) {
+			// A new paragraph, list item, table cell or line break: what came before is a line of its own.
+			if (!INLINE.has((n as Element).tagName)) flush();
+			continue;
+		}
+		const text = n as Text;
+		const within = blockOf(text, scope);
+		if (!readable(text, scope)) {
+			flush();
+			continue;
+		}
+		if (within !== block) flush();
+		block = within;
+		run.push(text);
 	}
+	flush();
 	return ranges;
 }
 
