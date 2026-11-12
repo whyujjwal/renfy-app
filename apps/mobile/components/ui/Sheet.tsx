@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Modal, Pressable, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/lib/theme";
 import { Text } from "./Text";
@@ -10,6 +10,7 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
 	const insets = useSafeAreaInsets();
 	return (
 		<Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+			<KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
 			<Pressable accessibilityLabel="Close" onPress={onClose} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.4)" }} />
 			<View
 				style={{
@@ -24,6 +25,7 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
 				{title ? <Text variant="heading">{title}</Text> : null}
 				{children}
 			</View>
+			</KeyboardAvoidingView>
 		</Modal>
 	);
 }

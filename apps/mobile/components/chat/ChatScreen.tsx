@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, AppState, FlatList, Keyboard, KeyboardAvoidingView, Platform, Pressable, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { BookOpen, ChevronLeft, Dumbbell } from "lucide-react-native";
+import { BookOpen, ChevronLeft, Dumbbell, MessageCircleQuestion } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ApiError } from "@renfy/client";
 import { useApi, useEndpoint } from "@renfy/client/react";
@@ -15,6 +15,7 @@ import { useTheme } from "@/lib/theme";
 import { Composer, ProblemDock, QuestionDock, WorkingDock } from "./Docks";
 import { FinishReviewSheet, FinishSectionSheet } from "./Finish";
 import { renderItem } from "./Items";
+import { SideQuestions } from "./SideQuestions";
 import { applyEvent, canAskNext, fromView, pendingItem, visibleItems, withAnswer, withLearnerText, type LiveChat } from "./transcript";
 import { finishLabel, setLabel } from "./words";
 
@@ -38,6 +39,7 @@ export function ChatScreen() {
 	const [finishOpen, setFinishOpen] = useState<"section" | "review" | null>(null);
 	const [finishBusy, setFinishBusy] = useState(false);
 	const [finishError, setFinishError] = useState<string | null>(null);
+	const [sideOpen, setSideOpen] = useState(false);
 
 	const chat = useEndpoint("chat", { params: { id: chatId } }, { refetchInterval: (q) => (q.state.data?.running && !streaming.current ? 2000 : false), staleTime: 0 });
 	const view = chat.data;
@@ -203,6 +205,9 @@ export function ChatScreen() {
 						</Text>
 					) : null}
 				</View>
+				<Pressable accessibilityRole="button" accessibilityLabel="Ask a side question" onPress={() => setSideOpen(true)} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
+					<MessageCircleQuestion size={22} color={colors.mutedForeground} />
+				</Pressable>
 				{showFinish ? <Button title={purpose === "review" && view.review?.verdict ? "See result" : finish!} size="sm" variant="secondary" onPress={onFinishPress} /> : null}
 			</View>
 			</View>
@@ -263,6 +268,7 @@ export function ChatScreen() {
 			</View>
 			</View>
 
+			<SideQuestions chatId={chatId} visible={sideOpen} onClose={() => setSideOpen(false)} />
 			<FinishSectionSheet visible={finishOpen === "section"} title={section ? `${section.trackTitle}: ${section.title}` : view.title} problem={problem} busy={finishBusy} error={finishError} onClose={() => setFinishOpen(null)} onFinish={(t) => void finishSection(t)} />
 			<FinishReviewSheet visible={finishOpen === "review"} chatId={chatId} saved={view.review} today={localDay(new Date())} onClose={() => setFinishOpen(null)} onDone={toSetComplete} />
 		</KeyboardAvoidingView>
