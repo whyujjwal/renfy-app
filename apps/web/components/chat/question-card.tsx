@@ -2,7 +2,13 @@
 
 import { useId, useState } from "react";
 import { Check, ChevronDown, X } from "lucide-react";
+import type { TurnImage } from "@renfy/core/plugins";
 import { Button, Markdown, Textarea } from "@/components/ui";
+import { CodeFrame } from "@/components/ui/code-frame";
+import { hasInk } from "@/lib/drawing";
+import { CodeEditor, RunResult } from "./code-editor";
+import { DrawButton, DrawingPad, DrawingThumbs, useDrawing } from "./drawing-pad";
+import { useCodeRun } from "./use-code-run";
 import { cn } from "@/lib/cn";
 import { answerWords, CHOICE_GRADED_TOOLS, CONFIDENCE_WORDS, GRADED_TOOLS, type QuestionItem } from "./state";
 import type { TurnInput } from "./types";
@@ -15,16 +21,17 @@ const kindLabel: Record<QuestionItem["tool"], string> = {
 	quiz: "Quick check",
 	explain: "In your own words",
 	ask: "A question for you",
+	code: "Write some code",
 };
 
 /** One question from the tutor. Open until answered, then it shows how it went. */
-export function QuestionCard({ q, active, disabled, onAnswer }: { q: QuestionItem; active: boolean; disabled: boolean; onAnswer: (a: Answer) => void }) {
+export function QuestionCard({ q, chatId = "", active, disabled, onAnswer }: { q: QuestionItem; chatId?: string; active: boolean; disabled: boolean; onAnswer: (a: Answer) => void }) {
 	const check = q.stage === "check";
 	// A check question waits behind a button until the learner wants it.
 	const [open, setOpen] = useState(!check);
 	const panelId = useId();
 
-	if (q.answered) return <AnsweredCard q={q} />;
+	if (q.answered) return <AnsweredCard q={q} chatId={chatId} />;
 
 	if (check && !open) {
 		return (
@@ -51,7 +58,7 @@ export function QuestionCard({ q, active, disabled, onAnswer }: { q: QuestionIte
 				<Markdown className="font-medium">{q.question}</Markdown>
 				{q.details ? <Markdown className="text-muted-foreground">{q.details}</Markdown> : null}
 			</div>
-			{active ? <AnswerForm q={q} disabled={disabled} onAnswer={onAnswer} /> : <p className="text-base text-muted-foreground">Waiting for the tutor.</p>}
+			{active ? q.tool === "code" && q.code ? <CodeAnswerForm q={q} chatId={chatId} disabled={disabled} onAnswer={onAnswer} /> : <AnswerForm q={q} disabled={disabled} onAnswer={onAnswer} /> : <p className="text-base text-muted-foreground">Waiting for the tutor.</p>}
 		</div>
 	);
 }
@@ -63,12 +70,16 @@ function AnswerForm({ q, disabled, onAnswer }: { q: QuestionItem; disabled: bool
 	const [text, setText] = useState("");
 	const [confidence, setConfidence] = useState<1 | 2 | 3 | undefined>(undefined);
 	const name = useId();
+	const drawing = useDrawing();
 
-	const ready = hasOptions ? picked.length > 0 : text.trim().length > 0;
+	const ready = hasOptions ? picked.length > 0 : text.trim().length > 0 || hasInk(drawing.strokes);
 	const submit = () => {
 		if (!ready || disabled) return;
-		const answer = hasOptions ? (q.multiSelect ? picked : (picked[0] ?? "")) : text.trim();
-		onAnswer({ type: "answer", toolUseId: q.id, answer, ...(graded && confidence ? { confidence } : {}) });
+		const images = drawing.images();
+		const typed = text.trim() || (images.length ? "See my drawing." : "");
+		const answer = hasOptions ? (q.multiSelect ? picked : (picked[0] ?? "")) : typed;
+		drawing.clear();
+		onAnswer({ type: "answer", toolUseId: q.id, answer, ...(graded && confidence ? { confidence } : {}), ...(images.length ? { images } : {}) });
 	};
 	const toggle = (value: string) => {
 		if (q.multiSelect) setPicked((cur) => (cur.includes(value) ? cur.filter((v) => v !== value) : [...cur, value]));
@@ -154,10 +165,12 @@ function AnswerForm({ q, disabled, onAnswer }: { q: QuestionItem; disabled: bool
 				</div>
 			) : null}
 
+			{drawing.open ? <DrawingPad drawing={drawing} /> : null}
 			<div className="flex flex-wrap items-center gap-3">
 				<Button type="submit" size="lg" disabled={!ready || disabled}>
 					Answer
 				</Button>
+				<DrawButton drawing={drawing} disabled={disabled} />
 				{graded && CHOICE_GRADED_TOOLS.has(q.tool) ? (
 					<Button type="button" variant="ghost" size="lg" disabled={disabled} onClick={() => onAnswer({ type: "answer", toolUseId: q.id, answer: "", dontKnow: true })}>
 						I don't know
@@ -169,17 +182,33 @@ function AnswerForm({ q, disabled, onAnswer }: { q: QuestionItem; disabled: bool
 }
 
 /** A question after it was answered: what was said, and plainly how it went. */
-export function AnsweredCard({ q }: { q: QuestionItem }) {
+export function AnsweredCard({ q, chatId = "" }: { q: QuestionItem; chatId?: string }) {
 	const a = q.answered!;
 	const graded = typeof a.correct === "boolean";
 	const body = (
 		<div className="space-y-3">
 			<Markdown className="font-medium">{q.question}</Markdown>
-			<p className="text-base">
-				<span className="text-muted-foreground">You said: </span>
-				{answerWords(q)}
-				{a.confidence ? <span className="text-muted-foreground">{` (${CONFIDENCE_WORDS[a.confidence].toLowerCase()})`}</span> : null}
-			</p>
+			{q.tool === "code" ? (
+				<div className="space-y-3">
+					<CodeFrame code={typeof a.answer === "string" ? a.answer : a.answer.join("\n")} language={q.code?.language} />
+					{a.run ? <RunResult run={a.run} /> : null}
+				</div>
+			) : (
+				<p className="text-base">
+					<span className="text-muted-foreground">You said: </span>
+					{answerWords(q)}
+					{a.confidence ? <span className="text-muted-foreground">{` (${CONFIDENCE_WORDS[a.confidence].toLowerCase()})`}</span> : null}
+				</p>
+			)}
+			<div className="[&>div]:justify-start">
+				<DrawingThumbs chatId={chatId} ids={a.drawings} />
+			</div>
+			{a.modelSolution ? (
+				<details className="group">
+					<summary className="min-h-10 cursor-pointer py-2 text-base font-medium text-primary">See a model solution</summary>
+					<Markdown className="pt-2">{a.modelSolution}</Markdown>
+				</details>
+			) : null}
 			{graded ? (
 				<p className={cn("flex items-center gap-2 text-lg font-medium", a.correct ? "text-success" : "text-destructive")} role="status">
 					{a.correct ? <Check className="size-5" aria-hidden="true" /> : <X className="size-5" aria-hidden="true" />}
@@ -207,4 +236,49 @@ export function AnsweredCard({ q }: { q: QuestionItem }) {
 		);
 	}
 	return <div className="rounded-2xl border border-border bg-card p-5">{body}</div>;
+}
+
+/** A coding question: an editor, the tests if the tutor wrote some, and a drawing if it helps. */
+function CodeAnswerForm({ q, chatId, disabled, onAnswer }: { q: QuestionItem; chatId: string; disabled: boolean; onAnswer: (a: Answer) => void }) {
+	const spec = q.code!;
+	const [source, setSource] = useState(spec.starterCode ?? "");
+	const [checking, setChecking] = useState(false);
+	const drawing = useDrawing();
+	const tests = useCodeRun(chatId, q.id, spec.runnable);
+	const ready = source.trim().length > 0;
+
+	async function submit(e: React.FormEvent) {
+		e.preventDefault();
+		if (!ready || disabled || checking) return;
+		setChecking(true);
+		// The tests run first, in this browser, so the tutor reads the result with the code.
+		const run = spec.runnable ? await tests.execute(source) : null;
+		setChecking(false);
+		const images: TurnImage[] = drawing.images();
+		drawing.clear();
+		onAnswer({ type: "answer", toolUseId: q.id, answer: source, ...(run ? { run } : {}), ...(images.length ? { images } : {}) });
+	}
+
+	return (
+		<form className="space-y-4" onSubmit={submit}>
+			<CodeEditor value={source} onChange={setSource} language={spec.language} disabled={disabled} />
+			{tests.run ? <RunResult run={tests.run} /> : null}
+			{drawing.open ? <DrawingPad drawing={drawing} /> : null}
+			<div className="flex flex-wrap items-center gap-3">
+				<Button type="submit" size="lg" disabled={!ready || disabled || checking}>
+					{checking ? "Checking" : "Send code"}
+				</Button>
+				{spec.runnable ? (
+					<Button type="button" variant="secondary" size="lg" disabled={!ready || disabled || checking} onClick={() => void tests.execute(source)}>
+						{tests.running ? "Checking" : "Run tests"}
+					</Button>
+				) : null}
+				<DrawButton drawing={drawing} disabled={disabled} />
+				<Button type="button" variant="ghost" size="lg" disabled={disabled || checking} onClick={() => onAnswer({ type: "answer", toolUseId: q.id, answer: "", dontKnow: true })}>
+					I don't know
+				</Button>
+			</div>
+			<p className="text-sm text-muted-foreground">{spec.runnable ? "The tests run in your own browser. Nothing runs on our servers." : "This one has no tests. Your tutor reads your code."}</p>
+		</form>
+	);
 }

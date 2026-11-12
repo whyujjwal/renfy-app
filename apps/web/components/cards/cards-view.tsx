@@ -204,8 +204,6 @@ function CardRow({ card, today, onEdit, onDelete }: { card: FlashcardView; today
 export function CardList({
 	data,
 	today,
-	onEdit,
-	onDelete,
 	editing,
 	onCloseEdit,
 	editBusy,

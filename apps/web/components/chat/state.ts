@@ -38,10 +38,11 @@ export function applyStreamEvent(items: TranscriptItem[], ev: TutorStreamEvent, 
 export function withLearnerInput(items: TranscriptItem[], input: TurnInput, id: string, now = new Date().toISOString()): TranscriptItem[] {
 	if (input.type === "text") return [...items, { type: "learner", id, text: input.text, at: now }];
 	if (input.type === "thinking") return [...items, { type: "thinking", id, text: input.text, at: now }];
+	if (input.type === "code") return [...items, { type: "submission", id, language: "", code: input.code, ...(input.text ? { thinking: input.text } : {}), ...(input.run ? { run: input.run } : {}), at: now }];
 	if (input.type === "answer") {
 		return items.map((i) =>
 			i.type === "question" && i.id === input.toolUseId
-				? { ...i, answered: { answer: input.answer, ...(input.confidence ? { confidence: input.confidence } : {}), ...(input.dontKnow ? { dontKnow: true } : {}) } }
+				? { ...i, answered: { answer: input.answer, ...(input.confidence ? { confidence: input.confidence } : {}), ...(input.dontKnow ? { dontKnow: true } : {}), ...(input.run ? { run: input.run } : {}) } }
 				: i,
 		);
 	}

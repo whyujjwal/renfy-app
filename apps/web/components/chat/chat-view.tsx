@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { Spinner, BudgetNotice, Button } from "@/components/ui";
 import { PageTitle } from "@/components/shell/top-bar";
-import { Composer, Dock, ProblemDock } from "./docks";
+import { CodeProblemDock, Composer, Dock, ProblemDock } from "./docks";
 import { LessonBar } from "./lesson-bar";
 import { betweenProblems, lessonTitle, pendingOf, type ProblemItem } from "./state";
 import { Transcript } from "./transcript";
@@ -74,7 +74,7 @@ export function ChatView({ chatId }: { chatId: string }) {
 			<LessonBar chat={chat} items={items} busy={busy} />
 
 			<div className="mx-auto w-full max-w-3xl flex-1 space-y-5 pt-6">
-				<Transcript items={items} pending={pending} busy={busy} onAnswer={answer} />
+				<Transcript chatId={chatId} items={items} pending={pending} busy={busy} onAnswer={answer} />
 
 				{streaming ? (
 					<p role="status" className="flex items-center gap-2 text-base text-muted-foreground">
@@ -97,9 +97,13 @@ export function ChatView({ chatId }: { chatId: string }) {
 				<div ref={end} />
 			</div>
 
-			{problem ? (
+			{problem?.code ? (
 				<Dock>
-					<ProblemDock statement={problem.statement} disabled={busy} onSend={(text) => void send({ type: "thinking", text })} />
+					<CodeProblemDock chatId={chatId} problemId={problem.id} statement={problem.statement} code={problem.code} disabled={busy} onSend={(c) => void send({ type: "code", ...c })} />
+				</Dock>
+			) : problem ? (
+				<Dock>
+					<ProblemDock statement={problem.statement} disabled={busy} onSend={(text, images) => void send({ type: "thinking", text, ...(images ? { images } : {}) })} />
 				</Dock>
 			) : waitingOnQuestion ? null : (
 				<Dock>
@@ -111,7 +115,7 @@ export function ChatView({ chatId }: { chatId: string }) {
 							</Button>
 						</div>
 					) : null}
-					<Composer disabled={busy} busyLabel={busy ? "The tutor is answering. You can write once it is done." : null} onSend={(text) => void send({ type: "text", text })} />
+					<Composer disabled={busy} busyLabel={busy ? "The tutor is answering. You can write once it is done." : null} onSend={(text, images) => void send({ type: "text", text, ...(images ? { images } : {}) })} />
 				</Dock>
 			)}
 		</div>
