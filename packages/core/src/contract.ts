@@ -12,6 +12,7 @@ import { z } from "zod";
 import type { PublicBudget, BudgetNotice } from "./budget.ts";
 import { ChatModelBody, ConnectionBody, ConnectionPatchBody, SearchKeyBody, SlotsBody } from "./connections.ts";
 import type { ChatModelView, ChatUsageView, ConnectionsView, ConnectionView, TestConnectionResult } from "./connections.ts";
+import { CreateConnectDeviceBody, type ConnectDeviceView, type CreatedConnectDevice } from "./connect.ts";
 import type { CourseSummary, CourseView } from "./course.ts";
 import type { GraphSnapshot } from "./graph.ts";
 import type { GraphSettings } from "./graph-extract.ts";
@@ -660,6 +661,10 @@ export const endpoints = {
 	generateFlashcards: e({ method: "POST", path: "/api/v1/flashcards/generate", body: GenerateCardsBody, res: res<{ cards: Array<{ front: string; back: string }> }>(), auth: "learner" }),
 	editFlashcard: e({ method: "PATCH", path: "/api/v1/flashcards/:id", body: FlashcardPatch, res: res<FlashcardView>(), auth: "learner" }),
 	deleteFlashcard: e({ method: "DELETE", path: "/api/v1/flashcards/:id", res: res<{ ok: true }>(), auth: "learner" }),
+	// Renfy Connect: pairing a learner's own computer (the computer's own calls are in connect.ts, not here)
+	connectDevices: e({ method: "GET", path: "/api/v1/connect/devices", res: res<ConnectDeviceView[]>(), auth: "learner" }),
+	createConnectDevice: e({ method: "POST", path: "/api/v1/connect/devices", body: CreateConnectDeviceBody, res: res<CreatedConnectDevice>(), auth: "learner" }),
+	revokeConnectDevice: e({ method: "DELETE", path: "/api/v1/connect/devices/:id", res: res<{ ok: true }>(), auth: "learner" }),
 
 	// admin
 	adminOverview: e({ method: "GET", path: "/api/v1/admin/overview", res: res<AdminOverview>(), auth: "admin" }),
