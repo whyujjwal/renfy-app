@@ -7,7 +7,10 @@ import Anthropic from "@anthropic-ai/sdk";
 import { and, eq } from "drizzle-orm";
 import {
 	CACHE_RETENTIONS,
+	COMPUTER_PROVIDER,
 	PROVIDER_PRESETS,
+	computerContextWindow,
+	splitComputerModel,
 	clampLevel,
 	defaultLevel,
 	knownContextWindow,
@@ -21,8 +24,10 @@ import {
 	type ConnectionPatchBody,
 	type ConnectionsView,
 	type ConnectionView,
+	type ComputerView,
 	type ModelEntry,
 	type ProviderId,
+	type StoredProvider,
 	type SearchEngine,
 	type SearchKeyBody,
 	type SlotsBody,
@@ -33,6 +38,8 @@ import {
 import { chatModels, chats, modelConnections, modelSlots, searchKeys, subscriptions, type ModelConnectionRow } from "@renfy/db";
 import { nowOf, type AppDeps } from "../../lib/deps.ts";
 import { rateLimit } from "../../lib/rate-limit.ts";
+import { CONNECT_PROVIDER_LABELS, type ConnectDeviceView } from "@renfy/core/connect";
+import { listDevices } from "../connect.ts";
 import { decryptKey, encryptKey } from "../own-key.ts";
 import { priceOf } from "../metering.ts";
 import { AnthropicModelClient } from "./anthropic.ts";
@@ -51,6 +58,9 @@ export class ConnectionError extends Error {
 }
 
 const MAX_CONNECTIONS = 10;
+
+const COMPUTER_MANAGED = "My computer is set up under Settings, My computer. There is nothing to edit here.";
+const isComputer = (r: Pick<ModelConnectionRow, "provider">) => r.provider === COMPUTER_PROVIDER;
 
 /** The fetch the model clients and the web tools use: guarded, unless a test has faked the network edge. */
 export function outboundFetch(deps: AppDeps, o: { followRedirects?: boolean } = {}): FetchLike {
@@ -99,7 +109,7 @@ export function modelIdsOf(r: Pick<ModelConnectionRow, "provider" | "models">): 
 }
 
 export function entryOf(r: ModelConnectionRow, id: string): ModelEntry {
-	const provider = r.provider as ProviderId;
+	const provider = r.provider as StoredProvider;
 	const price = provider === "anthropic" || id.startsWith("claude") ? priceOf(id) : undefined;
 	return {
 		connectionId: r.id,
@@ -107,11 +117,22 @@ export function entryOf(r: ModelConnectionRow, id: string): ModelEntry {
 		connectionLabel: r.label,
 		id,
 		name: id,
-		contextWindow: r.contextTokens ?? knownContextWindow(id),
+		contextWindow: provider === COMPUTER_PROVIDER ? computerContextWindow(id) : (r.contextTokens ?? knownContextWindow(id)),
 		input: readsImages(provider, id) ? ["text", "image"] : ["text"],
 		price: price ? { input: price.input, output: price.output } : null,
 		supportedLevels: supportedLevels(provider, id, r.reasoning),
 	};
+}
+
+/** My computer's models as the pickers list them: named for the subscription, flagged when no running computer offers them. */
+function computerEntries(r: ModelConnectionRow, devices: ConnectDeviceView[]): ModelEntry[] {
+	return modelIdsOf(r).map((id) => {
+		const split = splitComputerModel(id);
+		const offering = devices.filter((d) => d.providers.some((p) => p.id === split?.provider && p.models.some((m) => m.id === split.model)));
+		const reported = offering.flatMap((d) => d.providers).find((p) => p.id === split?.provider)?.models.find((m) => m.id === split?.model);
+		const subscription = split ? (CONNECT_PROVIDER_LABELS[split.provider as keyof typeof CONNECT_PROVIDER_LABELS] ?? split.provider) : "My computer";
+		return { ...entryOf(r, id), name: `${reported?.name ?? split?.model ?? id} on ${subscription}`, offline: !offering.some((d) => d.online) };
+	});
 }
 
 export async function slotsOf(deps: AppDeps, userId: string): Promise<SlotsView> {
@@ -136,12 +157,17 @@ export async function connectionsView(deps: AppDeps, userId: string): Promise<Co
 		slotsOf(deps, userId),
 		deps.db.select().from(searchKeys).where(eq(searchKeys.userId, userId)).limit(1),
 	]);
+	const computerRow = rows.find(isComputer);
+	const devices = computerRow ? await listDevices(deps.db, userId, nowOf(deps)) : [];
+	const computer: ComputerView | null = computerRow ? { connectionId: computerRow.id, paired: devices.length, online: devices.some((d) => d.online) } : null;
 	return {
 		enabled,
-		connections: rows.map(viewOf),
+		// My computer has no key to show or test, so it is not among the keyed connections.
+		connections: rows.filter((r) => !isComputer(r)).map(viewOf),
+		computer,
 		slots,
 		search: search ? { engine: search.engine as SearchEngine, last4: search.last4 } : null,
-		models: rows.flatMap((r) => modelIdsOf(r).map((id) => entryOf(r, id))),
+		models: rows.flatMap((r) => (isComputer(r) ? computerEntries(r, devices) : modelIdsOf(r).map((id) => entryOf(r, id)))),
 	};
 }
 
@@ -172,7 +198,7 @@ export async function addConnection(deps: AppDeps, userId: string, body: Connect
 	if (preset.id === "anthropic" && !/^sk-ant-[A-Za-z0-9_-]{12,}$/.test(key)) throw new ConnectionError(422, "That does not look like an Anthropic key. It starts with sk-ant-.");
 	const baseUrl = preset.id === "custom" ? await validBaseUrl(deps, body.baseUrl) : preset.baseUrl;
 	if (preset.id === "custom" && !body.label) throw new ConnectionError(400, "Give the endpoint a name.");
-	const existing = await deps.db.select().from(modelConnections).where(eq(modelConnections.userId, userId));
+	const existing = (await deps.db.select().from(modelConnections).where(eq(modelConnections.userId, userId))).filter((r) => !isComputer(r));
 	if (preset.id !== "custom") {
 		const same = existing.find((r) => r.provider === preset.id);
 		if (same) return updateConnection(deps, userId, same.id, { apiKey: key });
@@ -201,6 +227,7 @@ export async function addConnection(deps: AppDeps, userId: string, body: Connect
 export async function updateConnection(deps: AppDeps, userId: string, id: string, body: ConnectionPatchBody): Promise<ConnectionView> {
 	await requireOwnAi(deps, userId);
 	const row = await ownedConnection(deps, userId, id);
+	if (isComputer(row)) throw new ConnectionError(400, COMPUTER_MANAGED);
 	const set: Partial<typeof modelConnections.$inferInsert> = { updatedAt: nowOf(deps) };
 	if (body.apiKey !== undefined) {
 		const key = body.apiKey.trim();
@@ -216,7 +243,8 @@ export async function updateConnection(deps: AppDeps, userId: string, id: string
 }
 
 export async function deleteConnection(deps: AppDeps, userId: string, id: string): Promise<void> {
-	await ownedConnection(deps, userId, id);
+	const row = await ownedConnection(deps, userId, id);
+	if (isComputer(row)) throw new ConnectionError(400, "To stop using My computer, remove it under Settings, My computer.");
 	await deps.db.delete(modelConnections).where(and(eq(modelConnections.id, id), eq(modelConnections.userId, userId)));
 }
 
@@ -232,6 +260,7 @@ export function keyOf(deps: AppDeps, row: Pick<ModelConnectionRow, "ciphertext" 
 }
 
 export function clientForConnection(deps: AppDeps, row: ModelConnectionRow, key: string, contextOverride?: number | null): ModelClient {
+	if (isComputer(row)) throw new Error("My computer has no key: build it with ConnectModelClient");
 	if (row.provider === "anthropic") {
 		const make = deps.makeAnthropic ?? ((k: string) => new Anthropic({ apiKey: k }) as unknown as NonNullable<AppDeps["anthropic"]>);
 		return new AnthropicModelClient(make(key) as unknown as TutorClient, { defaultEffort: deps.env.TUTOR_EFFORT, contextTokens: row.contextTokens ?? 200_000 });
@@ -244,6 +273,7 @@ export function clientForConnection(deps: AppDeps, row: ModelConnectionRow, key:
 export async function testConnection(deps: AppDeps, userId: string, id: string): Promise<TestConnectionResult> {
 	await requireOwnAi(deps, userId);
 	const row = await ownedConnection(deps, userId, id);
+	if (isComputer(row)) throw new ConnectionError(400, COMPUTER_MANAGED);
 	if (!(await rateLimit(deps.db, `conn-test:${userId}`, 10, 3600, nowOf(deps)))) throw new ConnectionError(429, "You have tested a lot in a short time. Wait a little and try again.");
 	const key = keyOf(deps, row);
 	if (!key) return { ok: false, message: "The saved key could not be read. Save it again.", models: [] };
@@ -323,7 +353,7 @@ export async function saveSlots(deps: AppDeps, userId: string, body: SlotsBody):
 	const level = (set.strongThinking !== undefined ? set.strongThinking : current?.strongThinking) as ThinkingLevel | null | undefined;
 	if (level && strongConn && strongModel) {
 		const r = rows.find((x) => x.id === strongConn);
-		if (r) set.strongThinking = clampLevel(level, supportedLevels(r.provider as ProviderId, strongModel, r.reasoning));
+		if (r) set.strongThinking = clampLevel(level, supportedLevels(r.provider as StoredProvider, strongModel, r.reasoning));
 	}
 	await deps.db.insert(modelSlots).values({ userId, ...set }).onConflictDoUpdate({ target: modelSlots.userId, set });
 }
@@ -362,11 +392,11 @@ export async function chatModelView(deps: AppDeps, userId: string, chatId: strin
 		deps.db.select().from(chatModels).where(and(eq(chatModels.chatId, chatId), eq(chatModels.userId, userId))).limit(1),
 	]);
 	const pick = pin ? { connectionId: pin.connectionId, model: pin.model } : slots.strong;
-	const conn = rows.find((r) => r.id === pick?.connectionId) ?? rows[0];
+	const conn = rows.find((r) => r.id === pick?.connectionId) ?? rows.find((r) => !isComputer(r)) ?? rows[0];
 	if (!conn) return none;
 	const model = rows.some((r) => r.id === pick?.connectionId) ? pick!.model : (modelIdsOf(conn)[0] ?? null);
 	if (!model) return { ...none, connectionId: conn.id };
-	const levels = supportedLevels(conn.provider as ProviderId, model, conn.reasoning);
+	const levels = supportedLevels(conn.provider as StoredProvider, model, conn.reasoning);
 	const stored = (pin ? pin.thinking : slots.strongThinking) as ThinkingLevel | null;
 	return {
 		connectionId: conn.id,
@@ -384,7 +414,7 @@ export async function saveChatModel(deps: AppDeps, userId: string, chatId: strin
 	const [chat] = await deps.db.select({ id: chats.id }).from(chats).where(and(eq(chats.id, chatId), eq(chats.userId, userId))).limit(1);
 	if (!chat) throw new ConnectionError(404, "No such chat");
 	const conn = await ownedConnection(deps, userId, body.connectionId);
-	const levels = supportedLevels(conn.provider as ProviderId, body.model, conn.reasoning);
+	const levels = supportedLevels(conn.provider as StoredProvider, body.model, conn.reasoning);
 	// A fresh pick keeps the level it was given when the model has it, else takes the nearest one, else the default.
 	const thinking = body.thinking ? clampLevel(body.thinking, levels) : defaultLevel(levels);
 	const row = { connectionId: conn.id, model: body.model, thinking, updatedAt: nowOf(deps) };

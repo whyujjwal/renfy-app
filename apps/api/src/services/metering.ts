@@ -38,6 +38,8 @@ export function priceOf(model: string): ModelPrice | undefined {
 }
 
 export function costOf(model: string, usage: AnthropicUsage): { usd: number; estimated: boolean } {
+	// A model reached through Renfy Connect runs on the learner's own computer and subscription: $0 to Renfy, not "unpriced".
+	if (model.startsWith("connect:")) return { usd: 0, estimated: false };
 	const price = priceOf(model);
 	if (!price) return { usd: UNPRICED_CALL_USD, estimated: true };
 	const searches = usage.server_tool_use?.web_search_requests ?? 0;

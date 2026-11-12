@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { useEndpoint, useMutate } from "@renfy/client/react";
@@ -13,6 +14,8 @@ import { lastSeenText, setupCommands, summarize, tokenProblem } from "./model";
 
 export function MyComputerSection() {
 	const devices = useEndpoint("connectDevices", {}, { refetchInterval: 15_000 });
+	// Only to say whether the tutor can use the computer on this plan; the section works without it.
+	const plan = useEndpoint("connections");
 	const [creating, setCreating] = useState(false);
 	const [revoking, setRevoking] = useState<ConnectDeviceView | null>(null);
 
@@ -70,6 +73,7 @@ export function MyComputerSection() {
 						) : (
 							<p className="max-w-[70ch] text-base text-muted-foreground">Start the program on your computer with the last command in the steps below, and leave it running.</p>
 						)}
+						{summary.online ? <PickModels enabled={typeof plan.data?.enabled === "boolean" ? plan.data.enabled : null} /> : null}
 					</div>
 				)}
 			</Panel>
@@ -125,6 +129,27 @@ export function MyComputerSection() {
 
 			<CreateDialog open={creating} onClose={() => setCreating(false)} />
 			<RevokeDialog device={revoking} onClose={() => setRevoking(null)} />
+		</div>
+	);
+}
+
+/** Once a computer is online: the next step is to pick its models, or why that is not open on this plan. */
+function PickModels({ enabled }: { enabled: boolean | null }) {
+	const link = "text-primary underline-offset-4 hover:underline";
+	if (enabled === null) return null;
+	return enabled ? (
+		<div className="max-w-[70ch] space-y-1 rounded-xl bg-secondary p-3">
+			<p className="text-base">Your computer is ready. You can now pick its models for Strong and Cheap, and for each chat.</p>
+			<Link href="/settings/connections" className={`${link} inline-block text-base`}>
+				Choose its models in Connections
+			</Link>
+		</div>
+	) : (
+		<div className="max-w-[70ch] space-y-1 rounded-xl bg-secondary p-3">
+			<p className="text-base">Your plan uses Renfy&apos;s Claude, so the tutor does not use this computer. The Your own AI plan lets you pick its models.</p>
+			<Link href="/settings/billing" className={`${link} inline-block text-base`}>
+				See the plans
+			</Link>
 		</div>
 	);
 }

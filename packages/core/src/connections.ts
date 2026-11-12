@@ -10,6 +10,30 @@ import { z } from "zod";
 export const PROVIDER_IDS = ["anthropic", "openai", "google", "xai", "openrouter", "groq", "deepseek", "mistral", "together", "fireworks", "cerebras", "custom"] as const;
 export type ProviderId = (typeof PROVIDER_IDS)[number];
 
+/**
+ * The one saved connection that stands for the learner's own computer (Renfy Connect). It is not a preset:
+ * it has no key and no address, and it cannot be added by hand. Its models are "<connectProvider>/<modelId>".
+ */
+export const COMPUTER_PROVIDER = "computer" as const;
+export type StoredProvider = ProviderId | typeof COMPUTER_PROVIDER;
+export const COMPUTER_LABEL = "My computer";
+/** One row per learner, so the id never changes. */
+export const computerConnectionId = (userId: string): string => `computer:${userId}`;
+export const isComputerConnection = (provider: string): boolean => provider === COMPUTER_PROVIDER;
+
+/** `chatgpt/gpt-5` is the ChatGPT subscription's gpt-5. Split at the first slash only: a local model may have its own. */
+export function splitComputerModel(id: string): { provider: string; model: string } | null {
+	const at = id.indexOf("/");
+	if (at <= 0 || at === id.length - 1) return null;
+	return { provider: id.slice(0, at), model: id.slice(at + 1) };
+}
+
+/** Tokens a My computer model reads at once: what Renfy knows, else 32,000 for a local model and 128,000 for the rest. */
+export function computerContextWindow(id: string): number {
+	const split = splitComputerModel(id);
+	return (split ? knownContextWindow(split.model) : null) ?? (split?.provider === "local" ? 32_000 : 128_000);
+}
+
 export interface ProviderPreset {
 	id: ProviderId;
 	label: string;
@@ -64,7 +88,7 @@ export const SLOT_META: Record<ModelSlot, { label: string; roster: string }> = {
 
 export interface ModelEntry {
 	connectionId: string;
-	provider: ProviderId;
+	provider: StoredProvider;
 	/** The connection's own name, for custom endpoints. */
 	connectionLabel: string;
 	id: string;
@@ -74,10 +98,14 @@ export interface ModelEntry {
 	/** USD per million tokens, or null when Renfy has no price. Unpriced is not free. */
 	price: { input: number; output: number } | null;
 	supportedLevels: ThinkingLevel[];
+	/** My computer models only: the program that serves it is not running right now. */
+	offline?: boolean;
 }
 
 /** The thinking levels a model takes. Models that do not think report exactly ["off"]. */
-export function supportedLevels(provider: ProviderId, modelId: string, declaredReasoning = false): ThinkingLevel[] {
+export function supportedLevels(provider: StoredProvider, modelId: string, declaredReasoning = false): ThinkingLevel[] {
+	// Renfy Connect carries no thinking setting.
+	if (provider === COMPUTER_PROVIDER) return ["off"];
 	const id = modelId.toLowerCase().split("/").pop() ?? "";
 	const all: ThinkingLevel[] = ["off", "low", "medium", "high"];
 	if (provider === "anthropic" || id.startsWith("claude")) return all;
@@ -128,9 +156,9 @@ export function knownContextWindow(modelId: string): number | null {
 }
 
 /** Models that read images, by family. Custom endpoint models stay selectable for Vision. */
-export function readsImages(provider: ProviderId, modelId: string): boolean {
+export function readsImages(provider: StoredProvider, modelId: string): boolean {
 	const id = modelId.toLowerCase().split("/").pop() ?? "";
-	if (provider === "custom") return false;
+	if (provider === "custom" || provider === COMPUTER_PROVIDER) return false;
 	return /^(claude|gemini|gpt-4o|gpt-4\.1|gpt-5|o\d|grok-4|grok-2-vision|pixtral|llama-3\.2-.*vision|llama-4)/.test(id);
 }
 
@@ -252,10 +280,20 @@ export interface SlotsView {
 	cacheVision: CacheRetention;
 }
 
+/** The learner's own computer as the pickers see it. Null until a computer is paired. */
+export interface ComputerView {
+	connectionId: string;
+	paired: number;
+	/** At least one paired computer has the program running. */
+	online: boolean;
+}
+
 export interface ConnectionsView {
 	/** False until the learner is on "Your own AI". */
 	enabled: boolean;
+	/** Saved providers with keys. My computer is not in this list: see `computer`. */
 	connections: ConnectionView[];
+	computer: ComputerView | null;
 	slots: SlotsView;
 	search: { engine: SearchEngine; last4: string } | null;
 	models: ModelEntry[];

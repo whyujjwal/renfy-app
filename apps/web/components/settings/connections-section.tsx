@@ -20,8 +20,9 @@ import {
 	type TestConnectionResult,
 	type ThinkingLevel,
 } from "@renfy/core/connections";
-import { Button, ChipButton, Dialog, EmptyState, Equipment, Field, Input, Spinner } from "@/components/ui";
-import { CACHE_OPTIONS, cacheWords, THINKING_HELP, THINKING_WORDS } from "@/components/models/format";
+import { Button, Chip, ChipButton, Dialog, EmptyState, Equipment, Field, Input, Spinner } from "@/components/ui";
+import { ComputerOfflineNote, COMPUTER_SETTINGS } from "@/components/models/computer-note";
+import { CACHE_OPTIONS, cacheWords, modelName, orderModels, THINKING_HELP, THINKING_WORDS } from "@/components/models/format";
 import { MenuButton, ModelRow, modelKey, SearchList } from "@/components/models/menu";
 import { errorText } from "./helpers";
 import { Panel, Status } from "./ui";
@@ -67,7 +68,7 @@ function NotOnPlan() {
 				</Link>
 			}
 		>
-			On the Your own AI plan you bring a key from any provider, pick the models, and Renfy puts no limit on your use. Your other plans use Renfy&apos;s Claude.
+			On the Your own AI plan you bring a key from any provider, or use the AI on your own computer through My computer, pick the models, and Renfy puts no limit on your use. Your other plans use Renfy&apos;s Claude. On them the tutor keeps using Renfy&apos;s Claude, even when a computer is paired.
 		</EmptyState>
 	);
 }
@@ -80,12 +81,13 @@ function ProvidersPanel({ view }: { view: ConnectionsView }) {
 	const options = PROVIDER_PRESETS.filter((p) => p.id === "custom" || !saved.has(p.id));
 	return (
 		<Panel title="Providers" intro="Paste a key from a provider you use. Renfy keeps it private and shows only the last four characters.">
-			{view.connections.length === 0 ? <p className="text-base text-muted-foreground">No provider yet. Add one below.</p> : null}
+			{view.connections.length === 0 && !view.computer ? <p className="text-base text-muted-foreground">No provider yet. Add one below.</p> : null}
 			<ul className="divide-y divide-border">
 				{view.connections.map((c) => (
 					<ConnectionRow key={c.id} c={c} />
 				))}
 			</ul>
+			<ComputerRow view={view} />
 			{adding ? (
 				<AddForm preset={adding} onDone={() => setAdding(null)} />
 			) : (
@@ -108,6 +110,48 @@ function ProvidersPanel({ view }: { view: ConnectionsView }) {
 				</MenuButton>
 			)}
 		</Panel>
+	);
+}
+
+/** My computer has no key, so it is not a keyed row: this says whether it is running and where to set it up. */
+function ComputerRow({ view }: { view: ConnectionsView }) {
+	const computer = view.computer ?? null;
+	const link = "text-primary underline-offset-4 hover:underline";
+	if (!computer) {
+		return (
+			<div className="rounded-xl bg-secondary p-3">
+				<p className="text-base font-medium">My computer</p>
+				<p className="text-sm text-muted-foreground">Use your ChatGPT, Copilot or Grok plan, Claude Code, or a local model by pairing your computer.</p>
+				<Link href={COMPUTER_SETTINGS} className={`${link} mt-1 inline-block text-base`}>
+					Set up My computer
+				</Link>
+			</div>
+		);
+	}
+	const count = view.models.filter((m) => m.connectionId === computer.connectionId).length;
+	return (
+		<div className="rounded-xl bg-secondary p-3">
+			<div className="flex flex-wrap items-center justify-between gap-2">
+				<p className="text-base font-medium">My computer</p>
+				<Chip tone={computer.online ? "success" : "neutral"}>{computer.online ? "Running" : "Not running"}</Chip>
+			</div>
+			<p className="text-sm text-muted-foreground">
+				{computer.online ? (
+					count > 0 ? (
+						"My computer is running. Its models are in the lists below."
+					) : (
+						"My computer is running, but it offers no models yet. Sign in to a provider on your computer."
+					)
+				) : (
+					<ComputerOfflineNote />
+				)}
+			</p>
+			{computer.online ? (
+				<Link href={COMPUTER_SETTINGS} className={`${link} mt-1 inline-block text-base`}>
+					Open My computer settings
+				</Link>
+			) : null}
+		</div>
 	);
 }
 
@@ -328,7 +372,8 @@ function SlotRow({
 }) {
 	const pick = view.slots[slot];
 	const entry = pick ? view.models.find((m) => m.connectionId === pick.connectionId && m.id === pick.model) : undefined;
-	const options = slot === "vision" ? [...view.models].sort((a, b) => Number(b.input.includes("image")) - Number(a.input.includes("image"))).filter((m) => m.input.includes("image") || m.provider === "custom") : view.models;
+	const options = slot === "vision" ? [...view.models].sort((a, b) => Number(b.input.includes("image")) - Number(a.input.includes("image"))).filter((m) => m.input.includes("image") || m.provider === "custom") : orderModels(view.models);
+	const computerOffline = slot !== "vision" && !!view.computer && !view.computer.online;
 	const cacheKey = (`cache${slot[0]!.toUpperCase()}${slot.slice(1)}`) as "cacheStrong" | "cacheCheap" | "cacheVision";
 	const cache = view.slots[cacheKey];
 	const level = view.slots.strongThinking;
@@ -340,17 +385,18 @@ function SlotRow({
 				<p className="text-sm text-muted-foreground">{SLOT_META[slot].roster}.</p>
 			</div>
 			<div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-				<MenuButton ariaLabel={`${name} model`} label={pick ? pick.model : "Choose a model"} disabled={busy} width="w-96">
+				<MenuButton ariaLabel={`${name} model`} label={pick ? modelName(view.models, pick.connectionId, pick.model) : "Choose a model"} disabled={busy} width="w-96">
 					{(close) => (
 						<SearchList
 							items={options}
 							itemKey={modelKey}
-							terms={(m) => [m.id, m.connectionLabel]}
+							terms={(m) => [m.id, m.name, m.connectionLabel]}
+							group={slot === "vision" ? undefined : (m) => m.connectionLabel}
 							selected={(m) => m.connectionId === pick?.connectionId && m.id === pick?.model}
 							placeholder="Search models"
 							empty="No models match."
-							render={(m) => <ModelRow m={m} />}
-							footer={slot === "vision" ? "Models that read images come first." : undefined}
+							render={(m, grouped) => <ModelRow m={m} showProvider={!grouped} />}
+							footer={slot === "vision" ? "Models that read images come first." : computerOffline ? <ComputerOfflineNote /> : undefined}
 							onPick={(m) => {
 								onPick(m.connectionId, m.id);
 								close();
@@ -381,7 +427,7 @@ function SlotRow({
 					<p className="text-sm text-muted-foreground">How much the model thinks before it answers. Only levels this model has are listed.</p>
 				</div>
 			) : null}
-			{pick ? (
+			{pick && entry?.provider !== "computer" ? (
 				<div className="space-y-1">
 					<MenuButton ariaLabel={`${name} caching`} label={`Caching: ${cacheWords(cache).toLowerCase()}`} disabled={busy} width="w-80">
 						{(close) => (

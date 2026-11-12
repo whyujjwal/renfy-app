@@ -51,6 +51,10 @@ Shared by both sides in `packages/core/src/connect.ts` (zod). Postgres is the me
 - **Presence**: online if the computer polled within 60 seconds; the providers and models are from its last poll.
 - **Budget**: usage is written to `ai_usage` with `own_key = true` and $0, model `connect:<provider>/<model>`. It is not counted against Renfy's budget.
 
+## In the tutor
+
+One saved connection per learner stands for "My computer" (provider `computer`, id `computer:<userId>`, no key). It is created when the first computer is paired, and its models (`<connectProvider>/<modelId>`, such as `chatgpt/gpt-5`) follow what the learner's computers report and drop away when one is revoked. A model on an offline computer stays listed; the pickers say the computer is not running. It is picked for the Strong and Cheap slots and per chat like any other connection, on the same plan rule (Your own AI). `ConnectModelClient` (`apps/api/src/services/models/connect-client.ts`) carries the request; an error from Connect reaches the learner as Connect's own sentence. Usage is recorded once, by the tutor, as `connect:<provider>/<model>` at $0 for the learner.
+
 ## Server interface for the model layer
 
 ```ts

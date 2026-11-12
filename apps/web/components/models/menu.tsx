@@ -94,16 +94,20 @@ export function SearchList<T>({
 	placeholder,
 	empty,
 	footer,
+	group,
 }: {
 	items: readonly T[];
 	itemKey: (item: T) => string;
 	terms: (item: T) => string[];
 	selected: (item: T) => boolean;
 	onPick: (item: T) => void;
-	render: (item: T) => ReactNode;
+	/** `grouped` is true while the list is under its group headings, so a row need not repeat where it comes from. */
+	render: (item: T, grouped: boolean) => ReactNode;
 	placeholder: string;
 	empty: string;
-	footer?: string;
+	footer?: ReactNode;
+	/** The heading an item sits under. Shown while the search box is empty; a search is one flat, ranked list. */
+	group?: (item: T) => string;
 }) {
 	const [query, setQuery] = useState("");
 	const [at, setAt] = useState<number | null>(null);
@@ -114,6 +118,7 @@ export function SearchList<T>({
 		.sort((a, b) => b.score! - a.score!)
 		.map((r) => r.item);
 	const active = at === null ? null : results[at];
+	const grouped = !!group && query.trim() === "";
 	return (
 		<div>
 			<input
@@ -149,34 +154,46 @@ export function SearchList<T>({
 				{results.length === 0 ? (
 					<li className="px-3 py-4 text-center text-sm text-muted-foreground">{empty}</li>
 				) : (
-					results.map((item, i) => (
-						<li key={itemKey(item)} id={`${listId}-${itemKey(item)}`} role="option" aria-selected={selected(item)}>
-							<button
-								type="button"
-								onClick={() => onPick(item)}
-								className={cn("flex min-h-10 w-full items-start gap-2 rounded-xl px-3 py-2 text-left transition-colors hover:bg-accent", i === at && "bg-accent")}
-							>
-								<span className="min-w-0 flex-1">{render(item)}</span>
-								{selected(item) ? <Check aria-hidden="true" className="mt-1 size-4 shrink-0 text-primary" /> : null}
-							</button>
-						</li>
-					))
+					results.flatMap((item, i) => {
+						const row = (
+							<li key={itemKey(item)} id={`${listId}-${itemKey(item)}`} role="option" aria-selected={selected(item)}>
+								<button
+									type="button"
+									onClick={() => onPick(item)}
+									className={cn("flex min-h-10 w-full items-start gap-2 rounded-xl px-3 py-2 text-left transition-colors hover:bg-accent", i === at && "bg-accent")}
+								>
+									<span className="min-w-0 flex-1">{render(item, grouped)}</span>
+									{selected(item) ? <Check aria-hidden="true" className="mt-1 size-4 shrink-0 text-primary" /> : null}
+								</button>
+							</li>
+						);
+						if (!grouped || (i > 0 && group!(results[i - 1]!) === group!(item))) return [row];
+						return [
+							<li key={`group:${group!(item)}`} role="presentation" className="px-3 pb-1 pt-3 text-sm font-medium text-muted-foreground first:pt-1">
+								{group!(item)}
+							</li>,
+							row,
+						];
+					})
 				)}
 			</ul>
-			{footer ? <p className="mt-2 border-t border-border px-3 pt-2 text-sm text-muted-foreground">{footer}</p> : null}
+			{footer ? <div className="mt-2 border-t border-border px-3 pt-2 text-sm text-muted-foreground">{footer}</div> : null}
 		</div>
 	);
 }
 
 /** Two quiet lines for one model: its name, then where it comes from, its room and its price. */
 export function ModelRow({ m, showProvider = true }: { m: ModelEntry; showProvider?: boolean }) {
+	const computer = m.provider === "computer";
 	return (
 		<>
 			<span className="block truncate text-base">{m.name}</span>
 			<span className="block text-sm text-muted-foreground">
+				{computer && m.offline ? "Offline. " : ""}
 				{showProvider ? `${m.connectionLabel}. ` : ""}
 				{m.contextWindow ? `Reads ${formatTokens(m.contextWindow)} tokens. ` : ""}
-				{priceLabel(m.price)}
+				{/* The learner's own subscription or machine pays, so there is no price to show. */}
+				{computer ? "No charge from Renfy." : priceLabel(m.price)}
 			</span>
 		</>
 	);

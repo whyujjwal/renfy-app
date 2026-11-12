@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { ConnectionBody, PROVIDER_PRESETS, clampLevel, defaultLevel, fuzzyScore, knownContextWindow, supportedLevels } from "../src/connections.ts";
+import { ConnectionBody, PROVIDER_PRESETS, clampLevel, computerConnectionId, computerContextWindow, defaultLevel, fuzzyScore, knownContextWindow, readsImages, splitComputerModel, supportedLevels } from "../src/connections.ts";
 
 describe("provider presets", () => {
 	it("covers every provider the owner asked for, plus a custom endpoint", () => {
@@ -52,5 +52,27 @@ describe("connection body", () => {
 		assert.ok(ConnectionBody.safeParse({ provider: "custom", baseUrl: "https://example.com/v1", apiKey: "abcdefgh12" }).success);
 		assert.ok(!ConnectionBody.safeParse({ provider: "openai" }).success);
 		assert.ok(!ConnectionBody.safeParse({ provider: "nonsense", apiKey: "abcdefgh12" }).success);
+	});
+});
+
+describe("My computer", () => {
+	it("has a fixed id per learner and is not a provider that can be added", () => {
+		assert.equal(computerConnectionId("u1"), "computer:u1");
+		assert.ok(!ConnectionBody.safeParse({ provider: "computer", apiKey: "abcdefgh12" }).success);
+	});
+	it("splits a model id at the first slash only", () => {
+		assert.deepEqual(splitComputerModel("chatgpt/gpt-5"), { provider: "chatgpt", model: "gpt-5" });
+		assert.deepEqual(splitComputerModel("local/org/llama3.2"), { provider: "local", model: "org/llama3.2" });
+		assert.equal(splitComputerModel("gpt-5"), null);
+		assert.equal(splitComputerModel("local/"), null);
+	});
+	it("reads what Renfy knows, else 32,000 for a local model and 128,000 for the rest", () => {
+		assert.equal(computerContextWindow("chatgpt/gpt-5"), 400_000);
+		assert.equal(computerContextWindow("local/mystery"), 32_000);
+		assert.equal(computerContextWindow("grok/mystery"), 128_000);
+	});
+	it("has no thinking level and no picture input", () => {
+		assert.deepEqual(supportedLevels("computer", "chatgpt/gpt-5"), ["off"]);
+		assert.equal(readsImages("computer", "chatgpt/gpt-5"), false);
 	});
 });
