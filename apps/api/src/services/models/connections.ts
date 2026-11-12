@@ -76,8 +76,13 @@ export async function planOf(deps: AppDeps, userId: string): Promise<string | un
 	return sub?.plan;
 }
 
+/** Your own AI is open to everyone in free mode (PRICING off), and a separate plan otherwise. */
+export async function ownAiAllowed(deps: AppDeps, userId: string): Promise<boolean> {
+	return !deps.env.PRICING || (await planOf(deps, userId)) === "own_key";
+}
+
 async function requireOwnAi(deps: AppDeps, userId: string): Promise<void> {
-	if ((await planOf(deps, userId)) !== "own_key") {
+	if (!(await ownAiAllowed(deps, userId))) {
 		throw new ConnectionError(403, "Your own AI is a separate plan. Choose it under Billing to add a provider.");
 	}
 }
@@ -151,7 +156,7 @@ export async function slotsOf(deps: AppDeps, userId: string): Promise<SlotsView>
 }
 
 export async function connectionsView(deps: AppDeps, userId: string): Promise<ConnectionsView> {
-	const enabled = (await planOf(deps, userId)) === "own_key";
+	const enabled = await ownAiAllowed(deps, userId);
 	const [rows, slots, [search]] = await Promise.all([
 		deps.db.select().from(modelConnections).where(eq(modelConnections.userId, userId)).orderBy(modelConnections.createdAt),
 		slotsOf(deps, userId),
@@ -383,7 +388,7 @@ export async function searchKeyFor(deps: AppDeps, userId: string): Promise<{ eng
 export async function chatModelView(deps: AppDeps, userId: string, chatId: string): Promise<ChatModelView> {
 	const [chat] = await deps.db.select({ id: chats.id }).from(chats).where(and(eq(chats.id, chatId), eq(chats.userId, userId))).limit(1);
 	if (!chat) throw new ConnectionError(404, "No such chat");
-	const own = (await planOf(deps, userId)) === "own_key";
+	const own = await ownAiAllowed(deps, userId);
 	const none: ChatModelView = { connectionId: null, model: null, thinking: null, own, pinned: false, supportedLevels: [], contextTokens: null };
 	if (!own) return none;
 	const [rows, slots, [pin]] = await Promise.all([

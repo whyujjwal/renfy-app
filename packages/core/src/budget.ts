@@ -15,7 +15,7 @@ export interface PublicBudget {
 	locked: boolean;
 	/** Whole percent of this period's tutoring used, 0 to 100. Null when the plan has no limit. */
 	percentUsed: number | null;
-	/** "12 December", or null when there is no refill (own key, an ended or running trial). */
+	/** "12 December", or null when there is no refill (own key, an ended or running trial). Free refills monthly. */
 	comesBack: string | null;
 	ownerName: string;
 	/** "17 November": the last day of a running free trial. Absent otherwise. */
@@ -32,6 +32,10 @@ export function budgetNotice(input: { plan: string; ended: boolean; comesBack: s
 		return { title: "Tutoring is not available right now", body: "Everything you've done is still here: you can read your lessons and see your progress.", ask: `Please tell ${who}.` };
 	}
 	const kept = "Everything you've done is still here: you can read your lessons and see your progress.";
+	if (input.plan === "free") {
+		const back = input.comesBack ? `Your free tutoring comes back on ${input.comesBack}. ` : "";
+		return { title: "You've used this month's free tutoring", body: `${back}${kept}`, ask: "To keep going now, add your own AI in Settings, Connections, or use My computer." };
+	}
 	if (input.plan === "trial") {
 		return input.ended
 			? { title: "Your free trial has ended", body: kept, ask: `To keep going, ask ${who} to put you on a plan.` }
@@ -42,7 +46,7 @@ export function budgetNotice(input: { plan: string; ended: boolean; comesBack: s
 	return { title: "You've used this month's tutoring", body: `${back}${kept}`, ask };
 }
 
-const NOTICE_TITLES = ["You've used this month's tutoring", "You've used your trial tutoring", "Your free trial has ended", "Tutoring is not available right now"];
+const NOTICE_TITLES = ["You've used this month's free tutoring", "You've used this month's tutoring", "You've used your trial tutoring", "Your free trial has ended", "Tutoring is not available right now"];
 
 /** The notice inside a refused send: the 402 body the transport throws verbatim, or the plain text a mid-turn stop leaves. */
 export function parseBudgetRefusal(message: string | undefined): BudgetNotice | null {

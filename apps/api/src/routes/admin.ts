@@ -12,7 +12,7 @@ const stripeOn = (c: { get(k: "deps"): { env: { STRIPE_SECRET_KEY?: string } } }
 
 router.get("/admin/overview", async (c) => {
 	const deps = c.get("deps");
-	return c.json(await analytics.overview(deps.db, stripeOn(c), analytics.clampDays(c.req.query("days")), nowOf(deps)));
+	return c.json(await analytics.overview(deps.db, stripeOn(c), analytics.clampDays(c.req.query("days")), nowOf(deps), !deps.env.PRICING));
 });
 
 router.get("/admin/retention", async (c) => {
@@ -27,7 +27,7 @@ router.get("/admin/learning", async (c) => {
 
 router.get("/admin/costs", async (c) => {
 	const deps = c.get("deps");
-	return c.json(await analytics.costs(deps.db, analytics.clampDays(c.req.query("days")), nowOf(deps)));
+	return c.json(await analytics.costs(deps.db, analytics.clampDays(c.req.query("days")), nowOf(deps), !deps.env.PRICING));
 });
 
 router.get("/admin/users", async (c) => {

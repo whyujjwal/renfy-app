@@ -352,7 +352,7 @@ export const subscriptions = pgTable("subscriptions", {
 	userId: text("user_id")
 		.primaryKey()
 		.references(() => user.id, { onDelete: "cascade" }),
-	/** "trial" | "steady" | "daily" | "own_key" | "unlimited" */
+	/** "trial" | "steady" | "daily" | "own_key" | "unlimited" | "free" */
 	plan: text("plan").notNull().default("trial"),
 	/** "month" | "year" | null for trial/unlimited */
 	interval: text("interval"),

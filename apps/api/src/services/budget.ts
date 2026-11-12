@@ -11,7 +11,7 @@
  */
 import { and, eq, gte, lt, sql } from "drizzle-orm";
 import { budgetNotice, type BudgetNotice, type BudgetState, type PublicBudget } from "@renfy/core/budget";
-import { periodFor, planOf, type Plan } from "@renfy/core/plans";
+import { effectivePlan, periodFor, type Plan } from "@renfy/core/plans";
 import { aiUsage, chats, events, subscriptions, user, type Db } from "@renfy/db";
 import type { Env } from "../env.ts";
 import { track } from "../lib/events.ts";
@@ -39,6 +39,7 @@ const OWNER = "Renfy";
 function noticeFor(plan: Plan, state: BudgetState, ended: boolean, comesBack: string | null): BudgetNotice {
 	const base = budgetNotice({ plan, ended, comesBack, ownerName: OWNER, state });
 	if (state === "unavailable") return { ...base, ask: "Please try again in a little while." };
+	if (plan === "free") return base;
 	if (plan === "trial") return { ...base, ask: "To keep going, choose a plan in Settings." };
 	if (plan === "daily") return { ...base, ask: "If you need more before then, write to us from Settings." };
 	return { ...base, ask: "To keep going now, move up to Daily in Settings." };
@@ -58,7 +59,9 @@ export async function entitlement(db: Db, env: Env, userId: string, now: Date): 
 	]);
 	if (!u) throw new Error(`no learner ${userId}`);
 	const tz = isValidTimeZone(u.timeZone) ? u.timeZone : "UTC";
-	const plan = planOf(sub?.plan);
+	const freeMode = !env.PRICING;
+	const plan = effectivePlan(sub?.plan, freeMode);
+	// A learner's subscription row starts on the day they sign up, so free refills monthly from sign-up.
 	const anchor = (sub?.startedAt ?? u.createdAt).toISOString();
 	const cfg = { budgets: env.PLAN_BUDGETS, trialDays: env.TRIAL_DAYS };
 	const p = periodFor(plan, anchor, now.getTime(), cfg);
@@ -90,12 +93,13 @@ export async function entitlement(db: Db, env: Env, userId: string, now: Date): 
 
 	const state = budgetStateOf(spentUsd, budgetUsd, env.FINISH_ALLOWANCE_USD);
 	const period = budgetUsd === null ? null : { start: new Date(start), end: new Date(end) };
-	const refills = plan === "steady" || plan === "daily";
+	const refills = plan === "steady" || plan === "daily" || plan === "free";
 	const comesBack = refills && period ? dayAndMonth(period.end, tz) : null;
 	const publicBudget: PublicBudget = {
 		state,
 		plan,
-		locked: plan !== "own_key",
+		// Free mode lets everyone bring their own AI, so the two-model lock never applies there.
+		locked: !freeMode && plan !== "own_key",
 		percentUsed: budgetUsd === null ? null : budgetUsd <= 0 ? 100 : Math.min(100, Math.round((spentUsd / budgetUsd) * 100)),
 		comesBack,
 		ownerName: OWNER,

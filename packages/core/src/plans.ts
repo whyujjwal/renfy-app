@@ -2,16 +2,16 @@
  * Plans, budgets and billing periods for hosted Renfy. No imports: both the
  * gateway (Node, no build) and each person's Renfy process load this file.
  */
-export const PLANS = ["trial", "steady", "daily", "own_key", "unlimited"] as const;
+export const PLANS = ["trial", "steady", "daily", "own_key", "unlimited", "free"] as const;
 export type Plan = (typeof PLANS)[number];
 export const PAID_PLANS: readonly Plan[] = ["steady", "daily"];
 
 export interface PlanConfig {
-	/** Dollars of AI per period, by plan name (trial, steady, daily). */
+	/** Dollars of AI per period, by plan name (trial, steady, daily, free). */
 	budgets: Record<string, number>;
 	trialDays: number;
 }
-export const DEFAULT_BUDGETS: Record<string, number> = { trial: 3, steady: 10, daily: 20 };
+export const DEFAULT_BUDGETS: Record<string, number> = { trial: 3, steady: 10, daily: 20, free: 10 };
 export const DEFAULT_ALLOWED_MODELS = "anthropic:claude-sonnet-5-5,anthropic:claude-haiku-5-5";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -20,13 +20,23 @@ export function planOf(value: unknown): Plan {
 	return (PLANS as readonly unknown[]).includes(value) ? (value as Plan) : "trial";
 }
 
+/**
+ * The plan a learner is on. With pricing off (free mode) anyone who is not on a paid, own key or
+ * unlimited plan is on "free"; existing paid and own key learners keep theirs.
+ */
+export function effectivePlan(value: unknown, freeMode: boolean): Plan {
+	const plan = planOf(value);
+	if (!freeMode) return plan;
+	return plan === "steady" || plan === "daily" || plan === "own_key" || plan === "unlimited" ? plan : "free";
+}
+
 export function parseBudgets(text: string | undefined): Record<string, number> {
 	const out = { ...DEFAULT_BUDGETS };
 	for (const part of (text ?? "").split(",").map((s) => s.trim()).filter(Boolean)) {
 		const [name, value] = part.split("=").map((s) => s.trim());
 		const n = Number(value);
-		if (!name || !["trial", "steady", "daily"].includes(name) || value === "" || !Number.isFinite(n) || n < 0) {
-			throw new Error(`RENFY_PLAN_BUDGETS has a bad entry "${part}". Use for example trial=3,steady=10,daily=20.`);
+		if (!name || !["trial", "steady", "daily", "free"].includes(name) || value === "" || !Number.isFinite(n) || n < 0) {
+			throw new Error(`RENFY_PLAN_BUDGETS has a bad entry "${part}". Use for example trial=3,steady=10,daily=20,free=10.`);
 		}
 		out[name] = n;
 	}

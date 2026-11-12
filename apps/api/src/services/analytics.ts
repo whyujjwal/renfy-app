@@ -21,7 +21,7 @@ import type {
 	AdminUserRow,
 	SeriesPoint,
 } from "@renfy/core/contract";
-import { planOf } from "@renfy/core/plans";
+import { effectivePlan } from "@renfy/core/plans";
 import { PLAN_FACTS } from "@renfy/core/pricing";
 import { aiUsage, events, inviteRequests, publicProfiles, sectionProgress, session, subscriptions, tracks, user, type Db } from "@renfy/db";
 import type { Env } from "../env.ts";
@@ -120,7 +120,7 @@ export function revenueOf(subs: Array<{ plan: string; interval: string | null; s
 	return Math.round(total * 100) / 100;
 }
 
-export async function overview(db: Db, stripeOn: boolean, days: number, now: Date): Promise<AdminOverview> {
+export async function overview(db: Db, stripeOn: boolean, days: number, now: Date, freeMode = false): Promise<AdminOverview> {
 	const range = rangeOf(days, now);
 	const startIso = iso(range.start);
 	const endIso = iso(range.end);
@@ -168,7 +168,7 @@ export async function overview(db: Db, stripeOn: boolean, days: number, now: Dat
 		setsCompleted,
 		aiCostUsd: series(range, costByDay, true),
 		activationRate: activation,
-		planMix: Object.fromEntries(planRows.map((x) => [x.plan, Number(x.n)])),
+		planMix: sumByPlan(planRows.map((x) => [x.plan, Number(x.n)]), freeMode),
 		platforms: Object.fromEntries(platformRows.map((x) => [x.platform, Number(x.n)])),
 		signupSources: sources,
 	};
@@ -307,7 +307,7 @@ export async function learning(db: Db, days: number, now: Date): Promise<AdminLe
 
 // ------------------------------------------------------------------ costs
 
-export async function costs(db: Db, days: number, now: Date): Promise<AdminCosts> {
+export async function costs(db: Db, days: number, now: Date, freeMode = false): Promise<AdminCosts> {
 	const range = rangeOf(days, now);
 	const s = iso(range.start);
 	const e = iso(range.end);
@@ -331,9 +331,9 @@ export async function costs(db: Db, days: number, now: Date): Promise<AdminCosts
 	const r6 = (n: number) => Math.round(n * 1_000_000) / 1_000_000;
 	return {
 		byDay: series(range, new Map(dayRows.map((x) => [x.day, Number(x.usd)])), true),
-		byPlan: Object.fromEntries(planRows.map((x) => [x.plan, r6(Number(x.usd))])),
+		byPlan: Object.fromEntries(Object.entries(sumByPlan(planRows.map((x) => [x.plan, Number(x.usd)]), freeMode)).map(([k, v]) => [k, r6(v)])),
 		byWork: Object.fromEntries(workRows.map((x) => [x.work, r6(Number(x.usd))])),
-		topLearners: topRows.map((x) => ({ userId: x.user_id, email: x.email, plan: x.plan, usd: r6(Number(x.usd)) })),
+		topLearners: topRows.map((x) => ({ userId: x.user_id, email: x.email, plan: effectivePlan(x.plan, freeMode), usd: r6(Number(x.usd)) })),
 	};
 }
 
@@ -367,13 +367,23 @@ async function usdThisPeriod(db: Db, env: Env, userId: string, now: Date): Promi
 	return Math.round(Number(row?.total ?? 0) * 1_000_000) / 1_000_000;
 }
 
-function rowOf(u: UserRecord, sub: SubRecord | undefined, last: Date | undefined, usd: number): AdminUserRow {
+/** Add up figures by plan name; in free mode a learner on the trial row is on "free". */
+function sumByPlan(entries: Array<[string, number]>, freeMode: boolean): Record<string, number> {
+	const out: Record<string, number> = {};
+	for (const [plan, n] of entries) {
+		const key = effectivePlan(plan, freeMode);
+		out[key] = (out[key] ?? 0) + n;
+	}
+	return out;
+}
+
+function rowOf(u: UserRecord, sub: SubRecord | undefined, last: Date | undefined, usd: number, freeMode = false): AdminUserRow {
 	return {
 		id: u.id,
 		name: u.name,
 		email: u.email,
 		role: (u.role ?? "").split(",").includes("admin") ? "admin" : "learner",
-		plan: planOf(sub?.plan),
+		plan: effectivePlan(sub?.plan, freeMode),
 		status: sub?.status ?? "trialing",
 		createdAt: u.createdAt.toISOString(),
 		lastActiveAt: last ? last.toISOString() : null,
@@ -406,7 +416,12 @@ export async function listUsers(
 		const like = `%${q.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
 		conditions.push(sql`(${user.email} ilike ${like} or ${user.name} ilike ${like})`);
 	}
-	if (query.plan) conditions.push(sql`coalesce(${subscriptions.plan}, 'trial') = ${query.plan}`);
+	if (query.plan) {
+		// With pricing off a learner who is not on a paid, own key or unlimited plan is on "free".
+		if (!env.PRICING && query.plan === "free") conditions.push(sql`coalesce(${subscriptions.plan}, 'trial') in ('trial', 'free')`);
+		else if (!env.PRICING && query.plan === "trial") conditions.push(sql`false`);
+		else conditions.push(sql`coalesce(${subscriptions.plan}, 'trial') = ${query.plan}`);
+	}
 	const cursor = decodeCursor(query.cursor);
 	if (cursor) conditions.push(sql`(${user.createdAt}, ${user.id}) < (${cursor.at}::timestamptz, ${cursor.id})`);
 
@@ -421,7 +436,7 @@ export async function listUsers(
 	const page = found.slice(0, PAGE_SIZE);
 	const last = await lastActive(db, page.map((r) => r.u.id));
 	const spent = await Promise.all(page.map((r) => usdThisPeriod(db, env, r.u.id, now)));
-	const items = page.map((r, i) => rowOf(r.u, r.s ?? undefined, last.get(r.u.id), spent[i]!));
+	const items = page.map((r, i) => rowOf(r.u, r.s ?? undefined, last.get(r.u.id), spent[i]!, !env.PRICING));
 	const tail = page[page.length - 1];
 	return { items, nextCursor: found.length > PAGE_SIZE && tail ? encodeCursor(tail.u.createdAt, tail.u.id) : null };
 }
@@ -439,7 +454,7 @@ export async function userDetail(db: Db, env: Env, id: string, now: Date): Promi
 	]);
 	const done = new Map(doneRows.map((r) => [r.trackId, Number(r.n)]));
 	return {
-		...rowOf(found.u, found.s ?? undefined, last.get(id), spent),
+		...rowOf(found.u, found.s ?? undefined, last.get(id), spent, !env.PRICING),
 		timeZone: found.u.timeZone,
 		budget: ent.publicBudget,
 		budgetUsd: ent.budgetUsd,
@@ -452,7 +467,7 @@ export async function userDetail(db: Db, env: Env, id: string, now: Date): Promi
 }
 
 export interface UserPatch {
-	plan?: "trial" | "steady" | "daily" | "own_key" | "unlimited";
+	plan?: "trial" | "steady" | "daily" | "own_key" | "unlimited" | "free";
 	role?: "learner" | "admin";
 	banned?: boolean;
 	profileBlocked?: boolean;

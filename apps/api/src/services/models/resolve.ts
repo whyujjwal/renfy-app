@@ -6,7 +6,7 @@ import { and, eq } from "drizzle-orm";
 import { COMPUTER_PROVIDER, clampLevel, supportedLevels, type CacheRetention, type StoredProvider, type ThinkingLevel } from "@renfy/core/connections";
 import { chatModels, modelConnections, type ModelConnectionRow } from "@renfy/db";
 import type { AppDeps } from "../../lib/deps.ts";
-import { clientForConnection, keyOf, modelIdsOf, planOf, searchKeyFor, slotsOf } from "./connections.ts";
+import { clientForConnection, keyOf, modelIdsOf, ownAiAllowed, searchKeyFor, slotsOf } from "./connections.ts";
 import { ConnectModelClient } from "./connect-client.ts";
 import type { SearchAccess } from "./web-tools.ts";
 import type { ModelClient } from "./types.ts";
@@ -37,9 +37,9 @@ function build(deps: AppDeps, rows: ModelConnectionRow[], connectionId: string |
 	return { client: clientForConnection(deps, row, key, contextFor?.(model)), model, connectionId: row.id, provider: row.provider as StoredProvider };
 }
 
-/** Null when the learner is not on Your own AI, or has no usable connection. */
+/** Null when the learner may not use their own AI (a Renfy plan with pricing on), or has no usable connection. */
 export async function resolveOwnModels(deps: AppDeps, userId: string, chatId?: string): Promise<OwnModels | null> {
-	if ((await planOf(deps, userId)) !== "own_key") return null;
+	if (!(await ownAiAllowed(deps, userId))) return null;
 	const rows = await deps.db.select().from(modelConnections).where(eq(modelConnections.userId, userId)).orderBy(modelConnections.createdAt);
 	if (rows.length === 0) return null;
 	const [slots, pin, search] = await Promise.all([

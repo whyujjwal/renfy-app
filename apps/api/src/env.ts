@@ -17,6 +17,7 @@ export interface Env {
 	ADMIN_ORIGIN: string;
 	ADMIN_EMAILS: string[];
 	SIGNUPS: SignupMode;
+	/** Off (the default): Renfy is free for every learner, with no trial, plans or billing. On: the free trial, paid plans and billing screens. */
 	PRICING: boolean;
 	ANTHROPIC_API_KEY?: string;
 	TUTOR_MODEL: string;
@@ -38,7 +39,7 @@ export interface Env {
 	CONFIRM_EMAIL: boolean;
 	GOOGLE_CLIENT_ID?: string;
 	GOOGLE_CLIENT_SECRET?: string;
-	/** AI dollars per period by plan: trial, steady, daily. */
+	/** AI dollars per period by plan: trial, steady, daily, free. */
 	PLAN_BUDGETS: Record<string, number>;
 	TRIAL_DAYS: number;
 	FINISH_ALLOWANCE_USD: number;
@@ -125,7 +126,7 @@ export function loadEnv(overrides: Partial<Env> = {}, source: NodeJS.ProcessEnv 
 		ADMIN_ORIGIN: origin(text(source, "ADMIN_ORIGIN") ?? "http://localhost:3001"),
 		ADMIN_EMAILS: (text(source, "ADMIN_EMAILS") ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean),
 		SIGNUPS: signups,
-		PRICING: flag(source, "PRICING", true),
+		PRICING: flag(source, "PRICING", false),
 		ANTHROPIC_API_KEY: text(source, "ANTHROPIC_API_KEY"),
 		TUTOR_MODEL: text(source, "TUTOR_MODEL") ?? "claude-sonnet-5-5",
 		HELPER_MODEL: text(source, "HELPER_MODEL") ?? "claude-haiku-5-5",

@@ -40,7 +40,7 @@ export const TEST_PASSWORD = "correct horse battery";
 export async function makeTestApp(overrides: TestOverrides = {}) {
 	const handle: DbHandle = createDb({ memory: true });
 	await migrateDb(handle);
-	const env = loadEnv({ NODE_ENV: "test", BETTER_AUTH_SECRET: "test-secret-test-secret-test-secret-1234", ...overrides.env });
+	const env = loadEnv({ NODE_ENV: "test", BETTER_AUTH_SECRET: "test-secret-test-secret-test-secret-1234", PRICING: true, ...overrides.env });
 	let current = overrides.now ?? new Date("2026-03-10T12:00:00Z");
 	const deps: AppDeps = {
 		db: handle.db,

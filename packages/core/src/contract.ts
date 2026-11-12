@@ -386,7 +386,7 @@ export interface ProfilePage {
 // ------------------------------------------------------------------ billing
 
 export interface BillingView {
-	plan: "trial" | "steady" | "daily" | "own_key" | "unlimited";
+	plan: "trial" | "steady" | "daily" | "own_key" | "unlimited" | "free";
 	interval: "month" | "year" | null;
 	status: "trialing" | "active" | "past_due" | "canceled";
 	periodEnd: string | null;
@@ -489,7 +489,7 @@ export interface AdminUserDetail extends AdminUserRow {
 
 export const AdminPatchUserBody = z
 	.object({
-		plan: z.enum(["trial", "steady", "daily", "own_key", "unlimited"]),
+		plan: z.enum(["trial", "steady", "daily", "own_key", "unlimited", "free"]),
 		role: z.enum(["learner", "admin"]),
 		banned: z.boolean(),
 		profileBlocked: z.boolean(),

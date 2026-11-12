@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { addMonthsUtc, anchorAfterChange, budgetFor, DEFAULT_BUDGETS, parseAllowedModels, parseBudgets, periodFor, planOf } from "../src/plans.ts";
+import { addMonthsUtc, anchorAfterChange, budgetFor, DEFAULT_BUDGETS, effectivePlan, parseAllowedModels, parseBudgets, periodFor, planOf } from "../src/plans.ts";
 
 const cfg = { budgets: DEFAULT_BUDGETS, trialDays: 7 };
 const T = (s: string) => Date.parse(s);
@@ -50,11 +50,38 @@ describe("plan arithmetic", () => {
 		assert.equal(anchorAfterChange("daily", "own_key", a, now), now);
 	});
 	it("reads settings and falls back on bad plan names", () => {
-		assert.deepEqual(parseBudgets("trial=2, steady=8,daily=16"), { trial: 2, steady: 8, daily: 16 });
+		assert.deepEqual(parseBudgets("trial=2, steady=8,daily=16"), { trial: 2, steady: 8, daily: 16, free: 10 });
 		assert.throws(() => parseBudgets("steady=abc"));
 		assert.deepEqual(parseAllowedModels("anthropic:a,anthropic:b"), { tutor: "anthropic:a", helper: "anthropic:b" });
 		assert.throws(() => parseAllowedModels("anthropic:a"));
 		assert.equal(planOf(undefined), "trial");
 		assert.equal(planOf("bogus"), "trial");
+	});
+});
+
+describe("the free plan", () => {
+	it("refills monthly from the sign-up date and never ends", () => {
+		const p = periodFor("free", "2026-10-12T08:00:00Z", T("2027-06-20T00:00:00Z"), cfg);
+		assert.equal(new Date(p.start).toISOString(), "2027-06-12T08:00:00.000Z");
+		assert.equal(new Date(p.end).toISOString(), "2027-07-12T08:00:00.000Z");
+		assert.equal(p.budgetUsd, 10);
+		assert.equal(p.ended, false);
+	});
+	it("takes its budget from the settings, and accepts free= there", () => {
+		assert.equal(DEFAULT_BUDGETS.free, 10);
+		const budgets = parseBudgets("free=4");
+		assert.equal(budgets.free, 4);
+		assert.equal(budgetFor("free", { budgets, trialDays: 7 }), 4);
+		assert.throws(() => parseBudgets("free=nope"), /free=/);
+	});
+	it("puts everyone without a paid, own key or unlimited plan on free when pricing is off", () => {
+		assert.equal(effectivePlan("trial", true), "free");
+		assert.equal(effectivePlan(undefined, true), "free");
+		assert.equal(effectivePlan("steady", true), "steady");
+		assert.equal(effectivePlan("daily", true), "daily");
+		assert.equal(effectivePlan("own_key", true), "own_key");
+		assert.equal(effectivePlan("unlimited", true), "unlimited");
+		assert.equal(effectivePlan("trial", false), "trial");
+		assert.equal(effectivePlan(undefined, false), "trial");
 	});
 });
