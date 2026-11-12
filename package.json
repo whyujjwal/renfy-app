@@ -1,0 +1,22 @@
+{
+	"name": "renfy",
+	"private": true,
+	"license": "AGPL-3.0-only",
+	"packageManager": "pnpm@10.30.0",
+	"engines": {
+		"node": ">=22"
+	},
+	"scripts": {
+		"dev": "turbo run dev --parallel",
+		"build": "turbo run build",
+		"test": "turbo run test",
+		"typecheck": "turbo run typecheck",
+		"lint": "turbo run lint",
+		"db:generate": "pnpm --filter @renfy/db generate",
+		"db:migrate": "pnpm --filter @renfy/db migrate"
+	},
+	"devDependencies": {
+		"turbo": "2.11.11",
+		"typescript": "5.9.3"
+	}
+}

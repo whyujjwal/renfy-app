@@ -1,0 +1,27 @@
+{
+	"name": "@renfy/client",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./react": "./src/react.ts"
+	},
+	"scripts": {
+		"test": "tsx --test test/*.test.ts",
+		"typecheck": "tsc -p tsconfig.json"
+	},
+	"dependencies": {
+		"@renfy/core": "workspace:*",
+		"@tanstack/react-query": "5.107.1"
+	},
+	"peerDependencies": {
+		"react": "19.3.0"
+	},
+	"devDependencies": {
+		"@types/node": "26.6.6",
+		"@types/react": "19.3.0",
+		"tsx": "4.23.15",
+		"typescript": "5.9.3"
+	}
+}

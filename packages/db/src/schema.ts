@@ -1,0 +1,471 @@
+/**
+ * The whole Renfy database. One row per thing a learner did or owns; derived
+ * numbers (review step, due dates, strength, streaks, week totals) are never
+ * stored, they are computed by @renfy/core from these facts.
+ *
+ * Auth tables follow Better Auth's core schema plus its admin plugin
+ * (role, banned, impersonatedBy). Everything else is keyed by user_id and
+ * deleted with the user.
+ */
+import { sql } from "drizzle-orm";
+import {
+	bigserial,
+	boolean,
+	index,
+	integer,
+	jsonb,
+	numeric,
+	pgTable,
+	primaryKey,
+	text,
+	timestamp,
+	uniqueIndex,
+} from "drizzle-orm/pg-core";
+
+const ts = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
+const created = () => ts("created_at").notNull().defaultNow();
+const updated = () => ts("updated_at").notNull().defaultNow();
+
+// ---------------------------------------------------------------- auth
+
+export const user = pgTable("user", {
+	id: text("id").primaryKey(),
+	name: text("name").notNull(),
+	email: text("email").notNull().unique(),
+	emailVerified: boolean("email_verified").notNull().default(false),
+	image: text("image"),
+	createdAt: created(),
+	updatedAt: updated(),
+	/** "learner" or "admin" (Better Auth admin plugin). */
+	role: text("role").notNull().default("learner"),
+	banned: boolean("banned").default(false),
+	banReason: text("ban_reason"),
+	banExpires: ts("ban_expires"),
+	/** IANA zone; decides what "today" means for this learner. */
+	timeZone: text("time_zone").notNull().default("UTC"),
+});
+
+export const session = pgTable(
+	"session",
+	{
+		id: text("id").primaryKey(),
+		expiresAt: ts("expires_at").notNull(),
+		token: text("token").notNull().unique(),
+		createdAt: created(),
+		updatedAt: updated(),
+		ipAddress: text("ip_address"),
+		userAgent: text("user_agent"),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		impersonatedBy: text("impersonated_by"),
+	},
+	(t) => [index("session_user_idx").on(t.userId)],
+);
+
+export const account = pgTable(
+	"account",
+	{
+		id: text("id").primaryKey(),
+		accountId: text("account_id").notNull(),
+		providerId: text("provider_id").notNull(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		accessToken: text("access_token"),
+		refreshToken: text("refresh_token"),
+		idToken: text("id_token"),
+		accessTokenExpiresAt: ts("access_token_expires_at"),
+		refreshTokenExpiresAt: ts("refresh_token_expires_at"),
+		scope: text("scope"),
+		password: text("password"),
+		createdAt: created(),
+		updatedAt: updated(),
+	},
+	(t) => [index("account_user_idx").on(t.userId)],
+);
+
+export const verification = pgTable("verification", {
+	id: text("id").primaryKey(),
+	identifier: text("identifier").notNull(),
+	value: text("value").notNull(),
+	expiresAt: ts("expires_at").notNull(),
+	createdAt: created(),
+	updatedAt: updated(),
+});
+
+// ---------------------------------------------------------------- learner settings and profile
+
+/** One row per learner: study settings (core's StudySettings) and onboarding. */
+export const learnerSettings = pgTable("learner_settings", {
+	userId: text("user_id")
+		.primaryKey()
+		.references(() => user.id, { onDelete: "cascade" }),
+	/** 15, 30, 45 or 60. */
+	workoutMinutes: integer("workout_minutes").notNull().default(30),
+	/** 2, 3, 5, 7, 10 or 15. */
+	weeklyHours: integer("weekly_hours").notNull().default(5),
+	reviewsEnabled: boolean("reviews_enabled").notNull().default(true),
+	focusTrackId: text("focus_track_id"),
+	/** "light", "dark" or "system". */
+	theme: text("theme").notNull().default("system"),
+	onboardedAt: ts("onboarded_at"),
+	updatedAt: updated(),
+});
+
+/** The public profile switch and what it shows (core's ProfileSettings). */
+export const publicProfiles = pgTable("public_profiles", {
+	userId: text("user_id")
+		.primaryKey()
+		.references(() => user.id, { onDelete: "cascade" }),
+	/** 3-30 of a-z 0-9 and inner hyphens; unique; null until claimed. */
+	handle: text("handle").unique(),
+	displayName: text("display_name").notNull().default(""),
+	bio: text("bio").notNull().default(""),
+	isPublic: boolean("is_public").notNull().default(false),
+	/** ProfileBlock[]: topics | calibration | tracks | map | takeaways | calendar */
+	hiddenBlocks: jsonb("hidden_blocks").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+	hiddenTrackIds: jsonb("hidden_track_ids").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+	/** `${trackId}:${sectionKey}` takeaways shared on the profile. */
+	sharedTakeaways: jsonb("shared_takeaways").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+	/** Set by an admin; the page then reads "No profile here". */
+	blocked: boolean("blocked").notNull().default(false),
+	updatedAt: updated(),
+});
+
+// ---------------------------------------------------------------- tracks and progress
+
+/**
+ * A learner's track. `definition` is core's CourseDefinition (sections and
+ * materials) exactly as the pure logic expects it; library tracks are deep
+ * copies of a library template, designed and imported tracks are written once.
+ */
+export const tracks = pgTable(
+	"tracks",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		/** Short prefix such as "LINALG"; unique per learner. */
+		code: text("code").notNull(),
+		title: text("title").notNull(),
+		/** "library" | "designed" | "imported" */
+		origin: text("origin").notNull(),
+		libraryId: text("library_id"),
+		definition: jsonb("definition").$type<Record<string, unknown>>().notNull(),
+		archivedAt: ts("archived_at"),
+		createdAt: created(),
+		updatedAt: updated(),
+	},
+	(t) => [
+		uniqueIndex("tracks_user_code_idx").on(t.userId, t.code),
+		index("tracks_user_idx").on(t.userId),
+	],
+);
+
+/** Done state and takeaway of one section (a lesson or a problem). */
+export const sectionProgress = pgTable(
+	"section_progress",
+	{
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		trackId: text("track_id")
+			.notNull()
+			.references(() => tracks.id, { onDelete: "cascade" }),
+		/** The section id inside the definition, e.g. "1.3". */
+		sectionKey: text("section_key").notNull(),
+		/** Null with done=true means "imported as already done" (no review schedule). */
+		done: boolean("done").notNull().default(false),
+		doneAt: ts("done_at"),
+		takeaway: text("takeaway"),
+		takeawayAt: ts("takeaway_at"),
+		updatedAt: updated(),
+	},
+	(t) => [primaryKey({ columns: [t.trackId, t.sectionKey] }), index("section_progress_user_idx").on(t.userId)],
+);
+
+/** One spaced review of one section (core's ReviewResult, one row per review). */
+export const sectionReviews = pgTable(
+	"section_reviews",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		trackId: text("track_id")
+			.notNull()
+			.references(() => tracks.id, { onDelete: "cascade" }),
+		sectionKey: text("section_key").notNull(),
+		chatId: text("chat_id"),
+		startedAt: ts("started_at").notNull().defaultNow(),
+		/** 1 not sure, 2 fairly sure, 3 very sure; null if skipped. */
+		sure: integer("sure"),
+		/** "got" | "shaky" | "lost"; set once by the judge, never changed. */
+		verdict: text("verdict"),
+		note: text("note"),
+		/** Started before it was due; does not move the ladder. */
+		early: boolean("early").notNull().default(false),
+	},
+	(t) => [index("section_reviews_track_idx").on(t.trackId, t.sectionKey), index("section_reviews_user_idx").on(t.userId)],
+);
+
+/** Track designs the tutor researches for a goal (core's CourseDesign record). */
+export const trackDesigns = pgTable(
+	"track_designs",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		/** "running" | "ready" | "error" | "cancelled" | "accepted" */
+		status: text("status").notNull(),
+		input: jsonb("input").$type<Record<string, unknown>>().notNull(),
+		reviseTrackId: text("revise_track_id"),
+		feedback: text("feedback"),
+		activity: jsonb("activity").$type<Array<{ at: string; text: string }>>().notNull().default(sql`'[]'::jsonb`),
+		plan: jsonb("plan").$type<Record<string, unknown>>(),
+		error: text("error"),
+		trackId: text("track_id"),
+		createdAt: created(),
+		updatedAt: updated(),
+	},
+	(t) => [index("track_designs_user_idx").on(t.userId)],
+);
+
+// ---------------------------------------------------------------- tutor conversations
+
+/**
+ * A conversation with the tutor. `purpose` says why it exists; `agent` is who
+ * is talking now (the prober hands over to the teacher once).
+ */
+export const chats = pgTable(
+	"chats",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		trackId: text("track_id").references(() => tracks.id, { onDelete: "set null" }),
+		sectionKey: text("section_key"),
+		/** "lesson" | "review" | "workout" | "free" */
+		purpose: text("purpose").notNull(),
+		/** "prober" | "teacher" | "practitioner" */
+		agent: text("agent").notNull(),
+		title: text("title").notNull(),
+		/** The teacher's plan: { mermaid, nodes: [{id, title}], current?: nodeId }. */
+		plan: jsonb("plan").$type<Record<string, unknown>>(),
+		/** True while a turn is being generated; one turn at a time per chat. */
+		running: boolean("running").notNull().default(false),
+		runningSince: ts("running_since"),
+		lastLearnerAt: ts("last_learner_at"),
+		createdAt: created(),
+		updatedAt: updated(),
+	},
+	(t) => [index("chats_user_updated_idx").on(t.userId, t.updatedAt), index("chats_section_idx").on(t.trackId, t.sectionKey)],
+);
+
+/**
+ * The transcript, one Anthropic message per row, in order. `content` is the
+ * Anthropic content-block array exactly as sent/received (so the history can
+ * be replayed to the API unchanged); `meta` carries Renfy-only facts such as a
+ * graded answer or the learner's confidence.
+ */
+export const chatMessages = pgTable(
+	"chat_messages",
+	{
+		id: text("id").primaryKey(),
+		chatId: text("chat_id")
+			.notNull()
+			.references(() => chats.id, { onDelete: "cascade" }),
+		seq: integer("seq").notNull(),
+		/** "user" | "assistant" */
+		role: text("role").notNull(),
+		content: jsonb("content").$type<unknown[]>().notNull(),
+		meta: jsonb("meta").$type<Record<string, unknown>>(),
+		createdAt: created(),
+	},
+	(t) => [uniqueIndex("chat_messages_seq_idx").on(t.chatId, t.seq)],
+);
+
+// ---------------------------------------------------------------- log, recall, reflections
+
+/** Study done outside Renfy, and recall drills (core's LogEntry). */
+export const learningLog = pgTable(
+	"learning_log",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		at: ts("at").notNull().defaultNow(),
+		/** The learner's local day, YYYY-MM-DD. */
+		day: text("day").notNull(),
+		/** "read" | "watch" | "practice" | "build" | "other" */
+		kind: text("kind").notNull(),
+		what: text("what").notNull(),
+		minutes: integer("minutes"),
+		trackId: text("track_id").references(() => tracks.id, { onDelete: "set null" }),
+		takeaway: text("takeaway"),
+	},
+	(t) => [index("learning_log_user_at_idx").on(t.userId, t.at)],
+);
+
+/** Answered recall cards only; unanswered cards are derived from takeaways. */
+export const recallCards = pgTable(
+	"recall_cards",
+	{
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		/** `${trackId}:${sectionKey}` */
+		cardKey: text("card_key").notNull(),
+		/** 0..5, index into RECALL_STEPS. */
+		step: integer("step").notNull(),
+		/** YYYY-MM-DD */
+		due: text("due").notNull(),
+		lastAt: ts("last_at").notNull(),
+	},
+	(t) => [primaryKey({ columns: [t.userId, t.cardKey] })],
+);
+
+export const weekReflections = pgTable(
+	"week_reflections",
+	{
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		/** Monday of the week, YYYY-MM-DD. */
+		week: text("week").notNull(),
+		text: text("text").notNull(),
+		updatedAt: updated(),
+	},
+	(t) => [primaryKey({ columns: [t.userId, t.week] })],
+);
+
+// ---------------------------------------------------------------- plans, billing, metering
+
+/** The learner's plan. Exactly one row per learner, created at sign-up as a trial. */
+export const subscriptions = pgTable("subscriptions", {
+	userId: text("user_id")
+		.primaryKey()
+		.references(() => user.id, { onDelete: "cascade" }),
+	/** "trial" | "steady" | "daily" | "own_key" | "unlimited" */
+	plan: text("plan").notNull().default("trial"),
+	/** "month" | "year" | null for trial/unlimited */
+	interval: text("interval"),
+	/** "trialing" | "active" | "past_due" | "canceled" */
+	status: text("status").notNull().default("trialing"),
+	/** Start of the plan (trial start, or the billing anchor without Stripe). */
+	startedAt: ts("started_at").notNull().defaultNow(),
+	currentPeriodStart: ts("current_period_start"),
+	currentPeriodEnd: ts("current_period_end"),
+	cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
+	stripeCustomerId: text("stripe_customer_id").unique(),
+	stripeSubscriptionId: text("stripe_subscription_id").unique(),
+	updatedAt: updated(),
+});
+
+/** One Claude call. Dollars are frozen at write time. */
+export const aiUsage = pgTable(
+	"ai_usage",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		chatId: text("chat_id"),
+		/** "turn" | "judge" | "design" | "compaction" */
+		work: text("work").notNull(),
+		model: text("model").notNull(),
+		inputTokens: integer("input_tokens").notNull().default(0),
+		outputTokens: integer("output_tokens").notNull().default(0),
+		cacheReadTokens: integer("cache_read_tokens").notNull().default(0),
+		cacheWriteTokens: integer("cache_write_tokens").notNull().default(0),
+		webSearches: integer("web_searches").notNull().default(0),
+		usd: numeric("usd", { precision: 12, scale: 6, mode: "number" }).notNull(),
+		estimated: boolean("estimated").notNull().default(false),
+		/** True when the learner's own key paid (Own key plan); not counted against budgets. */
+		ownKey: boolean("own_key").notNull().default(false),
+		createdAt: created(),
+	},
+	(t) => [index("ai_usage_user_created_idx").on(t.userId, t.createdAt), index("ai_usage_created_idx").on(t.createdAt)],
+);
+
+/** An Own key learner's Anthropic key, AES-256-GCM encrypted with ENCRYPTION_KEY. */
+export const ownKeys = pgTable("own_keys", {
+	userId: text("user_id")
+		.primaryKey()
+		.references(() => user.id, { onDelete: "cascade" }),
+	ciphertext: text("ciphertext").notNull(),
+	iv: text("iv").notNull(),
+	tag: text("tag").notNull(),
+	last4: text("last4").notNull(),
+	createdAt: created(),
+});
+
+// ---------------------------------------------------------------- analytics and operations
+
+/** Product analytics, written by the server only. */
+export const events = pgTable(
+	"events",
+	{
+		id: bigserial("id", { mode: "number" }).primaryKey(),
+		userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+		name: text("name").notNull(),
+		props: jsonb("props").$type<Record<string, unknown>>().notNull().default(sql`'{}'::jsonb`),
+		/** "web" | "ios" | "android" | "server" */
+		platform: text("platform").notNull().default("server"),
+		createdAt: created(),
+	},
+	(t) => [index("events_name_created_idx").on(t.name, t.createdAt), index("events_user_created_idx").on(t.userId, t.createdAt)],
+);
+
+/** "Request an invite" when SIGNUPS=invite. */
+export const inviteRequests = pgTable("invite_requests", {
+	id: text("id").primaryKey(),
+	email: text("email").notNull().unique(),
+	note: text("note"),
+	/** "open" | "invited" | "dismissed" */
+	status: text("status").notNull().default("open"),
+	createdAt: created(),
+	handledAt: ts("handled_at"),
+});
+
+/** Fixed-window counters for the API's own rate limits. */
+export const rateLimits = pgTable("rate_limits", {
+	key: text("key").primaryKey(),
+	count: integer("count").notNull(),
+	windowStart: ts("window_start").notNull(),
+});
+
+/** Background work (track design) picked up by the API's job runner. */
+export const jobs = pgTable(
+	"jobs",
+	{
+		id: text("id").primaryKey(),
+		/** "design" */
+		kind: text("kind").notNull(),
+		payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
+		/** "queued" | "running" | "done" | "error" */
+		status: text("status").notNull().default("queued"),
+		attempts: integer("attempts").notNull().default(0),
+		runAt: ts("run_at").notNull().defaultNow(),
+		lockedAt: ts("locked_at"),
+		error: text("error"),
+		createdAt: created(),
+		updatedAt: updated(),
+	},
+	(t) => [index("jobs_status_run_idx").on(t.status, t.runAt)],
+);
+
+export type User = typeof user.$inferSelect;
+export type Track = typeof tracks.$inferSelect;
+export type Chat = typeof chats.$inferSelect;
+export type ChatMessageRow = typeof chatMessages.$inferSelect;
+export type Subscription = typeof subscriptions.$inferSelect;
+export type AiUsageRow = typeof aiUsage.$inferSelect;
+export type EventRow = typeof events.$inferSelect;
+export type LearnerSettings = typeof learnerSettings.$inferSelect;
+export type PublicProfileRow = typeof publicProfiles.$inferSelect;
