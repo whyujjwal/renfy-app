@@ -1,3 +1,4 @@
+import type { PublicBudget } from "@renfy/core/budget";
 import type { BillingView, StudySettingsDto } from "@renfy/core/contract";
 
 export const WORKOUT_MINUTES = [15, 30, 45, 60] as const;
@@ -14,6 +15,7 @@ export const PLAN_NAMES: Record<BillingView["plan"], string> = {
 	daily: "Daily",
 	own_key: "Your own AI",
 	unlimited: "Unlimited",
+	free: "Free",
 };
 
 export function planName(plan: string): string {
@@ -27,6 +29,7 @@ export function planSentence(b: Pick<BillingView, "plan" | "status" | "periodEnd
 	const date = end && !Number.isNaN(end.getTime()) ? end.toLocaleDateString("en-GB", { day: "numeric", month: "long" }) : null;
 	if (b.status === "past_due") return `${name}. The last payment did not go through. Manage your plan to fix it.`;
 	if (b.status === "canceled") return `${name} has ended.`;
+	if (b.plan === "free") return "Renfy is free for you.";
 	if (b.plan === "trial") {
 		if (end && end <= now) return "Your free trial has ended.";
 		return date ? `Free trial, until ${date}.` : "Free trial.";
@@ -46,9 +49,27 @@ export function canCheckout(id: string): id is Upgradable {
 	return id === "steady" || id === "daily" || id === "own_key";
 }
 
-/** Whether a plan button should be shown: not the current plan, and Stripe is on. */
-export function showPlanButton(b: Pick<BillingView, "plan" | "stripeEnabled">, id: string): boolean {
-	return b.stripeEnabled && canCheckout(id) && b.plan !== id && b.plan !== "unlimited";
+/** Whether a plan button should be shown: pricing is on, Stripe is on, and it is not the current plan. */
+export function showPlanButton(b: Pick<BillingView, "plan" | "stripeEnabled">, id: string, pricing = true): boolean {
+	return pricing && b.stripeEnabled && canCheckout(id) && b.plan !== id && b.plan !== "unlimited";
+}
+
+/** Plans, prices and the key box show only while pricing is on. While Renfy is free there is nothing to buy. */
+export function billingVisible(pricing: boolean): boolean {
+	return pricing;
+}
+
+/** The words of the tutoring meter. Null when the learner has no limit from Renfy. Percent and dates only. */
+export function meterWords(budget: PublicBudget): { title: string; sentence: string } | null {
+	if (budget.percentUsed === null) return null;
+	const trial = budget.plan === "trial";
+	const title = budget.plan === "free" ? "This month's free tutoring" : trial ? "Tutoring in your trial" : "Tutoring this month";
+	const sentence = budget.comesBack
+		? `${budget.percentUsed}% used. Comes back ${budget.comesBack}.`
+		: trial && budget.trialEnds
+			? `${budget.percentUsed}% used. Your trial ends ${budget.trialEnds}.`
+			: `${budget.percentUsed}% used.`;
+	return { title, sentence };
 }
 
 export function settingsPatch(before: StudySettingsDto, key: keyof StudySettingsDto, value: unknown): Partial<StudySettingsDto> | null {

@@ -208,3 +208,19 @@ test("recall says days in words", () => {
 	assert.equal(recall.comesBackLine("2026-12-02"), "The next takeaway comes back on 2 December.");
 	assert.match(recall.comesBackLine(null), /Write a takeaway/);
 });
+
+test("settings logic in free mode has no plans, prices or trial", () => {
+	assert.equal(settings.billingVisible(false), false);
+	assert.equal(settings.billingVisible(true), true);
+	// A plan button never shows while Renfy is free, even with Stripe on.
+	assert.equal(settings.showPlanButton({ plan: "free", stripeEnabled: true }, "steady", false), false);
+	assert.equal(settings.showPlanButton({ plan: "free", stripeEnabled: true }, "steady", true), true);
+	assert.equal(settings.showPlanButton({ plan: "trial", stripeEnabled: true }, "steady"), true);
+	assert.equal(settings.planName("free"), "Free");
+	assert.equal(settings.planSentence({ plan: "free", status: "active", periodEnd: null, cancelAtPeriodEnd: false }), "Renfy is free for you.");
+	const free = { state: "ok", plan: "free", locked: false, percentUsed: 42, comesBack: "12 December", ownerName: "Renfy" } as const;
+	assert.deepEqual(settings.meterWords(free), { title: "This month's free tutoring", sentence: "42% used. Comes back 12 December." });
+	assert.deepEqual(settings.meterWords({ ...free, plan: "trial", comesBack: null, trialEnds: "17 November" }), { title: "Tutoring in your trial", sentence: "42% used. Your trial ends 17 November." });
+	assert.deepEqual(settings.meterWords({ ...free, plan: "steady" }), { title: "Tutoring this month", sentence: "42% used. Comes back 12 December." });
+	assert.equal(settings.meterWords({ ...free, percentUsed: null }), null);
+});

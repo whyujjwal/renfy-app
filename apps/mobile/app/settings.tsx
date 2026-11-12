@@ -8,7 +8,7 @@ import type { BillingView, Me, StudySettingsDto } from "@renfy/core/contract";
 import { Button, Card, Input, Screen, Text, TutoringMeter } from "@/components/ui";
 import { Chip, ChipRow, ConfirmSheet, SectionTitle, SwitchRow } from "@/components/settings/parts";
 import { QueryGate } from "@/components/tracks/QueryGate";
-import { DELETE_WORD, THEMES, WEEKLY_HOURS, WORKOUT_MINUTES, deleteReady, keyError, last4Line, planName, planSentence, priceLine, settingsPatch, showPlanButton } from "@/components/settings/logic";
+import { DELETE_WORD, THEMES, WEEKLY_HOURS, WORKOUT_MINUTES, billingVisible, deleteReady, keyError, last4Line, planName, planSentence, priceLine, settingsPatch, showPlanButton } from "@/components/settings/logic";
 import { authClient } from "@/lib/auth";
 
 const REFRESH_ME: ("me" | "today" | "billing")[] = ["me", "today", "billing"];
@@ -277,14 +277,30 @@ function Account({ me }: { me: Me }) {
 	);
 }
 
+/** While Renfy is free there is no plan to show: only how much of this month's free tutoring is used. */
+function FreeTutoring({ b }: { b: BillingView }) {
+	return (
+		<>
+			<SectionTitle>Tutoring</SectionTitle>
+			<Card style={{ gap: 12 }}>
+				<TutoringMeter budget={b.budget} />
+				<Text variant="muted">Renfy is free. To use your own AI as well, open Settings on renfy.app and choose Connections.</Text>
+			</Card>
+		</>
+	);
+}
+
 export default function SettingsScreen() {
 	const me = useEndpoint("me");
 	const billing = useEndpoint("billing");
+	const config = useEndpoint("config", {}, { staleTime: 5 * 60_000 });
+	// Until the API has said pricing is on, Renfy is free: nothing about plans or prices flashes up.
+	const pricing = billingVisible(config.data?.pricing === true);
 	return (
 		<Screen back title="Settings">
 			<Text variant="title">Settings</Text>
 			<QueryGate query={me}>{(m) => <Study me={m} />}</QueryGate>
-			<QueryGate query={billing}>{(b) => <Plan b={b} />}</QueryGate>
+			<QueryGate query={billing}>{(b) => (pricing ? <Plan b={b} /> : <FreeTutoring b={b} />)}</QueryGate>
 			<QueryGate query={me}>{(m) => <Account me={m} />}</QueryGate>
 		</Screen>
 	);
