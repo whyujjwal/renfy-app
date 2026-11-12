@@ -13,6 +13,9 @@ vi.mock("next/navigation", () => ({
 	notFound: () => {
 		throw new Error("NEXT_NOT_FOUND");
 	},
+	redirect: (to: string) => {
+		throw new Error(`NEXT_REDIRECT ${to}`);
+	},
 	usePathname: () => "/settings",
 	useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
@@ -53,10 +56,12 @@ describe("settings sections in free mode", () => {
 		expect(sectionOf(undefined, false)).toBe("account");
 	});
 
-	it("serves a not-found page for /settings/billing when the API says pricing is off", async () => {
+	it("sends an old /settings/billing link to Settings when the API says pricing is off", async () => {
 		vi.mocked(fetchPublicConfig).mockResolvedValue({ signups: "open", pricing: false, stripeEnabled: false, googleSignIn: false, sourceUrl: null, plans: [] });
-		await expect(Page({ params: Promise.resolve({ section: ["billing"] }) })).rejects.toThrow("NEXT_NOT_FOUND");
+		await expect(Page({ params: Promise.resolve({ section: ["billing"] }) })).rejects.toThrow("NEXT_REDIRECT /settings");
 		await expect(Page({ params: Promise.resolve({ section: ["connections"] }) })).resolves.toBeTruthy();
+		// Any other unknown section is still not found.
+		await expect(Page({ params: Promise.resolve({ section: ["nope"] }) })).rejects.toThrow("NEXT_NOT_FOUND");
 	});
 
 	it("serves the billing page when pricing is on", async () => {
