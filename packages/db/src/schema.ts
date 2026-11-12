@@ -460,6 +460,115 @@ export const jobs = pgTable(
 	(t) => [index("jobs_status_run_idx").on(t.status, t.runAt)],
 );
 
+// ---------------------------------------------------------------- knowledge graph (restored feature)
+// Everything here belongs to one learner and is deleted with them. The graph is private: no public
+// profile reads any of it.
+
+/** The graph's switches and look, one row per learner (core's GraphSettings and RenderSettings). */
+export const graphSettings = pgTable("graph_settings", {
+	userId: text("user_id")
+		.primaryKey()
+		.references(() => user.id, { onDelete: "cascade" }),
+	/** Pull ideas out of sessions and notes. */
+	enabled: boolean("enabled").notNull().default(true),
+	/** Let the prober and the practitioner read the graph. */
+	graphTools: boolean("graph_tools").notNull().default(true),
+	/** Unread tutor prose, in tokens, that starts an extraction. */
+	extractionTokens: integer("extraction_tokens").notNull().default(4096),
+	/** Core's RenderSettings; empty means the defaults. */
+	render: jsonb("render").$type<Record<string, unknown>>().notNull().default(sql`'{}'::jsonb`),
+	updatedAt: updated(),
+});
+
+/** One idea. Ids are "n_" and 12 hex characters. */
+export const graphNodes = pgTable(
+	"graph_nodes",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		name: text("name").notNull(),
+		statement: text("statement").notNull(),
+		aliases: jsonb("aliases").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+		/** [{ chatId, messageId }]: the session (or notes source) and the message each time it came up. */
+		provenance: jsonb("provenance").$type<Array<{ chatId: string; messageId: string }>>().notNull().default(sql`'[]'::jsonb`),
+		createdAt: created(),
+	},
+	(t) => [index("graph_nodes_user_idx").on(t.userId, t.createdAt)],
+);
+
+/** One argument: premises that together lead to the conclusion. Edges are worked out from these, never stored. Ids are "arg_...". */
+export const graphChains = pgTable(
+	"graph_chains",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		premises: jsonb("premises").$type<string[]>().notNull(),
+		conclusion: text("conclusion").notNull(),
+		provenance: jsonb("provenance").$type<Array<{ chatId: string; messageId: string }>>().notNull().default(sql`'[]'::jsonb`),
+		createdAt: created(),
+	},
+	(t) => [index("graph_chains_user_idx").on(t.userId)],
+);
+
+/** Notes the learner imported. Ids are "src_...". The text itself is not kept. */
+export const graphSources = pgTable(
+	"graph_sources",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		title: text("title").notNull(),
+		/** "paste" | "file" */
+		kind: text("kind").notNull(),
+		characters: integer("characters").notNull().default(0),
+		importedAt: created(),
+	},
+	(t) => [index("graph_sources_user_idx").on(t.userId, t.importedAt)],
+);
+
+/** A session (or notes source) that has been folded into the graph, and when. A session is never folded in twice. */
+export const graphCheckpoints = pgTable(
+	"graph_checkpoints",
+	{
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		/** A chat id or a notes source id. */
+		sourceId: text("source_id").notNull(),
+		foldedAt: ts("folded_at").notNull().defaultNow(),
+	},
+	(t) => [primaryKey({ columns: [t.userId, t.sourceId] })],
+);
+
+/** One message folded in, by a fingerprint of the prose that was read. A message whose prose changes is read again. */
+export const graphCoverage = pgTable(
+	"graph_coverage",
+	{
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		sourceId: text("source_id").notNull(),
+		fingerprint: text("fingerprint").notNull(),
+		tokens: integer("tokens").notNull().default(0),
+		foldedAt: ts("folded_at").notNull().defaultNow(),
+	},
+	(t) => [primaryKey({ columns: [t.userId, t.sourceId, t.fingerprint] })],
+);
+
+/** Where the learner left each node on the canvas: { [nodeId]: { x, y } }. */
+export const graphPositions = pgTable("graph_positions", {
+	userId: text("user_id")
+		.primaryKey()
+		.references(() => user.id, { onDelete: "cascade" }),
+	positions: jsonb("positions").$type<Record<string, { x: number; y: number }>>().notNull().default(sql`'{}'::jsonb`),
+	updatedAt: updated(),
+});
+
 export type User = typeof user.$inferSelect;
 export type Track = typeof tracks.$inferSelect;
 export type Chat = typeof chats.$inferSelect;
@@ -469,3 +578,7 @@ export type AiUsageRow = typeof aiUsage.$inferSelect;
 export type EventRow = typeof events.$inferSelect;
 export type LearnerSettings = typeof learnerSettings.$inferSelect;
 export type PublicProfileRow = typeof publicProfiles.$inferSelect;
+export type GraphSettingsRow = typeof graphSettings.$inferSelect;
+export type GraphNodeRow = typeof graphNodes.$inferSelect;
+export type GraphChainRow = typeof graphChains.$inferSelect;
+export type GraphSourceRow = typeof graphSources.$inferSelect;
