@@ -3,9 +3,11 @@ import React from "react";
 (globalThis as Record<string, unknown>).React = React;
 
 import assert from "node:assert/strict";
+import * as fs from "node:fs";
+import * as path from "node:path";
 import { describe, it } from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { BudgetNoticeCard, TutoringMeter } from "../components/budget-notice.tsx";
+import { BudgetNoticeCard, STILL_OPEN, TutoringMeter } from "../components/budget-notice.tsx";
 import { spendLine } from "../components/settings/people-section.tsx";
 import { budgetNotice, parseBudgetRefusal, type PublicBudget } from "../src/core/budget.ts";
 
@@ -39,6 +41,29 @@ describe("tutoring meter", () => {
 		assert.match(html, /You(&#x27;|')ve used this month(&#x27;|')s tutoring/);
 		assert.match(html, /Your tutoring comes back on 12 December\./);
 		assert.match(html, /ask Ujjwal to move you up to Daily\./);
+	});
+});
+
+describe("pause notice, what still works", () => {
+	const notice = budgetNotice({ plan: "steady", ended: false, comesBack: "12 December", ownerName: "Ujjwal", state: "used" });
+	const html = renderToStaticMarkup(<BudgetNoticeCard notice={notice} />);
+	it("says when it comes back, offers a good use of today, and links the pages that still work", () => {
+		assert.match(html, /Your tutoring comes back on 12 December\./);
+		assert.match(html, /A good use of today: go back over your takeaways\./);
+		for (const [href, label] of [["/notebook", "Your notebook"], ["/progress", "Your progress"], ["/tracks", "Your tracks"]]) {
+			assert.match(html, new RegExp(`href="${href}"[^>]*>${label}</a>`), href);
+		}
+		assert.equal(STILL_OPEN.length, 3);
+	});
+	it("ends with the one next step, and never shows dollars or links a page this app lacks", () => {
+		assert.ok(html.indexOf("move you up to Daily") > html.indexOf("Your tracks"), "the ask comes last");
+		assert.doesNotMatch(html, /\$/);
+		assert.doesNotMatch(html, /href="\/recall"/);
+		assert.doesNotMatch(html, /uppercase/);
+		assert.doesNotMatch(html.replace(/<[^>]+>/g, " "), /!/);
+	});
+	it("every linked page exists in the app", () => {
+		for (const { href } of STILL_OPEN) assert.ok(fs.existsSync(path.join(import.meta.dirname, "..", "app", href.slice(1), "page.tsx")), href);
 	});
 });
 
