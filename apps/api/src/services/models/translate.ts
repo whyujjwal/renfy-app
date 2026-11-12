@@ -17,14 +17,14 @@ const CLAUDE_ONLY = new Set(["thinking", "redacted_thinking", "server_tool_use",
 
 const textOf = (b: Block) => String(b.text ?? "");
 
-function resultText(content: unknown): string {
+export function resultText(content: unknown): string {
 	if (typeof content === "string") return content;
 	if (Array.isArray(content)) return content.map((p) => (p && typeof p === "object" && "text" in p ? String((p as { text: unknown }).text) : "")).join("");
 	return "";
 }
 
 /** From the last compaction summary on, if the chat has one. */
-function afterCompaction(messages: ChatMsg[]): ChatMsg[] {
+export function afterCompaction(messages: ChatMsg[]): ChatMsg[] {
 	for (let i = messages.length - 1; i >= 0; i--) {
 		const c = messages[i]!.content.find((b) => b.type === "compaction");
 		if (c) {

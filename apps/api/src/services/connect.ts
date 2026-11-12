@@ -228,6 +228,11 @@ export interface RunViaConnectOptions {
 	/** Recorded with the usage row. */
 	chatId?: string | null;
 	work?: "turn" | "judge" | "design" | "compaction";
+	/**
+	 * Write the ai_usage row here (the default). The model layer turns this off: its caller records usage
+	 * once for every client, from the usage the client returns.
+	 */
+	recordUsage?: boolean;
 	/** Test seams and tuning. Defaults: poll 250 ms, pick-up 30 s, quiet 120 s, whole call 330 s. */
 	pollMs?: number;
 	pickupTimeoutMs?: number;
@@ -316,7 +321,7 @@ export async function* runViaConnect(deps: Pick<AppDeps, "db" | "now">, userId: 
 				progressAt = Date.now();
 				const ev = ConnectEvent.safeParse(row.event);
 				if (!ev.success) continue;
-				if (ev.data.type === "usage") await recordConnectUsage(db, userId, req.provider, req.model, ev.data, opts, nowOf(deps));
+				if (ev.data.type === "usage" && opts.recordUsage !== false) await recordConnectUsage(db, userId, req.provider, req.model, ev.data, opts, nowOf(deps));
 				yield ev.data;
 				if (ev.data.type === "stop" || ev.data.type === "error") {
 					finished = true;
