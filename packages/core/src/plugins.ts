@@ -38,7 +38,12 @@ const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 /** A drawing sent with a turn: a PNG, base64 without a data: prefix. */
 export const TurnImage = z.object({
 	mediaType: z.literal("image/png"),
-	data: z.string().min(16).max(Math.ceil((MAX_DRAWING_BYTES * 4) / 3) + 8).regex(BASE64),
+	data: z
+		.string()
+		.min(16)
+		.max(Math.ceil((MAX_DRAWING_BYTES * 4) / 3) + 8)
+		.regex(BASE64)
+		.refine((d) => isPng(d), { message: "That drawing could not be read" }),
 });
 export type TurnImage = z.infer<typeof TurnImage>;
 

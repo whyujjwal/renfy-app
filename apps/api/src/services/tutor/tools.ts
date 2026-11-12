@@ -3,6 +3,7 @@
  * Which agent gets which tool is fixed here. Question tools end the turn; the rest return a result and the turn goes on.
  */
 import type { TutorAgent } from "@renfy/core/contract";
+import { PLUGIN_NODE_TOOLS, PLUGIN_PROBLEM_TOOLS, PLUGIN_QUESTION_TOOLS, TUTOR_PLUGINS } from "./plugins/registry.ts";
 
 export type ToolName =
 	| "probe"
@@ -16,7 +17,11 @@ export type ToolName =
 	| "conclude";
 
 /** Tools whose call ends the turn: the learner answers them. */
-export const QUESTION_TOOLS: ReadonlySet<string> = new Set(["probe", "recall", "ask_user_question", "quiz", "explain", "problem"]);
+export const QUESTION_TOOLS: ReadonlySet<string> = new Set(["probe", "recall", "ask_user_question", "quiz", "explain", "problem", ...PLUGIN_QUESTION_TOOLS]);
+/** Tools that pose a practice problem (the core one and the built-in plugins'). */
+export const PROBLEM_TOOLS: ReadonlySet<string> = new Set(["problem", ...PLUGIN_PROBLEM_TOOLS]);
+/** Question tools that belong to a plan node: they carry a stage and a nodeId. */
+export const NODE_TOOLS: ReadonlySet<string> = new Set(["quiz", "explain", ...PLUGIN_NODE_TOOLS]);
 /** Multiple choice tools the server grades. */
 export const GRADED_TOOLS: ReadonlySet<string> = new Set(["probe", "quiz"]);
 
@@ -165,9 +170,19 @@ const CLIENT_TOOLS: Record<TutorAgent, ToolName[]> = {
 
 /** The tool list sent to the model for an agent. Fixed order, so it caches. */
 export function toolsFor(agent: TutorAgent) {
-	return [...CLIENT_TOOLS[agent].map((n) => T[n]), ...SERVER_TOOLS];
+	return [...CLIENT_TOOLS[agent].map((n) => T[n]), ...pluginToolsFor(agent), ...SERVER_TOOLS];
 }
 
 export function clientToolNames(agent: TutorAgent): ReadonlySet<string> {
 	return new Set(CLIENT_TOOLS[agent]);
+}
+
+/** Every client tool the agent may call: the core ones and the built-in plugins'. */
+export function allowedToolNames(agent: TutorAgent): ReadonlySet<string> {
+	return new Set([...CLIENT_TOOLS[agent], ...TUTOR_PLUGINS.flatMap((p) => p.agentTools?.[agent] ?? [])]);
+}
+
+/** The built-in plugins' tools for an agent, after the core ones, in the registry's fixed order. */
+function pluginToolsFor(agent: TutorAgent) {
+	return TUTOR_PLUGINS.flatMap((p) => (p.agentTools?.[agent] ?? []).map((name) => p.tools!.find((t) => t.name === name)!));
 }

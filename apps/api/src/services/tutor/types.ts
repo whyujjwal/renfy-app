@@ -34,7 +34,7 @@ export interface TutorClient {
 
 /** Renfy-only facts stored beside each message. */
 export type MessageMeta = {
-	kind?: "opening" | "text" | "answer" | "thinking" | "next" | "dismiss" | "tool-result" | "handoff";
+	kind?: "opening" | "text" | "answer" | "thinking" | "next" | "dismiss" | "tool-result" | "handoff" | "code";
 	toolUseId?: string;
 	grade?: { correct: boolean; answer: string[]; confidence?: 1 | 2 | 3; dontKnow?: boolean };
 	answer?: string | string[];
@@ -44,6 +44,10 @@ export type MessageMeta = {
 	pendingResults?: Array<{ tool_use_id: string; content: string; is_error?: boolean }>;
 	/** The learner typed instead of answering the open question. */
 	typed?: boolean;
+	/** Coding questions: what the learner's browser reported from the tests, a code submission's language and the thinking sent with it. */
+	run?: { status: "passed" | "failed" | "error"; summary: string; output: string };
+	language?: string;
+	thinking?: string;
 };
 
 export interface StoredMessage {

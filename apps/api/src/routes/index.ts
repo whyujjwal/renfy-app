@@ -16,6 +16,7 @@ import log from "./log.ts";
 import me from "./me.ts";
 import notebook from "./notebook.ts";
 import onboarding from "./onboarding.ts";
+import plugins from "./plugins.ts";
 import profile from "./profile.ts";
 import progress from "./progress.ts";
 import publicRoutes from "./public.ts";
@@ -47,5 +48,6 @@ export function createApiRoutes(): Hono<AppEnv> {
 	api.route("/", profile);
 	api.route("/", billing);
 	api.route("/", admin);
+	api.route("/", plugins);
 	return api;
 }
