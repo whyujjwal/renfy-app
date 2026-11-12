@@ -10,7 +10,7 @@ import { dateTime, planName, usd } from "@/lib/format";
 import { humanize } from "./logic";
 import { fieldClass } from "./shared";
 
-const PLANS = ["trial", "steady", "daily", "own_key", "unlimited"] as const;
+const PLANS = ["free", "trial", "steady", "daily", "own_key", "unlimited"] as const;
 
 const columns: Column<AdminUserRow>[] = [
 	{

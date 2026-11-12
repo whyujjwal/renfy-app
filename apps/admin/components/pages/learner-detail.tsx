@@ -13,7 +13,7 @@ import { describePatch, humanize, platformName, propsSummary } from "./logic";
 import { ConfirmDialog, fieldClass, Grid } from "./shared";
 
 type Patch = z.input<typeof AdminPatchUserBody>;
-const PLANS = ["trial", "steady", "daily", "own_key", "unlimited"] as const;
+const PLANS = ["free", "trial", "steady", "daily", "own_key", "unlimited"] as const;
 
 function Budget({ u }: { u: AdminUserDetail }) {
 	const b = u.budget;

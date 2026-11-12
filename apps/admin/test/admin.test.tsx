@@ -38,6 +38,7 @@ describe("format and nav", () => {
 		expect(usd(1234)).toBe("$1,234");
 		expect(pct(0.425, 1)).toBe("42.5%");
 		expect(planName("own_key")).toBe("Your own AI");
+		expect(planName("free")).toBe("Free");
 	});
 	it("matches the active nav item", () => {
 		expect(isActive("/learners/abc", "/learners")).toBe(true);
