@@ -13,7 +13,9 @@ export function llmsText(base: string, config: Pick<PublicConfig, "pricing" | "p
 	const price =
 		config.pricing && paid.length > 0
 			? `A 7-day free trial with no card, then ${paid.map((p) => `${p.name} at $${p.monthly} a month (${p.sessions})`).join(", ")}.`
-			: "A 7-day free trial with no card.";
+			: config.pricing
+				? "A 7-day free trial with no card."
+				: "Renfy is free to use, with no card.";
 	const lines = [
 		`# ${SITE_NAME}`,
 		"",

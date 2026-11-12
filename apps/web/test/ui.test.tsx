@@ -59,6 +59,12 @@ describe("TutoringMeter", () => {
 		expect(screen.getByText("42% used. Comes back 12 December.")).toBeTruthy();
 		expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("42");
 	});
+	it("speaks of this month's free tutoring, with the date it comes back, and no plan", () => {
+		const { container } = render(<TutoringMeter budget={{ ...base, plan: "free", locked: false }} />);
+		expect(screen.getByText("This month's free tutoring")).toBeTruthy();
+		expect(screen.getByText("42% used. Comes back 12 December.")).toBeTruthy();
+		expect(container.textContent).not.toMatch(/trial|plan|upgrade/i);
+	});
 	it("says when the trial ends", () => {
 		render(<TutoringMeter budget={{ ...base, plan: "trial", comesBack: null, trialEnds: "17 November" }} />);
 		expect(screen.getByText("42% used. Your trial ends 17 November.")).toBeTruthy();

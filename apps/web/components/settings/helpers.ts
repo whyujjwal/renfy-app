@@ -21,12 +21,17 @@ export const SECTIONS = [
 ] as const;
 export type SectionId = (typeof SECTIONS)[number]["id"];
 
-/** `/settings` is Account; an unknown name is not a section. */
-export function sectionOf(param: string[] | undefined): SectionId | null {
+/** The sections to list. With pricing off (Renfy is free) there is no Plan and billing section. */
+export function sectionsFor(pricing: boolean): readonly (typeof SECTIONS)[number][] {
+	return pricing ? SECTIONS : SECTIONS.filter((s) => s.id !== "billing");
+}
+
+/** `/settings` is Account; an unknown name, or billing while pricing is off, is not a section. */
+export function sectionOf(param: string[] | undefined, pricing = true): SectionId | null {
 	const first = param?.[0];
 	if (first === undefined) return "account";
 	if (param!.length > 1) return null;
-	return SECTIONS.find((s) => s.id === first)?.id ?? null;
+	return sectionsFor(pricing).find((s) => s.id === first)?.id ?? null;
 }
 
 export const DELETE_PHRASE = "delete my account";
@@ -66,7 +71,7 @@ export function longDate(iso: string): string {
 	return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 }
 
-const PLAN_NAMES: Record<BillingView["plan"], string> = { trial: "Free trial", steady: "Steady", daily: "Daily", own_key: "Your own AI", unlimited: "Unlimited" };
+const PLAN_NAMES: Record<BillingView["plan"], string> = { trial: "Free trial", steady: "Steady", daily: "Daily", own_key: "Your own AI", unlimited: "Unlimited", free: "Free" };
 export function planName(plan: BillingView["plan"]): string {
 	return PLAN_NAMES[plan];
 }
@@ -76,6 +81,7 @@ export function planSentence(b: BillingView): string {
 	const name = planName(b.plan);
 	const end = b.periodEnd ? longDate(b.periodEnd) : "";
 	if (b.plan === "unlimited") return "You have an unlimited plan.";
+	if (b.plan === "free") return "Renfy is free for you.";
 	if (b.plan === "trial") {
 		if (b.status === "canceled") return "Your free trial has ended.";
 		return b.budget.trialEnds ? `You are on the free trial. It ends ${b.budget.trialEnds}.` : "You are on the free trial.";

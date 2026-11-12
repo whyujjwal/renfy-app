@@ -5,7 +5,7 @@ import { SiteFrame } from "./chrome";
 import { primaryCta } from "./config";
 import { SETS } from "./data";
 import { JsonLd } from "./json-ld";
-import { LEARN_PAGES, plural, type LearnPage } from "./learn-data";
+import { LEARN_PAGES, learnQuestions, plural, type LearnPage } from "./learn-data";
 
 const tintOf = (tint: string) => ({ "--c": `var(--t-${tint})` }) as React.CSSProperties;
 
@@ -28,7 +28,7 @@ function Crumbs({ here }: { here?: string }) {
 }
 
 function Final({ config }: { config: PublicConfig }) {
-	const cta = primaryCta(config.signups, "pricing");
+	const cta = primaryCta(config.signups, "pricing", config.pricing);
 	return (
 		<div className="final">
 			<div className="arc" />
@@ -103,7 +103,7 @@ export function LearnIndex({ config }: { config: PublicConfig }) {
 
 /** /learn/<slug>: one track, from the same data the app teaches from. */
 export function LearnTrack({ config, page }: { config: PublicConfig; page: LearnPage }) {
-	const cta = primaryCta(config.signups, "pricing");
+	const cta = primaryCta(config.signups, "pricing", config.pricing);
 	const units = page.unit === "problem" ? "problems" : "sections";
 	const others = LEARN_PAGES.filter((p) => p.slug !== page.slug);
 	return (
@@ -115,8 +115,8 @@ export function LearnTrack({ config, page }: { config: PublicConfig; page: Learn
 						{ name: "Tracks", path: "/learn" },
 						{ name: page.subject, path: `/learn/${page.slug}` },
 					]),
-					courseLd({ name: page.heading, description: page.summary, path: `/learn/${page.slug}`, hours: page.hours, materials: page.materials }),
-					faqLd(page.questions),
+					courseLd({ name: page.heading, description: page.summary, path: `/learn/${page.slug}`, hours: page.hours, materials: page.materials }, undefined, config.pricing),
+					faqLd(learnQuestions(page, config.pricing)),
 				]}
 			/>
 			<main className="lp">
@@ -233,7 +233,7 @@ export function LearnTrack({ config, page }: { config: PublicConfig; page: Learn
 							<h2 id="q-h">Plain answers.</h2>
 						</div>
 						<div className="qs">
-							{page.questions.map(({ q, a }) => (
+							{learnQuestions(page, config.pricing).map(({ q, a }) => (
 								<details key={q}>
 									<summary>{q}</summary>
 									<p>{a}</p>

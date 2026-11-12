@@ -137,3 +137,13 @@ describe("the model bar under the message box", () => {
 		expect((await screen.findByRole("button", { name: "Model for this chat" }) as HTMLButtonElement).disabled).toBe(true);
 	});
 });
+
+describe("Connections for a learner on Renfy's free tutoring", () => {
+	it("shows the key fields and never mentions a plan", async () => {
+		const { wrap } = harness({ connections: () => view({ connections: [], models: [] }) });
+		const { container } = render(wrap(<ConnectionsSection />));
+		expect(await screen.findByText("Providers")).toBeTruthy();
+		expect(screen.queryByText("Use your own AI")).toBeNull();
+		expect(container.textContent).not.toMatch(/your own ai plan|see the plans|billing/i);
+	});
+});

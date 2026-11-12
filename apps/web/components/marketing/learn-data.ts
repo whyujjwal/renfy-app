@@ -72,7 +72,10 @@ export interface LearnPage {
 	materials: LearnMaterial[];
 	/** True when every material is free to read online. */
 	free: boolean;
+	/** The questions as they read when pricing is on. */
 	questions: Array<{ q: string; a: string }>;
+	/** The same questions as they read while Renfy is free. */
+	freeQuestions: Array<{ q: string; a: string }>;
 	/** For search results and link previews. */
 	description: string;
 }
@@ -109,7 +112,8 @@ function chaptersOf(track: CourseDefinition): LearnChapter[] {
 	return out;
 }
 
-function questionsOf(p: Omit<LearnPage, "questions" | "description">, owner: string): Array<{ q: string; a: string }> {
+function questionsOf(p: Omit<LearnPage, "questions" | "freeQuestions" | "description">, owner: string, pricing = true): Array<{ q: string; a: string }> {
+	const renfyIs = pricing ? "Renfy itself starts with a 7-day free trial." : "Renfy itself is free to use.";
 	const names = listWords(p.materials.map((m) => m.title));
 	const many = p.materials.length > 1;
 	const unit = p.unit;
@@ -126,8 +130,8 @@ function questionsOf(p: Omit<LearnPage, "questions" | "description">, owner: str
 		{
 			q: "Is the material free?",
 			a: p.free
-				? `Yes. ${names} ${many ? "are" : "is"} free to use online, and Renfy links every ${unit} to the original page. Renfy does not copy the material: the tutor works from the same page you read. Renfy itself starts with a 7-day free trial.`
-				: `Some of it is. Each material on this page says whether it is free, and Renfy links every ${unit} to the original page. Renfy itself starts with a 7-day free trial.`,
+				? `Yes. ${names} ${many ? "are" : "is"} free to use online, and Renfy links every ${unit} to the original page. Renfy does not copy the material: the tutor works from the same page you read. ${renfyIs}`
+				: `Some of it is. Each material on this page says whether it is free, and Renfy links every ${unit} to the original page. ${renfyIs}`,
 		},
 		{
 			q: "Will I remember it afterwards?",
@@ -150,7 +154,7 @@ function pageOf(meta: LearnMeta, track: CourseDefinition): LearnPage {
 		url: m.url,
 		why: m.why,
 	}));
-	const base: Omit<LearnPage, "questions" | "description"> = {
+	const base: Omit<LearnPage, "questions" | "freeQuestions" | "description"> = {
 		slug: meta.slug,
 		id: meta.id,
 		subject: meta.subject,
@@ -171,6 +175,7 @@ function pageOf(meta: LearnMeta, track: CourseDefinition): LearnPage {
 	return {
 		...base,
 		questions: questionsOf(base, meta.owner),
+		freeQuestions: questionsOf(base, meta.owner, false),
 		description: `A daily study plan for ${names}: ${plural(base.count, base.unit)}, about ${plural(base.hours, "hour")}, with a patient tutor and reviews that bring it back.${base.free ? " The material is free." : ""}`,
 	};
 }
@@ -189,4 +194,9 @@ export function learnPage(slug: string): LearnPage | undefined {
 export function learnPath(id: string): string | null {
 	const page = LEARN_PAGES.find((p) => p.id === id);
 	return page ? `/learn/${page.slug}` : null;
+}
+
+/** A track page's questions for the way Renfy is offered: free, or with a trial and plans. */
+export function learnQuestions(page: LearnPage, pricing: boolean): Array<{ q: string; a: string }> {
+	return pricing ? page.questions : page.freeQuestions;
 }

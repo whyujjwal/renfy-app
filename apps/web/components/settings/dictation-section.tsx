@@ -12,7 +12,7 @@ import { Panel, Status } from "./ui";
 const selectClass =
 	"h-11 w-full max-w-sm rounded-xl border border-input bg-card px-3 text-base text-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 max-md:text-[16px] md:h-10";
 
-/** Dictation: the learner's own speech key (any plan) and the language they speak. */
+/** Dictation: the learner's own speech key (open to everyone) and the language they speak. */
 export function DictationSection() {
 	const view = useEndpoint("dictation");
 	const prefs = useWorkspace();
@@ -54,7 +54,7 @@ export function DictationSection() {
 
 	return (
 		<div className="space-y-4">
-			<Panel title="Speech key" intro="Dictation lets you speak instead of type. It uses your own Deepgram key, so it works on any plan and costs Renfy nothing.">
+			<Panel title="Speech key" intro="Dictation lets you speak instead of type. It uses your own Deepgram key, so it works for everyone and costs Renfy nothing.">
 				{saved ? (
 					<div className="space-y-3">
 						<p className="font-mono text-base" aria-label="Saved key">

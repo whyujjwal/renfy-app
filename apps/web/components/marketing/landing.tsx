@@ -4,7 +4,7 @@ import { RedirectIfSignedIn } from "@/components/auth/redirect-if-signed-in";
 import { AppShot, ARROW, SiteFrame } from "./chrome";
 import { appLd, faqLd, organizationLd, websiteLd } from "@/lib/structured-data";
 import { primaryCta, safeSourceUrl } from "./config";
-import { FEATS, LANDING_QUESTIONS, SETS, SUBJECTS, TRACKS } from "./data";
+import { FEATS, SETS, SUBJECTS, TRACKS, landingQuestions } from "./data";
 import { InviteForm } from "./invite-form";
 import { JsonLd } from "./json-ld";
 import { SampleSet } from "./sample-set";
@@ -18,14 +18,15 @@ const BOOK = (
 );
 
 export function Landing({ config }: { config: PublicConfig }) {
-	const cta = primaryCta(config.signups);
+	const cta = primaryCta(config.signups, "landing", config.pricing);
+	const questions = landingQuestions(config.pricing);
 	const open = config.signups === "open";
 	const invite = config.signups === "invite";
-	const noteEnd = open ? "Start with a 7-day free trial." : invite ? "Invite only for now." : "Sign in to carry on.";
+	const noteEnd = open ? (config.pricing ? "Start with a 7-day free trial." : "Renfy is free.") : invite ? "Invite only for now." : "Sign in to carry on.";
 	return (
 		<SiteFrame config={config} page="landing">
 			<RedirectIfSignedIn />
-			<JsonLd data={[organizationLd(safeSourceUrl(config.sourceUrl)), websiteLd(), appLd(config.plans, config.pricing), faqLd(LANDING_QUESTIONS)]} />
+			<JsonLd data={[organizationLd(safeSourceUrl(config.sourceUrl)), websiteLd(), appLd(config.plans, config.pricing), faqLd(questions)]} />
 			<main>
 				<section className="hero">
 					<div className="in">
@@ -336,7 +337,7 @@ export function Landing({ config }: { config: PublicConfig }) {
 							<h2 id="qa-h">Plain answers.</h2>
 						</div>
 						<div className="qs">
-							{LANDING_QUESTIONS.map(({ q, a }) => (
+							{questions.map(({ q, a }) => (
 								<details key={q}>
 									<summary>{q}</summary>
 									<p>{a}</p>

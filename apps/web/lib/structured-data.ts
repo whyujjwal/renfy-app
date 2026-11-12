@@ -28,9 +28,9 @@ export function websiteLd(base: string = siteUrl()): Ld {
 	return { "@context": CONTEXT, "@type": "WebSite", name: SITE_NAME, url: `${base}/`, description: SITE_SUMMARY, inLanguage: "en", publisher: { "@id": orgId(base) } };
 }
 
-/** Renfy as an app. Prices are listed only when the pricing page is switched on. */
+/** Renfy as an app. Prices are listed only when the pricing page is switched on; otherwise Renfy is one free offer. */
 export function appLd(plans: readonly PlanFact[], showPrices: boolean, base: string = siteUrl()): Ld {
-	const trial: Ld = { "@type": "Offer", name: "Free trial", price: "0", priceCurrency: "USD", description: "7 days, no card needed" };
+	const free: Ld = { "@type": "Offer", name: "Free", price: "0", priceCurrency: "USD", description: "Free to use" };
 	const offers = showPrices
 		? plans.map((p) => ({
 				"@type": "Offer",
@@ -40,7 +40,7 @@ export function appLd(plans: readonly PlanFact[], showPrices: boolean, base: str
 				description: p.monthly === 0 ? p.sessions : `${p.sessions}, billed monthly`,
 				url: absoluteUrl("/pricing", base),
 			}))
-		: [trial];
+		: [free];
 	return {
 		"@context": CONTEXT,
 		"@type": "SoftwareApplication",
@@ -79,7 +79,7 @@ export interface CourseFacts {
 }
 
 /** One track as a course. `isBasedOn` names the free material it follows, which Renfy does not own. */
-export function courseLd(c: CourseFacts, base: string = siteUrl()): Ld {
+export function courseLd(c: CourseFacts, base: string = siteUrl(), pricing = true): Ld {
 	return {
 		"@context": CONTEXT,
 		"@type": "Course",
@@ -89,7 +89,9 @@ export function courseLd(c: CourseFacts, base: string = siteUrl()): Ld {
 		inLanguage: "en",
 		provider: { "@type": "Organization", "@id": orgId(base), name: SITE_NAME, url: `${base}/` },
 		hasCourseInstance: { "@type": "CourseInstance", courseMode: "Online", courseWorkload: `PT${Math.max(1, Math.round(c.hours))}H` },
-		offers: { "@type": "Offer", category: "Subscription", price: "0", priceCurrency: "USD", description: "7-day free trial, then a monthly plan" },
+		offers: pricing
+			? { "@type": "Offer", category: "Subscription", price: "0", priceCurrency: "USD", description: "7-day free trial, then a monthly plan" }
+			: { "@type": "Offer", category: "Free", price: "0", priceCurrency: "USD", description: "Free to use" },
 		isBasedOn: c.materials.map((m) => ({ "@type": "CreativeWork", name: m.title, url: m.url, ...(m.author ? { author: m.author } : {}) })),
 	};
 }

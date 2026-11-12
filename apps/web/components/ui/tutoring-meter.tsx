@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 /** How much tutoring is left, in words and a bar. Never dollars, tokens or models. */
 export function TutoringMeter({ budget, className }: { budget: PublicBudget; className?: string }) {
 	const onTrial = budget.plan === "trial" && !!budget.trialEnds;
-	const title = onTrial ? "Tutoring in your trial" : "Tutoring this month";
+	const title = budget.plan === "free" ? "This month's free tutoring" : onTrial ? "Tutoring in your trial" : "Tutoring this month";
 	if (budget.percentUsed === null) {
 		return (
 			<div className={cn("space-y-1.5", className)}>

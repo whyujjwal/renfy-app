@@ -40,6 +40,10 @@ const hrefOf = (name: RegExp | string, n = 0) => screen.getAllByRole("link", { n
 describe("primaryCta", () => {
 	it("follows how people can join", () => {
 		expect(primaryCta("open")).toEqual({ href: "/sign-up", label: "Start the free trial" });
+		expect(primaryCta("open", "landing", false)).toEqual({ href: "/sign-up", label: "Start learning, free" });
+		expect(primaryCta("invite", "landing", false).label).toBe("Ask for an invite");
+		expect(primaryCta("closed", "landing", false).label).toBe("Sign in");
+		expect(FALLBACK_CONFIG.pricing).toBe(false);
 		expect(primaryCta("closed")).toEqual({ href: "/sign-in", label: "Sign in" });
 		expect(primaryCta("invite")).toEqual({ href: "#request", label: "Ask for an invite" });
 		expect(primaryCta("invite", "pricing").href).toBe("/#request");
@@ -67,6 +71,18 @@ describe("fetchPublicConfig", () => {
 });
 
 describe("landing page", () => {
+	it("free mode: the main button says Renfy is free, and there is no trial or price anywhere", () => {
+		const { container } = render(<Landing config={config("open", { pricing: false })} />);
+		expect(hrefOf("Start learning, free", 0)).toBe("/sign-up");
+		expect(screen.queryByText("Start the free trial")).toBeNull();
+		const text = container.textContent ?? "";
+		expect(text).not.toMatch(/trial|\$\d|per month|a month/i);
+		expect(text).toContain("Renfy is free");
+		const ld = [...container.querySelectorAll('script[type="application/ld+json"]')].map((s) => s.textContent).join("");
+		expect(ld).not.toMatch(/trial/i);
+		expect(ld).toContain('"price":"0"');
+	});
+
 	it("open sign-ups: the main button starts the free trial", () => {
 		render(<Landing config={config("open")} />);
 		expect(hrefOf("Start the free trial", 0)).toBe("/sign-up");

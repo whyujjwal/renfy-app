@@ -9,7 +9,7 @@ import type { PublicConfig } from "@renfy/core/contract";
  */
 export const FALLBACK_CONFIG: PublicConfig = {
 	signups: "closed",
-	pricing: true,
+	pricing: false,
 	stripeEnabled: false,
 	googleSignIn: false,
 	sourceUrl: null,
@@ -40,8 +40,8 @@ export interface Cta {
 }
 
 /** The one main call to action, worded for how people can join. `page` is where it is shown, so "#request" works. */
-export function primaryCta(signups: Signups, page: "landing" | "pricing" = "landing"): Cta {
-	if (signups === "open") return { href: "/sign-up", label: "Start the free trial" };
+export function primaryCta(signups: Signups, page: "landing" | "pricing" = "landing", pricing = true): Cta {
+	if (signups === "open") return { href: "/sign-up", label: pricing ? "Start the free trial" : "Start learning, free" };
 	if (signups === "closed") return { href: "/sign-in", label: "Sign in" };
 	return { href: page === "landing" ? "#request" : "/#request", label: "Ask for an invite" };
 }

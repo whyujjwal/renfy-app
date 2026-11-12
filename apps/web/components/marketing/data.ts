@@ -85,3 +85,11 @@ export const LANDING_QUESTIONS: ReadonlyArray<{ q: string; a: string }> = [
 		a: "Yes. You can do one sample set on this page with no account. A new account then starts with a 7-day free trial, and no card is asked for.",
 	},
 ];
+
+/** The home page's questions: with pricing off, Renfy is free and no trial is mentioned. */
+export function landingQuestions(pricing: boolean): ReadonlyArray<{ q: string; a: string }> {
+	if (pricing) return LANDING_QUESTIONS;
+	return LANDING_QUESTIONS.map((x) =>
+		x.q === "Can I try it before signing up?" ? { q: x.q, a: "Yes. You can do one sample set on this page with no account. Renfy is free to use, and no card is asked for." } : x,
+	);
+}

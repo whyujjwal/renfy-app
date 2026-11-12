@@ -48,7 +48,7 @@ describe("Dictation settings", () => {
 		const field = (await screen.findByLabelText("Deepgram key")) as HTMLInputElement;
 		expect(field.type).toBe("password");
 		expect(document.body.textContent).toMatch(/encrypted/i);
-		expect(document.body.textContent).toMatch(/any plan/i);
+		expect(document.body.textContent).toMatch(/works for everyone/i);
 	});
 
 	it("saves the key, then shows only dots and the last four characters", async () => {

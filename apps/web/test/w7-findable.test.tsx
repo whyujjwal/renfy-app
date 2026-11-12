@@ -3,10 +3,10 @@ import { cleanup, render, screen } from "@testing-library/react";
 import type { PublicConfig } from "@renfy/core/contract";
 import { LIBRARY } from "@renfy/content";
 import { PLAN_FACTS } from "@renfy/core/pricing";
-import { LANDING_QUESTIONS, TRACKS } from "@/components/marketing/data";
+import { LANDING_QUESTIONS, TRACKS, landingQuestions } from "@/components/marketing/data";
 import { Landing } from "@/components/marketing/landing";
 import { LearnIndex, LearnTrack } from "@/components/marketing/learn";
-import { LEARN_PAGES, learnPage, learnPath, listWords } from "@/components/marketing/learn-data";
+import { LEARN_PAGES, learnPage, learnPath, learnQuestions, listWords } from "@/components/marketing/learn-data";
 import { llmsText } from "@/lib/llms";
 import { PRIVATE_PATHS, sitemapPaths } from "@/lib/public-paths";
 import { absoluteUrl, pageMeta, siteUrl } from "@/lib/site";
@@ -152,7 +152,8 @@ describe("what search engines and AI assistants read", () => {
 		const quiet = llmsText(BASE, config({ pricing: false }), LEARN_PAGES);
 		expect(quiet).not.toContain("$19");
 		expect(quiet).not.toContain("/pricing");
-		expect(quiet).toContain("A 7-day free trial with no card.");
+		expect(quiet).toContain("Renfy is free to use, with no card.");
+		expect(quiet).not.toMatch(/trial/i);
 	});
 
 	it("says in structured data only what the pages say", () => {
@@ -160,6 +161,10 @@ describe("what search engines and AI assistants read", () => {
 		const priced = appLd(PLAN_FACTS, true, BASE);
 		expect((priced.offers as unknown[]).length).toBe(PLAN_FACTS.length);
 		const hidden = appLd(PLAN_FACTS, false, BASE);
+		expect(hidden.offers).toEqual([{ "@type": "Offer", name: "Free", price: "0", priceCurrency: "USD", description: "Free to use" }]);
+		expect(JSON.stringify(hidden)).not.toMatch(/trial/i);
+		const freeCourse = courseLd({ name: "N", description: "D", path: "/learn/x", hours: 1, materials: [] }, BASE, false);
+		expect(freeCourse.offers).toEqual({ "@type": "Offer", category: "Free", price: "0", priceCurrency: "USD", description: "Free to use" });
 		expect(JSON.stringify(hidden)).not.toContain('"19"');
 		expect(organizationLd("https://example.com/repo", BASE)).toMatchObject({ "@type": "Organization", url: `${BASE}/`, sameAs: ["https://example.com/repo"] });
 		expect(organizationLd(null, BASE)).not.toHaveProperty("sameAs");
@@ -174,5 +179,26 @@ describe("what search engines and AI assistants read", () => {
 		for (const { q } of LANDING_QUESTIONS) expect(screen.getByText(q)).toBeTruthy();
 		const types = ldBlocks(container).map((b) => b["@type"]);
 		expect(types).toEqual(["Organization", "WebSite", "SoftwareApplication", "FAQPage"]);
+	});
+});
+
+describe("free mode copy", () => {
+	it("says Renfy is free in every question, and never mentions a trial", () => {
+		for (const { a } of landingQuestions(false)) expect(a).not.toMatch(/trial/i);
+		expect(landingQuestions(false).some(({ a }) => /free to use/.test(a))).toBe(true);
+		for (const p of LEARN_PAGES) for (const { a } of learnQuestions(p, false)) expect(a).not.toMatch(/trial/i);
+		expect(learnQuestions(LEARN_PAGES[0]!, true).some(({ a }) => /7-day free trial/.test(a))).toBe(true);
+	});
+
+	it("keeps today's wording when pricing is on", () => {
+		expect(landingQuestions(true)).toEqual(LANDING_QUESTIONS);
+		expect(landingQuestions(true).some(({ a }) => /7-day free trial/.test(a))).toBe(true);
+	});
+
+	it("renders a track page with no trial in free mode", () => {
+		const { container } = render(<LearnTrack config={config({ pricing: false })} page={learnPage("sql")!} />);
+		expect(container.textContent).not.toMatch(/trial/i);
+		expect(container.textContent).toContain("Start learning, free");
+		expect(JSON.stringify(ldBlocks(container))).not.toMatch(/trial/i);
 	});
 });

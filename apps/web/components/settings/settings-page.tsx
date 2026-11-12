@@ -14,7 +14,7 @@ import { DataSection } from "./data-section";
 import { DictationSection } from "./dictation-section";
 import { KeyboardSection } from "./keyboard-section";
 import { TutorSection } from "./tutor-section";
-import { SECTIONS, type SectionId } from "./helpers";
+import { SECTIONS, sectionsFor, type SectionId } from "./helpers";
 import { ProfileSection } from "./profile-section";
 import { StudySection } from "./study-section";
 
@@ -32,7 +32,7 @@ const INTRO: Record<SectionId, string> = {
 	tutor: "Read the tutor's instructions, and change the wording for your own sessions.",
 };
 
-export function SettingsPage({ section }: { section: SectionId }) {
+export function SettingsPage({ section, pricing = true }: { section: SectionId; pricing?: boolean }) {
 	const me = useMe();
 	const label = SECTIONS.find((s) => s.id === section)?.label ?? "Settings";
 	return (
@@ -42,7 +42,7 @@ export function SettingsPage({ section }: { section: SectionId }) {
 			<div className="grid gap-4 md:grid-cols-[13rem_minmax(0,1fr)] md:gap-6">
 				<nav aria-label="Settings sections" className="md:sticky md:top-0 md:self-start">
 					<ul className="flex flex-wrap gap-2 md:flex-col md:gap-1">
-						{SECTIONS.map((s) => {
+						{sectionsFor(pricing).map((s) => {
 							const on = s.id === section;
 							return (
 								<li key={s.id}>
