@@ -3,6 +3,7 @@ import { parseBudgetRefusal, type BudgetNotice, type PublicBudget } from "@/src/
 
 /** Pages that only read saved work, so they keep working while tutoring is paused. */
 export const STILL_OPEN: ReadonlyArray<{ href: string; label: string }> = [
+	{ href: "/recall", label: "A recall drill" },
 	{ href: "/notebook", label: "Your notebook" },
 	{ href: "/progress", label: "Your progress" },
 	{ href: "/tracks", label: "Your tracks" },
@@ -14,7 +15,7 @@ export function BudgetNoticeCard({ notice }: { notice: BudgetNotice }) {
 		<div role="status" data-testid="budget-notice" className="rounded-2xl border border-border bg-card p-4">
 			<p className="font-display text-[17px] font-bold leading-tight">{notice.title}</p>
 			{notice.body && <p className="mt-1.5 text-sm text-muted-foreground">{notice.body}</p>}
-			<p className="mt-3 text-sm">A good use of today: go back over your takeaways. Recalling them is practice too.</p>
+			<p className="mt-3 text-sm">A good use of today: go back over your takeaways. Recalling them is practice too, and needs no tutor.</p>
 			<ul data-testid="budget-notice-open" className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
 				{STILL_OPEN.map((l) => (
 					<li key={l.href}>

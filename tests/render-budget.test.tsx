@@ -49,16 +49,15 @@ describe("pause notice, what still works", () => {
 	const html = renderToStaticMarkup(<BudgetNoticeCard notice={notice} />);
 	it("says when it comes back, offers a good use of today, and links the pages that still work", () => {
 		assert.match(html, /Your tutoring comes back on 12 December\./);
-		assert.match(html, /A good use of today: go back over your takeaways\./);
-		for (const [href, label] of [["/notebook", "Your notebook"], ["/progress", "Your progress"], ["/tracks", "Your tracks"]]) {
+		assert.match(html, /A good use of today: go back over your takeaways\. Recalling them is practice too, and needs no tutor\./);
+		for (const [href, label] of [["/recall", "A recall drill"], ["/notebook", "Your notebook"], ["/progress", "Your progress"], ["/tracks", "Your tracks"]]) {
 			assert.match(html, new RegExp(`href="${href}"[^>]*>${label}</a>`), href);
 		}
-		assert.equal(STILL_OPEN.length, 3);
+		assert.equal(STILL_OPEN.length, 4);
 	});
-	it("ends with the one next step, and never shows dollars or links a page this app lacks", () => {
+	it("ends with the one next step, and never shows dollars", () => {
 		assert.ok(html.indexOf("move you up to Daily") > html.indexOf("Your tracks"), "the ask comes last");
 		assert.doesNotMatch(html, /\$/);
-		assert.doesNotMatch(html, /href="\/recall"/);
 		assert.doesNotMatch(html, /uppercase/);
 		assert.doesNotMatch(html.replace(/<[^>]+>/g, " "), /!/);
 	});
