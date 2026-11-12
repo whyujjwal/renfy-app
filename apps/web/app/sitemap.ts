@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { fetchPublicConfig } from "@/components/marketing/config";
+import { legalFacts } from "@/lib/legal";
 import { sitemapPaths } from "@/lib/public-paths";
 import { absoluteUrl, siteUrl } from "@/lib/site";
 
@@ -9,5 +10,5 @@ export const dynamic = "force-dynamic";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 	const config = await fetchPublicConfig();
 	const base = siteUrl();
-	return sitemapPaths(config.pricing).map(({ path, priority }) => ({ url: absoluteUrl(path, base), changeFrequency: "weekly", priority }));
+	return sitemapPaths(config.pricing, legalFacts() !== null).map(({ path, priority }) => ({ url: absoluteUrl(path, base), changeFrequency: "weekly", priority }));
 }

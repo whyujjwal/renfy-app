@@ -7,14 +7,15 @@ import { LEARN_PAGES } from "@/components/marketing/learn-data";
  * on purpose: they carry their own "noindex", which a crawler can only obey if
  * it is allowed to read the page.
  */
-export const PRIVATE_PATHS = ["/api/", "/today", "/chat/", "/tracks", "/notebook", "/recall", "/progress", "/week", "/profile", "/settings", "/welcome", "/forgot-password", "/reset-password"];
+export const PRIVATE_PATHS = ["/api/", "/today", "/chat/", "/tracks", "/notebook", "/recall", "/cards", "/graph", "/background", "/progress", "/week", "/profile", "/settings", "/welcome", "/forgot-password", "/reset-password"];
 
-/** Every public page worth finding. The pricing page is listed only while it is switched on. */
-export function sitemapPaths(pricing: boolean): Array<{ path: string; priority: number }> {
+/** Every public page worth finding. The pricing page is listed only while it is switched on, and the legal pages only once the owner is named. */
+export function sitemapPaths(pricing: boolean, legal = false): Array<{ path: string; priority: number }> {
 	return [
 		{ path: "/", priority: 1 },
 		{ path: "/learn", priority: 0.9 },
 		...LEARN_PAGES.map((p) => ({ path: `/learn/${p.slug}`, priority: 0.8 })),
 		...(pricing ? [{ path: "/pricing", priority: 0.7 }] : []),
+		...(legal ? [{ path: "/privacy", priority: 0.3 }, { path: "/terms", priority: 0.3 }] : []),
 	];
 }

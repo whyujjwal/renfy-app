@@ -2,6 +2,7 @@ import Link from "next/link";
 import "./marketing.css";
 import { Logo } from "@/components/shell/logo";
 import type { PublicConfig } from "@renfy/core/contract";
+import { legalFacts } from "@/lib/legal";
 import { safeSourceUrl } from "./config";
 
 function Brand() {
@@ -14,11 +15,13 @@ function Brand() {
 }
 
 /** The shared frame of the marketing pages: the .mk scope, the top bar and the footer. */
-export function SiteFrame({ config, page, children }: { config: PublicConfig; page: "landing" | "pricing" | "learn"; children: React.ReactNode }) {
+export function SiteFrame({ config, page, children }: { config: PublicConfig; page: "landing" | "pricing" | "learn" | "legal"; children: React.ReactNode }) {
 	const home = page === "landing" ? "" : "/";
 	const open = config.signups === "open";
 	const invite = config.signups === "invite";
 	const src = safeSourceUrl(config.sourceUrl);
+	// The terms and privacy pages exist only once the owner has said who runs this Renfy.
+	const legal = legalFacts() !== null;
 	return (
 		<div className="mk">
 			<header className="top">
@@ -92,6 +95,16 @@ export function SiteFrame({ config, page, children }: { config: PublicConfig; pa
 									<li>
 										<a href={src}>Source code</a>
 									</li>
+								) : null}
+								{legal ? (
+									<>
+										<li>
+											<Link href="/privacy">Privacy</Link>
+										</li>
+										<li>
+											<Link href="/terms">Terms</Link>
+										</li>
+									</>
 								) : null}
 							</ul>
 						</div>

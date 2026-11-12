@@ -32,6 +32,21 @@ async function fillSignUp(password = "a long enough password") {
 	fireEvent.click(screen.getByRole("button", { name: "Create account" }));
 }
 
+describe("what creating an account agrees to", () => {
+	it("is said under the button, with links, once the terms and privacy pages are public", () => {
+		show(<SignUpForm legal />);
+		expect(screen.getByText(/By creating an account you agree to the/)).toBeTruthy();
+		expect(screen.getByRole("link", { name: "Terms" }).getAttribute("href")).toBe("/terms");
+		expect(screen.getByRole("link", { name: "Privacy" }).getAttribute("href")).toBe("/privacy");
+	});
+
+	it("is not mentioned while those pages do not exist", () => {
+		show(<SignUpForm />);
+		expect(screen.queryByText(/you agree to/)).toBeNull();
+		expect(screen.queryByRole("link", { name: "Terms" })).toBeNull();
+	});
+});
+
 describe("signing up when emails must be confirmed", () => {
 	it("says to check the inbox, names the address, and does not go into the app", async () => {
 		auth.signUp.mockResolvedValue(joined(null));

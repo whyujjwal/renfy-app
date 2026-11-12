@@ -12,7 +12,8 @@ import { AuthCard, FormError } from "./auth-card";
 /** Where a new learner lands: straight after signing up, or after opening the link in the confirmation email. */
 const AFTER_JOINING = "/welcome";
 
-export function SignUpForm() {
+/** `legal`: the terms and privacy pages are public, so say what creating an account agrees to. */
+export function SignUpForm({ legal = false }: { legal?: boolean } = {}) {
 	const router = useRouter();
 	const qc = useQueryClient();
 	const [busy, setBusy] = useState(false);
@@ -88,6 +89,19 @@ export function SignUpForm() {
 				<Button type="submit" size="lg" className="w-full" disabled={busy}>
 					{busy ? "Creating your account" : "Create account"}
 				</Button>
+				{legal ? (
+					<p className="text-center text-sm text-muted-foreground">
+						By creating an account you agree to the{" "}
+						<Link href="/terms" className="underline underline-offset-2 hover:text-foreground">
+							Terms
+						</Link>{" "}
+						and the{" "}
+						<Link href="/privacy" className="underline underline-offset-2 hover:text-foreground">
+							Privacy
+						</Link>{" "}
+						page.
+					</p>
+				) : null}
 			</form>
 		</AuthCard>
 	);
