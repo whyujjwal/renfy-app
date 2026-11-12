@@ -29,7 +29,10 @@ export function toSlices(rec: Record<string, number>, label: (k: string) => stri
 		.map(([k, v]) => ({ name: label(k), value: v }));
 }
 
-export const workName = humanize;
+/** "graph" is the knowledge graph reading sessions and notes; it gets its own line so its real cost shows. */
+export function workName(work: string): string {
+	return work === "graph" ? "Graph extraction" : humanize(work);
+}
 export { planName };
 
 /** Shade for a retention cell: how much of the primary colour to mix in, 0..1 -> percent. */

@@ -9,6 +9,7 @@ import { and, asc, eq, lte, sql } from "drizzle-orm";
 import { jobs, trackDesigns } from "@renfy/db";
 import { nowOf, type AppDeps } from "../lib/deps.ts";
 import { runDesignJob, type DesignJobOptions } from "./designs.ts";
+import { JobDeferred, runGraphJob } from "./graph/job.ts";
 
 export interface JobRunner {
 	stop(): void;
@@ -31,9 +32,18 @@ let ticking = false;
 async function handle(deps: AppDeps, job: JobRow, opts: JobRunOptions): Promise<void> {
 	try {
 		if (job.kind === "design") await runDesignJob(deps, job, opts);
+		else if (job.kind === "graph") await runGraphJob(deps, job);
 		else throw new Error(`unknown job kind ${job.kind}`);
 		await deps.db.update(jobs).set({ status: "done", error: null, updatedAt: nowOf(deps) }).where(eq(jobs.id, job.id));
 	} catch (err) {
+		if (err instanceof JobDeferred) {
+			// Not a failure: wait, and do not count this try.
+			await deps.db
+				.update(jobs)
+				.set({ status: "queued", lockedAt: null, runAt: err.until, attempts: sql`greatest(${jobs.attempts} - 1, 0)`, error: null, updatedAt: nowOf(deps) })
+				.where(eq(jobs.id, job.id));
+			return;
+		}
 		const message = err instanceof Error ? err.message : String(err);
 		const retry = job.attempts < MAX_ATTEMPTS;
 		await deps.db

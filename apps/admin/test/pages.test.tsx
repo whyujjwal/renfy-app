@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiProvider } from "@renfy/client/react";
 import type { createApiClient } from "@renfy/client";
-import { cohortAverage, describePatch, humanize, mediumName, shadePercent, shareOf, sourceName, toSlices } from "@/components/pages/logic";
+import { cohortAverage, describePatch, humanize, mediumName, shadePercent, shareOf, sourceName, toSlices, workName } from "@/components/pages/logic";
 
 vi.mock("next/navigation", () => ({
 	useSearchParams: () => new URLSearchParams("days=30"),
@@ -108,6 +108,14 @@ describe("page helpers", () => {
 		expect(describePatch({ banned: true }, "Asha").action).toBe("Ban");
 		expect(describePatch({ plan: "unlimited" }, "Asha").title).toContain("Unlimited");
 		expect(describePatch({ role: "learner" }, "Asha").destructive).toBe(true);
+	});
+});
+
+describe("kinds of AI work", () => {
+	it("shows graph extraction as its own line, in plain words", () => {
+		expect(workName("graph")).toBe("Graph extraction");
+		expect(workName("turn")).toBe("Turn");
+		expect(toSlices({ turn: 3, graph: 1 }, workName).map((s) => s.name)).toEqual(["Turn", "Graph extraction"]);
 	});
 });
 

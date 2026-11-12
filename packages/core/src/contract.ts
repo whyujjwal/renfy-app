@@ -11,6 +11,9 @@
 import { z } from "zod";
 import type { PublicBudget, BudgetNotice } from "./budget.ts";
 import type { CourseSummary, CourseView } from "./course.ts";
+import type { GraphSnapshot } from "./graph.ts";
+import type { GraphSettings } from "./graph-extract.ts";
+import type { RenderSettings } from "./graph-layout.ts";
 import type { LibraryEntry } from "./course-library.ts";
 import type { LogEntry } from "./learning-log.ts";
 import type { NotebookView } from "./notebook.ts";
@@ -133,6 +136,8 @@ export const StartChatBody = z.object({
 	sure: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
 	/** Free practice / free lesson: what to work on. */
 	topic: z.string().trim().max(500).optional(),
+	/** Free sessions only: ideas picked from the learner's own knowledge graph, carried into the session as context. */
+	nodeIds: z.array(z.string().min(1).max(40)).min(1).max(40).optional(),
 });
 export type StartChatBody = z.infer<typeof StartChatBody>;
 
@@ -225,6 +230,14 @@ export interface ChatView extends ChatSummary {
 	review: { verdict: "got" | "shaky" | "lost" | null; why: string | null } | null;
 	/** The section this chat teaches, for the lesson bar. */
 	section: { trackId: string; trackTitle: string; key: string; title: string; kind: "lesson" | "problem"; done: boolean } | null;
+	/** Set when the session was started from ideas picked in the knowledge graph. */
+	graphContext?: GraphContextView | null;
+}
+
+/** The ideas a session was started from, and the reasoning among them. */
+export interface GraphContextView {
+	propositions: Array<{ id: string; name: string; statement: string }>;
+	chains: string[];
 }
 
 /**
@@ -409,6 +422,58 @@ export interface AdminInviteRequest {
 	createdAt: string;
 }
 
+// ------------------------------------------------------------------ knowledge graph
+
+export interface GraphSourceView {
+	id: string;
+	title: string;
+	kind: "paste" | "file";
+	importedAt: string;
+	/** Ideas that came from this source and are still in the graph. */
+	ideas: number;
+}
+
+/** Everything the graph page needs. The graph is private: no public page reads it. */
+export interface GraphPage {
+	graph: GraphSnapshot;
+	settings: GraphSettings;
+	render: RenderSettings;
+	sources: GraphSourceView[];
+	/** Extraction work for this learner. `waiting` is true when it is held until tutoring is available again. */
+	work: { pending: number; waiting: boolean };
+}
+
+export const GraphSettingsBody = z
+	.object({ enabled: z.boolean(), graphTools: z.boolean(), extractionTokens: z.number().int().min(500).max(100_000) })
+	.partial();
+export type GraphSettingsBody = z.infer<typeof GraphSettingsBody>;
+
+export const GraphRenderBody = z
+	.object({ nodeSize: z.number().min(4).max(20), edgeWidth: z.number().min(0.5).max(4), labelZoom: z.number().min(0.2).max(3), clusterLabels: z.boolean() })
+	.partial();
+
+/** Where nodes sit on the canvas, by node id. */
+export const GraphPositionsBody = z.object({
+	positions: z
+		.record(z.string().min(1).max(40), z.object({ x: z.number().min(-1e6).max(1e6), y: z.number().min(-1e6).max(1e6) }))
+		.refine((p) => Object.keys(p).length <= 5000, "Too many positions"),
+});
+
+/** Notes to read: pasted, or the text of an uploaded text or Markdown file. */
+export const GraphImportBody = z.object({
+	title: z.string().trim().max(120).optional(),
+	kind: z.enum(["paste", "file"]).default("paste"),
+	text: z.string().trim().min(20, "These notes are too short to read.").max(200_000, "These notes are too long. Import them in parts."),
+});
+export type GraphImportBody = z.input<typeof GraphImportBody>;
+
+export const GraphExtractBody = z.object({ chatId: z.string().min(1).max(80) });
+
+export interface GraphDeleteResult {
+	nodesRemoved: number;
+	chainsRemoved: number;
+}
+
 // ------------------------------------------------------------------ the endpoint table
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -508,6 +573,16 @@ export const endpoints = {
 		res: res<AdminInviteRequest>(),
 		auth: "admin",
 	}),
+
+	// knowledge graph
+	graph: e({ method: "GET", path: "/api/v1/graph", res: res<GraphPage>(), auth: "learner" }),
+	updateGraphSettings: e({ method: "PATCH", path: "/api/v1/graph/settings", body: GraphSettingsBody, res: res<GraphSettings>(), auth: "learner" }),
+	updateGraphRender: e({ method: "PUT", path: "/api/v1/graph/render-settings", body: GraphRenderBody, res: res<RenderSettings>(), auth: "learner" }),
+	saveGraphPositions: e({ method: "PUT", path: "/api/v1/graph/positions", body: GraphPositionsBody, res: res<{ ok: true }>(), auth: "learner" }),
+	deleteGraphNode: e({ method: "DELETE", path: "/api/v1/graph/nodes/:id", res: res<GraphDeleteResult>(), auth: "learner" }),
+	importGraphNotes: e({ method: "POST", path: "/api/v1/graph/import", body: GraphImportBody, res: res<{ sourceId: string }>(), auth: "learner" }),
+	deleteGraphSource: e({ method: "DELETE", path: "/api/v1/graph/sources/:id", res: res<GraphDeleteResult>(), auth: "learner" }),
+	extractSession: e({ method: "POST", path: "/api/v1/graph/extract", body: GraphExtractBody, res: res<{ queued: boolean }>(), auth: "learner" }),
 } as const;
 
 export type Endpoints = typeof endpoints;

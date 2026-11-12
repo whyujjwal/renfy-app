@@ -376,7 +376,7 @@ export const aiUsage = pgTable(
 			.notNull()
 			.references(() => user.id, { onDelete: "cascade" }),
 		chatId: text("chat_id"),
-		/** "turn" | "judge" | "design" | "compaction" */
+		/** "turn" | "judge" | "design" | "compaction" | "graph" */
 		work: text("work").notNull(),
 		model: text("model").notNull(),
 		inputTokens: integer("input_tokens").notNull().default(0),
@@ -445,7 +445,7 @@ export const jobs = pgTable(
 	"jobs",
 	{
 		id: text("id").primaryKey(),
-		/** "design" */
+		/** "design" | "graph" */
 		kind: text("kind").notNull(),
 		payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
 		/** "queued" | "running" | "done" | "error" */
