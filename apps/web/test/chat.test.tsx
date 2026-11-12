@@ -12,6 +12,8 @@ import { Composer, ProblemDock } from "@/components/chat/docks";
 import { TopBarProvider } from "@/components/shell/top-bar";
 import type { QuestionItem } from "@/components/chat/state";
 
+// Dictation has its own tests (dictation.test.tsx); these tests are about the chat itself.
+vi.mock("@/components/workspace/dictate-button", () => ({ DictateButton: () => null }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/chat/c1" }));
 
 afterEach(cleanup);
