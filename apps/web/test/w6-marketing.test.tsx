@@ -90,7 +90,8 @@ describe("landing page", () => {
 
 	it("the sample set works without script: radios, :target steps and a details", () => {
 		const { container } = render(<Landing config={config("open")} />);
-		expect(container.querySelector("script")).toBeNull();
+		// No script that runs. The structured-data block for search engines is data, not code.
+		expect(container.querySelector('script:not([type="application/ld+json"])')).toBeNull();
 		expect(container.querySelectorAll('input[name="answer"]').length).toBe(3);
 		expect(container.querySelectorAll('input[name="rate"]').length).toBe(2);
 		expect(container.querySelector("details.ts-peek")).toBeTruthy();

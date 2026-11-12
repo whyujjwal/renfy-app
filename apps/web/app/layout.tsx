@@ -2,13 +2,19 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { fontClasses } from "./fonts";
 import { THEME_SCRIPT } from "@/lib/theme";
+import { SITE_NAME, siteUrl } from "@/lib/site";
 import { Providers } from "./providers";
 import "katex/dist/katex.min.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
+	// Full addresses for canonical links and link previews come from SITE_URL.
+	metadataBase: new URL(siteUrl()),
+	applicationName: SITE_NAME,
 	title: { default: "Renfy", template: "%s - Renfy" },
 	description: "A patient tutor, a daily workout and spaced reviews, so what you learn stays.",
+	openGraph: { type: "website", siteName: SITE_NAME, locale: "en_US" },
+	twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {

@@ -54,9 +54,19 @@ All in `apps/api/.env.example`, with comments. The ones you must set:
 - `ENCRYPTION_KEY`: encrypts the keys of learners on the Own key plan (`openssl rand -base64 32`).
 - `ADMIN_EMAILS`: who becomes an admin at sign-up.
 
-Optional: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and `STRIPE_PRICES` switch payments on (until then plan buttons start the free trial and admins set plans by hand); `RESEND_API_KEY` sends real emails; `GOOGLE_CLIENT_ID`/`SECRET` add Google sign-in; `SIGNUPS=invite` turns on "request an invite".
+Optional: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and `STRIPE_PRICES` switch payments on (until then plan buttons start the free trial and admins set plans by hand); `RESEND_API_KEY` sends real emails, and from then on a new account must confirm its email before it can sign in (`CONFIRM_EMAIL=off` turns that off, `on` forces it); `GOOGLE_CLIENT_ID`/`SECRET` add Google sign-in; `SIGNUPS=invite` turns on "request an invite".
 
 The web and admin apps need `API_URL` (where the API is) at build and run time. The phone app needs `EXPO_PUBLIC_API_URL`.
+
+The web app also needs `SITE_URL`, its public address (for example `https://renfy.org`), at build and run time. The sitemap, `robots.txt`, `llms.txt`, canonical links and link previews are all built from it; without it they point at `http://localhost:3000`.
+
+## Being found
+
+- `/learn` and `/learn/<track>`: one public page for each ready-made track, built from the same files in `packages/content` the app teaches from. A new track needs its JSON file there and one line in `apps/web/components/marketing/learn-data.ts`.
+- `/sitemap.xml`, `/robots.txt` and `/llms.txt` (a plain description of Renfy for AI assistants) are generated; the signed-in app is kept out of search results.
+- Public pages carry structured data (schema.org) that says only what the page says: no ratings, no user counts.
+- The web app notes where a first-time visitor came from in a small cookie (`renfy_src`: the source and the first page, no identifier). The API keeps it on the `signed_up` event, and the admin overview shows sign-ups by source with how many stayed and how many pay.
+- The plan for getting learners is in `docs/growth/2026-11-12-getting-users.md`.
 
 ## Checks
 

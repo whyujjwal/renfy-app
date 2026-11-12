@@ -9,12 +9,16 @@ import { APIError } from "better-auth/api";
 import { admin, bearer } from "better-auth/plugins";
 import { and, eq } from "drizzle-orm";
 import { PLATFORM_HEADER, Platforms, type Platform } from "@renfy/core/contract";
-import { account, inviteRequests, session, user, verification } from "@renfy/db";
+import { sourceFromCookieHeader } from "@renfy/core/source";
+import { account, aiUsage, inviteRequests, session, subscriptions, user, verification } from "@renfy/db";
 import { nowOf, type AppDeps } from "./lib/deps.ts";
 import { sendEmail } from "./lib/email.ts";
 import { track } from "./lib/events.ts";
 import { isValidTimeZone } from "./lib/time.ts";
 import { ensureLearnerRows } from "./services/learner.ts";
+
+/** How long a "confirm your email" link works. */
+const CONFIRM_LINK_HOURS = 24;
 
 export function createAuth(deps: AppDeps) {
 	const { db, env } = deps;
@@ -32,6 +36,8 @@ export function createAuth(deps: AppDeps) {
 		emailAndPassword: {
 			enabled: true,
 			minPasswordLength: 10,
+			// With confirmation on, a new account gets no session until it opens the emailed link.
+			requireEmailVerification: env.CONFIRM_EMAIL,
 			revokeSessionsOnPasswordReset: true,
 			sendResetPassword: async ({ user: u, url }) => {
 				await sendEmail(
@@ -42,6 +48,31 @@ export function createAuth(deps: AppDeps) {
 					},
 					env,
 				);
+			},
+		},
+		emailVerification: {
+			sendOnSignUp: env.CONFIRM_EMAIL,
+			// Someone who lost the first email gets a fresh link just by trying to sign in.
+			sendOnSignIn: env.CONFIRM_EMAIL,
+			autoSignInAfterVerification: true,
+			expiresIn: CONFIRM_LINK_HOURS * 60 * 60,
+			sendVerificationEmail: async ({ user: u, url }) => {
+				await sendEmail(
+					{
+						to: u.email,
+						subject: "Confirm your email for Renfy",
+						text: `Hello ${u.name},\n\nOpen this link to confirm your email and start your first set:\n${url}\n\nIt works for ${CONFIRM_LINK_HOURS} hours. If you did not make a Renfy account, you can ignore this email.`,
+					},
+					env,
+				);
+			},
+			afterEmailVerification: async (u) => {
+				const now = nowOf(deps);
+				// The free trial runs from the moment they can use it, not from when the form was sent.
+				// Someone who has already had tutoring keeps their dates: confirming must never buy a second trial.
+				const [used] = await db.select({ id: aiUsage.id }).from(aiUsage).where(eq(aiUsage.userId, u.id)).limit(1);
+				if (!used) await db.update(subscriptions).set({ startedAt: now, updatedAt: now }).where(and(eq(subscriptions.userId, u.id), eq(subscriptions.plan, "trial")));
+				await track(db, { userId: u.id, name: "email_confirmed" });
 			},
 		},
 		...(google ? { socialProviders: google } : {}),
@@ -78,7 +109,9 @@ export function createAuth(deps: AppDeps) {
 						}
 						const header = ctx?.request?.headers.get(PLATFORM_HEADER);
 						const platform: Platform | "server" = (Platforms as readonly string[]).includes(header ?? "") ? (header as Platform) : "server";
-						await track(db, { userId: u.id, name: "signed_up", platform });
+						// Where they came from, if the web app noted it on their first visit (see @renfy/core/source).
+						const from = sourceFromCookieHeader(ctx?.request?.headers.get("cookie"));
+						await track(db, { userId: u.id, name: "signed_up", platform, props: from ? { source: from.source, medium: from.medium, campaign: from.campaign, landing: from.landing } : {} });
 					},
 				},
 			},

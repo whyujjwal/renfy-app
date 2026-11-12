@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AdminCosts, AdminInviteRequest, AdminLearning, AdminOverview, AdminRetention, AdminUserDetail, AdminUserRow } from "@renfy/core/contract";
 import { aiUsage, chatMessages, chats, events, inviteRequests, publicProfiles, sectionProgress, sectionReviews, session, subscriptions, tracks, user } from "@renfy/db";
@@ -102,6 +102,24 @@ describe("overview", () => {
 		const l = await t.json<AdminLearning>(await t.request("/api/v1/admin/learning", { headers: admin.headers }));
 		expect(l.topTracks).toEqual([]);
 		expect(l.funnel[0]).toEqual({ step: "Signed up", learners: 0 });
+	});
+
+	it("groups sign-ups by where they came from, with how many stayed and pay", async () => {
+		const t = await makeTestApp({ now: NOW });
+		const admin = await makeAdmin(t);
+		await seedScenario(t); // A pays and finished sections, B pays and finished none, C is on the trial and finished one
+		const fromSearch = { source: "google.com", medium: "search", campaign: "", landing: "/learn/python" };
+		for (const id of ["A", "C"]) await t.db.update(events).set({ props: fromSearch }).where(and(eq(events.name, "signed_up"), eq(events.userId, id)));
+
+		const o = await t.json<AdminOverview>(await t.request("/api/v1/admin/overview?days=14", { headers: admin.headers }));
+		expect(o.signupSources).toEqual([
+			{ source: "google.com", medium: "search", signups: 2, activated: 2, paying: 1 },
+			{ source: "unknown", medium: "unknown", signups: 1, activated: 0, paying: 1 },
+		]);
+
+		const empty = await makeTestApp({ now: NOW });
+		const boss = await makeAdmin(empty);
+		expect((await empty.json<AdminOverview>(await empty.request("/api/v1/admin/overview", { headers: boss.headers }))).signupSources).toEqual([]);
 	});
 
 	it("clamps days to 7..365 and defaults to 30", async () => {

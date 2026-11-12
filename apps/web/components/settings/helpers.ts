@@ -1,5 +1,6 @@
 import type { BillingView } from "@renfy/core/contract";
 import type { PlanFact } from "@renfy/core/pricing";
+import { MIN_PASSWORD } from "@/lib/auth-errors";
 
 export const SECTIONS = [
 	{ id: "account", label: "Account" },
@@ -24,7 +25,7 @@ export function confirmsDelete(typed: string): boolean {
 	return typed.trim().toLowerCase() === DELETE_PHRASE;
 }
 
-export const MIN_PASSWORD = 10;
+export { MIN_PASSWORD };
 /** Null when the new password can be sent. */
 export function passwordProblem(current: string, next: string): string | null {
 	if (current === "") return "Enter your current password.";

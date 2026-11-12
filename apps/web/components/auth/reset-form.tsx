@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
-import { authMessage } from "@/lib/auth-errors";
+import { MIN_PASSWORD, authMessage } from "@/lib/auth-errors";
 import { Button, Field, Input } from "@/components/ui";
 import { AuthCard, FormError } from "./auth-card";
 
@@ -22,8 +22,8 @@ export function ResetForm() {
 	async function submit(e: FormEvent<HTMLFormElement>) {
 		e.preventDefault();
 		const password = String(new FormData(e.currentTarget).get("password") ?? "");
-		if (password.length < 8) {
-			setError("Use a password with at least 8 characters.");
+		if (password.length < MIN_PASSWORD) {
+			setError(`Use a password with at least ${MIN_PASSWORD} characters.`);
 			return;
 		}
 		if (!token) return;
@@ -59,7 +59,9 @@ export function ResetForm() {
 			) : (
 				<form onSubmit={submit} className="space-y-4">
 					{error ? <FormError>{error}</FormError> : null}
-					<Field label="New password" hint="At least 8 characters.">{(p) => <Input {...p} name="password" type="password" autoComplete="new-password" required minLength={8} autoFocus />}</Field>
+					<Field label="New password" hint={`At least ${MIN_PASSWORD} characters.`}>
+						{(p) => <Input {...p} name="password" type="password" autoComplete="new-password" required minLength={MIN_PASSWORD} autoFocus />}
+					</Field>
 					<Button type="submit" size="lg" className="w-full" disabled={busy || token === undefined}>
 						{busy ? "Saving" : "Save password"}
 					</Button>

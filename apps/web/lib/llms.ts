@@ -1,0 +1,47 @@
+import type { PublicConfig } from "@renfy/core/contract";
+import type { LearnPage } from "@/components/marketing/learn-data";
+import { plural } from "@/components/marketing/learn-data";
+import { SITE_NAME, SITE_SUMMARY, absoluteUrl } from "./site";
+
+/**
+ * /llms.txt: a short, plain description of Renfy for AI assistants that answer
+ * questions about study tools. It follows the llms.txt convention (a title, a
+ * one-paragraph summary, then lists of links) and says only what the pages say.
+ */
+export function llmsText(base: string, config: Pick<PublicConfig, "pricing" | "plans" | "sourceUrl">, pages: readonly LearnPage[]): string {
+	const paid = config.plans.filter((p) => p.monthly > 0);
+	const price =
+		config.pricing && paid.length > 0
+			? `A 7-day free trial with no card, then ${paid.map((p) => `${p.name} at $${p.monthly} a month (${p.sessions})`).join(", ")}.`
+			: "A 7-day free trial with no card.";
+	const lines = [
+		`# ${SITE_NAME}`,
+		"",
+		`> ${SITE_SUMMARY}`,
+		"",
+		"## Facts",
+		"",
+		"- Who it is for: adults teaching themselves programming, maths, data skills and machine learning, or any subject that has good free material.",
+		"- A day is three sets, about 30 minutes: reviews of earlier work (about 5 minutes), one new section with the tutor (about 15), then practice (about 10).",
+		"- The tutor explains, asks and waits. It gives hints when you are stuck and does not hand over answers.",
+		"- Spaced reviews: everything you finish returns after 1, 3, 7, 14, 30 and 60 days.",
+		"- Takeaways: you end each section with one line in your own words, kept in a searchable notebook.",
+		`- Tracks: ${pages.length} ready-made tracks built on free books, courses and videos. You can also paste a reading list, or describe a goal and have a track designed for it.`,
+		"- Renfy does not copy the material a track follows. It links each section to the original page, and the tutor works from that page.",
+		`- Price: ${price}`,
+		"- Your notes, tracks and progress can be downloaded as a backup at any time.",
+		`- Open source under the AGPL-3.0 licence.${config.sourceUrl ? ` Source code: ${config.sourceUrl}` : ""}`,
+		"",
+		"## Pages",
+		"",
+		`- [Home](${absoluteUrl("/", base)}): what Renfy is, with one sample set you can try without signing up`,
+		`- [Tracks](${absoluteUrl("/learn", base)}): every ready-made track`,
+		...(config.pricing ? [`- [Pricing](${absoluteUrl("/pricing", base)}): plans, what a session is, and what happens when a month's tutoring is used up`] : []),
+		"",
+		"## Tracks",
+		"",
+		...pages.map((p) => `- [${p.heading}](${absoluteUrl(`/learn/${p.slug}`, base)}): ${p.summary} ${plural(p.count, p.unit)}, about ${plural(p.hours, "hour")} of material.`),
+		"",
+	];
+	return lines.join("\n");
+}

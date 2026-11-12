@@ -89,3 +89,29 @@ export function describePatch(patch: { plan?: string; role?: string; banned?: bo
 	if (patch.profileBlocked === true) return { title: "Block the public profile?", body: `The public page for ${who} stops showing.`, action: "Block profile", destructive: true };
 	return { title: "Unblock the public profile?", body: `The public page for ${who} can show again.`, action: "Unblock profile", destructive: false };
 }
+
+/** A sign-up source as the overview shows it. */
+export function sourceName(source: string): string {
+	if (source === "unknown") return "Not recorded";
+	if (source === "direct") return "Direct";
+	return source;
+}
+
+const MEDIUM_NAMES: Record<string, string> = {
+	search: "Search engine",
+	ai: "AI assistant",
+	social: "Social or community",
+	referral: "Another site",
+	campaign: "Tagged link",
+	direct: "Typed or bookmarked",
+	unknown: "Phone app or no cookie",
+};
+
+export function mediumName(medium: string): string {
+	return MEDIUM_NAMES[medium] ?? humanize(medium);
+}
+
+/** Share of a source's sign-ups that reached a step, 0..1 (0 when nobody signed up). */
+export function shareOf(part: number, whole: number): number {
+	return whole > 0 ? part / whole : 0;
+}

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiProvider } from "@renfy/client/react";
 import type { createApiClient } from "@renfy/client";
-import { cohortAverage, describePatch, humanize, shadePercent, toSlices } from "@/components/pages/logic";
+import { cohortAverage, describePatch, humanize, mediumName, shadePercent, shareOf, sourceName, toSlices } from "@/components/pages/logic";
 
 vi.mock("next/navigation", () => ({
 	useSearchParams: () => new URLSearchParams("days=30"),
@@ -63,6 +63,7 @@ const emptyOverview = {
 	activationRate: 0,
 	planMix: {},
 	platforms: {},
+	signupSources: [],
 };
 
 const user = {
@@ -110,12 +111,40 @@ describe("page helpers", () => {
 	});
 });
 
+describe("where sign-ups come from", () => {
+	it("names sources and kinds in plain words", () => {
+		expect(sourceName("unknown")).toBe("Not recorded");
+		expect(sourceName("direct")).toBe("Direct");
+		expect(sourceName("google.com")).toBe("google.com");
+		expect(mediumName("ai")).toBe("AI assistant");
+		expect(mediumName("search")).toBe("Search engine");
+		expect(mediumName("something_new")).toBe(humanize("something_new"));
+		expect(shareOf(1, 4)).toBe(0.25);
+		expect(shareOf(3, 0)).toBe(0);
+	});
+	it("shows each source with how many signed up, stayed and pay", async () => {
+		const signupSources = [
+			{ source: "google.com", medium: "search", signups: 8, activated: 4, paying: 2 },
+			{ source: "chatgpt.com", medium: "ai", signups: 2, activated: 2, paying: 0 },
+			{ source: "unknown", medium: "unknown", signups: 1, activated: 0, paying: 0 },
+		];
+		renderWith({ adminOverview: () => ({ ...emptyOverview, signupSources }) }, <OverviewPage />);
+		const row = (await screen.findByText("google.com")).closest("tr")!;
+		expect(within(row).getByText("Search engine")).toBeTruthy();
+		expect(within(row).getByText("4 (50%)")).toBeTruthy();
+		expect(within(row).getByText("2 (25%)")).toBeTruthy();
+		expect(screen.getByText("AI assistant")).toBeTruthy();
+		expect(screen.getByText("Not recorded")).toBeTruthy();
+	});
+});
+
 describe("pages on an empty database", () => {
 	it("overview shows zeros and calm empty charts", async () => {
 		renderWith({ adminOverview: () => emptyOverview }, <OverviewPage />);
 		expect(await screen.findByText("All learners")).toBeTruthy();
 		expect(screen.getByText("Payments not on")).toBeTruthy();
 		expect(screen.getAllByText("Nothing to show yet").length).toBeGreaterThan(0);
+		expect(screen.getByText("No sign-ups in this range")).toBeTruthy();
 	});
 	it("retention says there are no cohorts", async () => {
 		renderWith({ adminRetention: () => ({ cohorts: [] }) }, <RetentionPage />);

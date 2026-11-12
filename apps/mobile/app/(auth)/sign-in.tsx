@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { Link } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { AuthFrame } from "@/components/AuthFrame";
+import { authProblem } from "@/components/auth/logic";
 import { Button, Input, Text } from "@/components/ui";
 import { authClient } from "@/lib/auth";
 
@@ -22,7 +23,7 @@ export default function SignIn() {
 		setError(null);
 		try {
 			const res = await authClient.signIn.email({ email: email.trim(), password });
-			if (res.error) setError(res.error.message ?? "That email and password did not match.");
+			if (res.error) setError(authProblem(res.error, "That email and password did not match."));
 			else await qc.invalidateQueries();
 		} catch {
 			setError("Renfy could not be reached. Check your connection and try again.");
