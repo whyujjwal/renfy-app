@@ -3,7 +3,10 @@
  * learner patch and the invite-request update.
  *
  * Days are UTC calendar days (YYYY-MM-DD). A learner is "active" on a day when
- * they have any event, any chat message, or any section progress update that day.
+ * they did something: a learning event (not signing up, billing or admin
+ * changes), a message they sent to the tutor, or a section progress update.
+ * A "set completed" is a finished section, an answered review or a solved
+ * practice problem.
  * Costs come from ai_usage; rows paid with the learner's own key are left out of
  * every cost total except the byWork split, where they are still shown.
  */
@@ -74,26 +77,31 @@ const DAY_SQL = (col: SQL) => sql`to_char(${col} at time zone 'UTC', 'YYYY-MM-DD
 const iso = (d: Date) => d.toISOString();
 
 /** Distinct (learner, day) pairs of activity at or after `since`. */
+/** Events that are not the learner doing something (they sign up, pay, or an admin acts). */
+const NOT_ACTIVITY = ["signed_up", "plan_changed", "checkout_completed", "budget_paused", "account_deleted"];
+
 function activitySql(since: Date, until?: Date): SQL {
 	const s = iso(since);
 	const u = until ? iso(until) : null;
 	const cap = (col: string) => (u ? sql.raw(` and ${col} < '${u}'::timestamptz`) : sql.raw(""));
 	return sql`
 		select user_id, ${DAY_SQL(sql`created_at`)} as day from events
-			where user_id is not null and created_at >= ${s}::timestamptz ${cap("created_at")}
+			where user_id is not null and name not in (${sql.join(NOT_ACTIVITY.map((n) => sql`${n}`), sql`, `)})
+			and created_at >= ${s}::timestamptz ${cap("created_at")}
 		union
 		select c.user_id, ${DAY_SQL(sql`m.created_at`)} as day from chat_messages m join chats c on c.id = m.chat_id
-			where m.created_at >= ${s}::timestamptz ${cap("m.created_at")}
+			where m.role = 'user' and m.created_at >= ${s}::timestamptz ${cap("m.created_at")}
 		union
 		select user_id, ${DAY_SQL(sql`updated_at`)} as day from section_progress
 			where updated_at >= ${s}::timestamptz ${cap("updated_at")}`;
 }
 
-async function eventSeries(db: Db, range: Range, name: string): Promise<SeriesPoint[]> {
+async function eventSeries(db: Db, range: Range, name: string | string[]): Promise<SeriesPoint[]> {
+	const names = Array.isArray(name) ? name : [name];
 	const r = await rows<{ day: string; n: number }>(
 		db,
 		sql`select ${DAY_SQL(sql`created_at`)} as day, count(*)::int as n from events
-			where name = ${name} and created_at >= ${iso(range.start)}::timestamptz and created_at < ${iso(range.end)}::timestamptz group by 1`,
+			where name in (${sql.join(names.map((n) => sql`${n}`), sql`, `)}) and created_at >= ${iso(range.start)}::timestamptz and created_at < ${iso(range.end)}::timestamptz group by 1`,
 	);
 	return series(range, new Map(r.map((x) => [x.day, Number(x.n)])));
 }
@@ -137,7 +145,7 @@ export async function overview(db: Db, stripeOn: boolean, days: number, now: Dat
 		),
 		db.select({ plan: subscriptions.plan, interval: subscriptions.interval, status: subscriptions.status }).from(subscriptions),
 		activationRate(db, range),
-		eventSeries(db, range, "day_completed"),
+		eventSeries(db, range, ["section_finished", "review_answered", "practice_solved"]),
 	]);
 	const costByDay = new Map(costRows.map((x) => [x.day, Number(x.usd)]));
 	const aiCostTotal = costRows.reduce((sum, x) => sum + Number(x.usd), 0);

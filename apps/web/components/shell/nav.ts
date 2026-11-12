@@ -22,7 +22,7 @@ const TITLES: Record<string, string> = {
 	today: "Today",
 	welcome: "Welcome",
 	tracks: "Tracks",
-	chat: "Lesson",
+	chat: "Session",
 	recall: "Recall",
 	notebook: "Notebook",
 	progress: "Progress",

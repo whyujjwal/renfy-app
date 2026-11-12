@@ -36,7 +36,7 @@ async function seedScenario(t: TestApp) {
 	await ev(t, "A", "review_answered", "2026-03-04");
 	await ev(t, "A", "review_answered", "2026-03-04");
 	await ev(t, "A", "recall_completed", "2026-03-06");
-	await ev(t, "A", "day_completed", "2026-03-05");
+	await ev(t, "A", "section_finished", "2026-03-05");
 
 	// B is active today only through a chat message
 	await t.db.insert(chats).values({ id: "chat-b", userId: "B", purpose: "free", agent: "teacher", title: "Chat" });
@@ -128,9 +128,9 @@ describe("overview", () => {
 		expect(o.totals.newLearners).toBe(3);
 		expect(o.totals.learners).toBe(4); // plus the admin
 
-		// events, chat messages and progress updates all make a learner active
-		expect(value(o.dailyActive, "2026-02-26")).toBe(1);
-		expect(value(o.dailyActive, "2026-03-02")).toBe(2);
+		// learning events, messages to the tutor and progress updates make a learner active; signing up alone does not
+		expect(value(o.dailyActive, "2026-02-26")).toBe(0);
+		expect(value(o.dailyActive, "2026-03-02")).toBe(0);
 		expect(value(o.dailyActive, "2026-03-04")).toBe(1);
 		expect(value(o.dailyActive, "2026-03-05")).toBe(1); // A, through events and progress, counted once
 		expect(value(o.dailyActive, "2026-03-08")).toBe(1);
@@ -180,8 +180,8 @@ describe("retention", () => {
 		await seedScenario(t);
 		const r = await t.json<AdminRetention>(await t.request("/api/v1/admin/retention?days=30", { headers: admin.headers }));
 		expect(r.cohorts).toEqual([
-			{ week: "2026-03-02", size: 2, retained: [1, 0.5] }, // B comes back on 10 March
-			{ week: "2026-02-23", size: 1, retained: [1, 1, 0] }, // C is active 26 Feb and 8 Mar
+			{ week: "2026-03-02", size: 2, retained: [0.5, 0.5] }, // A learns in week 0; B first does something on 10 March
+			{ week: "2026-02-23", size: 1, retained: [0, 1, 0] }, // C only signs up in week 0 and learns on 8 March
 		]);
 	});
 

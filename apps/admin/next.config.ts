@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const config: NextConfig = {
+	devIndicators: false,
 	transpilePackages: ["@renfy/core", "@renfy/client", "@renfy/tokens"],
 	compress: false,
 	distDir: process.env.NEXT_DIST_DIR ?? ".next",

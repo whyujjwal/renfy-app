@@ -254,7 +254,9 @@ function ReviewView(p: ReviewViewProps) {
 	return (
 		<>
 			<Stage title={revising ? "Your new plan is ready" : "Your track is ready"} equipment={<Equipment kind="book" size={112} float className="max-sm:size-20!" />}>
-				Check the plan. Every link was opened and checked while it was made.
+				{plan.materials.some((m) => m.id === "sample")
+					? "This is a sample plan, made without research, so you can see how a track looks."
+					: "Check the plan. Every link was opened and checked while it was made."}
 			</Stage>
 			<div className="mx-auto mt-9 max-w-2xl space-y-9">
 				{p.notice ? <BudgetNotice notice={p.notice} /> : <ErrorLine error={p.error} />}
