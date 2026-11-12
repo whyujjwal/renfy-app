@@ -120,7 +120,7 @@ export async function guardedFetch(input: string, init: RequestInit = {}, opts: 
 		const location = res.headers.get("location");
 		if (res.status >= 300 && res.status < 400 && location) {
 			void res.body?.cancel().catch(() => undefined);
-			if (!opts.followRedirects) throw new Error("The address sent us somewhere else, which is not allowed here. Use the address it points to.");
+			if (!opts.followRedirects) throw new Error("The address tried to redirect us, which is not allowed here. Use the address it redirects to.");
 			if (hop >= MAX_REDIRECTS) throw new Error("The address redirected too many times.");
 			url = await assertPublicUrl(new URL(location, url).toString(), opts);
 			if (res.status === 303 || ((res.status === 301 || res.status === 302) && method === "POST")) {
