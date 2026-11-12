@@ -90,7 +90,7 @@ deviceRouter.post("/connect/poll", deviceAuth, async (c) => {
 	// Upkeep rides on polling: at most once a minute, from whichever instance gets there first.
 	if (await rateLimit(deps.db, "connect-cleanup", 1, 60, now)) await cleanupConnect(deps.db, now).catch(() => 0);
 
-	const job = await pollForJob(deps, device, parsed.data.providers, parsed.data.waitSeconds ?? CONNECT_LIMITS.pollSeconds, c.req.raw.signal);
+	const job = await pollForJob(deps, device, parsed.data.providers, parsed.data.busy ? 0 : (parsed.data.waitSeconds ?? CONNECT_LIMITS.pollSeconds), c.req.raw.signal, 500, parsed.data.busy === true);
 	return job ? c.json(job) : c.body(null, 204);
 });
 

@@ -165,8 +165,10 @@ export async function pollForJob(
 	waitSeconds: number,
 	signal?: AbortSignal,
 	stepMs = 500,
+	busy = false,
 ): Promise<ConnectPollJob | null> {
 	await touch(deps.db, device, providers, nowOf(deps));
+	if (busy) return null; // online, but already serving as much as it allows
 	const deadline = Date.now() + waitSeconds * 1000;
 	for (;;) {
 		const job = await claimJob(deps.db, device, providers, nowOf(deps));

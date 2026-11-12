@@ -134,6 +134,8 @@ export const ConnectPollBody = z.strictObject({
 	providers: z.array(ConnectProviderReport).max(ConnectProviders.length),
 	/** Seconds to wait for work, at most 25. Programs leave it out. */
 	waitSeconds: z.number().min(0).max(CONNECT_LIMITS.pollSeconds).optional(),
+	/** True when the program is already serving as many requests as it allows: it stays online but is handed no work. */
+	busy: z.boolean().optional(),
 });
 export type ConnectPollBody = z.infer<typeof ConnectPollBody>;
 

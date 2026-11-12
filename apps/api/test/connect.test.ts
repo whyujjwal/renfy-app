@@ -126,6 +126,21 @@ describe("the computer's side", () => {
 		expect((await poll(t, token, { providers: [], extra: 1 })).status).toBe(400);
 	});
 
+	it("stays online but is handed no work while it says it is busy", async () => {
+		const t = await makeTestApp();
+		const me = await t.signUp();
+		const { token } = await pair(t, me);
+		await poll(t, token);
+		const run = collect(runViaConnect(t.deps, me.userId, REQUEST, { ...FAST, pickupTimeoutMs: 2000 }));
+		await new Promise((r) => setTimeout(r, 50));
+		expect((await poll(t, token, { providers: REPORT, busy: true })).status).toBe(204);
+		const res = await poll(t, token);
+		expect(res.status).toBe(200);
+		const job = await t.json<{ jobId: string }>(res);
+		await post(t, token, job.jobId, [{ seq: 0, event: { type: "stop", reason: "end_turn" } }]);
+		await run;
+	});
+
 	it("is online for 60 seconds after a poll, and reports its providers", async () => {
 		const t = await makeTestApp();
 		const me = await t.signUp();
