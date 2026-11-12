@@ -51,10 +51,10 @@ export const PLAN_FACTS: readonly PlanFact[] = [
 		points: ["Every feature included", "Everything you write is yours to keep", "Changing plan keeps your place"],
 	},
 	{
-		id: "own_key", name: "Own key", monthly: 7, yearly: 60,
+		id: "own_key", name: "Your own AI", monthly: 7, yearly: 60,
 		sessions: "no limit: you pay your AI provider directly",
-		for: "For technical people who bring their own AI key.",
-		points: ["No limit from Renfy", "You choose the model", "Everything else is the same"],
+		for: "For people who bring a key from any AI provider.",
+		points: ["No limit from Renfy", "Any provider, and you choose the models", "Everything else is the same"],
 	},
 ];
 

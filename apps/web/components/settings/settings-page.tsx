@@ -19,7 +19,7 @@ const INTRO: Record<SectionId, string> = {
 	study: "How long a workout is, and how much time you have.",
 	profile: "Decide what a public page shows, if you want one.",
 	appearance: "Light, dark, or whatever your device uses.",
-	billing: "Your plan, your tutoring, and your own key.",
+	billing: "Your plan, your tutoring, and your own AI.",
 	data: "Download a copy of what you have written.",
 	connections: "Bring your own AI: keys, models and web search.",
 };

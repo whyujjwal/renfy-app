@@ -155,7 +155,7 @@ function OwnKeyPanel({ b }: { b: BillingView }) {
 	}
 
 	return (
-		<Panel title="Your own key" intro="For people who bring their own AI key. Tutoring then runs on your key, so Renfy puts no limit on it.">
+		<Panel title="Your own AI" intro="Pick providers and models under Connections in Settings. This older box saves an Anthropic key only. Tutoring then runs on your key, so Renfy puts no limit on it.">
 			{b.ownKeyLast4 ? (
 				<div className="flex flex-wrap items-center justify-between gap-3">
 					<p className="text-base">{`A key ending in ${b.ownKeyLast4} is saved.`}</p>

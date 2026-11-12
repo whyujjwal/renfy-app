@@ -12,7 +12,7 @@ export const PLAN_NAMES: Record<BillingView["plan"], string> = {
 	trial: "Free trial",
 	steady: "Steady",
 	daily: "Daily",
-	own_key: "Your own key",
+	own_key: "Your own AI",
 	unlimited: "Unlimited",
 };
 
