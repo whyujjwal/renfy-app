@@ -107,7 +107,7 @@ A fresh reader of this plan asked seven questions. These are the answers I am bu
 
 ## What the owner has to decide
 
-1. **Renfy Connect.** Is "a small program on your own computer" an acceptable way to bring back subscription sign-ins and the Claude Code bridge? The alternative is to leave those two out of the hosted app and keep them in the self-hosted/AGPL build only.
+1. **Renfy Connect.** Decided by the owner on 2026-11-12: yes, build it. The program on the learner's own computer brings back ChatGPT, Copilot and Grok subscription sign-ins, the Claude Code bridge, and local model servers (Ollama, LM Studio). It only relays model requests: it never runs commands or tools for the server, and Claude Code's own tools are switched off.
 2. **Which plan unlocks other providers and your own keys?** Default if you do not say: the existing "Own key" plan ($7 a month, $60 a year) becomes "Your own AI" and takes a key for any provider, same price. Trial and paid plans stay Claude-only on Renfy's key.
 3. **Who pays for dictation.** Default: the learner brings their own Deepgram key in Connections, on any plan (no cost to Renfy). The alternative, Renfy paying for dictation, adds a cost per learner that the plan budgets do not cover today.
 
