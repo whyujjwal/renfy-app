@@ -65,7 +65,7 @@ The web page is a canvas (pan, zoom, drag) with a "chains" list as the fallback 
 
 ### 4. Graph tools and graph-fed sessions
 
-Give the prober and the practitioner their graph tools back (`list_sessions`, `list_propositions`) behind a per-learner "graph tools" setting, and add "Pick nodes" so a free-form practice session carries the chosen ideas as context (the old `graph-context` marker). A practice problem's `target` ideas are checked against the learner's own graph.
+Give the prober and the practitioner their graph tools back (`list_sessions`, `list_propositions`) behind a per-learner "graph tools" setting, and add "Pick nodes" so a free-form teach or practice session carries the chosen ideas as context (the old `graph-context` marker). A practice problem's `target` ideas are checked against the learner's own graph.
 
 ### 5. Dictation and the background-agents view
 
@@ -83,11 +83,23 @@ The design that keeps them: a small program, Renfy Connect, that the learner run
 
 Prompt-override editor, per-model thinking and cache controls, session find, the context and cost stats row, demo artifacts and annotated-image visuals (they need a headless browser), PDF tools, keyboard shortcuts and rebinding, and the appearance extras (background colour, reading font, heading weight). All can come back after the six steps above, in the owner's order.
 
+## Settled after the first review (Claude's calls; tell me if one is wrong)
+
+A fresh reader of this plan asked seven questions. These are the answers I am building to.
+
+1. **What the background-agents view shows.** The jobs the app really runs: track design today, graph extraction from step 3, and any job kind added later. Research, PDF, demo and visual jobs, and the tutor tools that start them, need the headless browser and are in the "also cut" list, to follow after step 6. In the SaaS the tutor does its research inline, so there is nothing else to list yet.
+2. **Local models and private addresses.** The server makes the calls to a learner's custom endpoint, so it refuses private, loopback and link-local addresses (an outbound-address guard, with tests), so a learner cannot aim it at Renfy's own network. That means Ollama on a laptop does not work in step 2. It moves to Renfy Connect (step 6), and a public address such as a tunnel works in the meantime.
+3. **Web search and fetch for other models.** Anthropic's own search and fetch tools only exist on Claude. Other models get a Renfy-side fetch (a plain, guarded page fetch, no key, no cost). Search needs a search service, so it works when the learner saves their own search key (Tavily or Brave) in Connections, as in the old app; without one the tutor is told it has no search and says so. Anthropic-only features (caching, thinking, compaction) are off for other models. A long chat that would overflow a smaller model drops its oldest turns and shows a notice.
+4. **Dictation and plans.** Speech keys are not model keys. The speech section of Connections is open to every plan, because it costs Renfy nothing. Only other AI models are tied to the plan decision below. The speech service is Deepgram, as before, with a short-lived token minted by the server.
+5. **The phone.** Each step ships with the phone as well as the web for everything a learner uses: sessions, Connections (keys), the graph as a list of chains, and dictation through the keyboard's own button. The graph canvas, pick-nodes and the background view start on the web and reach the phone in the same step if they fit, otherwise right after it. Renfy Connect is a program for a computer, so it has no phone side.
+6. **Graph extraction: when and who pays.** It runs when a session finishes, on the cheap helper model, and only for sessions with enough substance (the old "extraction threshold" setting, kept). It counts as helper work against the plan budget, and when the budget is used it waits and catches up when tutoring returns. A per-learner switch turns it off. The admin app's AI-cost page gets "graph extraction" as its own line, so the real cost is visible in the first week. The Steady and Daily budgets were sized without it; if the numbers show they need to move, that is the owner's decision to make then, with data.
+7. **Teach from picked graph ideas.** Yes, both. Pick-nodes feeds teach and practice sessions.
+
 ## What the owner has to decide
 
 1. **Renfy Connect.** Is "a small program on your own computer" an acceptable way to bring back subscription sign-ins and the Claude Code bridge? The alternative is to leave those two out of the hosted app and keep them in the self-hosted/AGPL build only.
 2. **Which plan unlocks other providers and your own keys?** Default if you do not say: the existing "Own key" plan ($7 a month, $60 a year) becomes "Your own AI" and takes a key for any provider, same price. Trial and paid plans stay Claude-only on Renfy's key.
-3. **Dictation key.** Default: the learner brings their own speech-service key in Connections (no cost to Renfy). The alternative, Renfy paying for dictation, adds a cost per learner that the plan budgets do not cover today.
+3. **Who pays for dictation.** Default: the learner brings their own Deepgram key in Connections, on any plan (no cost to Renfy). The alternative, Renfy paying for dictation, adds a cost per learner that the plan budgets do not cover today.
 
 ## Left to the builder
 
