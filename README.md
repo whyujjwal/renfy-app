@@ -13,6 +13,7 @@ A gym for thinking and learning: three short sets a day, a patient AI tutor, and
 | Design tokens, pictures, fonts / the eleven ready-made tracks | `packages/tokens`, `packages/content` | |
 
 Design: `docs/superpowers/specs/2026-11-12-renfy-saas-design.md`. Build plan: `docs/superpowers/plans/2026-11-12-renfy-saas.md`.
+Renfy Connect (use your own subscriptions and local models from your computer): `docs/connect.md`.
 
 ## Run it on your Mac
 
