@@ -10,6 +10,8 @@ import http from "node:http";
 import * as path from "node:path";
 import { openAccounts, normalizeEmail, checkHandle, type Invite, type User } from "./accounts.ts";
 import { landingPage, LANDING_CSP } from "./landing-page.ts";
+import { pricingPage } from "./pricing-page.ts";
+import { parsePricing } from "./pricing.ts";
 import { TZ_SCRIPT_HASH, errorPage, joinPage, requestInvitePage, requestSentPage, resetPage, signInPage, waking } from "./pages.ts";
 import { cleanRequestEmail, openRequests } from "./requests.ts";
 import { dayIn, noProfilePage, profilePage, readPublicProfile, tooManyPage } from "./profile-page.ts";
@@ -33,6 +35,8 @@ export interface GatewayConfig {
 	idleMinutes: number;
 	sharedEnv: Record<string, string>;
 	sourceUrl: string;
+	/** RENFY_PRICING=on shows the public /pricing page, the landing teaser and the nav link. Off by default. */
+	pricing?: boolean;
 	/** One-time code needed to create the owner account. Made up at start-up when left out. At least 12 characters. */
 	setupCode?: string;
 	/** Believe x-forwarded-for / x-forwarded-proto (only behind Caddy or another proxy you run). */
@@ -82,7 +86,10 @@ const SITE_DIR = path.join(import.meta.dirname, "site");
 const SITE_TYPES: Record<string, string> = { ".webp": "image/webp", ".woff2": "font/woff2" };
 const SITE_FILES = new Map<string, { type: string; bytes: Buffer }>();
 for (const name of [
-	"bricolage.woff2", "instrument.woff2", "mono.woff2", "today.webp",
+	"bricolage.woff2", "instrument.woff2", "mono.woff2",
+	"app-today-light.webp", "app-today-dark.webp", "app-finish-light.webp", "app-finish-dark.webp",
+	"app-notebook-light.webp", "app-notebook-dark.webp", "app-progress-light.webp", "app-progress-dark.webp",
+	"app-tracks-light.webp", "app-tracks-dark.webp",
 	"book.webp", "cards.webp", "cube.webp", "dumbbell.webp", "stopwatch.webp",
 	"kettlebell-cobalt.webp", "kettlebell-sun.webp", "kettlebell-mint.webp",
 	"book-closed-cobalt.webp", "book-closed-coral.webp", "book-closed-mint.webp", "book-closed-sun.webp", "book-closed-violet.webp",
@@ -736,7 +743,21 @@ export function createGateway(config: GatewayConfig) {
 	/** `/`, for a visitor who is not signed in: the landing page (or first-time setup when there is no owner yet). */
 	function landingRoute(req: http.IncomingMessage, res: http.ServerResponse): void {
 		if (!ownerExists()) return redirect(res, 302, "/auth/join");
-		const html = landingPage({ sourceUrl: config.sourceUrl, signups: config.signups });
+		sendPublicPage(req, res, landingPage(siteOptions()));
+	}
+
+	/** What the public pages need to know about this site. */
+	function siteOptions() {
+		return { sourceUrl: config.sourceUrl, signups: config.signups, pricing: config.pricing === true, trial: limits.defaultPlan === "trial" };
+	}
+
+	/** `/pricing`: only when RENFY_PRICING=on, for anyone. Off, it is an ordinary unknown address. */
+	function pricingRoute(req: http.IncomingMessage, res: http.ServerResponse): void {
+		if (!ownerExists()) return redirect(res, 302, "/auth/join");
+		sendPublicPage(req, res, pricingPage(siteOptions()));
+	}
+
+	function sendPublicPage(req: http.IncomingMessage, res: http.ServerResponse, html: string): void {
 		res.writeHead(200, {
 			"content-type": "text/html; charset=utf-8",
 			"cache-control": "no-cache",
@@ -772,6 +793,7 @@ export function createGateway(config: GatewayConfig) {
 			if (p === "/healthz") return sendJson(res, 200, { ok: true });
 			if (p.startsWith("/@")) return profileRoute(req, res, p);
 			if (p.startsWith("/site/")) return siteRoute(req, res, p);
+			if (p === "/pricing" && config.pricing && (method === "GET" || method === "HEAD")) return pricingRoute(req, res);
 
 			const mutating = !["GET", "HEAD", "OPTIONS"].includes(method);
 			if (mutating) {
@@ -873,6 +895,7 @@ export async function main(env: Record<string, string | undefined> = process.env
 		idleMinutes: Number.isFinite(idle) && idle > 0 ? idle : 30,
 		sharedEnv,
 		sourceUrl: env.RENFY_SOURCE_URL?.trim() ?? "",
+		pricing: parsePricing(env.RENFY_PRICING) === "on",
 		trustProxy: env.RENFY_TRUST_PROXY === "1",
 		setupCode,
 		limits,
