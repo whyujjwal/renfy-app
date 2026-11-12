@@ -1,0 +1,51 @@
+/**
+ * Mounts every route module under /api/v1.
+ *
+ * Sign-in is enforced here, once, from the contract: every endpoint whose
+ * `auth` is "learner" or "admin" gets requireLearner / requireAdmin in front
+ * of it, so a route module can use c.get("user") without checking.
+ */
+import { Hono } from "hono";
+import { endpoints } from "@renfy/core/contract";
+import { requireAdmin, requireLearner, type AppEnv } from "../http.ts";
+import admin from "./admin.ts";
+import billing from "./billing.ts";
+import chats from "./chats.ts";
+import designs from "./designs.ts";
+import log from "./log.ts";
+import me from "./me.ts";
+import notebook from "./notebook.ts";
+import onboarding from "./onboarding.ts";
+import profile from "./profile.ts";
+import progress from "./progress.ts";
+import publicRoutes from "./public.ts";
+import recall from "./recall.ts";
+import today from "./today.ts";
+import tracks from "./tracks.ts";
+import week from "./week.ts";
+
+export function createApiRoutes(): Hono<AppEnv> {
+	const api = new Hono<AppEnv>();
+
+	for (const def of Object.values(endpoints)) {
+		if (def.auth === "public") continue;
+		api.on(def.method, def.path.replace(/^\/api\/v1/, ""), def.auth === "admin" ? requireAdmin : requireLearner);
+	}
+
+	api.route("/", publicRoutes);
+	api.route("/", me);
+	api.route("/", onboarding);
+	api.route("/", tracks);
+	api.route("/", today);
+	api.route("/", designs);
+	api.route("/", chats);
+	api.route("/", recall);
+	api.route("/", notebook);
+	api.route("/", progress);
+	api.route("/", week);
+	api.route("/", log);
+	api.route("/", profile);
+	api.route("/", billing);
+	api.route("/", admin);
+	return api;
+}

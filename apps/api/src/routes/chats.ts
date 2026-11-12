@@ -1,0 +1,241 @@
+/**
+ * The tutor routes: start a chat, read it, stream a turn, finish a review, delete.
+ * Everything is scoped to the signed-in learner, so another learner's id is just "no such chat".
+ */
+import { and, desc, eq } from "drizzle-orm";
+import { Hono } from "hono";
+import { streamSSE } from "hono/streaming";
+import type { ContentfulStatusCode } from "hono/utils/http-status";
+import {
+	StartChatBody,
+	TurnInput,
+	type ChatPurpose,
+	type ChatSummary,
+	type ChatView,
+	type TutorAgent,
+	type TutorStreamEvent,
+} from "@renfy/core/contract";
+import { chatMessages, chats, sectionReviews, type Chat } from "@renfy/db";
+import { jsonError, platformOf, validate, type AppEnv } from "../http.ts";
+import { nowOf } from "../lib/deps.ts";
+import { track } from "../lib/events.ts";
+import { admit } from "../services/budget.ts";
+import { loadLearner, saveSectionUpdate } from "../services/learner.ts";
+import { openingFor } from "../services/tutor/opening.ts";
+import { finishReview } from "../services/tutor/review.ts";
+import { prepareTurn, TutorError } from "../services/tutor/runner.ts";
+import { loadChat, loadMessages } from "../services/tutor/store.ts";
+import { toTranscript } from "../services/tutor/transcript.ts";
+
+const router = new Hono<AppEnv>();
+
+const STALE_RUNNING_MS = 10 * 60_000;
+
+function summaryOf(c: Chat): ChatSummary {
+	return {
+		id: c.id,
+		title: c.title,
+		purpose: c.purpose as ChatPurpose,
+		trackId: c.trackId,
+		sectionKey: c.sectionKey,
+		updatedAt: c.updatedAt.toISOString(),
+	};
+}
+
+function fail(c: Parameters<typeof jsonError>[0], err: unknown) {
+	if (err instanceof TutorError) return jsonError(c, err.status as ContentfulStatusCode, err.message, err.extra);
+	throw err;
+}
+
+router.get("/chats", async (c) => {
+	const { db } = c.get("deps");
+	const user = c.get("user");
+	const asked = Number(c.req.query("limit") ?? 20);
+	const limit = Number.isFinite(asked) ? Math.min(100, Math.max(1, Math.trunc(asked))) : 20;
+	const rows = await db.select().from(chats).where(eq(chats.userId, user.id)).orderBy(desc(chats.updatedAt)).limit(limit);
+	return c.json(rows.map(summaryOf));
+});
+
+router.post("/chats", validate(StartChatBody), async (c) => {
+	const deps = c.get("deps");
+	const { db, env } = deps;
+	const user = c.get("user");
+	const body = c.req.valid("json");
+	const now = nowOf(deps);
+	const state = await loadLearner(db, user.id, now);
+
+	let track_ = null as (typeof state.tracks)[number] | null;
+	let sectionKey: string | null = null;
+	let section = null as (typeof state.tracks)[number]["definition"]["sections"][number] | null;
+	if (body.trackId) {
+		track_ = state.tracks.find((t) => t.row.id === body.trackId) ?? null;
+		if (!track_) return jsonError(c, 404, "No such track");
+	}
+	if (body.purpose !== "free") {
+		if (!track_ || !body.sectionKey) return jsonError(c, 400, "Choose a section first");
+	}
+	if (track_ && body.sectionKey) {
+		section = track_.definition.sections.find((s) => s.id === body.sectionKey) ?? null;
+		if (!section) return jsonError(c, 404, "No such section");
+		sectionKey = section.id;
+	}
+	const sectionView = track_ && sectionKey ? track_.view.chapters.flatMap((ch) => ch.sections).find((s) => s.id === sectionKey) : undefined;
+	if (body.purpose === "review" && !sectionView?.done) return jsonError(c, 400, "Finish this section before you review it");
+	if (body.purpose === "free" && !body.topic?.trim() && !section) return jsonError(c, 400, "Say what you want to work on");
+
+	// Starting something new is refused once the budget is used (a lesson already under way may finish).
+	const admission = await admit(db, env, user.id, "turn", {}, now);
+	if (!admission.ok) return jsonError(c, 402, admission.notice.title, { code: admission.code, notice: admission.notice });
+
+	const purpose = body.purpose;
+	const agent: TutorAgent = purpose === "review" || purpose === "workout" ? "practitioner" : "prober";
+	const opening =
+		purpose === "free" && section
+			? openingFor("lesson", track_!.definition, { ...section, ...(sectionView?.takeaway ? { takeaway: sectionView.takeaway } : {}) }, undefined)
+			: openingFor(purpose, track_?.definition ?? null, section ? { ...section, ...(sectionView?.takeaway ? { takeaway: sectionView.takeaway } : {}) } : null, body.topic);
+	const topic = body.topic?.trim();
+	const text = purpose === "free" && section && topic ? `${opening.text} What I want from it: ${topic}` : opening.text;
+
+	const chatId = crypto.randomUUID();
+	await db.transaction(async (tx) => {
+		await tx.insert(chats).values({
+			id: chatId,
+			userId: user.id,
+			trackId: track_?.row.id ?? null,
+			sectionKey,
+			purpose,
+			agent,
+			title: opening.title,
+			lastLearnerAt: now,
+			createdAt: now,
+			updatedAt: now,
+		});
+		await tx.insert(chatMessages).values({
+			id: crypto.randomUUID(),
+			chatId,
+			seq: 1,
+			role: "user",
+			content: [{ type: "text", text }],
+			meta: { kind: "opening" },
+			createdAt: now,
+		});
+	});
+
+	if (purpose === "review" && track_ && sectionKey) {
+		await saveSectionUpdate(db, user.id, track_.row.id, sectionKey, { reviewChatId: chatId, ...(body.sure ? { reviewSure: body.sure } : {}) }, now);
+	}
+	await track(db, {
+		userId: user.id,
+		name: purpose === "lesson" || purpose === "free" ? "lesson_started" : "set_started",
+		props: { purpose, trackId: track_?.row.id ?? null, chatId },
+		platform: platformOf(c),
+	});
+	return c.json({ chatId });
+});
+
+router.get("/chats/:id", async (c) => {
+	const deps = c.get("deps");
+	const { db } = deps;
+	const user = c.get("user");
+	const chat = await loadChat(db, user.id, c.req.param("id"));
+	if (!chat) return jsonError(c, 404, "No such chat");
+	const messages = await loadMessages(db, chat.id);
+	const { items, pending } = toTranscript(messages);
+
+	let section: ChatView["section"] = null;
+	if (chat.trackId && chat.sectionKey) {
+		const state = await loadLearner(db, user.id, nowOf(deps));
+		const t = state.tracks.find((x) => x.row.id === chat.trackId);
+		const s = t?.view.chapters.flatMap((ch) => ch.sections).find((x) => x.id === chat.sectionKey);
+		if (t && s) section = { trackId: t.row.id, trackTitle: t.view.title, key: s.id, title: s.title, kind: s.kind === "problem" ? "problem" : "lesson", done: s.done };
+	}
+
+	let review: ChatView["review"] = null;
+	if (chat.purpose === "review") {
+		const [row] = await db
+			.select()
+			.from(sectionReviews)
+			.where(and(eq(sectionReviews.chatId, chat.id), eq(sectionReviews.userId, user.id)))
+			.limit(1);
+		if (row?.verdict) review = { verdict: row.verdict as "got" | "shaky" | "lost", why: row.note };
+	}
+
+	const running = chat.running && !!chat.runningSince && nowOf(deps).getTime() - chat.runningSince.getTime() <= STALE_RUNNING_MS;
+	const view: ChatView = { ...summaryOf(chat), agent: chat.agent as TutorAgent, running, items, pending, review, section };
+	return c.json(view);
+});
+
+router.post("/chats/:id/turns", validate(TurnInput), async (c) => {
+	const deps = c.get("deps");
+	const user = c.get("user");
+	let prepared;
+	try {
+		prepared = await prepareTurn(deps, { userId: user.id, chatId: c.req.param("id"), input: c.req.valid("json") });
+	} catch (err) {
+		return fail(c, err);
+	}
+
+	// The turn starts now and does not depend on this connection. Events are buffered for whoever is listening.
+	const queue: TutorStreamEvent[] = [];
+	let wake: (() => void) | null = null;
+	let finished = false;
+	const run = prepared
+		.run((event) => {
+			queue.push(event);
+			wake?.();
+		})
+		.catch((err) => console.error("[tutor] turn crashed:", err instanceof Error ? err.message : err))
+		.finally(() => {
+			finished = true;
+			wake?.();
+		});
+
+	c.header("cache-control", "no-cache");
+	c.header("x-accel-buffering", "no");
+	return streamSSE(c, async (stream) => {
+		let closed = false;
+		stream.onAbort(() => {
+			closed = true;
+		});
+		while (!closed) {
+			const event = queue.shift();
+			if (event) {
+				try {
+					await stream.writeSSE({ data: JSON.stringify(event) });
+				} catch {
+					closed = true;
+				}
+				continue;
+			}
+			if (finished) break;
+			await new Promise<void>((resolve) => {
+				wake = resolve;
+				if (queue.length || finished) resolve();
+			});
+			wake = null;
+		}
+		if (!closed) await run;
+	});
+});
+
+router.post("/chats/:id/finish-review", async (c) => {
+	const deps = c.get("deps");
+	try {
+		return c.json(await finishReview(deps, c.get("user").id, c.req.param("id")));
+	} catch (err) {
+		return fail(c, err);
+	}
+});
+
+router.delete("/chats/:id", async (c) => {
+	const { db } = c.get("deps");
+	const user = c.get("user");
+	const gone = await db
+		.delete(chats)
+		.where(and(eq(chats.id, c.req.param("id")), eq(chats.userId, user.id)))
+		.returning({ id: chats.id });
+	if (gone.length === 0) return jsonError(c, 404, "No such chat");
+	return c.json({ ok: true as const });
+});
+
+export default router;

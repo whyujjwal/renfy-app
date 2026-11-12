@@ -1,7 +1,0 @@
-# Caddy gets and renews the https certificate for you.
-{$RENFY_DOMAIN} {
-	reverse_proxy renfy:8080 {
-		# Send answers to the browser as they arrive, so the tutor's replies stream.
-		flush_interval -1
-	}
-}

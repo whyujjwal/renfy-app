@@ -1,0 +1,16 @@
+{
+	"expo": {
+		"name": "Renfy",
+		"slug": "renfy",
+		"scheme": "renfy",
+		"version": "0.1.0",
+		"orientation": "portrait",
+		"userInterfaceStyle": "automatic",
+		"newArchEnabled": true,
+		"ios": { "supportsTablet": true, "bundleIdentifier": "app.renfy.mobile" },
+		"android": { "package": "app.renfy.mobile" },
+		"web": { "bundler": "metro", "output": "single" },
+		"plugins": ["expo-router", "expo-secure-store", "expo-font"],
+		"experiments": { "typedRoutes": true }
+	}
+}

@@ -1,0 +1,527 @@
+/**
+ * The API contract: every endpoint the web, phone and admin apps call, with
+ * its request body (zod, validated by the server) and its response type
+ * (TypeScript only). The server implements exactly these; @renfy/client calls
+ * exactly these. Change it here first.
+ *
+ * All learner endpoints need a signed-in session (cookie on web, bearer token
+ * on the phone). Paths start with /api/v1. Errors are JSON
+ * `{ error: string, code?: string, notice?: BudgetNotice }` with a 4xx/5xx status.
+ */
+import { z } from "zod";
+import type { PublicBudget, BudgetNotice } from "./budget.ts";
+import type { CourseSummary, CourseView } from "./course.ts";
+import type { LibraryEntry } from "./course-library.ts";
+import type { LogEntry } from "./learning-log.ts";
+import type { NotebookView } from "./notebook.ts";
+import type { PlanFact } from "./pricing.ts";
+import type { ProfileView, ProfileSettings, PublicProfile } from "./profile.ts";
+import type { ProgressView } from "./progress.ts";
+import type { RecallCard } from "./recall.ts";
+import type { TodayView } from "./today.ts";
+import type { TodaySets } from "./today-sets.ts";
+import type { WeekReview } from "./week-review.ts";
+
+// ------------------------------------------------------------------ shared enums
+
+export const PLATFORM_HEADER = "x-renfy-platform"; // "web" | "ios" | "android"
+export const Platforms = ["web", "ios", "android"] as const;
+export type Platform = (typeof Platforms)[number];
+
+export const WorkoutMinutes = [15, 30, 45, 60] as const;
+export const WeeklyHours = [2, 3, 5, 7, 10, 15] as const;
+export const Themes = ["light", "dark", "system"] as const;
+
+// ------------------------------------------------------------------ me and settings
+
+export interface Me {
+	user: { id: string; name: string; email: string; role: "learner" | "admin"; timeZone: string; image: string | null };
+	settings: StudySettingsDto;
+	onboarded: boolean;
+	budget: PublicBudget;
+	profile: { handle: string | null; isPublic: boolean };
+}
+
+export interface StudySettingsDto {
+	workoutMinutes: (typeof WorkoutMinutes)[number];
+	weeklyHours: (typeof WeeklyHours)[number];
+	reviewsEnabled: boolean;
+	focusTrackId: string | null;
+	theme: (typeof Themes)[number];
+}
+
+export const UpdateSettingsBody = z
+	.object({
+		name: z.string().trim().min(1).max(60),
+		timeZone: z.string().min(1).max(64),
+		workoutMinutes: z.union(WorkoutMinutes.map((n) => z.literal(n)) as [z.ZodLiteral<15>, z.ZodLiteral<30>, z.ZodLiteral<45>, z.ZodLiteral<60>]),
+		weeklyHours: z.union(WeeklyHours.map((n) => z.literal(n)) as [z.ZodLiteral<2>, z.ZodLiteral<3>, z.ZodLiteral<5>, z.ZodLiteral<7>, z.ZodLiteral<10>, z.ZodLiteral<15>]),
+		reviewsEnabled: z.boolean(),
+		focusTrackId: z.string().max(80).nullable(),
+		theme: z.enum(Themes),
+	})
+	.partial();
+export type UpdateSettingsBody = z.infer<typeof UpdateSettingsBody>;
+
+/** First run: optional name, the first ready-made track, workout length. */
+export const OnboardingBody = z.object({
+	name: z.string().trim().max(60).optional(),
+	libraryId: z.string().min(1).max(40),
+	workoutMinutes: z.union([z.literal(15), z.literal(30), z.literal(45), z.literal(60)]),
+	timeZone: z.string().min(1).max(64).optional(),
+});
+export type OnboardingBody = z.infer<typeof OnboardingBody>;
+
+// ------------------------------------------------------------------ tracks
+
+export const AddTrackBody = z.object({ libraryId: z.string().min(1).max(40) });
+export const PatchTrackBody = z.object({ title: z.string().trim().min(1).max(200), archived: z.boolean() }).partial();
+/** Tick or untick a section, and/or save its takeaway (max 500, empty clears). */
+export const SectionUpdateBody = z.object({ done: z.boolean(), takeaway: z.string().max(500) }).partial();
+export const ImportTrackBody = z.object({
+	kind: z.enum(["problem", "lesson"]),
+	title: z.string().trim().max(200).optional(),
+	text: z.string().min(1).max(200_000),
+});
+export type SectionUpdateBody = z.infer<typeof SectionUpdateBody>;
+export type ImportTrackBody = z.infer<typeof ImportTrackBody>;
+
+// ------------------------------------------------------------------ track designs
+
+export const DesignBody = z.object({
+	goal: z.string().trim().min(3).max(300),
+	why: z.string().trim().max(1000).optional(),
+	background: z.string().trim().max(1000).optional(),
+	hoursPerWeek: z.number().positive().max(80).optional(),
+	haveMaterials: z.string().trim().max(2000).optional(),
+	preferences: z.string().trim().max(1000).optional(),
+	reviseTrackId: z.string().max(80).optional(),
+});
+export const ReviseDesignBody = z.object({ feedback: z.string().trim().min(1).max(2000) });
+export type DesignBody = z.infer<typeof DesignBody>;
+
+export interface DesignView {
+	id: string;
+	status: "running" | "ready" | "error" | "cancelled" | "accepted";
+	input: DesignBody;
+	activity: Array<{ at: string; text: string }>;
+	/** The proposed track (core CourseDefinition) once ready. */
+	plan: CourseView | null;
+	minutes: number | null;
+	weeks: number | null;
+	error: string | null;
+	trackId: string | null;
+}
+
+// ------------------------------------------------------------------ tutor
+
+export const ChatPurposes = ["lesson", "review", "workout", "free"] as const;
+export type ChatPurpose = (typeof ChatPurposes)[number];
+export type TutorAgent = "prober" | "teacher" | "practitioner";
+
+export const StartChatBody = z.object({
+	purpose: z.enum(ChatPurposes),
+	trackId: z.string().max(80).optional(),
+	sectionKey: z.string().max(40).optional(),
+	/** Reviews: how sure the learner is before starting (1..3), omitted when skipped. */
+	sure: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
+	/** Free practice / free lesson: what to work on. */
+	topic: z.string().trim().max(500).optional(),
+});
+export type StartChatBody = z.infer<typeof StartChatBody>;
+
+/** What the learner sends for one turn. */
+export const TurnInput = z.discriminatedUnion("type", [
+	/** The opening turn of a new chat (the server builds the opening prompt). */
+	z.object({ type: z.literal("start") }),
+	z.object({ type: z.literal("text"), text: z.string().trim().min(1).max(8000) }),
+	z.object({
+		type: z.literal("answer"),
+		toolUseId: z.string().min(1).max(100),
+		/** An option value (single choice), several values (multi), or free text. */
+		answer: z.union([z.string().max(8000), z.array(z.string().max(500)).max(20)]),
+		confidence: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
+		dontKnow: z.boolean().optional(),
+	}),
+	/** Practice: the learner's working on the open problem. */
+	z.object({ type: z.literal("thinking"), text: z.string().trim().min(1).max(8000) }),
+	/** Practice: pose the next problem. */
+	z.object({ type: z.literal("next") }),
+]);
+export type TurnInput = z.infer<typeof TurnInput>;
+
+export interface QuestionOption {
+	label: string;
+	value: string;
+	description?: string;
+}
+
+/** One thing shown in the lesson transcript. Answers are never sent before the learner answers. */
+export type TranscriptItem =
+	| { type: "learner"; id: string; text: string; at: string }
+	| { type: "tutor"; id: string; markdown: string; at: string }
+	| {
+			type: "question";
+			id: string; // the tool_use id; answer with TurnInput "answer"
+			tool: "probe" | "recall" | "quiz" | "explain" | "ask";
+			/** quiz/explain only. */
+			stage?: "predict" | "check";
+			question: string;
+			details?: string;
+			options?: QuestionOption[];
+			multiSelect?: boolean;
+			at: string;
+			answered?: {
+				answer: string | string[];
+				confidence?: 1 | 2 | 3;
+				dontKnow?: boolean;
+				/** Graded questions only (probe, quiz). */
+				correct?: boolean;
+				/** Revealed after answering. */
+				correctAnswer?: string;
+				explanation?: string;
+			};
+	  }
+	| { type: "plan"; id: string; mermaid: string; nodes: Array<{ id: string; title: string }>; current?: string; at: string }
+	| { type: "problem"; id: string; statement: string; mode: "recall" | "discrimination" | "composition"; at: string; open: boolean }
+	| { type: "thinking"; id: string; text: string; at: string }
+	| {
+			type: "conclusion";
+			id: string;
+			outcome: "solved" | "solvedWithHints" | "movedOn" | "surrendered" | "dismissed";
+			verdict: string;
+			modelSolution?: string;
+			at: string;
+	  }
+	| { type: "notice"; id: string; text: string; at: string };
+
+export interface ChatSummary {
+	id: string;
+	title: string;
+	purpose: ChatPurpose;
+	trackId: string | null;
+	sectionKey: string | null;
+	updatedAt: string;
+}
+
+export interface ChatView extends ChatSummary {
+	agent: TutorAgent;
+	running: boolean;
+	items: TranscriptItem[];
+	/** The open question or problem the learner must answer next, if any (an item id). */
+	pending: string | null;
+	/** Set when this chat is a review that has been judged. */
+	review: { verdict: "got" | "shaky" | "lost" | null; why: string | null } | null;
+	/** The section this chat teaches, for the lesson bar. */
+	section: { trackId: string; trackTitle: string; key: string; title: string; kind: "lesson" | "problem"; done: boolean } | null;
+}
+
+/**
+ * Server-sent events from POST /api/v1/chats/:id/turns (text/event-stream,
+ * one JSON object per `data:` line, ending with a `done` or `error` event).
+ */
+export type TutorStreamEvent =
+	| { type: "status"; status: "thinking" | "searching" | "writing" }
+	| { type: "text"; itemId: string; delta: string }
+	| { type: "item"; item: TranscriptItem }
+	| { type: "done"; agent: TutorAgent; pending: string | null }
+	| { type: "error"; message: string; code?: string; notice?: BudgetNotice };
+
+export interface ReviewResultView {
+	verdict: "got" | "shaky" | "lost" | null;
+	why: string | null;
+	/** Next due day after this review, YYYY-MM-DD, or null when the ladder is finished. */
+	nextDue: string | null;
+}
+
+// ------------------------------------------------------------------ recall, log, week, profile
+
+export interface RecallView {
+	/** Up to 10 cards, most overdue first. */
+	cards: RecallCard[];
+	dueCount: number;
+	nextDue: string | null;
+}
+export const RecallAnswerBody = z.object({ key: z.string().min(3).max(200), answer: z.enum(["had", "not-yet"]) });
+export const RecallFinishBody = z.object({ answered: z.number().int().min(1).max(50) });
+
+export const LogBody = z.object({
+	kind: z.enum(["read", "watch", "practice", "build", "other"]),
+	what: z.string().trim().min(1).max(200),
+	minutes: z.number().int().min(1).max(600).optional(),
+	trackId: z.string().max(80).optional(),
+	takeaway: z.string().trim().max(500).optional(),
+});
+export type LogBody = z.infer<typeof LogBody>;
+
+export const ReflectionBody = z.object({ week: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), text: z.string().max(2000) });
+
+export const ProfileBody = z
+	.object({
+		handle: z.string().trim().toLowerCase().regex(/^[a-z0-9](?:[a-z0-9-]{1,28})[a-z0-9]$/).nullable(),
+		displayName: z.string().trim().max(60),
+		bio: z.string().trim().max(140),
+		isPublic: z.boolean(),
+		hiddenBlocks: z.array(z.enum(["topics", "calibration", "tracks", "map", "takeaways", "calendar"])).max(6),
+		hiddenTrackIds: z.array(z.string().max(80)).max(500),
+		sharedTakeaways: z.array(z.string().max(200)).max(500),
+	})
+	.partial();
+export type ProfileBody = z.infer<typeof ProfileBody>;
+
+export interface ProfilePage {
+	view: ProfileView;
+	settings: ProfileSettings & { handle: string | null };
+	/** What the public page would show right now (null while private or nameless). */
+	preview: PublicProfile | null;
+	url: string | null;
+}
+
+// ------------------------------------------------------------------ billing
+
+export interface BillingView {
+	plan: "trial" | "steady" | "daily" | "own_key" | "unlimited";
+	interval: "month" | "year" | null;
+	status: "trialing" | "active" | "past_due" | "canceled";
+	periodEnd: string | null;
+	cancelAtPeriodEnd: boolean;
+	budget: PublicBudget;
+	/** False until the owner sets Stripe keys; plan buttons then start the trial only. */
+	stripeEnabled: boolean;
+	ownKeyLast4: string | null;
+	plans: PlanFact[];
+}
+export const CheckoutBody = z.object({ plan: z.enum(["steady", "daily", "own_key"]), interval: z.enum(["month", "year"]) });
+export const OwnKeyBody = z.object({ key: z.string().trim().min(20).max(300) });
+
+// ------------------------------------------------------------------ public (no sign-in)
+
+export const InviteRequestBody = z.object({
+	email: z.string().trim().toLowerCase().email().max(254),
+	note: z.string().trim().max(280).optional(),
+	/** Honeypot; must be empty. */
+	website: z.string().max(0).optional(),
+});
+
+export interface PublicConfig {
+	signups: "open" | "invite" | "closed";
+	pricing: boolean;
+	stripeEnabled: boolean;
+	googleSignIn: boolean;
+	sourceUrl: string | null;
+	plans: PlanFact[];
+}
+
+// ------------------------------------------------------------------ admin
+
+export interface SeriesPoint {
+	day: string; // YYYY-MM-DD (UTC)
+	value: number;
+}
+
+export interface AdminOverview {
+	range: { from: string; to: string };
+	totals: { learners: number; newLearners: number; activeToday: number; activeThisWeek: number; payingLearners: number; aiCostUsd: number; revenueUsd: number | null };
+	signups: SeriesPoint[];
+	dailyActive: SeriesPoint[];
+	setsCompleted: SeriesPoint[];
+	aiCostUsd: SeriesPoint[];
+	/** Share of the range's new learners who finished a first section within 7 days, 0..1. */
+	activationRate: number;
+	planMix: Record<string, number>;
+	platforms: Record<string, number>;
+}
+
+export interface AdminRetention {
+	/** One row per sign-up week (Monday), newest first; retained[k] = share active in week k after sign-up, 0..1. */
+	cohorts: Array<{ week: string; size: number; retained: number[] }>;
+}
+
+export interface AdminLearning {
+	sectionsFinished: SeriesPoint[];
+	reviewsAnswered: SeriesPoint[];
+	/** Share of judged reviews with verdict "got", per day, 0..1. */
+	reviewPassRate: SeriesPoint[];
+	recallDrills: SeriesPoint[];
+	topTracks: Array<{ libraryId: string | null; title: string; learners: number; sectionsFinished: number }>;
+	funnel: Array<{ step: string; learners: number }>;
+}
+
+export interface AdminCosts {
+	byDay: SeriesPoint[];
+	byPlan: Record<string, number>;
+	byWork: Record<string, number>;
+	topLearners: Array<{ userId: string; email: string; plan: string; usd: number }>;
+}
+
+export interface AdminUserRow {
+	id: string;
+	name: string;
+	email: string;
+	role: "learner" | "admin";
+	plan: string;
+	status: string;
+	createdAt: string;
+	lastActiveAt: string | null;
+	usdThisPeriod: number;
+	banned: boolean;
+}
+
+export interface AdminUserDetail extends AdminUserRow {
+	timeZone: string;
+	budget: PublicBudget;
+	budgetUsd: number | null;
+	tracks: Array<{ id: string; title: string; done: number; total: number }>;
+	events: Array<{ id: number; name: string; props: Record<string, unknown>; platform: string; at: string }>;
+}
+
+export const AdminPatchUserBody = z
+	.object({
+		plan: z.enum(["trial", "steady", "daily", "own_key", "unlimited"]),
+		role: z.enum(["learner", "admin"]),
+		banned: z.boolean(),
+		profileBlocked: z.boolean(),
+	})
+	.partial();
+
+export interface AdminInviteRequest {
+	id: string;
+	email: string;
+	note: string | null;
+	status: "open" | "invited" | "dismissed";
+	createdAt: string;
+}
+
+// ------------------------------------------------------------------ the endpoint table
+
+type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+/** A response type marker; carries no runtime value. */
+export const res = <T>() => undefined as unknown as T;
+
+export interface EndpointDef<B extends z.ZodType | undefined = z.ZodType | undefined, R = unknown> {
+	method: Method;
+	path: string;
+	body?: B;
+	res: R;
+	auth: "public" | "learner" | "admin";
+}
+
+const e = <B extends z.ZodType | undefined, R>(def: EndpointDef<B, R>) => def;
+
+export const endpoints = {
+	// public
+	config: e({ method: "GET", path: "/api/v1/public/config", res: res<PublicConfig>(), auth: "public" }),
+	publicProfile: e({ method: "GET", path: "/api/v1/public/profiles/:handle", res: res<PublicProfile>(), auth: "public" }),
+	requestInvite: e({ method: "POST", path: "/api/v1/public/invite-requests", body: InviteRequestBody, res: res<{ ok: true }>(), auth: "public" }),
+
+	// me
+	me: e({ method: "GET", path: "/api/v1/me", res: res<Me>(), auth: "learner" }),
+	updateSettings: e({ method: "PATCH", path: "/api/v1/me/settings", body: UpdateSettingsBody, res: res<Me>(), auth: "learner" }),
+	onboard: e({ method: "POST", path: "/api/v1/me/onboarding", body: OnboardingBody, res: res<{ trackId: string }>(), auth: "learner" }),
+	deleteAccount: e({ method: "DELETE", path: "/api/v1/me", res: res<{ ok: true }>(), auth: "learner" }),
+	exportData: e({ method: "GET", path: "/api/v1/me/export", res: res<Record<string, unknown>>(), auth: "learner" }),
+
+	// tracks
+	library: e({ method: "GET", path: "/api/v1/library", res: res<LibraryEntry[]>(), auth: "learner" }),
+	tracks: e({ method: "GET", path: "/api/v1/tracks", res: res<{ active: CourseSummary[]; archived: CourseSummary[] }>(), auth: "learner" }),
+	addTrack: e({ method: "POST", path: "/api/v1/tracks", body: AddTrackBody, res: res<{ trackId: string }>(), auth: "learner" }),
+	importTrack: e({ method: "POST", path: "/api/v1/tracks/import", body: ImportTrackBody, res: res<{ trackId: string }>(), auth: "learner" }),
+	track: e({ method: "GET", path: "/api/v1/tracks/:id", res: res<CourseView>(), auth: "learner" }),
+	patchTrack: e({ method: "PATCH", path: "/api/v1/tracks/:id", body: PatchTrackBody, res: res<CourseView>(), auth: "learner" }),
+	deleteTrack: e({ method: "DELETE", path: "/api/v1/tracks/:id", res: res<{ ok: true }>(), auth: "learner" }),
+	updateSection: e({ method: "PUT", path: "/api/v1/tracks/:id/sections/:key", body: SectionUpdateBody, res: res<CourseView>(), auth: "learner" }),
+
+	// designs
+	startDesign: e({ method: "POST", path: "/api/v1/designs", body: DesignBody, res: res<DesignView>(), auth: "learner" }),
+	design: e({ method: "GET", path: "/api/v1/designs/:id", res: res<DesignView>(), auth: "learner" }),
+	reviseDesign: e({ method: "POST", path: "/api/v1/designs/:id/revise", body: ReviseDesignBody, res: res<DesignView>(), auth: "learner" }),
+	acceptDesign: e({ method: "POST", path: "/api/v1/designs/:id/accept", res: res<{ trackId: string }>(), auth: "learner" }),
+	cancelDesign: e({ method: "DELETE", path: "/api/v1/designs/:id", res: res<{ ok: true }>(), auth: "learner" }),
+
+	// today and the daily loop
+	today: e({ method: "GET", path: "/api/v1/today", res: res<TodayView & { sets: TodaySets; recallDue: number }>(), auth: "learner" }),
+
+	// tutor
+	chats: e({ method: "GET", path: "/api/v1/chats", res: res<ChatSummary[]>(), auth: "learner" }),
+	startChat: e({ method: "POST", path: "/api/v1/chats", body: StartChatBody, res: res<{ chatId: string }>(), auth: "learner" }),
+	chat: e({ method: "GET", path: "/api/v1/chats/:id", res: res<ChatView>(), auth: "learner" }),
+	/** Streams TutorStreamEvent over SSE; use the client's streamTurn(), not call(). */
+	turn: e({ method: "POST", path: "/api/v1/chats/:id/turns", body: TurnInput, res: res<TutorStreamEvent>(), auth: "learner" }),
+	finishReview: e({ method: "POST", path: "/api/v1/chats/:id/finish-review", res: res<ReviewResultView>(), auth: "learner" }),
+	deleteChat: e({ method: "DELETE", path: "/api/v1/chats/:id", res: res<{ ok: true }>(), auth: "learner" }),
+
+	// recall, notebook, progress, week, log
+	recall: e({ method: "GET", path: "/api/v1/recall", res: res<RecallView>(), auth: "learner" }),
+	recallAnswer: e({ method: "POST", path: "/api/v1/recall/answers", body: RecallAnswerBody, res: res<{ ok: true }>(), auth: "learner" }),
+	recallFinish: e({ method: "POST", path: "/api/v1/recall/finish", body: RecallFinishBody, res: res<{ ok: true }>(), auth: "learner" }),
+	notebook: e({ method: "GET", path: "/api/v1/notebook", res: res<NotebookView>(), auth: "learner" }),
+	notebookMarkdown: e({ method: "GET", path: "/api/v1/notebook/markdown", res: res<string>(), auth: "learner" }),
+	progress: e({ method: "GET", path: "/api/v1/progress", res: res<ProgressView>(), auth: "learner" }),
+	week: e({ method: "GET", path: "/api/v1/week", res: res<WeekReview>(), auth: "learner" }),
+	saveReflection: e({ method: "PUT", path: "/api/v1/week/reflection", body: ReflectionBody, res: res<WeekReview>(), auth: "learner" }),
+	addLog: e({ method: "POST", path: "/api/v1/log", body: LogBody, res: res<LogEntry>(), auth: "learner" }),
+	editLog: e({ method: "PATCH", path: "/api/v1/log/:id", body: LogBody.partial(), res: res<LogEntry>(), auth: "learner" }),
+	deleteLog: e({ method: "DELETE", path: "/api/v1/log/:id", res: res<{ ok: true }>(), auth: "learner" }),
+
+	// profile
+	profile: e({ method: "GET", path: "/api/v1/profile", res: res<ProfilePage>(), auth: "learner" }),
+	updateProfile: e({ method: "PATCH", path: "/api/v1/profile", body: ProfileBody, res: res<ProfilePage>(), auth: "learner" }),
+
+	// billing
+	billing: e({ method: "GET", path: "/api/v1/billing", res: res<BillingView>(), auth: "learner" }),
+	checkout: e({ method: "POST", path: "/api/v1/billing/checkout", body: CheckoutBody, res: res<{ url: string }>(), auth: "learner" }),
+	portal: e({ method: "POST", path: "/api/v1/billing/portal", res: res<{ url: string }>(), auth: "learner" }),
+	saveOwnKey: e({ method: "PUT", path: "/api/v1/billing/own-key", body: OwnKeyBody, res: res<BillingView>(), auth: "learner" }),
+	deleteOwnKey: e({ method: "DELETE", path: "/api/v1/billing/own-key", res: res<BillingView>(), auth: "learner" }),
+
+	// admin
+	adminOverview: e({ method: "GET", path: "/api/v1/admin/overview", res: res<AdminOverview>(), auth: "admin" }),
+	adminRetention: e({ method: "GET", path: "/api/v1/admin/retention", res: res<AdminRetention>(), auth: "admin" }),
+	adminLearning: e({ method: "GET", path: "/api/v1/admin/learning", res: res<AdminLearning>(), auth: "admin" }),
+	adminCosts: e({ method: "GET", path: "/api/v1/admin/costs", res: res<AdminCosts>(), auth: "admin" }),
+	adminUsers: e({ method: "GET", path: "/api/v1/admin/users", res: res<{ items: AdminUserRow[]; nextCursor: string | null }>(), auth: "admin" }),
+	adminUser: e({ method: "GET", path: "/api/v1/admin/users/:id", res: res<AdminUserDetail>(), auth: "admin" }),
+	adminPatchUser: e({ method: "PATCH", path: "/api/v1/admin/users/:id", body: AdminPatchUserBody, res: res<AdminUserDetail>(), auth: "admin" }),
+	adminInviteRequests: e({ method: "GET", path: "/api/v1/admin/invite-requests", res: res<AdminInviteRequest[]>(), auth: "admin" }),
+	adminHandleInviteRequest: e({
+		method: "PATCH",
+		path: "/api/v1/admin/invite-requests/:id",
+		body: z.object({ status: z.enum(["invited", "dismissed"]) }),
+		res: res<AdminInviteRequest>(),
+		auth: "admin",
+	}),
+} as const;
+
+export type Endpoints = typeof endpoints;
+export type EndpointName = keyof Endpoints;
+export type BodyOf<N extends EndpointName> = Endpoints[N] extends EndpointDef<infer B, unknown> ? (B extends z.ZodType ? z.input<B> : never) : never;
+export type ResOf<N extends EndpointName> = Endpoints[N]["res"];
+
+/**
+ * Query strings the GET endpoints accept (all optional):
+ *   week          ?of=YYYY-MM-DD
+ *   notebook      ?q=text&track=<trackId>
+ *   chats         ?limit=20
+ *   admin*        ?days=30 (7..365)
+ *   adminUsers    ?q=email-or-name&plan=steady&cursor=<opaque>
+ */
+export type QueryOf<N extends EndpointName> = N extends "week"
+	? { of?: string }
+	: N extends "notebook"
+		? { q?: string; track?: string }
+		: N extends "chats"
+			? { limit?: number }
+			: N extends "adminUsers"
+				? { q?: string; plan?: string; cursor?: string }
+				: N extends "adminOverview" | "adminRetention" | "adminLearning" | "adminCosts"
+					? { days?: number }
+					: Record<string, never>;
+
+/** Fill `:params` in a path. */
+export function fillPath(path: string, params: Record<string, string> = {}): string {
+	return path.replace(/:([a-zA-Z]+)/g, (_, k: string) => {
+		const v = params[k];
+		if (v === undefined) throw new Error(`missing path param ${k} for ${path}`);
+		return encodeURIComponent(v);
+	});
+}

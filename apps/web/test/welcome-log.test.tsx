@@ -1,0 +1,106 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { LibraryEntry } from "@renfy/core/course-library";
+import { WelcomePanel, shelfSize, welcomeTitle, LENGTH_LINE, type WelcomePanelProps } from "@/components/welcome";
+import { LogFormBody, bodyOf, draftOf, EMPTY_LOG_DRAFT } from "@/components/log-dialog";
+
+afterEach(cleanup);
+
+const shelf: LibraryEntry[] = [
+	{ id: "python", title: "Python", summary: "Learn Python.", sections: 16, hours: 6, unit: "section" },
+	{ id: "dsa", title: "Problems", summary: "Solve things.", sections: 30, hours: 15, unit: "problem" },
+];
+
+function panel(over: Partial<WelcomePanelProps> = {}): WelcomePanelProps {
+	return { step: 1, name: "", onName: () => {}, shelf, pickedId: null, onPick: () => {}, minutes: 30, onMinutes: () => {}, busy: false, error: null, canGoBack: false, onBack: () => {}, onNext: () => {}, onFinish: () => {}, ...over };
+}
+
+describe("welcome words", () => {
+	it("titles and sizes", () => {
+		expect(welcomeTitle("")).toBe("Welcome to Renfy");
+		expect(welcomeTitle(" Maya ")).toBe("Welcome, Maya");
+		expect(shelfSize(shelf[0]!)).toBe("16 sections, about 6 hours of material");
+		expect(shelfSize(shelf[1]!)).toBe("30 problems, about 15 hours");
+		expect(Object.keys(LENGTH_LINE)).toEqual(["15", "30", "45", "60"]);
+	});
+});
+
+describe("WelcomePanel", () => {
+	it("step 1 asks for an optional name and continues", () => {
+		const onNext = vi.fn();
+		const onName = vi.fn();
+		render(<WelcomePanel {...panel({ onNext, onName })} />);
+		expect(screen.getByTestId("welcome-title").textContent).toBe("Welcome to Renfy");
+		fireEvent.change(screen.getByTestId("welcome-name"), { target: { value: "Maya" } });
+		expect(onName).toHaveBeenCalledWith("Maya");
+		fireEvent.click(screen.getByTestId("welcome-continue"));
+		expect(onNext).toHaveBeenCalled();
+	});
+
+	it("step 2 lists the shelf and needs a pick before continuing", () => {
+		const onPick = vi.fn();
+		const { rerender } = render(<WelcomePanel {...panel({ step: 2, onPick, canGoBack: true })} />);
+		expect(screen.getByTestId("welcome-shelf").querySelectorAll("li").length).toBe(2);
+		expect((screen.getByTestId("welcome-continue") as HTMLButtonElement).disabled).toBe(true);
+		fireEvent.click(screen.getByTestId("shelf-dsa"));
+		expect(onPick).toHaveBeenCalledWith("dsa");
+		rerender(<WelcomePanel {...panel({ step: 2, pickedId: "dsa", onPick })} />);
+		expect((screen.getByTestId("welcome-continue") as HTMLButtonElement).disabled).toBe(false);
+		expect(screen.getByTestId("shelf-dsa").getAttribute("aria-pressed")).toBe("true");
+	});
+
+	it("step 2 says so when the shelf fails to load", () => {
+		const onRetryShelf = vi.fn();
+		render(<WelcomePanel {...panel({ step: 2, shelf: [], shelfFailed: true, onRetryShelf })} />);
+		fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+		expect(onRetryShelf).toHaveBeenCalled();
+	});
+
+	it("step 3 picks a length and starts the first lesson", () => {
+		const onMinutes = vi.fn();
+		const onFinish = vi.fn();
+		render(<WelcomePanel {...panel({ step: 3, pickedId: "python", onMinutes, onFinish, canGoBack: true })} />);
+		expect(screen.getByTestId("welcome-length-line").textContent).toBe(LENGTH_LINE[30]);
+		expect(screen.getByTestId("welcome-minutes-30").getAttribute("aria-checked")).toBe("true");
+		fireEvent.click(screen.getByTestId("welcome-minutes-45"));
+		expect(onMinutes).toHaveBeenCalledWith(45);
+		fireEvent.click(screen.getByRole("button", { name: /Start my first lesson/ }));
+		expect(onFinish).toHaveBeenCalled();
+	});
+
+	it("step 3 offers a way on when the track was added but the lesson did not start", () => {
+		const onToday = vi.fn();
+		render(<WelcomePanel {...panel({ step: 3, pickedId: "python", added: true, error: "That did not start. Try again in a moment.", onToday })} />);
+		expect(screen.getByRole("alert")).toBeTruthy();
+		expect(screen.getByRole("button", { name: /Try the lesson again/ })).toBeTruthy();
+		fireEvent.click(screen.getByRole("button", { name: "Go to Today" }));
+		expect(onToday).toHaveBeenCalled();
+	});
+});
+
+describe("log learning", () => {
+	it("sends only what was filled in when adding", () => {
+		expect(bodyOf({ ...EMPTY_LOG_DRAFT, what: "  Read chapter 3 " })).toEqual({ kind: "read", what: "Read chapter 3" });
+		expect(bodyOf({ what: "Built a thing", kind: "build", minutes: "45", trackId: "demo", takeaway: " it works " })).toEqual({ kind: "build", what: "Built a thing", minutes: 45, trackId: "demo", takeaway: "it works" });
+	});
+
+	it("clears optional fields when editing", () => {
+		expect(bodyOf({ ...EMPTY_LOG_DRAFT, what: "x" }, true)).toEqual({ kind: "read", what: "x", trackId: "", takeaway: "" });
+	});
+
+	it("starts an edit from the entry", () => {
+		expect(draftOf({ id: "1", at: "2026-11-12T10:00:00Z", day: "2026-11-12", kind: "watch", what: "A lecture", minutes: 60, trackId: "t", takeaway: "k" })).toEqual({ what: "A lecture", kind: "watch", minutes: "60", trackId: "t", takeaway: "k" });
+		expect(draftOf(undefined)).toEqual(EMPTY_LOG_DRAFT);
+	});
+
+	it("will not save an empty entry, and shows errors plainly", () => {
+		const onSubmit = vi.fn();
+		const { rerender } = render(<LogFormBody draft={EMPTY_LOG_DRAFT} tracks={[]} error={null} busy={false} editing={false} onChange={() => {}} onSubmit={onSubmit} onCancel={() => {}} />);
+		expect((screen.getByTestId("log-save") as HTMLButtonElement).disabled).toBe(true);
+		rerender(<LogFormBody draft={{ ...EMPTY_LOG_DRAFT, what: "Read" }} tracks={[{ id: "a", title: "Alpha" }]} error="That was not saved. Try again." busy={false} editing={false} onChange={() => {}} onSubmit={onSubmit} onCancel={() => {}} />);
+		expect(screen.getByRole("alert").textContent).toContain("not saved");
+		fireEvent.submit(screen.getByTestId("log-form"));
+		expect(onSubmit).toHaveBeenCalled();
+		expect(screen.getByRole("option", { name: "Alpha" })).toBeTruthy();
+	});
+});

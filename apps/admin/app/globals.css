@@ -1,0 +1,55 @@
+@import "tailwindcss";
+@import "@renfy/tokens/tokens.css";
+
+@theme inline {
+	--color-shell: var(--rf-shell);
+	--color-background: var(--rf-background);
+	--color-card: var(--rf-card);
+	--color-foreground: var(--rf-foreground);
+	--color-muted-foreground: var(--rf-muted-foreground);
+	--color-border: var(--rf-border);
+	--color-secondary: var(--rf-secondary);
+	--color-accent: var(--rf-accent);
+	--color-primary: var(--rf-primary);
+	--color-primary-edge: var(--rf-primary-edge);
+	--color-brand-soft: var(--rf-brand-soft);
+	--color-destructive: var(--rf-destructive);
+	--color-success: var(--rf-success);
+	--color-warning: var(--rf-warning);
+	--color-input: var(--rf-input);
+	--font-display: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+	--font-sans: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+	--font-mono: var(--font-mono), ui-monospace, monospace;
+	--text-xs: 11px;
+	--text-sm: 12.5px;
+	--text-base: 14px;
+	--text-lg: 16px;
+	--text-xl: 20px;
+	--text-2xl: 25px;
+	--text-3xl: 32px;
+	--radius-lg: 12px;
+	--radius-xl: 16px;
+	--radius-2xl: 16px;
+}
+
+html,
+body {
+	background: var(--rf-background);
+	color: var(--rf-foreground);
+	font-family: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+	font-size: 14px;
+	-webkit-font-smoothing: antialiased;
+}
+
+* {
+	border-color: var(--rf-border);
+}
+
+:focus-visible {
+	outline: 2px solid var(--rf-primary);
+	outline-offset: 2px;
+}
+
+.tabular {
+	font-variant-numeric: tabular-nums;
+}
