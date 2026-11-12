@@ -63,6 +63,14 @@ You do this once. After the owner exists, the code stops working and is never pr
 
 In Renfy, open **Settings**, then **People**. Choose **Create invite**, copy the link and send it to the person yourself (Renfy does not send email). The link works once and expires after 14 days.
 
+### Requests for an invite
+
+When `RENFY_SIGNUPS=invite` (the default), the landing page and the join page have a small "Request an invite" form: an email and an optional line about what the person wants to learn (up to 280 characters). Everyone who posts it sees the same calm "your request is in" page, whether or not they already have an account, so nobody can use it to find out who is a member. Renfy sends no email, to you or to them.
+
+In **Settings**, **People**, a **Requests to join** group appears (with a count) while any are waiting, newest first. **Make invite** makes the normal one-use link for that email, shows it to copy, and removes the request. Send the link to them yourself. **Dismiss** removes the request.
+
+Limits, so a script cannot fill your disk: one open request per email, five posts per visitor address per hour, at most 500 open requests (more are quietly not stored), and a hidden field that catches simple bots. With `RENFY_SIGNUPS=open` or `closed` the form is not shown. Requests live in `invite-requests.json` beside `accounts.json` in `RENFY_DATA`; if that file is ever damaged, a copy is kept as `invite-requests.json.broken` and the list starts empty. Joining and password-reset attempts are also limited per visitor address (20 per 15 minutes each), so keep `RENFY_TRUST_PROXY=1` behind Caddy.
+
 If someone forgets their password, open **People**, choose **Reset password** next to their name, and send them the link. It works once and expires after 24 hours.
 
 You can turn a person's account off or remove it from the same page. Removing someone deletes their data.
@@ -106,7 +114,7 @@ When you share an AI key, each person has a plan and a monthly AI budget. You se
 
 - **When it refills.** On the person's own monthly date: a month after their plan started, then the same day every month. If the month is shorter, it refills on the last day. Moving someone between Steady and Daily keeps their date, and what they already used this month counts. Any other change (for example from the trial to Steady) starts a fresh period that day.
 - **Existing members become trial members.** The first time you start the gateway after this update, everyone who joined before it becomes a trial member starting that day. You become Unlimited. Move people to their plan in People straight away. New people start on `RENFY_DEFAULT_PLAN`.
-- **When it runs out.** A lesson already in progress (any chat with activity in the last 30 minutes) may finish. New lessons, new tracks and new background work do not start. Reading lessons and seeing progress still work. The person sees a plain notice with the date their tutoring comes back and who to ask. As a hard stop, once a person is `RENFY_FINISH_ALLOWANCE_USD` over their budget, every call stops, even mid-lesson, and they see the same notice. So the most one person can use is their budget plus that allowance.
+- **When it runs out.** A lesson already in progress (any chat with activity in the last 30 minutes) may finish. New lessons, new tracks and new background work do not start. Reading lessons and seeing progress still work. The person sees a plain notice with the date their tutoring comes back, links to their notebook, progress and tracks (which keep working), and who to ask. As a hard stop, once a person is `RENFY_FINISH_ALLOWANCE_USD` over their budget, every call stops, even mid-lesson, and they see the same notice. So the most one person can use is their budget plus that allowance.
 - **What learners see.** A meter on Today: "Tutoring this month", a bar and a percentage. They never see dollars. You see dollars in People.
 - **The model lock.** Anyone using your shared key can only use the two models you choose: the first teaches (and reads photos of work), the second does background jobs. This is enforced on the server, not only in the picker. If a model is not in Pi's price list, Renfy refuses to use it on the shared key rather than run it uncounted.
 - **Own key.** For someone on Own key, Renfy leaves your shared AI keys out of their process, so they use their own key and the lock and budget do not apply. Shared search keys (`TAVILY_API_KEY`, `BRAVE_API_KEY`, `EXA_API_KEY`, `FIRECRAWL_API_KEY`, `OLLAMA_API_KEY`) are kept for them: they are listed by name in `hosting/spawner.ts`. If you share some other key that is not an AI-provider key, it is also left out for Own key people.
@@ -151,9 +159,18 @@ docker compose up -d --build
 
 Anyone who opens your address without signing in sees a public landing page: what Renfy is, with pictures, and buttons to sign in or join with an invite. Signed-in people go straight to their own Renfy as before. Until the owner account exists, the address sends you to first-time setup instead.
 
+- **Try one set:** the main button on the landing page scrolls to a short sample a visitor can click through without signing up: one idea to learn, one question with a reply for each answer, a takeaway to recall, and a finish. The words are written in advance (no AI runs and nothing is saved), and the page says so. It works without any script.
 - **Source link:** set `RENFY_SOURCE_URL` (an `http://` or `https://` address) and the footer shows a "Source code" link. Leave it empty and the link is left out. Anything that is not a web address is ignored.
-- **Pictures and fonts** live in `hosting/site/` (the gym pictures, the Today screenshot `today.webp`, and the two fonts with their licence in `OFL.txt`). The gateway serves exactly the files it has listed, at `/site/<name>`. Nothing is loaded from another website. To change a picture, replace the file with one of the same name.
+- **Pictures and fonts** live in `hosting/site/`: the gym pictures, the app screenshots `app-<page>-light.webp` and `app-<page>-dark.webp` (taken with sample data, and labelled so on the page), and the fonts with their licence in `OFL.txt`. The gateway serves exactly the files it has listed, at `/site/<name>`. Nothing is loaded from another website. To change a picture, replace the file with one of the same name.
 - The landing page can be found by search engines. People's public profile pages cannot.
+
+### The pricing page
+
+Set `RENFY_PRICING=on` to show a public pricing page at `/pricing`, a short price section on the landing page, and a "Pricing" link in the top bar and footer. It is `off` by default: then none of these appear and `/pricing` is an ordinary unknown address. Any other value stops the gateway with a message.
+
+- The prices are in one place, `hosting/pricing.ts`: a 7-day free trial, Steady ($19 a month or $180 a year), Daily ($39 a month or $360 a year) and Own key ($7 a month or $60 a year). Session counts are estimates and always say "about". Change them there, and check that the plans in **Plans, monthly budgets and the model lock** still match.
+- **Renfy takes no payments yet.** Every plan button leads to the same place as the landing page's main button: the request-an-invite form, joining, or sign-in, depending on `RENFY_SIGNUPS`. The page never says a card will be charged. You still move people to a plan by hand in **People**.
+- Switch it on only when the prices on the page are the ones you will really charge.
 
 ## The licence (please read before you launch)
 

@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { SettingsGroup, SettingsSection } from "./controls.tsx";
-import { PLAN_LABELS, hostingCall, shortDate, type HostingInvite, type HostingMember, type HostingPlan } from "./hosting-api.ts";
+import { PLAN_LABELS, hostingCall, shortDate, type HostingInvite, type HostingInviteRequest, type HostingMember, type HostingPlan } from "./hosting-api.ts";
 
 const usd = (n: number) => `$${n.toFixed(2)}`;
 /** The owner's line under a member: this period's AI spend, in dollars. */
@@ -19,6 +19,31 @@ export function spendLine(m: Pick<HostingMember, "plan" | "budgetUsd" | "spentUs
 /** The owner's line for a member's public profile. */
 export const profileLine = (m: Pick<HostingMember, "profileBlocked">): string => `Public profile: ${m.profileBlocked ? "off" : "on"}`;
 export const profileAction = (m: Pick<HostingMember, "profileBlocked">): string => (m.profileBlocked ? "Allow public profile" : "Switch off public profile");
+
+/** The title of the requests group: a quiet count only when something is waiting. */
+export const requestsLabel = (n: number): string => (n > 0 ? `Requests to join (${n})` : "Requests to join");
+
+/** People who asked for an invite on the sign-in site, newest first. Their text is shown as plain text. */
+export function RequestList({ requests, busy, onInvite, onDismiss }: { requests: HostingInviteRequest[]; busy: boolean; onInvite: (r: HostingInviteRequest) => void; onDismiss: (r: HostingInviteRequest) => void }) {
+	if (requests.length === 0) return <p className="text-sm text-muted-foreground">Nobody is waiting for an invite.</p>;
+	return (
+		<ul className="divide-y divide-border" aria-label="Invite requests">
+			{requests.map((r) => (
+				<li key={r.id} data-testid={`request-${r.id}`} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
+					<span className="min-w-0 text-sm">
+						<span className="break-words">{r.email}</span>
+						{r.note && <span className="block break-words text-[13px] text-foreground">{r.note}</span>}
+						<span className="block text-[13px] text-muted-foreground">Asked {shortDate(r.createdAt)}.</span>
+					</span>
+					<span className="flex items-center gap-2">
+						<Button type="button" size="sm" disabled={busy} onClick={() => onInvite(r)}>Make invite</Button>
+						<Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => onDismiss(r)}>Dismiss</Button>
+					</span>
+				</li>
+			))}
+		</ul>
+	);
+}
 
 const STATUS_WORDS: Record<HostingMember["status"], string> = {
 	running: "Online now",
@@ -48,6 +73,8 @@ function CopyLink({ link, label = "Copy link" }: { link: string; label?: string 
 export function PeopleSection() {
 	const [invites, setInvites] = useState<HostingInvite[]>([]);
 	const [members, setMembers] = useState<HostingMember[]>([]);
+	const [requests, setRequests] = useState<HostingInviteRequest[]>([]);
+	const [forRequest, setForRequest] = useState<{ email: string; invite: HostingInvite } | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [note, setNote] = useState("");
 	const [fresh, setFresh] = useState<HostingInvite | null>(null);
@@ -56,10 +83,12 @@ export function PeopleSection() {
 	const [busy, setBusy] = useState(false);
 
 	const reload = useCallback(async () => {
-		const [i, m] = await Promise.all([
+		const [i, m, q] = await Promise.all([
 			hostingCall<{ invites: HostingInvite[] }>("/invites"),
 			hostingCall<{ members: HostingMember[] }>("/members"),
+			hostingCall<{ requests: HostingInviteRequest[] }>("/invite-requests"),
 		]);
+		if (q.ok) setRequests(q.data.requests);
 		if (i.ok) setInvites(i.data.invites);
 		else setError(i.error);
 		if (m.ok) setMembers(m.data.members);
@@ -88,6 +117,15 @@ export function PeopleSection() {
 			setNote("");
 			await reload();
 		}
+	}
+	async function inviteRequest(r: HostingInviteRequest) {
+		const made = await run(() => hostingCall<HostingInvite>(`/invite-requests/${encodeURIComponent(r.id)}/invite`, { method: "POST" }));
+		if (made) setForRequest({ email: r.email, invite: made });
+		await reload();
+	}
+	async function dismissRequest(r: HostingInviteRequest) {
+		await run(() => hostingCall(`/invite-requests/${encodeURIComponent(r.id)}`, { method: "DELETE" }));
+		await reload();
 	}
 	async function revoke(code: string) {
 		await run(() => hostingCall(`/invites/${encodeURIComponent(code)}`, { method: "DELETE" }));
@@ -152,6 +190,18 @@ export function PeopleSection() {
 					</ul>
 				)}
 			</SettingsGroup>
+
+			{(requests.length > 0 || forRequest) && (
+				<SettingsGroup label={requestsLabel(requests.length)} description="People who asked for an invite on the sign-in page. Renfy sends nothing: make a link, then send it to them yourself." testid="group-requests">
+					{forRequest && (
+						<div data-testid="request-invite" className="mb-2 rounded-lg bg-muted/50 p-3">
+							<p className="mb-2 break-words text-sm">Send this link to {forRequest.email}. It works once, until {shortDate(forRequest.invite.expiresAt)}.</p>
+							<CopyLink link={forRequest.invite.link} />
+						</div>
+					)}
+					<RequestList requests={requests} busy={busy} onInvite={(r) => void inviteRequest(r)} onDismiss={(r) => void dismissRequest(r)} />
+				</SettingsGroup>
+			)}
 
 			<SettingsGroup label="Members" testid="group-members">
 				{members.length === 0 && <p className="text-sm text-muted-foreground">Nobody has joined yet.</p>}

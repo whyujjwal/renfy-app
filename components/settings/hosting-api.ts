@@ -24,6 +24,14 @@ export interface HostingInvite {
 	usedByEmail?: string;
 }
 
+export interface HostingInviteRequest {
+	id: string;
+	email: string;
+	/** Written by a stranger: show it as plain text only. */
+	note: string;
+	createdAt: string;
+}
+
 export interface HostingMember {
 	id: string;
 	email: string;

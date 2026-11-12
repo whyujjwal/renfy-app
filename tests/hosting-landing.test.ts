@@ -59,9 +59,9 @@ describe("landing page and site files", () => {
 		const res = await fetch(`${g.base}/`, { redirect: "manual" });
 		assert.equal(res.status, 200);
 		const html = await res.text();
-		assert.match(html, /<h1>Train your<br><span class="slot"><b>mind<\/b>/);
+		assert.match(html, /<h1>Three sets a day\.<br><em>What you learn stays\.<\/em><\/h1>/);
 		assert.match(html, /<main>/);
-		assert.match(html, /<title>Renfy, a gym for your mind<\/title>/);
+		assert.match(html, /<title>Renfy: three sets a day, and what you learn stays<\/title>/);
 		assert.match(html, /property="og:title"/);
 		assert.ok(!/noindex/.test(html));
 		assert.equal(res.headers.get("set-cookie"), null);
@@ -102,12 +102,12 @@ describe("landing page and site files", () => {
 		const echoed = JSON.parse(text) as { method: string; url: string; dataDir?: string };
 		assert.ok("dataDir" in echoed, "a field only the stub app adds");
 		assert.deepEqual([echoed.method, echoed.url], ["GET", "/"], "the stub app's own answer");
-		assert.ok(!text.includes('class="slot"') && !text.includes("<!doctype") && !text.includes("Train your"));
+		assert.ok(!text.includes('class="slot"') && !text.includes("<!doctype") && !text.includes("Three sets a day"));
 		assert.ok(!/public/.test(res.headers.get("cache-control") ?? ""));
 	});
 
 	it("serves listed files with the right type and cache, and nothing else", async () => {
-		for (const [name, type] of [["bricolage.woff2", "font/woff2"], ["instrument.woff2", "font/woff2"], ["mono.woff2", "font/woff2"], ["today.webp", "image/webp"], ["dumbbell.webp", "image/webp"]] as const) {
+		for (const [name, type] of [["bricolage.woff2", "font/woff2"], ["instrument.woff2", "font/woff2"], ["mono.woff2", "font/woff2"], ["app-today-light.webp", "image/webp"], ["dumbbell.webp", "image/webp"]] as const) {
 			const res = await fetch(`${g.base}/site/${name}`);
 			assert.equal(res.status, 200, name);
 			assert.equal(res.headers.get("content-type"), type);
@@ -115,17 +115,17 @@ describe("landing page and site files", () => {
 			assert.equal(res.headers.get("x-content-type-options"), "nosniff");
 			assert.ok((await res.arrayBuffer()).byteLength > 1000);
 		}
-		for (const bad of ["nope.webp", "OFL.txt", "", "../gateway.ts", "%2e%2e/gateway.ts", "..%2fgateway.ts", "bricolage.woff2/", "dumbbell.webp%00.png", "%2e%2e%2f%2e%2e%2fpackage.json", "..%5cgateway.ts", "%252e%252e/gateway.ts", "today.webp?/../x", "today.webp%2f..%2fOFL.txt"]) {
+		for (const bad of ["nope.webp", "OFL.txt", "", "../gateway.ts", "%2e%2e/gateway.ts", "..%2fgateway.ts", "bricolage.woff2/", "dumbbell.webp%00.png", "%2e%2e%2f%2e%2e%2fpackage.json", "..%5cgateway.ts", "%252e%252e/gateway.ts", "app-today-light.webp?/../x", "app-today-light.webp%2f..%2fOFL.txt"]) {
 			// A raw request, so the client does not tidy the dots away first.
 			// A plain ../ is tidied by the URL parser into some other path, which sign-in then catches.
 			const status = await rawStatus(g.base, `/site/${bad}`);
-			if (bad === "today.webp?/../x") assert.equal(status, 200, "a query string is not part of the name");
+			if (bad === "app-today-light.webp?/../x") assert.equal(status, 200, "a query string is not part of the name");
 			else if (/^(\.\.\/|%2e%2e\/)/i.test(bad)) assert.ok([404, 302].includes(status), bad);
 			else assert.equal(status, 404, bad);
 		}
 		const post = await fetch(`${g.base}/site/dumbbell.webp`, { method: "POST", headers: { origin: g.base } });
 		assert.ok([404, 405].includes(post.status));
-		const siteHead = await fetch(`${g.base}/site/today.webp`, { method: "HEAD" });
+		const siteHead = await fetch(`${g.base}/site/app-today-light.webp`, { method: "HEAD" });
 		assert.equal(siteHead.status, 200);
 		assert.equal(await siteHead.text(), "");
 		assert.equal(siteHead.headers.get("content-type"), "image/webp");
@@ -224,7 +224,7 @@ describe("page markup", () => {
 describe("sign-up wording follows RENFY_SIGNUPS", () => {
 	it("invite (the default) keeps the invite wording", () => {
 		const html = landingPage({});
-		assert.ok(html.includes("I have an invite") && html.includes("Start with an invite") && !html.includes("Create an account"));
+		assert.ok(html.includes("I have an invite") && html.includes("Ask for an invite") && !html.includes("Create an account"));
 		assert.match(signInPage(), /invite only/);
 		assert.match(joinPage({ mode: "invite" }), /Invite code/);
 	});

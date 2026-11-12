@@ -6,15 +6,17 @@
  *
  * Node built-ins only; nothing is imported from `src/`.
  */
-import { FONT_CSS, FAVICON_LINK, LOGO_SVG, esc } from "./pages.ts";
+import { FONT_CSS, FAVICON_LINK, LOGO_SVG, esc, requestFields } from "./pages.ts";
+import { PLAN_FACTS } from "./pricing.ts";
+import { SAMPLE_CSS, sampleSetHtml } from "./sample-set.ts";
 
-const TITLE = "Renfy, a gym for your mind";
-const DESCRIPTION = "Renfy turns anything you want to learn into a short daily workout, with a patient coach beside you and a memory that won't let it fade.";
+const TITLE = "Renfy: three sets a day, and what you learn stays";
+const DESCRIPTION = "Try one set of Renfy on this page, no sign-up. A short daily workout for anything you want to learn, with a patient tutor and reviews that bring it back just before you would forget.";
 
 /** The landing page's Content-Security-Policy: no script, only its own pictures and fonts. */
 export const LANDING_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
-const CSS = `${FONT_CSS}
+const BASE_SITE_CSS = `${FONT_CSS}
 :root{--page:#fbfbf9;--card:#fff;--ink:#15161b;--muted:#5b5e6a;--line:#e7e5de;--blue:#2f5bff;--edge:#1f43c9;--wash:#e9eeff;--deep:#101538;--mix:#000;--amber:#e8a13a;--pillbg:#15161b;--pillink:#f4f4f6;
 --t-rose:#f3dcd8;--t-sage:#dfe6d8;--t-butter:#f7ecc3;--t-sky:#d8e5f2;--t-lilac:#e5dff3;--t-mint:#d5eee2;--t-peach:#f9e2cd;--t-sand:#ece7da;
 --k1:#f2bdb4;--k2:#f0b36a;--k3:#9fdcc0;--k4:#a9c0f5;--k5:#bfe3b4;--k6:#cbbcf0;--k7:#9ed0ec;--k8:#f1d58a;
@@ -40,7 +42,10 @@ a:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:1
 
 /* top bar */
 .top{position:sticky;top:0;z-index:20;background:var(--page);background:color-mix(in srgb,var(--page) 78%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);border-bottom:1px solid var(--line);border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
-.nav{display:flex;align-items:center;justify-content:space-between;height:64px}
+.nav{display:flex;align-items:center;gap:28px;height:64px}
+.nav-l{display:flex;gap:24px;font-weight:600;font-size:15px;color:var(--muted)}
+.nav-l a:hover,.nav-l a[aria-current]{color:var(--ink)}
+.nav-r{margin-left:auto}
 .brand{display:flex;align-items:center;gap:4px;font:600 22px "Bricolage Grotesque","Instrument Sans",ui-sans-serif,system-ui,sans-serif;letter-spacing:-.04em}
 .brand svg{width:34px;height:34px}
 .nav-r{display:flex;gap:8px;align-items:center}
@@ -52,11 +57,12 @@ a:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:1
 .btn.text span{border-bottom:1px solid var(--ink);border-bottom:1px solid color-mix(in srgb,var(--ink) 40%,transparent)}
 
 /* hero */
-.hero{position:relative;overflow:hidden;text-align:center;padding:92px 0 0;min-height:700px}
-.hero .in{position:relative;z-index:2;max-width:760px;margin:0 auto;padding:0 20px}
+.hero{position:relative;overflow:hidden;text-align:center;padding:92px 0 0;min-height:640px;padding-bottom:70px}
+.hero .in{position:relative;z-index:2;max-width:980px;margin:0 auto;padding:0 20px}
 .pill{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 14px 0 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:600}
 .pill i{width:7px;height:7px;border-radius:50%;background:var(--blue)}
-.hero h1{font-size:clamp(44px,8.4vw,92px);line-height:1.02;margin:28px 0 0}
+.hero h1{font-size:clamp(42px,7.4vw,92px);line-height:1.02;margin:28px 0 0;text-wrap:balance}
+.hero h1 em{font-style:normal;color:var(--blue)}
 .slot{display:inline-grid;vertical-align:baseline;text-align:right;font:500 .8em/1 var(--mono);letter-spacing:-.06em;color:var(--blue)}
 .slot b{grid-area:1/1;font-weight:inherit;opacity:0;white-space:nowrap}
 .slot b:first-child{opacity:1}
@@ -72,16 +78,16 @@ a:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:1
 .chip{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:99px;border:1px solid var(--line);font:12px var(--mono);background:var(--wash);background:color-mix(in srgb,var(--wash) 60%,transparent)}
 .c-note{right:3.5%;top:64px;width:262px;rotate:4deg}
 .c-note p{font-size:17.5px}
-.c-cover{left:10%;top:452px;width:200px;rotate:5deg;padding:12px;-webkit-mask-image:linear-gradient(#000 52%,transparent 96%);mask-image:linear-gradient(#000 52%,transparent 96%)}
+.c-cover{left:10%;top:430px;width:200px;rotate:5deg;padding:12px;-webkit-mask-image:linear-gradient(#000 52%,transparent 96%);mask-image:linear-gradient(#000 52%,transparent 96%)}
 .mini{position:relative;height:150px;border-radius:8px;background-color:var(--t-sky);background-image:repeating-linear-gradient(135deg,transparent 0 9px,var(--line) 9px 10px);background-image:repeating-linear-gradient(135deg,transparent 0 9px,color-mix(in srgb,var(--ink) 6%,transparent) 9px 10px);overflow:hidden;padding:12px}
 .mini b{font:600 28px/1 "Bricolage Grotesque",sans-serif;letter-spacing:-.04em}
 .mini img{position:absolute;right:-8px;bottom:-14px;width:96px;rotate:-8deg}
-.c-pill{right:9%;top:330px;display:flex;align-items:center;gap:12px;padding:10px 16px;border-radius:14px;background:var(--pillbg);color:var(--pillink);border-color:color-mix(in srgb,#fff 14%,transparent);rotate:-2deg;white-space:nowrap}
+.c-pill{left:calc(50% + 300px);top:380px;display:flex;align-items:center;gap:12px;padding:10px 16px;border-radius:14px;background:var(--pillbg);color:var(--pillink);border-color:color-mix(in srgb,#fff 14%,transparent);rotate:-2deg;white-space:nowrap}
 .c-pill .mono{color:inherit;display:inline;font-size:12px}
 .seg{display:flex;gap:3px}
 .seg i{width:5px;height:15px;border-radius:2px;background:rgb(255 255 255/.24);background:color-mix(in srgb,#fff 24%,transparent)}
 .seg i.on{background:#fff}
-.c-str{right:4%;top:470px;width:226px;rotate:-4deg;-webkit-mask-image:linear-gradient(#000 48%,transparent 96%);mask-image:linear-gradient(#000 48%,transparent 96%)}
+.c-str{right:4%;top:450px;width:226px;rotate:-4deg;-webkit-mask-image:linear-gradient(#000 48%,transparent 96%);mask-image:linear-gradient(#000 48%,transparent 96%)}
 .str{display:grid;grid-template-columns:1fr auto;gap:8px 12px;margin-top:10px;font-size:14.5px;font-weight:600;align-items:center}
 .str span:nth-child(even){font:500 11.5px var(--mono);color:var(--muted)}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;background:var(--blue)}
@@ -197,6 +203,15 @@ h2{font-size:clamp(34px,4.7vw,60px);margin-top:12px}
 .ticks li::before{content:"";flex:none;width:22px;height:22px;margin-top:3px;border-radius:50%;background:var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath d='M6 11.5l3.2 3.2L16 8' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 
 /* final */
+.ask{scroll-margin-top:96px;display:grid;grid-template-columns:1fr minmax(0,26rem);gap:64px;align-items:center}
+.ask form{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:10px 26px 28px}
+.ask label{display:block;margin:18px 0 7px;font-size:14.5px;font-weight:600}
+.ask input:not([type=hidden]){width:100%;height:48px;padding:0 15px;border:1px solid var(--line);border-radius:12px;background:var(--page);color:var(--ink);font:inherit}
+.ask input:focus-visible,.ask button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.ask button{width:100%;height:50px;margin-top:24px;border:0;border-bottom:2px solid var(--edge);border-radius:10px;background:var(--blue);color:#fff;font:inherit;font-weight:700;font-size:16.5px;cursor:pointer}
+.ask button:active{border-bottom-width:0}
+.ask .hp{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+.ask .fine{margin-top:14px;font-size:13.5px;color:var(--muted)}
 .final{position:relative;margin-top:150px;border-radius:20px;background:var(--blue);color:#fff;padding:96px 40px;overflow:hidden;text-align:center}
 .final .arc{position:absolute;left:50%;top:60%;width:1200px;height:1200px;margin-left:-600px;border-radius:50%;border:90px solid rgb(255 255 255/.1)}
 .final h2{position:relative;margin:0 auto;font-size:clamp(40px,6.4vw,88px);max-width:12ch}
@@ -252,6 +267,7 @@ h2{font-size:clamp(34px,4.7vw,60px);margin-top:12px}
  .tracks,.tiles{grid-template-columns:repeat(2,1fr)}
 }
 @media (max-width:900px){
+ .ask{grid-template-columns:1fr;gap:28px}
  .wrap{padding:0 16px}
  .sec{margin-top:100px}
  .grid3,.split{grid-template-columns:1fr}
@@ -294,6 +310,43 @@ h2{font-size:clamp(34px,4.7vw,60px);margin-top:12px}
 }
 `;
 
+const EXTRA_CSS = `
+.sec.try .head.c{max-width:none;text-align:center;margin-inline:auto}
+.sec.try .head.c .sub{margin-inline:auto}
+.try{scroll-margin-top:70px}
+.sec.try{margin-top:28px}
+.shot.big{margin:56px auto 0;max-width:1040px}
+.cap{margin-top:14px;text-align:center;font:12.5px var(--mono);color:var(--muted)}
+.feat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:56px;align-items:center;margin-top:130px}
+.feat.flip{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+.feat.flip .ft{order:2}
+.feat .shot{margin:0;max-width:none}
+.feat .ticks li{font-size:17px}
+.tz{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:44px}
+.tz-c{display:flex;flex-direction:column;gap:6px;padding:22px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.tz-c.rec{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.tz-c b{font:600 22px "Bricolage Grotesque",sans-serif;letter-spacing:-.04em}
+.tz-p{font:500 44px/1.05 "Bricolage Grotesque",sans-serif;letter-spacing:-.05em}
+.tz-p small{font:500 15px "Instrument Sans",sans-serif;letter-spacing:0;color:var(--muted)}
+.tz-s{font-size:15px;color:var(--muted)}
+.tz-more{margin-top:28px}
+.hero .cta .btn.blue{box-shadow:0 8px 24px -8px var(--blue)}
+@media (max-width:900px){
+ .feat,.feat.flip{grid-template-columns:1fr;gap:28px;margin-top:90px}
+ .feat.flip .ft{order:0}
+ .tz{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:760px){.nav-l{display:none}}
+@media (max-width:560px){
+ .tz{grid-template-columns:1fr}
+ .tz-more .btn{width:100%}
+ .hero{padding-bottom:40px}
+}
+`;
+
+/** Everything the landing page and the pricing page share: look, nav, footer, sample set. */
+export const SITE_CSS = BASE_SITE_CSS + SAMPLE_CSS + EXTRA_CSS;
+
 /** Only a plain http(s) address is accepted as the source link; anything else is dropped. */
 export function safeSourceUrl(raw: string | undefined): string | null {
 	const text = (raw ?? "").trim();
@@ -326,27 +379,109 @@ const TRACKS: Array<{ name: string; chip: string; tint: string; book: string; pa
 	{ name: "Economics", chip: "124 sections", tint: "butter", book: "mint", pat: 2 },
 ];
 
-const TILES: Array<[string, string, string, string, string]> = [
-	["01", "Today", "daily workout", "stopwatch", "One plan for the time you have, and a nudge to stop."],
-	["02", "Tracks", "learning paths", "book", "Ready-made, imported from a list, or designed for you."],
-	["03", "Reviews", "spaced recall", "cards", "Short reruns of what you finished, just before it fades."],
-	["04", "Notebook", "your takeaways", "book-closed-sun", "Every one-line takeaway, searchable by track."],
-	["05", "Progress", "weekly rhythm", "kettlebell-mint", "Your week, your streak and each track's pace."],
-	["06", "Knowledge graph", "how it connects", "cube", "A map of what you know and how it links up."],
-	["07", "Public profile", "optional", "kettlebell-cobalt", "Show what holds up. Private until you switch it on."],
-	["08", "Track designer", "built for you", "book-closed-coral", "Tell the coach your goal and it plans the track."],
-];
-
 const SETS: Array<[string, string, string, string, string[], string, string]> = [
 	["rose", "cards", "Bring it back", "Warm up", ["Reviews of what you finished earlier", "At most a third of your time", "Answers first, then the check"], "about 5 min", "Warm up"],
-	["butter", "book", "Learn one thing well", "Learn", ["One new section, in order", "A coach that explains and asks", "It waits for you to think"], "about 15 min", "Learn"],
+	["butter", "book", "Learn one thing well", "Learn", ["One new section, in order", "A tutor that explains and asks", "It waits for you to think"], "about 15 min", "Learn"],
 	["sky", "dumbbell", "Try it yourself", "Practise", ["Three problems on the last section", "Hints when you are stuck", "Never the spoiler"], "about 10 min", "Practise"],
 ];
 
-export function landingPage(opts: { sourceUrl?: string; signups?: "invite" | "open" | "closed" } = {}): string {
+export type Signups = "invite" | "open" | "closed";
+
+export interface SiteOptions {
+	sourceUrl?: string;
+	signups?: Signups;
+	/** RENFY_PRICING=on: show the pricing link and the teaser. */
+	pricing?: boolean;
+	/** Whether a new member starts on the free trial (the default plan). */
+	trial?: boolean;
+}
+
+/** The one call to action, worded for how people can join. `page` is where the link is shown, so "#request" works. */
+export function primaryCta(opts: SiteOptions, page: "landing" | "pricing" = "landing"): { href: string; label: string; short: string } {
+	const trial = opts.trial !== false;
+	if (opts.signups === "open") return { href: "/auth/join", label: trial ? "Start the free trial" : "Create an account", short: trial ? "Free trial" : "Join" };
+	if (opts.signups === "closed") return { href: "/auth/sign-in", label: "Sign in", short: "Sign in" };
+	return { href: page === "landing" ? "#request" : "/#request", label: "Ask for an invite", short: "Ask for an invite" };
+}
+
+/** A real app screenshot (sample data), light or dark to match the visitor. Names are on the gateway's /site list. */
+export function appShot(name: string, alt: string): string {
+	return `<picture><source media="(prefers-color-scheme:dark)" srcset="/site/app-${name}-dark.webp"><img src="/site/app-${name}-light.webp" width="1280" height="800" loading="lazy" alt="${esc(alt)}"></picture>`;
+}
+
+export function siteNav(opts: SiteOptions, page: "landing" | "pricing" = "landing"): string {
+	const open = opts.signups === "open";
+	const home = page === "landing" ? "" : "/";
+	const links = [`<a href="${home}#try">Try one set</a>`, `<a href="${home}#day">How it works</a>`, ...(opts.pricing ? [`<a href="/pricing"${page === "pricing" ? ` aria-current="page"` : ""}>Pricing</a>`] : [])].join("");
+	return `<header class="top"><div class="wrap nav">
+ <a class="brand" href="/" aria-label="Renfy home">${LOGO_SVG}Renfy</a>
+ <nav class="nav-l" aria-label="Main">${links}</nav>
+ <div class="nav-r"><a class="btn pill-o" href="/auth/sign-in">Sign in</a><a class="btn pill-o blue" href="/auth/join">${open ? "Join" : "I have an invite"}</a></div>
+</div></header>`;
+}
+
+export function siteFooter(opts: SiteOptions): string {
 	const open = opts.signups === "open";
 	const src = safeSourceUrl(opts.sourceUrl);
 	const sourceLi = src ? `<li><a href="${esc(src)}">Source code</a></li>` : "";
+	return `<footer class="foot-site"><div class="wrap"><div class="fg">
+ <div><a class="brand" href="/" aria-label="Renfy home">${LOGO_SVG}Renfy</a><p>A gym for thinking and learning. Three sets a day. What you learn stays.</p></div>
+ <div><p class="fh">Renfy</p><ul><li><a href="/#try">Try one set</a></li>${opts.pricing ? `<li><a href="/pricing">Pricing</a></li>` : ""}<li><a href="/auth/sign-in">Sign in</a></li><li><a href="/auth/join">${open ? "Create an account" : "Join with an invite"}</a></li></ul></div>
+ <div><p class="fh">About</p><ul><li>Open source (AGPL-3.0)</li>${sourceLi}</ul></div>
+</div></div></footer>`;
+}
+
+export function siteHead(title: string, description: string, css: string): string {
+	return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(description)}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description)}">
+<meta name="color-scheme" content="light dark">
+${FAVICON_LINK}
+<style>${css}</style></head>`;
+}
+
+const FEATS: Array<{ shot: string; alt: string; eyebrow: string; title: string; sub: string; ticks: string[]; flip?: boolean }> = [
+	{
+		shot: "finish", alt: "The set-complete panel after a lesson: what you finished, your takeaway, your week, and a button to the next set.",
+		eyebrow: "Spaced reviews", title: "Every set ends with a way back.",
+		sub: "Finish a lesson and Renfy books it to return after 1, 3, 7, 14, 30 and 60 days, each time as a short check just before it would fade.",
+		ticks: ["A calm finish, never a lecture", "The next set is one tap away", "Reviews fill the start of each day"],
+	},
+	{
+		shot: "notebook", alt: "The Notebook page: every takeaway you wrote, newest first, with a search box and one filter for each track.",
+		eyebrow: "Takeaways and recall", title: "Say it in your own words.",
+		sub: "End a section with a one-line takeaway. Every one lands in your notebook, and comes back in your reviews and in short recall drills, so you remember your own words instead of rereading.",
+		ticks: ["Searchable, and filtered by track", "Recall first, then check", "Yours to download any time"], flip: true,
+	},
+	{
+		shot: "progress", alt: "The Progress page: this week against your goal, a 26 week calendar and each track's pace.",
+		eyebrow: "Your week in review", title: "See what held up, and what is fading.",
+		sub: "A weekly goal you set, a calendar of the last 26 weeks, and each track's pace and finish estimate. Time is an honest estimate, never padded.",
+		ticks: ["No badges, no levels", "Outside study counts too: log it", "Private unless you share"],
+	},
+];
+
+function pricingTeaser(): string {
+	const cards = PLAN_FACTS.map((p) => `<li class="tz-c${p.recommended ? " rec" : ""}">
+   <b>${esc(p.name)}</b>
+   <span class="tz-p">${p.monthly === 0 ? "Free" : `$${p.monthly}`}<small>${p.monthly === 0 ? " for 7 days" : " a month"}</small></span>
+   <span class="tz-s">${esc(p.sessions)}</span>
+  </li>`).join("");
+	return `<section class="sec" id="prices" aria-labelledby="tz-h">
+ <div class="head"><p class="eyebrow">Simple prices</p><h2 id="tz-h">Try it free first.</h2>
+ <p class="sub">Start with a 7-day trial, about four half-hour sessions. Then pick the pace that suits you.</p></div>
+ <ul class="tz">${cards}</ul>
+ <p class="tz-more"><a class="btn big blue" href="/pricing">See pricing</a></p>
+</section>`;
+}
+
+export function landingPage(opts: SiteOptions = {}): string {
+	const open = opts.signups === "open";
+	const cta = primaryCta(opts);
 	const marqueeItems = SUBJECTS.map((s) => `<li>${BOOK}${esc(s)}</li>`).join("");
 	const setCards = SETS.map(([tint, img, title, , lines, chip, foot]) => `
   <article class="cv" style="--c:var(--t-${tint})">
@@ -361,27 +496,31 @@ export function landingPage(opts: { sourceUrl?: string; signups?: "invite" | "op
    <div class="folder"><div class="face"><b>${esc(t.name)}</b><img src="/site/book-closed-${t.book}.webp" width="400" height="400" alt=""></div></div>
    <span class="chip">${t.chip}</span>
   </div>`).join("");
-	const tileCards = TILES.map(([n, title, label, img, line], i) => `
-  <div class="tile" style="--c:var(--k${i + 1})">
-   <div class="meta"><b>${n}</b><span>${label}</span></div>
-   <img src="/site/${img}.webp" width="${img.startsWith("kettlebell") ? 256 : 400}" height="${img.startsWith("kettlebell") ? 256 : 400}" alt="">
-   <h3>${title}</h3><p>${line}</p>
-   <span class="go" aria-hidden="true">${ARROW}</span>
-  </div>`).join("");
+	const feats = FEATS.map((f) => `
+<section class="feat${f.flip ? " flip" : ""}" aria-label="${esc(f.eyebrow)}">
+ <div class="ft"><p class="eyebrow">${esc(f.eyebrow)}</p><h2>${esc(f.title)}</h2><p class="sub">${esc(f.sub)}</p>
+ <ul class="ticks">${f.ticks.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>
+ <div class="shot"><div class="bar"><i></i><i></i><i></i></div>${appShot(f.shot, f.alt)}</div>
+</section>`).join("");
+	const ask = opts.signups === "invite"
+		? `<section class="sec ask" id="request" aria-labelledby="ask-h">
+ <div><p class="eyebrow">No invite yet?</p><h2 id="ask-h">Ask for a place.</h2><p class="sub">Leave your email and what you want to learn. The person who runs Renfy reads every request and sends invite links themself, so it can take a few days.</p></div>
+ <form method="post" action="/auth/request-invite">${requestFields({ ids: "lrq" })}<button type="submit">Request an invite</button><p class="fine">Nothing is sent to your email until you get a link.</p></form>
+</section>`
+		: "";
+	const noteEnd = open ? (opts.trial !== false ? "Start with a 7-day free trial." : "Join in a minute.") : opts.signups === "invite" ? `Invite only for now. <a href="#request">Ask for one.</a>` : "Invite only for now.";
+	const secondary = open || opts.signups === "closed" ? `<a class="btn text big" href="/auth/sign-in"><span>Sign in</span></a>` : `<a class="btn text big" href="${cta.href}"><span>${cta.label}</span></a>`;
 	const body = `
-<header class="top"><div class="wrap nav">
- <a class="brand" href="/" aria-label="Renfy home">${LOGO_SVG}Renfy</a>
- <div class="nav-r"><a class="btn pill-o" href="/auth/sign-in">Sign in</a><a class="btn pill-o blue" href="/auth/join">${open ? "Join" : "I have an invite"}</a></div>
-</div></header>
+${siteNav(opts)}
 
 <main>
 <section class="hero">
  <div class="in">
   <span class="pill"><i></i>A gym for thinking and learning</span>
-  <h1>Train your<br><span class="slot"><b>mind</b><b aria-hidden="true">memory</b><b aria-hidden="true">maths</b><b aria-hidden="true">code</b><b aria-hidden="true">logic</b></span> daily.</h1>
-  <p class="lede">Renfy turns anything you want to learn into a short daily workout, with a patient coach beside you and a memory that won't let it fade.</p>
-  <div class="cta"><a class="btn blue big" href="/auth/join">${open ? "Create an account" : "Start with an invite"}</a><a class="btn text big" href="/auth/sign-in"><span>Sign in</span></a></div>
-  <p class="note">${open ? "Free to join." : "Invite only for now."} One workout a day, 15 to 60 minutes.</p>
+  <h1>Three sets a day.<br><em>What you learn stays.</em></h1>
+  <p class="lede">Renfy turns anything you want to learn into a short daily workout, with a patient tutor beside you and a memory that won't let it fade.</p>
+  <div class="cta"><a class="btn blue big" href="#try">Try one set</a>${secondary}</div>
+  <p class="note">No sign-up to try. ${noteEnd}</p>
  </div>
  <div class="cards" aria-hidden="true">
   <div class="pc c-review"><span class="mono">Review · Linear algebra 2.3</span><p>Why does a determinant of zero mean the matrix flattens space?</p><div class="rrow"><span class="chip">Show answer</span><span class="mono">due today</span></div></div>
@@ -390,46 +529,30 @@ export function landingPage(opts: { sourceUrl?: string; signups?: "invite" | "op
   <div class="pc c-pill"><span class="mono">Set 2 of 3</span><span class="seg"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span><span class="mono">18 of 25 min</span></div>
   <div class="pc c-str"><span class="mono">Strength</span><div class="str"><span><i class="dot"></i>Linear algebra</span><span>Solid</span><span><i class="dot b"></i>Probability</span><span>Building</span><span><i class="dot f"></i>SQL joins</span><span>Fading</span></div></div>
  </div>
- <div class="wrap"><div class="shot"><div class="bar"><i></i><i></i><i></i><span>Today</span></div><img src="/site/today.webp" width="1440" height="900" alt="Renfy's Today page: a three-set workout with a warm-up, a lesson and practice."></div></div>
 </section>
 
-<div class="marq-wrap">
- <p class="mono">Ready-made tracks, or have one built for your goal</p>
- <div class="marq"><div class="rail"><ul class="track">${marqueeItems}</ul><ul class="track dup" aria-hidden="true">${marqueeItems}</ul></div></div>
-</div>
-
 <div class="wrap">
-<section class="sec">
- <div class="head"><p class="eyebrow">One workout a day</p>
+<section class="sec try" id="try" aria-labelledby="try-h">
+ <div class="head c"><p class="eyebrow">Try one set</p>
+ <h2 id="try-h">Feel it in a minute.</h2>
+ <p class="sub">Learn one idea, answer one question, then recall it. That is a set. No sign-up, nothing to install.</p></div>
+ ${sampleSetHtml({ href: cta.href, label: cta.label })}
+</section>
+
+<section class="sec" id="day">
+ <div class="head"><p class="eyebrow">How a day works</p>
  <h2>Three sets. Then you're done.</h2>
  <p class="sub">No endless feed and no guilt. Renfy plans today's session for the time you have, and tells you when to stop.</p></div>
  <div class="grid3">${setCards}
  </div>
+ <div class="shot big"><div class="bar"><i></i><i></i><i></i><span>Today</span></div>${appShot("today", "Renfy's Today page: a three-set workout with a warm-up, a lesson and practice.")}</div>
+ <p class="cap">Screenshots on this page use sample data.</p>
 </section>
 
-<section class="sec">
- <div class="head"><p class="eyebrow">Tracks for any subject</p>
- <h2>Pick a track, or have one built.</h2>
- <p class="sub">Start from a ready-made track, paste a reading list you already have, or tell the coach your goal and it designs a plan from the best free material on the web.</p></div>
- <div class="tracks">${trackCards}
-  <div class="tk own p3">
-   <div class="folder"><div class="face"><b>Or have one built</b><div class="goal">“Understand transformers well enough to build one”</div></div></div>
-   <span class="chip">your goal</span>
-  </div>
- </div>
-</section>
-
-<section class="sec">
- <div class="head"><p class="eyebrow">Everything else</p>
- <h2>A whole place to train in.</h2></div>
- <div class="tiles">${tileCards}
- </div>
-</section>
-
-<div class="band">
+<div class="band" id="stick">
  <div class="glow"></div>
  <img src="/site/stopwatch.webp" width="400" height="400" alt="">
- <p class="eyebrow">A memory that works</p>
+ <p class="eyebrow">What makes it stick</p>
  <h2>You forget on a curve. Renfy trains against it.</h2>
  <p class="sub">Everything you finish comes back for a short review after 1, 3, 7, 14, 30 and 60 days: right when it is about to fade.</p>
  <div class="curve">
@@ -440,6 +563,24 @@ export function landingPage(opts: { sourceUrl?: string; signups?: "invite" | "op
    <g text-anchor="middle"><text x="34" y="240">Learned</text><text x="110" y="240" class="mh">1 day</text><text x="230" y="240">3 days</text><text x="380" y="240" class="mh">7 days</text><text x="570" y="240">14 days</text><text x="790" y="240" class="mh">30 days</text><text x="1020" y="240">60 days</text></g>
   </svg>
  </div>
+</div>
+${feats}
+
+<section class="sec" id="tracks">
+ <div class="head"><p class="eyebrow">Tracks for any subject</p>
+ <h2>Pick a track, or have one built.</h2>
+ <p class="sub">Start from one of eleven ready-made tracks, paste a reading list you already have, or tell the tutor your goal and it designs a plan from the best free material on the web.</p></div>
+ <div class="tracks">${trackCards}
+  <div class="tk own p3">
+   <div class="folder"><div class="face"><b>Or have one built</b><div class="goal">“Understand transformers well enough to build one”</div></div></div>
+   <span class="chip">your goal</span>
+  </div>
+ </div>
+</section>
+
+<div class="marq-wrap">
+ <p class="mono">Ready-made tracks, or have one built for your goal</p>
+ <div class="marq"><div class="rail"><ul class="track">${marqueeItems}</ul><ul class="track dup" aria-hidden="true">${marqueeItems}</ul></div></div>
 </div>
 
 <section class="sec">
@@ -467,31 +608,20 @@ export function landingPage(opts: { sourceUrl?: string; signups?: "invite" | "op
  </div>
 </section>
 
+${opts.pricing ? pricingTeaser() : ""}
+${ask}
 <div class="final">
  <div class="arc"></div>
  <img class="a" src="/site/kettlebell-sun.webp" width="256" height="256" alt=""><img class="b" src="/site/dumbbell.webp" width="400" height="400" alt="">
  <h2>Your first set is waiting.</h2>
  <p>Fifteen minutes today is enough to start.</p>
- <div class="cta"><a class="btn big" href="/auth/join">${open ? "Create an account" : "Start with an invite"}</a><a class="btn big line" href="/auth/sign-in">Sign in</a></div>
+ <div class="cta"><a class="btn big" href="${cta.href}">${cta.label}</a><a class="btn big line" href="#try">Try one set</a></div>
 </div>
 </div>
 </main>
 
-<footer class="foot-site"><div class="wrap"><div class="fg">
- <div><a class="brand" href="/" aria-label="Renfy home">${LOGO_SVG}Renfy</a><p>A gym for thinking and learning. One short workout a day, and a memory that keeps it.</p></div>
- <div><p class="fh">Renfy</p><ul><li><a href="/auth/sign-in">Sign in</a></li><li><a href="/auth/join">${open ? "Create an account" : "Join with an invite"}</a></li></ul></div>
- <div><p class="fh">About</p><ul><li>Open source (AGPL-3.0)</li>${sourceLi}</ul></div>
-</div></div></footer>
+${siteFooter(opts)}
 `;
-	return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${TITLE}</title>
-<meta name="description" content="${esc(DESCRIPTION)}">
-<meta property="og:type" content="website">
-<meta property="og:title" content="${TITLE}">
-<meta property="og:description" content="${esc(DESCRIPTION)}">
-<meta name="color-scheme" content="light dark">
-${FAVICON_LINK}
-<style>${CSS}</style></head>
+	return `${siteHead(TITLE, DESCRIPTION, SITE_CSS)}
 <body>${body}</body></html>`;
 }

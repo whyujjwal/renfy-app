@@ -11,3 +11,23 @@ describe("People: public profile", () => {
 		assert.equal(profileAction({ profileBlocked: true }), "Allow public profile");
 	});
 });
+
+describe("People: invite requests", () => {
+	it("shows a quiet count only when requests are waiting", async () => {
+		const { requestsLabel } = await import("../components/settings/people-section.tsx");
+		assert.equal(requestsLabel(0), "Requests to join");
+		assert.equal(requestsLabel(3), "Requests to join (3)");
+	});
+
+	it("draws each request as plain text with Make invite and Dismiss", async () => {
+		const { renderToStaticMarkup } = await import("react-dom/server");
+		const { createElement } = await import("react");
+		const { RequestList } = await import("../components/settings/people-section.tsx");
+		const html = renderToStaticMarkup(createElement(RequestList, { busy: false, onInvite() {}, onDismiss() {}, requests: [{ id: "a1", email: "kim@example.test", note: "<img src=x onerror=1>", createdAt: "2026-11-10T10:00:00.000Z" }] }));
+		assert.match(html, /kim@example\.test/);
+		assert.match(html, /&lt;img src=x/);
+		assert.doesNotMatch(html, /<img src=x/);
+		assert.match(html, /Make invite/);
+		assert.match(html, /Dismiss/);
+	});
+});
