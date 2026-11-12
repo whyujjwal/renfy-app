@@ -95,6 +95,7 @@ export async function assertPublicUrl(raw: string, opts: GuardOptions = {}): Pro
 		if (!allowed(host)) throw new BlockedAddressError();
 		return url;
 	}
+	if (host === "localhost" || /\.(localhost|local|internal|localdomain)$/i.test(host)) throw new BlockedAddressError();
 	let addresses: string[];
 	try {
 		addresses = await resolveAll(host, opts);

@@ -30,7 +30,7 @@ export interface AnthropicUsage {
 	server_tool_use?: { web_search_requests?: number | null } | null;
 }
 
-function priceOf(model: string): ModelPrice | undefined {
+export function priceOf(model: string): ModelPrice | undefined {
 	if (MODEL_PRICES[model]) return MODEL_PRICES[model];
 	// A dated id such as claude-sonnet-5-5-20261101 prices like its family.
 	const family = Object.keys(MODEL_PRICES).find((k) => model.startsWith(`${k}-`));
