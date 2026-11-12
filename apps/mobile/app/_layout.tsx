@@ -83,6 +83,8 @@ function Gate({ account }: { account: ReturnType<typeof useAccount> }) {
 					<Stack.Screen name="recall" />
 					<Stack.Screen name="sessions" />
 					<Stack.Screen name="cards" />
+					<Stack.Screen name="graph/index" />
+					<Stack.Screen name="graph/[id]" />
 					<Stack.Screen name="week" />
 					<Stack.Screen name="settings" />
 				</Stack.Protected>

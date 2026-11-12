@@ -2,7 +2,7 @@
 
 import type { GraphSnapshot } from "@renfy/core/graph";
 import { cn } from "@/lib/cn";
-import { chainRows, ideaGroups, matchesQuery, plural } from "./logic";
+import { chainRows, ideaGroups, matchesQuery, plural } from "@renfy/core/graph-lists";
 
 /** An idea as a button that opens it, or a checkbox when picking. */
 function Idea({ id, name, selected, picked, pickMode, onSelect, onTogglePick }: { id: string; name: string; selected: boolean; picked: boolean; pickMode: boolean; onSelect: (id: string) => void; onTogglePick: (id: string) => void }) {

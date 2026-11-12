@@ -5,7 +5,7 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import type { GraphNode, GraphSnapshot } from "@renfy/core/graph";
 import { Button, Card, Dialog } from "@/components/ui";
-import { plural } from "./logic";
+import { plural } from "@renfy/core/graph-lists";
 
 /** One idea: what it says, other ways it was put, where it came from, and a way to delete it. */
 export function NodeDetail({ node, graph, onDelete, deleting, onClose }: { node: GraphNode; graph: GraphSnapshot; onDelete: (id: string) => void; deleting: boolean; onClose: () => void }) {
