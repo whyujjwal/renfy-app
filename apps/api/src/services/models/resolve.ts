@@ -3,10 +3,11 @@
  * Strong and Cheap models (or the one their chat was pinned to). Anyone else stays on Renfy's Claude key.
  */
 import { and, eq } from "drizzle-orm";
-import { clampLevel, supportedLevels, type CacheRetention, type ProviderId, type ThinkingLevel } from "@renfy/core/connections";
+import { COMPUTER_PROVIDER, clampLevel, supportedLevels, type CacheRetention, type StoredProvider, type ThinkingLevel } from "@renfy/core/connections";
 import { chatModels, modelConnections, type ModelConnectionRow } from "@renfy/db";
 import type { AppDeps } from "../../lib/deps.ts";
 import { clientForConnection, keyOf, modelIdsOf, planOf, searchKeyFor, slotsOf } from "./connections.ts";
+import { ConnectModelClient } from "./connect-client.ts";
 import type { SearchAccess } from "./web-tools.ts";
 import type { ModelClient } from "./types.ts";
 
@@ -14,7 +15,7 @@ export interface Resolved {
 	client: ModelClient;
 	model: string;
 	connectionId: string;
-	provider: ProviderId;
+	provider: StoredProvider;
 }
 
 export interface OwnModels {
@@ -26,12 +27,14 @@ export interface OwnModels {
 	search: SearchAccess | null;
 }
 
-function build(deps: AppDeps, rows: ModelConnectionRow[], connectionId: string | null | undefined, model: string | null | undefined, contextFor?: (m: string) => number | null): Resolved | null {
+function build(deps: AppDeps, rows: ModelConnectionRow[], connectionId: string | null | undefined, model: string | null | undefined, contextFor?: (m: string) => number | null, chatId?: string): Resolved | null {
 	const row = rows.find((r) => r.id === connectionId);
 	if (!row || !model) return null;
+	// My computer has no key: its client asks the learner's own computer, through Renfy Connect.
+	if (row.provider === COMPUTER_PROVIDER) return { client: new ConnectModelClient({ deps, userId: row.userId, model, chatId: chatId ?? null }), model, connectionId: row.id, provider: COMPUTER_PROVIDER };
 	const key = keyOf(deps, row);
 	if (!key) return null;
-	return { client: clientForConnection(deps, row, key, contextFor?.(model)), model, connectionId: row.id, provider: row.provider as ProviderId };
+	return { client: clientForConnection(deps, row, key, contextFor?.(model)), model, connectionId: row.id, provider: row.provider as StoredProvider };
 }
 
 /** Null when the learner is not on Your own AI, or has no usable connection. */
@@ -48,13 +51,15 @@ export async function resolveOwnModels(deps: AppDeps, userId: string, chatId?: s
 		const row = rows.find((r) => r.id === connectionId)!;
 		return row.contextTokens ?? (supportedModelWindow(row, m));
 	};
-	const first = rows.find((r) => modelIdsOf(r).length > 0 && keyOf(deps, r)) ?? null;
+	// With nothing chosen, a keyed connection is the fallback: My computer only runs while its program does.
+	const usable = (r: ModelConnectionRow) => modelIdsOf(r).length > 0 && (r.provider === COMPUTER_PROVIDER || keyOf(deps, r));
+	const first = rows.find((r) => r.provider !== COMPUTER_PROVIDER && usable(r)) ?? rows.find(usable) ?? null;
 	const fallback = first ? { connectionId: first.id, model: modelIdsOf(first)[0]! } : null;
 
-	const pinned = pin && rows.some((r) => r.id === pin.connectionId) ? build(deps, rows, pin.connectionId, pin.model, contextOf(pin.connectionId)) : null;
-	const strong = pinned ?? build(deps, rows, slots.strong?.connectionId, slots.strong?.model, slots.strong ? contextOf(slots.strong.connectionId) : undefined) ?? (fallback ? build(deps, rows, fallback.connectionId, fallback.model, contextOf(fallback.connectionId)) : null);
+	const pinned = pin && rows.some((r) => r.id === pin.connectionId) ? build(deps, rows, pin.connectionId, pin.model, contextOf(pin.connectionId), chatId) : null;
+	const strong = pinned ?? build(deps, rows, slots.strong?.connectionId, slots.strong?.model, slots.strong ? contextOf(slots.strong.connectionId) : undefined, chatId) ?? (fallback ? build(deps, rows, fallback.connectionId, fallback.model, contextOf(fallback.connectionId), chatId) : null);
 	if (!strong) return null;
-	const cheapPick = build(deps, rows, slots.cheap?.connectionId, slots.cheap?.model, slots.cheap ? contextOf(slots.cheap.connectionId) : undefined);
+	const cheapPick = build(deps, rows, slots.cheap?.connectionId, slots.cheap?.model, slots.cheap ? contextOf(slots.cheap.connectionId) : undefined, chatId);
 	// With no Cheap pick, a Claude connection helps with Renfy's helper model and anything else helps with its own Strong model.
 	const cheap = cheapPick ?? (strong.provider === "anthropic" ? { ...strong, model: deps.env.HELPER_MODEL } : strong);
 

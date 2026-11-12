@@ -9,7 +9,7 @@
  * a `connect:` model is always the learner's own and costs Renfy nothing (see costOf).
  */
 import { CONNECT_LIMITS, requestBytes, type ConnectBlock, type ConnectEvent, type ConnectMessage, type ConnectModelRequest, type ConnectProvider } from "@renfy/core/connect";
-import { knownContextWindow, splitComputerModel } from "@renfy/core/connections";
+import { computerContextWindow, splitComputerModel } from "@renfy/core/connections";
 import type { AppDeps } from "../../lib/deps.ts";
 import { runViaConnect, type RunViaConnectOptions } from "../connect.ts";
 import type { AnthropicUsage } from "../metering.ts";
@@ -154,9 +154,8 @@ export class ConnectModelClient implements ModelClient {
 	readonly kind = "openai" as const;
 	readonly caps;
 	constructor(private readonly o: ConnectModelClientOptions) {
-		const split = o.model ? splitComputerModel(o.model) : null;
 		// Claude Code's own tools are off on the computer, so Renfy's search and fetch are used here too: no Claude-only features.
-		this.caps = { anthropicFeatures: false, contextTokens: (split ? knownContextWindow(split.model) : null) ?? (split?.provider === "local" ? 32_000 : 128_000) };
+		this.caps = { anthropicFeatures: false, contextTokens: computerContextWindow(o.model ?? "") };
 	}
 
 	private async *events(req: ModelRequest | Pick<ModelRequest, "model" | "system" | "messages" | "maxTokens" | "signal">, tools: boolean): AsyncGenerator<ConnectEvent> {

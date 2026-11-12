@@ -30,6 +30,7 @@ import {
 } from "@renfy/core/connect";
 import { aiUsage, connectDevices, connectEvents, connectJobs, user, type ConnectDeviceRow, type Db } from "@renfy/db";
 import { nowOf, type AppDeps } from "../lib/deps.ts";
+import { computerModelIds, syncComputerConnection } from "./models/computer.ts";
 
 export class ConnectError extends Error {
 	constructor(
@@ -85,6 +86,7 @@ export async function createDevice(db: Db, userId: string, name: string, now: Da
 		.insert(connectDevices)
 		.values({ id: randomUUID(), userId, name, tokenHash: hashToken(token), createdAt: now })
 		.returning();
+	await syncComputerConnection(db, userId, now);
 	return { device: viewOf(row!, now), token };
 }
 
@@ -100,6 +102,7 @@ export async function revokeDevice(db: Db, userId: string, id: string, now: Date
 		.update(connectJobs)
 		.set({ status: "cancelled", finishedAt: now })
 		.where(and(eq(connectJobs.deviceId, id), eq(connectJobs.status, "claimed")));
+	await syncComputerConnection(db, userId, now);
 	return true;
 }
 
@@ -157,6 +160,8 @@ const sleep = (ms: number, signal?: AbortSignal) =>
 		signal?.addEventListener("abort", done, { once: true });
 	});
 
+const sameModels = (a: ConnectProviderReport[], b: ConnectProviderReport[]) => computerModelIds([a]).join("\n") === computerModelIds([b]).join("\n");
+
 /** One long poll: note the computer, then wait up to `waitSeconds` for work. */
 export async function pollForJob(
 	deps: Pick<AppDeps, "db" | "now">,
@@ -168,6 +173,8 @@ export async function pollForJob(
 	busy = false,
 ): Promise<ConnectPollJob | null> {
 	await touch(deps.db, device, providers, nowOf(deps));
+	// What this computer offers changed: bring the learner's My computer models up to date.
+	if (!sameModels(device.providers as ConnectProviderReport[], providers)) await syncComputerConnection(deps.db, device.userId, nowOf(deps));
 	if (busy) return null; // online, but already serving as much as it allows
 	const deadline = Date.now() + waitSeconds * 1000;
 	for (;;) {

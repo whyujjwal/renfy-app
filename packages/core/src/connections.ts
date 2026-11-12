@@ -28,6 +28,12 @@ export function splitComputerModel(id: string): { provider: string; model: strin
 	return { provider: id.slice(0, at), model: id.slice(at + 1) };
 }
 
+/** Tokens a My computer model reads at once: what Renfy knows, else 32,000 for a local model and 128,000 for the rest. */
+export function computerContextWindow(id: string): number {
+	const split = splitComputerModel(id);
+	return (split ? knownContextWindow(split.model) : null) ?? (split?.provider === "local" ? 32_000 : 128_000);
+}
+
 export interface ProviderPreset {
 	id: ProviderId;
 	label: string;

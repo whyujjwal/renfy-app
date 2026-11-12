@@ -17,6 +17,7 @@ import { admit } from "../budget.ts";
 import { maybeQueueAfterTurn } from "../graph/job.ts";
 import { checkTargets, GRAPH_TOOL_AGENTS, GRAPH_TOOL_NAMES, graphToolDefs, graphToolsOn, runGraphTool } from "../graph/tools.ts";
 import { recordUsage } from "../metering.ts";
+import { ConnectModelError } from "../models/connect-client.ts";
 import { ownKeyFor } from "../own-key.ts";
 import { imageBlocks, limitImages } from "./plugins/drawing.ts";
 import { TUTOR_PLUGINS } from "./plugins/registry.ts";
@@ -350,6 +351,8 @@ interface RunArgs {
 }
 
 function calmError(err: unknown, ownKey: boolean): { message: string; code: string } {
+	// Renfy Connect words its own problems for the learner ("My computer is not connected. ..."): show them as written.
+	if (err instanceof ConnectModelError) return { message: err.message, code: "my_computer" };
 	const status = (err as { status?: number })?.status;
 	if (status === 401 || status === 403) {
 		return ownKey
