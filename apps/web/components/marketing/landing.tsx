@@ -2,9 +2,11 @@ import Link from "next/link";
 import type { PublicConfig } from "@renfy/core/contract";
 import { RedirectIfSignedIn } from "@/components/auth/redirect-if-signed-in";
 import { AppShot, ARROW, SiteFrame } from "./chrome";
-import { primaryCta } from "./config";
-import { FEATS, SETS, SUBJECTS, TRACKS } from "./data";
+import { appLd, faqLd, organizationLd, websiteLd } from "@/lib/structured-data";
+import { primaryCta, safeSourceUrl } from "./config";
+import { FEATS, LANDING_QUESTIONS, SETS, SUBJECTS, TRACKS } from "./data";
 import { InviteForm } from "./invite-form";
+import { JsonLd } from "./json-ld";
 import { SampleSet } from "./sample-set";
 import { PricingTeaser } from "./pricing-teaser";
 
@@ -23,6 +25,7 @@ export function Landing({ config }: { config: PublicConfig }) {
 	return (
 		<SiteFrame config={config} page="landing">
 			<RedirectIfSignedIn />
+			<JsonLd data={[organizationLd(safeSourceUrl(config.sourceUrl)), websiteLd(), appLd(config.plans, config.pricing), faqLd(LANDING_QUESTIONS)]} />
 			<main>
 				<section className="hero">
 					<div className="in">
@@ -226,7 +229,7 @@ export function Landing({ config }: { config: PublicConfig }) {
 						</div>
 						<div className="tracks">
 							{TRACKS.map((t) => (
-								<div className={`tk p${t.pat}`} key={t.name} style={{ "--c": `var(--t-${t.tint})` } as React.CSSProperties}>
+								<Link className={`tk p${t.pat}`} key={t.name} href={`/learn/${t.slug}`} style={{ "--c": `var(--t-${t.tint})` } as React.CSSProperties}>
 									<div className="folder">
 										<div className="face">
 											<b>{t.name}</b>
@@ -234,7 +237,7 @@ export function Landing({ config }: { config: PublicConfig }) {
 										</div>
 									</div>
 									<span className="chip">{t.chip}</span>
-								</div>
+								</Link>
 							))}
 							<div className="tk own p3">
 								<div className="folder">
@@ -326,6 +329,21 @@ export function Landing({ config }: { config: PublicConfig }) {
 					</section>
 
 					{config.pricing ? <PricingTeaser plans={config.plans} /> : null}
+
+					<section className="sec" id="questions" aria-labelledby="qa-h">
+						<div className="head" style={{ textAlign: "center", marginInline: "auto" }}>
+							<p className="eyebrow">Questions</p>
+							<h2 id="qa-h">Plain answers.</h2>
+						</div>
+						<div className="qs">
+							{LANDING_QUESTIONS.map(({ q, a }) => (
+								<details key={q}>
+									<summary>{q}</summary>
+									<p>{a}</p>
+								</details>
+							))}
+						</div>
+					</section>
 
 					{invite ? (
 						<section className="sec ask" id="request" aria-labelledby="ask-h">

@@ -30,6 +30,12 @@ export interface Env {
 	ENCRYPTION_KEY?: string;
 	RESEND_API_KEY?: string;
 	EMAIL_FROM: string;
+	/**
+	 * Ask a new account to confirm its email before it can sign in, so made-up addresses cannot
+	 * use trial tutoring. On by itself once RESEND_API_KEY is set (a link that only reaches the
+	 * server log would lock everyone out); CONFIRM_EMAIL=on or off forces it.
+	 */
+	CONFIRM_EMAIL: boolean;
 	GOOGLE_CLIENT_ID?: string;
 	GOOGLE_CLIENT_SECRET?: string;
 	/** AI dollars per period by plan: trial, steady, daily. */
@@ -106,6 +112,8 @@ export function loadEnv(overrides: Partial<Env> = {}, source: NodeJS.ProcessEnv 
 		throw new Error((e as Error).message.replace("RENFY_PLAN_BUDGETS", "PLAN_BUDGETS"));
 	}
 
+	const resendKey = text(source, "RESEND_API_KEY");
+
 	const env: Env = {
 		NODE_ENV: nodeEnv,
 		PORT: number(source, "PORT", 4000),
@@ -126,8 +134,9 @@ export function loadEnv(overrides: Partial<Env> = {}, source: NodeJS.ProcessEnv 
 		STRIPE_WEBHOOK_SECRET: text(source, "STRIPE_WEBHOOK_SECRET"),
 		STRIPE_PRICES: prices,
 		ENCRYPTION_KEY: encryptionKey,
-		RESEND_API_KEY: text(source, "RESEND_API_KEY"),
+		RESEND_API_KEY: resendKey,
 		EMAIL_FROM: text(source, "EMAIL_FROM") ?? "Renfy <onboarding@resend.dev>",
+		CONFIRM_EMAIL: flag(source, "CONFIRM_EMAIL", resendKey !== undefined),
 		GOOGLE_CLIENT_ID: text(source, "GOOGLE_CLIENT_ID"),
 		GOOGLE_CLIENT_SECRET: text(source, "GOOGLE_CLIENT_SECRET"),
 		PLAN_BUDGETS: budgets,

@@ -1,18 +1,18 @@
 export const SUBJECTS = ["Python", "SQL", "Linear algebra", "Calculus", "Statistics", "Machine learning", "Git", "Algorithms", "Economics", "JavaScript", "Deep learning"];
 
-/** The eleven ready-made tracks; the counts are the section counts in the content library. */
-export const TRACKS: Array<{ name: string; chip: string; tint: string; book: string; pat: number }> = [
-	{ name: "Python", chip: "24 sections", tint: "sky", book: "cobalt", pat: 1 },
-	{ name: "JavaScript", chip: "22 sections", tint: "butter", book: "sun", pat: 2 },
-	{ name: "SQL", chip: "22 sections", tint: "rose", book: "coral", pat: 3 },
-	{ name: "Git", chip: "22 sections", tint: "sage", book: "mint", pat: 1 },
-	{ name: "Classic algorithm problems", chip: "33 problems", tint: "lilac", book: "violet", pat: 2 },
-	{ name: "Linear algebra", chip: "17 sections", tint: "mint", book: "mint", pat: 3 },
-	{ name: "Calculus", chip: "11 sections", tint: "peach", book: "coral", pat: 1 },
-	{ name: "Statistics", chip: "18 sections", tint: "sand", book: "sun", pat: 2 },
-	{ name: "Machine learning", chip: "85 sections", tint: "sky", book: "violet", pat: 3 },
-	{ name: "Dive into Deep Learning", chip: "189 sections", tint: "rose", book: "cobalt", pat: 1 },
-	{ name: "Economics", chip: "124 sections", tint: "butter", book: "mint", pat: 2 },
+/** The eleven ready-made tracks; the counts are the section counts in the content library, and each card leads to /learn/<slug>. */
+export const TRACKS: Array<{ name: string; slug: string; chip: string; tint: string; book: string; pat: number }> = [
+	{ name: "Python", slug: "python", chip: "24 sections", tint: "sky", book: "cobalt", pat: 1 },
+	{ name: "JavaScript", slug: "javascript", chip: "22 sections", tint: "butter", book: "sun", pat: 2 },
+	{ name: "SQL", slug: "sql", chip: "22 sections", tint: "rose", book: "coral", pat: 3 },
+	{ name: "Git", slug: "git", chip: "22 sections", tint: "sage", book: "mint", pat: 1 },
+	{ name: "Classic algorithm problems", slug: "algorithms", chip: "33 problems", tint: "lilac", book: "violet", pat: 2 },
+	{ name: "Linear algebra", slug: "linear-algebra", chip: "17 sections", tint: "mint", book: "mint", pat: 3 },
+	{ name: "Calculus", slug: "calculus", chip: "11 sections", tint: "peach", book: "coral", pat: 1 },
+	{ name: "Statistics", slug: "statistics", chip: "18 sections", tint: "sand", book: "sun", pat: 2 },
+	{ name: "Machine learning", slug: "machine-learning", chip: "85 sections", tint: "sky", book: "violet", pat: 3 },
+	{ name: "Dive into Deep Learning", slug: "deep-learning", chip: "189 sections", tint: "rose", book: "cobalt", pat: 1 },
+	{ name: "Economics", slug: "economics", chip: "124 sections", tint: "butter", book: "mint", pat: 2 },
 ];
 
 export const SETS: Array<{ tint: string; img: string; title: string; lines: string[]; chip: string; foot: string }> = [
@@ -56,4 +56,32 @@ export const INCLUDED: Array<[string, string]> = [
 	["Takeaways and recall", "Your own words, kept in a searchable notebook."],
 	["Your week in review", "A weekly goal, a calendar and each track's pace."],
 	["Your data is yours", "Download a full backup whenever you like."],
+];
+
+/** The questions people (and the AI assistants they ask) have before trying Renfy. Shown on the home page and given to search engines as they are. */
+export const LANDING_QUESTIONS: ReadonlyArray<{ q: string; a: string }> = [
+	{
+		q: "What is Renfy?",
+		a: "Renfy is a study app that turns a subject into a short daily workout of three sets: a warm-up of reviews, one new lesson with a patient AI tutor, and practice. What you finish comes back for review after 1, 3, 7, 14, 30 and 60 days, so it stays.",
+	},
+	{
+		q: "How is this different from asking a chatbot to teach me?",
+		a: "A chatbot answers when you ask. Renfy plans what to study each day, keeps your place in a track, has you answer before it explains, and brings each section back for review on a schedule, so you still know it weeks later.",
+	},
+	{
+		q: "How much time does it take each day?",
+		a: "About half an hour for three sets: around 5 minutes of reviews, 15 for one new section and 10 of practice. Renfy sizes the session to the time you have and tells you when to stop.",
+	},
+	{
+		q: "What can I learn?",
+		a: "Eleven ready-made tracks cover Python, JavaScript, SQL, Git, classic algorithm problems, linear algebra, calculus, statistics, machine learning, deep learning and economics. You can also paste a reading list, or describe a goal and have a track designed for it.",
+	},
+	{
+		q: "Does Renfy give me the answers?",
+		a: "No. The tutor explains, asks and waits for you to think. When you are stuck it gives a hint, not the solution, because working it out is what makes it stick.",
+	},
+	{
+		q: "Can I try it before signing up?",
+		a: "Yes. You can do one sample set on this page with no account. A new account then starts with a 7-day free trial, and no card is asked for.",
+	},
 ];

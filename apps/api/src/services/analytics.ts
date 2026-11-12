@@ -78,7 +78,7 @@ const iso = (d: Date) => d.toISOString();
 
 /** Distinct (learner, day) pairs of activity at or after `since`. */
 /** Events that are not the learner doing something (they sign up, pay, or an admin acts). */
-const NOT_ACTIVITY = ["signed_up", "plan_changed", "checkout_completed", "budget_paused", "account_deleted"];
+const NOT_ACTIVITY = ["signed_up", "email_confirmed", "plan_changed", "checkout_completed", "budget_paused", "account_deleted"];
 
 function activitySql(since: Date, until?: Date): SQL {
 	const s = iso(since);
@@ -127,7 +127,7 @@ export async function overview(db: Db, stripeOn: boolean, days: number, now: Dat
 	const today = range.to;
 	const weekStart = new Date(dayMs(addDay(today, -6)));
 
-	const [[learnerRow], [newRow], signupRows, activeRows, [todayRow], [weekRow], costRows, planRows, platformRows, subs, activation, setsCompleted] = await Promise.all([
+	const [[learnerRow], [newRow], signupRows, activeRows, [todayRow], [weekRow], costRows, planRows, platformRows, subs, activation, setsCompleted, sources] = await Promise.all([
 		db.select({ n: count() }).from(user),
 		db.select({ n: count() }).from(user).where(and(sql`${user.createdAt} >= ${startIso}::timestamptz`, sql`${user.createdAt} < ${endIso}::timestamptz`)),
 		rows<{ day: string; n: number }>(db, sql`select ${DAY_SQL(sql`created_at`)} as day, count(*)::int as n from "user" where created_at >= ${startIso}::timestamptz and created_at < ${endIso}::timestamptz group by 1`),
@@ -146,6 +146,7 @@ export async function overview(db: Db, stripeOn: boolean, days: number, now: Dat
 		db.select({ plan: subscriptions.plan, interval: subscriptions.interval, status: subscriptions.status }).from(subscriptions),
 		activationRate(db, range),
 		eventSeries(db, range, ["section_finished", "review_answered", "practice_solved"]),
+		signupSources(db, range),
 	]);
 	const costByDay = new Map(costRows.map((x) => [x.day, Number(x.usd)]));
 	const aiCostTotal = costRows.reduce((sum, x) => sum + Number(x.usd), 0);
@@ -169,7 +170,27 @@ export async function overview(db: Db, stripeOn: boolean, days: number, now: Dat
 		activationRate: activation,
 		planMix: Object.fromEntries(planRows.map((x) => [x.plan, Number(x.n)])),
 		platforms: Object.fromEntries(platformRows.map((x) => [x.platform, Number(x.n)])),
+		signupSources: sources,
 	};
+}
+
+/** The range's sign-ups by where they came from: how many, how many finished a section, how many pay today. */
+async function signupSources(db: Db, range: Range): Promise<AdminOverview["signupSources"]> {
+	const r = await rows<{ source: string; medium: string; signups: number; activated: number; paying: number }>(
+		db,
+		sql`select coalesce(nullif(s.props->>'source', ''), 'unknown') as source,
+				coalesce(nullif(s.props->>'medium', ''), 'unknown') as medium,
+				count(*)::int as signups,
+				count(*) filter (where exists (select 1 from events f where f.user_id = s.user_id and f.name = 'section_finished'))::int as activated,
+				count(*) filter (where exists (
+					select 1 from subscriptions p where p.user_id = s.user_id and p.status = 'active' and p.plan in ('steady', 'daily', 'own_key')
+				))::int as paying
+			from events s
+			where s.name = 'signed_up' and s.user_id is not null
+				and s.created_at >= ${iso(range.start)}::timestamptz and s.created_at < ${iso(range.end)}::timestamptz
+			group by 1, 2 order by 3 desc, 1 asc limit 25`,
+	);
+	return r.map((x) => ({ source: x.source, medium: x.medium, signups: Number(x.signups), activated: Number(x.activated), paying: Number(x.paying) }));
 }
 
 /** Share of the range's sign-ups who finished a first section within 7 days of signing up. */

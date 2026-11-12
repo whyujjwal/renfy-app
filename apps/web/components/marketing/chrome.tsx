@@ -13,8 +13,8 @@ function Brand() {
 	);
 }
 
-/** The shared frame of both marketing pages: the .mk scope, the top bar and the footer. */
-export function SiteFrame({ config, page, children }: { config: PublicConfig; page: "landing" | "pricing"; children: React.ReactNode }) {
+/** The shared frame of the marketing pages: the .mk scope, the top bar and the footer. */
+export function SiteFrame({ config, page, children }: { config: PublicConfig; page: "landing" | "pricing" | "learn"; children: React.ReactNode }) {
 	const home = page === "landing" ? "" : "/";
 	const open = config.signups === "open";
 	const invite = config.signups === "invite";
@@ -27,6 +27,9 @@ export function SiteFrame({ config, page, children }: { config: PublicConfig; pa
 					<nav className="nav-l" aria-label="Main">
 						<a href={`${home}#try`}>Try one set</a>
 						<a href={`${home}#day`}>How it works</a>
+						<Link href="/learn" aria-current={page === "learn" ? "page" : undefined}>
+							Tracks
+						</Link>
 						{config.pricing ? (
 							<Link href="/pricing" aria-current={page === "pricing" ? "page" : undefined}>
 								Pricing
@@ -62,6 +65,9 @@ export function SiteFrame({ config, page, children }: { config: PublicConfig; pa
 							<ul>
 								<li>
 									<a href="/#try">Try one set</a>
+								</li>
+								<li>
+									<Link href="/learn">Tracks</Link>
 								</li>
 								{config.pricing ? (
 									<li>

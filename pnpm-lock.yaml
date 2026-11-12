@@ -248,6 +248,9 @@ importers:
       '@renfy/client':
         specifier: workspace:*
         version: link:../../packages/client
+      '@renfy/content':
+        specifier: workspace:*
+        version: link:../../packages/content
       '@renfy/core':
         specifier: workspace:*
         version: link:../../packages/core

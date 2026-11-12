@@ -12,6 +12,7 @@
 	},
 	"dependencies": {
 		"@renfy/client": "workspace:*",
+		"@renfy/content": "workspace:*",
 		"@renfy/core": "workspace:*",
 		"@renfy/tokens": "workspace:*",
 		"@tanstack/react-query": "5.107.1",

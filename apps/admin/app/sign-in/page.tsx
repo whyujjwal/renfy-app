@@ -27,7 +27,9 @@ export default function SignInPage() {
 		const res = await signIn.email({ email, password });
 		setBusy(false);
 		if (res.error) {
-			setError(res.error.status === 401 || res.error.status === 400 ? "That email and password do not match." : "Could not sign in. Try again in a moment.");
+			// The API emails a new link whenever an unconfirmed account tries to sign in.
+			if ((res.error.code ?? "").toUpperCase().includes("EMAIL_NOT_VERIFIED")) setError("Confirm your email first. We have just sent a fresh link to your inbox.");
+			else setError(res.error.status === 401 || res.error.status === 400 ? "That email and password do not match." : "Could not sign in. Try again in a moment.");
 			return;
 		}
 		router.replace("/");

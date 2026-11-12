@@ -2,11 +2,22 @@
 
 import { Suspense } from "react";
 import { useEndpoint } from "@renfy/client/react";
-import { BarChart, Donut, LineChart, Stat, StatList } from "@/components/charts";
-import { Card, CardTitle, PageHeader, Query } from "@/components/ui";
+import type { AdminOverview } from "@renfy/core/contract";
+import { BarChart, DataTable, Donut, LineChart, Stat, StatList, type Column } from "@/components/charts";
+import { Card, CardTitle, EmptyState, PageHeader, Query } from "@/components/ui";
 import { int, pct, usd } from "@/lib/format";
-import { mean, platformName, sum, toSlices, planName } from "./logic";
+import { mean, mediumName, platformName, shareOf, sourceName, sum, toSlices, planName } from "./logic";
 import { Grid, useDays } from "./shared";
+
+type SourceRow = AdminOverview["signupSources"][number];
+
+const SOURCE_COLUMNS: Column<SourceRow>[] = [
+	{ key: "source", header: "Source", render: (r) => <span className="font-medium">{sourceName(r.source)}</span>, sort: (r) => r.source },
+	{ key: "medium", header: "Kind", render: (r) => <span className="text-muted-foreground">{mediumName(r.medium)}</span>, sort: (r) => r.medium },
+	{ key: "signups", header: "Sign-ups", align: "right", render: (r) => int(r.signups), sort: (r) => r.signups },
+	{ key: "activated", header: "Finished a section", align: "right", render: (r) => `${int(r.activated)} (${pct(shareOf(r.activated, r.signups))})`, sort: (r) => r.activated },
+	{ key: "paying", header: "Paying now", align: "right", render: (r) => `${int(r.paying)} (${pct(shareOf(r.paying, r.signups))})`, sort: (r) => r.paying },
+];
 
 function Body() {
 	const days = useDays();
@@ -40,6 +51,16 @@ function Body() {
 								</StatList>
 							</Card>
 						</Grid>
+						<Card>
+							<CardTitle hint="Which channels bring learners who stay and pay">Where sign-ups come from</CardTitle>
+							<DataTable
+								columns={SOURCE_COLUMNS}
+								rows={o.signupSources ?? []}
+								rowKey={(r) => `${r.source}|${r.medium}`}
+								initialSort={{ key: "signups", dir: "desc" }}
+								empty={<EmptyState title="No sign-ups in this range">Sources show up here as people join from the web.</EmptyState>}
+							/>
+						</Card>
 						<Grid>
 							<Card>
 								<CardTitle hint={`${int(sum(o.signups))} in total`}>Sign-ups</CardTitle>

@@ -330,6 +330,12 @@ export interface AdminOverview {
 	activationRate: number;
 	planMix: Record<string, number>;
 	platforms: Record<string, number>;
+	/**
+	 * Where the range's sign-ups came from, most first. For each source: how many signed up,
+	 * how many of those have finished a section, and how many pay today. "unknown" is a sign-up
+	 * with no source noted (the phone app, or a browser that blocks cookies).
+	 */
+	signupSources: Array<{ source: string; medium: string; signups: number; activated: number; paying: number }>;
 }
 
 export interface AdminRetention {

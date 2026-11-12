@@ -4,6 +4,7 @@ import type { Platform } from "@renfy/core/contract";
 /** The product analytics the admin app reads. Written by the server at meaningful moments. */
 export type EventName =
 	| "signed_up"
+	| "email_confirmed"
 	| "onboarding_completed"
 	| "track_added"
 	| "set_started"

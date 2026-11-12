@@ -1,8 +1,10 @@
 import type { PublicConfig } from "@renfy/core/contract";
 import { PRICING_QUESTIONS, bestYearlySavingPercent, yearlyPerMonth, yearlySaving, type PlanFact } from "@renfy/core/pricing";
+import { appLd, breadcrumbLd, faqLd } from "@/lib/structured-data";
 import { SiteFrame } from "./chrome";
 import { primaryCta, safeSourceUrl, type Cta } from "./config";
 import { INCLUDED } from "./data";
+import { JsonLd } from "./json-ld";
 import { PlanButton } from "./plan-button";
 
 function PlanCard({ p, cta }: { p: PlanFact; cta: Cta }) {
@@ -59,6 +61,16 @@ export function Pricing({ config }: { config: PublicConfig }) {
 	const saving = bestYearlySavingPercent(plans);
 	return (
 		<SiteFrame config={config} page="pricing">
+			<JsonLd
+				data={[
+					breadcrumbLd([
+						{ name: "Renfy", path: "/" },
+						{ name: "Pricing", path: "/pricing" },
+					]),
+					appLd(plans, true),
+					faqLd(PRICING_QUESTIONS),
+				]}
+			/>
 			<main className="pp">
 				<div className="wrap">
 					<header className="pp-head">
