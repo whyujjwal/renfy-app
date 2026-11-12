@@ -21,7 +21,9 @@ import { chatMessages, chats, sectionReviews, type Chat } from "@renfy/db";
 import { jsonError, platformOf, validate, type AppEnv } from "../http.ts";
 import { nowOf } from "../lib/deps.ts";
 import { track } from "../lib/events.ts";
+import { graphContextText, pickContext, pickedTitle } from "@renfy/core/graph";
 import { admit } from "../services/budget.ts";
+import { loadGraph } from "../services/graph/store.ts";
 import { loadLearner, saveSectionUpdate } from "../services/learner.ts";
 import { openingFor } from "../services/tutor/opening.ts";
 import { finishReview } from "../services/tutor/review.ts";
@@ -98,7 +100,15 @@ router.post("/chats", validate(StartChatBody), async (c) => {
 	}
 	const sectionView = track_ && sectionKey ? track_.view.chapters.flatMap((ch) => ch.sections).find((s) => s.id === sectionKey) : undefined;
 	if (body.purpose === "review" && !sectionView?.done) return jsonError(c, 400, "Finish this section before you review it");
-	if (body.purpose === "free" && !body.topic?.trim() && !section) return jsonError(c, 400, "Say what you want to work on");
+	if (body.nodeIds && body.purpose !== "free") return jsonError(c, 400, "Ideas from your graph can only start a free session");
+	if (body.purpose === "free" && !body.topic?.trim() && !section && !body.nodeIds) return jsonError(c, 400, "Say what you want to work on");
+
+	// Ideas picked in the learner's own knowledge graph. Another learner's ids are simply not found.
+	let picked: ReturnType<typeof pickContext> | null = null;
+	if (body.nodeIds) {
+		picked = pickContext(await loadGraph(db, user.id), body.nodeIds);
+		if (picked.picks.length === 0) return jsonError(c, 404, "Those ideas are not in your graph");
+	}
 
 	// Starting something new is refused once the budget is used (a lesson already under way may finish).
 	const admission = await admit(db, env, user.id, "turn", {}, now);
@@ -108,15 +118,18 @@ router.post("/chats", validate(StartChatBody), async (c) => {
 	const practising = purpose === "free" && body.kind === "practice";
 	const agent: TutorAgent = purpose === "review" || purpose === "workout" || practising ? "practitioner" : "prober";
 	const withTakeaway = section ? { ...section, ...(sectionView?.takeaway ? { takeaway: sectionView.takeaway } : {}) } : null;
+	const topicWords = body.topic?.trim() || (picked ? picked.picks.map((p) => p.name).join(", ") : undefined);
 	const opening = practising
 		? section
 			? openingFor("workout", track_!.definition, withTakeaway, undefined)
-			: openingFor("free", null, null, body.topic, true)
+			: openingFor("free", null, null, topicWords, true)
 		: purpose === "free" && section
 			? openingFor("lesson", track_!.definition, withTakeaway, undefined)
-			: openingFor(purpose, track_?.definition ?? null, withTakeaway, body.topic);
+			: openingFor(purpose, track_?.definition ?? null, withTakeaway, topicWords);
 	const topic = body.topic?.trim();
 	const text = purpose === "free" && section && topic ? `${opening.text} What I want from it: ${topic}` : opening.text;
+	const title = picked && !body.topic?.trim() ? pickedTitle(practising ? "Practice: " : "", picked.picks) : opening.title;
+	const openingContent = [{ type: "text", text }, ...(picked ? [{ type: "text", text: graphContextText(picked.picks, picked.chains) }] : [])];
 
 	const chatId = crypto.randomUUID();
 	await db.transaction(async (tx) => {
@@ -127,7 +140,7 @@ router.post("/chats", validate(StartChatBody), async (c) => {
 			sectionKey,
 			purpose,
 			agent,
-			title: opening.title,
+			title,
 			lastLearnerAt: now,
 			createdAt: now,
 			updatedAt: now,
@@ -137,8 +150,8 @@ router.post("/chats", validate(StartChatBody), async (c) => {
 			chatId,
 			seq: 1,
 			role: "user",
-			content: [{ type: "text", text }],
-			meta: { kind: "opening" },
+			content: openingContent,
+			meta: picked ? { kind: "opening", graphContext: { propositions: picked.picks, chains: picked.chains } } : { kind: "opening" },
 			createdAt: now,
 		});
 	});
@@ -183,7 +196,8 @@ router.get("/chats/:id", async (c) => {
 	}
 
 	const running = chat.running && !!chat.runningSince && nowOf(deps).getTime() - chat.runningSince.getTime() <= STALE_RUNNING_MS;
-	const view: ChatView = { ...summaryOf(chat), agent: chat.agent as TutorAgent, running, items, pending, review, section };
+	const graphContext = messages[0]?.meta?.graphContext ?? null;
+	const view: ChatView = { ...summaryOf(chat), agent: chat.agent as TutorAgent, running, items, pending, review, section, graphContext };
 	return c.json(view);
 });
 

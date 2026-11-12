@@ -44,6 +44,8 @@ export type MessageMeta = {
 	pendingResults?: Array<{ tool_use_id: string; content: string; is_error?: boolean }>;
 	/** The learner typed instead of answering the open question. */
 	typed?: boolean;
+	/** The ideas a session was started from, picked in the knowledge graph. */
+	graphContext?: { propositions: Array<{ id: string; name: string; statement: string }>; chains: string[] };
 };
 
 export interface StoredMessage {

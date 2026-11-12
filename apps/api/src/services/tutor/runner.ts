@@ -13,6 +13,8 @@ import { chats, subscriptions, type Chat } from "@renfy/db";
 import { nowOf, type AppDeps } from "../../lib/deps.ts";
 import { track } from "../../lib/events.ts";
 import { admit } from "../budget.ts";
+import { maybeQueueAfterTurn } from "../graph/job.ts";
+import { checkTargets, GRAPH_TOOL_AGENTS, GRAPH_TOOL_NAMES, graphToolDefs, graphToolsOn, runGraphTool } from "../graph/tools.ts";
 import { recordUsage } from "../metering.ts";
 import { ownKeyFor } from "../own-key.ts";
 import { parsePlan, type Plan } from "./plan.ts";
@@ -296,6 +298,10 @@ export async function runTurn(deps: AppDeps, args: RunArgs): Promise<void> {
 		}
 	};
 
+	// The learner's graph tools, for the agents that get them.
+	const graphOn = await graphToolsOn(db, args.userId).catch(() => false);
+	const graphTools = (a: TutorAgent) => (graphOn && GRAPH_TOOL_AGENTS.has(a) ? graphToolDefs : []);
+
 	try {
 		for (let step = 0; step < MAX_STEPS; step++) {
 			emit({ type: "status", status: "thinking" });
@@ -304,7 +310,7 @@ export async function runTurn(deps: AppDeps, args: RunArgs): Promise<void> {
 				model: env.TUTOR_MODEL,
 				max_tokens: 16000,
 				system: [{ type: "text", text: systemPrompt(agent), cache_control: { type: "ephemeral" } }],
-				tools: toolsFor(agent),
+				tools: [...toolsFor(agent), ...graphTools(agent)],
 				tool_choice: { type: "auto", disable_parallel_tool_use: true },
 				messages: history.map((m) => ({ role: m.role, content: m.content })),
 				output_config: { effort: env.TUTOR_EFFORT },
@@ -376,7 +382,7 @@ export async function runTurn(deps: AppDeps, args: RunArgs): Promise<void> {
 
 			// Run every client tool call. Question tools are checked here and answered by the learner.
 			const results: Array<{ tool_use_id: string; content: string; is_error?: boolean }> = [];
-			const allowed = clientToolNames(agent);
+			const allowed = new Set([...clientToolNames(agent), ...graphTools(agent).map((t) => t.name)]);
 			const before = history.slice(0, -1);
 			const open = openProblem(before);
 			let question: Block | null = null;
@@ -395,7 +401,7 @@ export async function runTurn(deps: AppDeps, args: RunArgs): Promise<void> {
 						refuse("Ask one question at a time. Ask this one after he has answered.");
 						continue;
 					}
-					const problem = checkQuestion(name, input, plan, open !== null);
+					const problem = checkQuestion(name, input, plan, open !== null) ?? (name === "problem" && graphOn ? await checkTargets(db, args.userId, input.target) : null);
 					if (problem) {
 						refuse(problem);
 						continue;
@@ -405,6 +411,11 @@ export async function runTurn(deps: AppDeps, args: RunArgs): Promise<void> {
 						await db.update(chats).set({ plan }).where(eq(chats.id, chat.id));
 					}
 					question = use;
+					continue;
+				}
+				if (GRAPH_TOOL_NAMES.has(name)) {
+					const out = await runGraphTool(db, args.userId, name, input);
+					results.push({ tool_use_id: id, content: out.content, ...(out.isError ? { is_error: true } : {}) });
 					continue;
 				}
 				if (name === "plan_init") {
@@ -460,6 +471,7 @@ export async function runTurn(deps: AppDeps, args: RunArgs): Promise<void> {
 		}
 		const view = toTranscript(history);
 		emit({ type: "done", agent, pending: view.pending });
+		void maybeQueueAfterTurn(deps, args.userId, chat.id);
 	} catch (err) {
 		console.error(`[tutor] turn in chat ${chat.id} failed:`, err instanceof Error ? err.message : err);
 		// If nothing of the model's answer was saved, take the learner's input back so they can send it again.
