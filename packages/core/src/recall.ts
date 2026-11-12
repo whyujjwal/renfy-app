@@ -47,6 +47,9 @@ export interface RecallCard {
 	due: string;
 	/** Days past its due day (0 when due today, negative when not due yet). */
 	overdue: number;
+	/** "card" for a flashcard (text is its front, answer its back). Left out for a takeaway. */
+	kind?: "card";
+	answer?: string;
 }
 
 /** What the Recall page and GET /api/recall hold. */
@@ -87,6 +90,9 @@ export function parseRecallState(raw: unknown): RecallState {
 }
 
 /** Days from `from` to `to` (both YYYY-MM-DD). */
+export function dayGap(from: string, to: string): number {
+	return daysBetween(from, to);
+}
 function daysBetween(from: string, to: string): number {
 	const [fy, fm, fd] = from.split("-").map(Number) as [number, number, number];
 	const [ty, tm, td] = to.split("-").map(Number) as [number, number, number];
