@@ -263,8 +263,9 @@ export function AttachComposer({
 							e.target.value = "";
 						}}
 					/>
-					<Button variant="ghost" size="sm" disabled={disabled} aria-label="Attach a picture or PDF" title="Attach a picture or PDF" className="size-10 px-0 md:size-8" onClick={() => input.current?.click()}>
+					<Button variant="ghost" size="sm" disabled={disabled} aria-label="Attach a picture or PDF" title="Attach a picture or PDF" onClick={() => input.current?.click()}>
 						<Paperclip aria-hidden="true" />
+						<span className="max-sm:hidden">Attach</span>
 					</Button>
 					<DrawButton drawing={drawing} disabled={disabled} />
 					<DictateButton disabled={disabled} onText={(spoken) => setText((cur) => joinDictation(cur, spoken))} />

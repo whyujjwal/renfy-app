@@ -5,6 +5,7 @@ import { Eraser, Pencil, Trash2, Undo2 } from "lucide-react";
 import type { TurnImage } from "@renfy/core/plugins";
 import { ERASER_RADIUS, eraseAt, exportPng, hasInk, paint, SHEET, undo, type Point, type Stroke } from "@/lib/drawing";
 import { cn } from "@/lib/cn";
+import { Button } from "@/components/ui";
 
 /** The learner's drawing for one place (a message box, a question, a problem). */
 export interface Drawing {
@@ -156,18 +157,20 @@ export function DrawingPad({ drawing, label = "Drawing" }: { drawing: Drawing; l
 /** The button that opens the pad. */
 export function DrawButton({ drawing, disabled }: { drawing: Drawing; disabled?: boolean }) {
 	return (
-		<button
-			type="button"
+		// The same quiet button as Attach and Dictate beside it; a drawing waiting to be sent turns it the primary colour.
+		<Button
+			variant="ghost"
+			size="sm"
 			disabled={disabled}
 			aria-expanded={drawing.open}
 			aria-label={drawing.open ? "Hide the drawing pad" : hasInk(drawing.strokes) ? "Show the drawing pad, you have a drawing" : "Draw an answer"}
 			title="Draw"
 			onClick={() => drawing.setOpen(!drawing.open)}
-			className={cn("inline-flex min-h-10 items-center gap-2 rounded-xl border border-input px-3.5 text-base hover:bg-accent disabled:opacity-50 md:min-h-9", hasInk(drawing.strokes) ? "border-primary text-primary" : "bg-card")}
+			className={cn(hasInk(drawing.strokes) && "text-primary", drawing.open && "bg-accent")}
 		>
-			<Pencil className="size-4" aria-hidden="true" />
+			<Pencil aria-hidden="true" />
 			{hasInk(drawing.strokes) ? "Drawing added" : "Draw"}
-		</button>
+		</Button>
 	);
 }
 
