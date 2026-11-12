@@ -3,6 +3,8 @@
 import { useEffect, useRef } from "react";
 import { Spinner, BudgetNotice, Button } from "@/components/ui";
 import { PageTitle } from "@/components/shell/top-bar";
+import { FindBar } from "@/components/workspace/session-find";
+import { SideQuestions } from "@/components/workspace/side-question";
 import { Composer, Dock, ProblemDock } from "./docks";
 import { LessonBar } from "./lesson-bar";
 import { betweenProblems, lessonTitle, pendingOf, type ProblemItem } from "./state";
@@ -71,9 +73,13 @@ export function ChatView({ chatId }: { chatId: string }) {
 	return (
 		<div className="flex min-h-[calc(100dvh-8.5rem)] flex-col md:min-h-[calc(100dvh-9.5rem)]">
 			<PageTitle title={lessonTitle(chat)} />
+			<FindBar />
 			<LessonBar chat={chat} items={items} busy={busy} />
+			<div className="mx-auto flex w-full max-w-3xl justify-end pt-2">
+				<SideQuestions chatId={chatId} />
+			</div>
 
-			<div className="mx-auto w-full max-w-3xl flex-1 space-y-5 pt-6">
+			<div data-find-scope className="mx-auto w-full max-w-3xl flex-1 space-y-5 pt-6">
 				<Transcript items={items} pending={pending} busy={busy} onAnswer={answer} />
 
 				{streaming ? (

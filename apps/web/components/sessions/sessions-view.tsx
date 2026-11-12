@@ -91,6 +91,17 @@ function Row({ chat, active, now, onRename, onDelete }: { chat: ChatSummary; act
 	const [ask, setAsk] = useState(false);
 	const id = useId();
 
+	// The rename shortcut renames the session that is open.
+	useEffect(() => {
+		if (!active) return;
+		const rename = () => {
+			setTitle(chat.title);
+			setEditing(true);
+		};
+		window.addEventListener(keyEventName("rename-session"), rename);
+		return () => window.removeEventListener(keyEventName("rename-session"), rename);
+	}, [active, chat.title]);
+
 	function save() {
 		const next = title.trim();
 		if (!next) {

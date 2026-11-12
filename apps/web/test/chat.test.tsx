@@ -14,6 +14,8 @@ import type { QuestionItem } from "@/components/chat/state";
 
 // Dictation has its own tests (dictation.test.tsx); these tests are about the chat itself.
 vi.mock("@/components/workspace/dictate-button", () => ({ DictateButton: () => null }));
+vi.mock("@/components/workspace/side-question", () => ({ SideQuestions: () => null }));
+vi.mock("@/components/workspace/session-find", () => ({ FindBar: () => null }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/chat/c1" }));
 
 afterEach(cleanup);
