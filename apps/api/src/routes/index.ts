@@ -23,6 +23,7 @@ import recall from "./recall.ts";
 import today from "./today.ts";
 import tracks from "./tracks.ts";
 import week from "./week.ts";
+import workspace from "./workspace.ts";
 
 export function createApiRoutes(): Hono<AppEnv> {
 	const api = new Hono<AppEnv>();
@@ -47,5 +48,6 @@ export function createApiRoutes(): Hono<AppEnv> {
 	api.route("/", profile);
 	api.route("/", billing);
 	api.route("/", admin);
+	api.route("/", workspace);
 	return api;
 }

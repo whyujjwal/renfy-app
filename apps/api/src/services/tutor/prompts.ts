@@ -40,3 +40,62 @@ export function systemPrompt(agent: TutorAgent): string {
 	}
 	return text;
 }
+
+// ------------------------------------------------------------------ per-learner wording (workspace restore)
+// A learner can replace the text of any fragment for their own sessions. The fragment list above stays the
+// one source of order; other agents adding a fragment to FILES get it listed and editable with no change here.
+
+/** "teacher/20-teaching.md" is "teacher:20-teaching"; "system.md" is "system". */
+export function fragmentKey(file: string): string {
+	return file.replace(/\.md$/, "").replace(/\//g, ":");
+}
+
+export interface PromptFragmentInfo {
+	key: string;
+	title: string;
+	agents: TutorAgent[];
+	text: string;
+}
+
+/** Every fragment any agent uses, in first-use order, with its default text and the agents that include it. */
+export function promptFragments(): PromptFragmentInfo[] {
+	const out = new Map<string, PromptFragmentInfo>();
+	for (const agent of ["prober", "teacher", "practitioner"] as const) {
+		for (const file of FILES[agent]) {
+			const key = fragmentKey(file);
+			const have = out.get(key);
+			if (have) have.agents.push(agent);
+			else out.set(key, { key, title: fragmentTitle(file), agents: [agent], text: read(file) });
+		}
+	}
+	return [...out.values()];
+}
+
+function fragmentTitle(file: string): string {
+	const name = file.replace(/\.md$/, "").split("/").pop()!;
+	if (name === "system") return "Base instructions";
+	const words = name.replace(/^\d+-/, "").replace(/-/g, " ");
+	return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** The default text of one fragment by key, or null when there is none. Used by other prompts that share a fragment. */
+export function defaultFragment(key: string): string | null {
+	const file = Object.values(FILES).flat().find((f) => fragmentKey(f) === key);
+	return file ? read(file) : null;
+}
+
+/**
+ * An agent's prompt with a learner's own wording swapped in, fragment by fragment. A fragment with no override
+ * keeps its default; an override that is empty leaves the fragment out. With no overrides this is exactly
+ * systemPrompt(agent).
+ */
+export function composePrompt(agent: TutorAgent, overrides: ReadonlyMap<string, string>): string {
+	if (overrides.size === 0) return systemPrompt(agent);
+	return FILES[agent]
+		.map((file) => {
+			const mine = overrides.get(fragmentKey(file));
+			return (mine ?? read(file)).trim();
+		})
+		.filter(Boolean)
+		.join("\n\n---\n\n");
+}

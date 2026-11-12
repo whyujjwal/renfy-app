@@ -15,8 +15,8 @@ import { track } from "../../lib/events.ts";
 import { admit } from "../budget.ts";
 import { recordUsage } from "../metering.ts";
 import { ownKeyFor } from "../own-key.ts";
+import { effectivePrompt } from "../workspace.ts";
 import { parsePlan, type Plan } from "./plan.ts";
-import { systemPrompt } from "./prompts.ts";
 import { simulatedClient, SIMULATED_MODEL } from "./simulated.ts";
 import { appendMessage, deleteMessage, loadChat, loadMessages, setMessageMeta } from "./store.ts";
 import { clientToolNames, GRADED_TOOLS, QUESTION_TOOLS, toolsFor } from "./tools.ts";
@@ -303,7 +303,7 @@ export async function runTurn(deps: AppDeps, args: RunArgs): Promise<void> {
 			const params = {
 				model: env.TUTOR_MODEL,
 				max_tokens: 16000,
-				system: [{ type: "text", text: systemPrompt(agent), cache_control: { type: "ephemeral" } }],
+				system: [{ type: "text", text: await effectivePrompt(db, args.userId, agent), cache_control: { type: "ephemeral" } }],
 				tools: toolsFor(agent),
 				tool_choice: { type: "auto", disable_parallel_tool_use: true },
 				messages: history.map((m) => ({ role: m.role, content: m.content })),
