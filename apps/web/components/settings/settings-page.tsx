@@ -8,6 +8,7 @@ import { cn } from "@/lib/cn";
 import { AccountSection } from "./account-section";
 import { AppearanceSection } from "./appearance-section";
 import { BillingSection } from "./billing-section";
+import { ConnectionsSection } from "./connections-section";
 import { DataSection } from "./data-section";
 import { SECTIONS, type SectionId } from "./helpers";
 import { ProfileSection } from "./profile-section";
@@ -20,6 +21,7 @@ const INTRO: Record<SectionId, string> = {
 	appearance: "Light, dark, or whatever your device uses.",
 	billing: "Your plan, your tutoring, and your own key.",
 	data: "Download a copy of what you have written.",
+	connections: "Bring your own AI: keys, models and web search.",
 };
 
 export function SettingsPage({ section }: { section: SectionId }) {
@@ -70,6 +72,8 @@ export function SettingsPage({ section }: { section: SectionId }) {
 						<AppearanceSection me={me.data} />
 					) : section === "billing" ? (
 						<BillingSection />
+					) : section === "connections" ? (
+						<ConnectionsSection />
 					) : (
 						<DataSection />
 					)}

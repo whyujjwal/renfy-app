@@ -22,6 +22,7 @@ function SendField({
 	rows,
 	onSend,
 	hint,
+	footer,
 }: {
 	label: string;
 	placeholder: string;
@@ -30,6 +31,7 @@ function SendField({
 	rows: number;
 	onSend: (text: string) => void;
 	hint?: string;
+	footer?: ReactNode;
 }) {
 	const [text, setText] = useState("");
 	const wrap = useRef<HTMLSpanElement>(null);
@@ -74,13 +76,14 @@ function SendField({
 					{button}
 				</Button>
 			</div>
+			{footer}
 		</form>
 	);
 }
 
 /** Free text to the tutor, when nothing is waiting for an answer. */
-export function Composer({ disabled, busyLabel, onSend }: { disabled: boolean; busyLabel?: string | null; onSend: (text: string) => void }) {
-	return <SendField label="Message the tutor" placeholder={busyLabel ?? "Ask a question, or say what you think."} button="Send" disabled={disabled} rows={2} onSend={onSend} />;
+export function Composer({ disabled, busyLabel, onSend, footer }: { disabled: boolean; busyLabel?: string | null; onSend: (text: string) => void; footer?: ReactNode }) {
+	return <SendField label="Message the tutor" placeholder={busyLabel ?? "Ask a question, or say what you think."} button="Send" disabled={disabled} rows={2} onSend={onSend} footer={footer} />;
 }
 
 /** Practice: the open problem, and a field for how you are thinking about it. */
