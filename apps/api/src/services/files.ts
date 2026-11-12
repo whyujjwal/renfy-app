@@ -95,7 +95,6 @@ async function withPdf<T>(bytes: Uint8Array, use: (doc: Awaited<ReturnType<PdfJs
 	const lib = await loadPdfJs();
 	const task = lib.getDocument({
 		data: new Uint8Array(bytes),
-		isEvalSupported: false,
 		useSystemFonts: false,
 		disableFontFace: true,
 		verbosity: 0,

@@ -5,6 +5,7 @@
 import type { QuestionOption, TranscriptItem } from "@renfy/core/contract";
 import { GRADED_TOOLS, QUESTION_TOOLS } from "./tools.ts";
 import { parsePlan } from "./plan.ts";
+import { isTeachingTool, teachingItem, type TranscriptContext } from "./teaching.ts";
 import type { Block, StoredMessage } from "./types.ts";
 
 const TOOL_LABEL = { probe: "probe", recall: "recall", quiz: "quiz", explain: "explain", ask_user_question: "ask" } as const;
@@ -64,7 +65,7 @@ export function openProblem(messages: readonly StoredMessage[]): { id: string; s
 	return open;
 }
 
-export function toTranscript(messages: readonly StoredMessage[]): { items: TranscriptItem[]; pending: string | null } {
+export function toTranscript(messages: readonly StoredMessage[], ctx?: TranscriptContext): { items: TranscriptItem[]; pending: string | null } {
 	const items: TranscriptItem[] = [];
 	const refused = refusedIds(messages);
 	const questionAt = new Map<string, number>();
@@ -108,6 +109,9 @@ export function toTranscript(messages: readonly StoredMessage[]): { items: Trans
 					problems.set(id, { statement: asString(input.statement), modelSolution: asString(input.modelSolution), mode });
 					openId = id;
 					items.push({ type: "problem", id, statement: asString(input.statement), mode, at: at(m), open: true });
+				} else if (isTeachingTool(name)) {
+					const shown = teachingItem(b, at(m), ctx);
+					if (shown) items.push(shown);
 				} else if (name === "conclude") {
 					const closed = openId ? problems.get(openId) : undefined;
 					if (openId) closeProblem(items, openId);
@@ -129,7 +133,7 @@ export function toTranscript(messages: readonly StoredMessage[]): { items: Trans
 		// A learner message.
 		const meta = m.meta;
 		const kind = meta?.kind;
-		if (kind === "opening" || kind === "handoff" || kind === "tool-result" || kind === "next") continue;
+		if (kind === "opening" || kind === "handoff" || kind === "tool-result" || kind === "next" || kind === "job-result") continue;
 		if (kind === "dismiss") {
 			const closed = openId ? problems.get(openId) : undefined;
 			if (openId) closeProblem(items, openId);
@@ -181,7 +185,8 @@ export function toTranscript(messages: readonly StoredMessage[]): { items: Trans
 				continue;
 			}
 		}
-		if (text) items.push({ type: "learner", id: `${m.id}:0`, text, at: at(m) });
+		const files = meta?.files ?? [];
+		if (text || files.length) items.push({ type: "learner", id: `${m.id}:0`, text, at: at(m), ...(files.length ? { files } : {}) });
 	}
 
 	// The plan shows where the lesson is: the latest node a question was about.

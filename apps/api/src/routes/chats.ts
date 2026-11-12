@@ -27,6 +27,7 @@ import { openingFor } from "../services/tutor/opening.ts";
 import { finishReview } from "../services/tutor/review.ts";
 import { prepareTurn, TutorError } from "../services/tutor/runner.ts";
 import { loadChat, loadMessages } from "../services/tutor/store.ts";
+import { transcriptContext } from "../services/tutor/teaching.ts";
 import { toTranscript } from "../services/tutor/transcript.ts";
 
 const router = new Hono<AppEnv>();
@@ -162,7 +163,7 @@ router.get("/chats/:id", async (c) => {
 	const chat = await loadChat(db, user.id, c.req.param("id"));
 	if (!chat) return jsonError(c, 404, "No such chat");
 	const messages = await loadMessages(db, chat.id);
-	const { items, pending } = toTranscript(messages);
+	const { items, pending } = toTranscript(messages, await transcriptContext(db, user.id, chat.id, messages));
 
 	let section: ChatView["section"] = null;
 	if (chat.trackId && chat.sectionKey) {
