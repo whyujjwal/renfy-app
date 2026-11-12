@@ -1,7 +1,7 @@
 // Screenshot a page for checking UI work.
 //   node scripts/shot.mjs <out.png> <url> [--w 390|1280] [--h 900] [--dark] [--full] [--cookie "name=value"] [--wait 800] [--click "css"]
-// Uses the system Chrome through puppeteer-core borrowed (read-only) from the old app's node_modules.
-import puppeteer from "/Users/ujjwalraj/Developer/renfy/app/node_modules/puppeteer-core/lib/puppeteer/puppeteer-core.js";
+// Uses the system Chrome through puppeteer-core.
+import puppeteer from "puppeteer-core";
 
 const a = process.argv.slice(2);
 const [out, url] = a;
