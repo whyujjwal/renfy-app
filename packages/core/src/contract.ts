@@ -10,6 +10,7 @@
  */
 import { z } from "zod";
 import type { PublicBudget, BudgetNotice } from "./budget.ts";
+import { CreateConnectDeviceBody, type ConnectDeviceView, type CreatedConnectDevice } from "./connect.ts";
 import type { CourseSummary, CourseView } from "./course.ts";
 import type { LibraryEntry } from "./course-library.ts";
 import type { LogEntry } from "./learning-log.ts";
@@ -491,6 +492,11 @@ export const endpoints = {
 	portal: e({ method: "POST", path: "/api/v1/billing/portal", res: res<{ url: string }>(), auth: "learner" }),
 	saveOwnKey: e({ method: "PUT", path: "/api/v1/billing/own-key", body: OwnKeyBody, res: res<BillingView>(), auth: "learner" }),
 	deleteOwnKey: e({ method: "DELETE", path: "/api/v1/billing/own-key", res: res<BillingView>(), auth: "learner" }),
+
+	// Renfy Connect: pairing a learner's own computer (the computer's own calls are in connect.ts, not here)
+	connectDevices: e({ method: "GET", path: "/api/v1/connect/devices", res: res<ConnectDeviceView[]>(), auth: "learner" }),
+	createConnectDevice: e({ method: "POST", path: "/api/v1/connect/devices", body: CreateConnectDeviceBody, res: res<CreatedConnectDevice>(), auth: "learner" }),
+	revokeConnectDevice: e({ method: "DELETE", path: "/api/v1/connect/devices/:id", res: res<{ ok: true }>(), auth: "learner" }),
 
 	// admin
 	adminOverview: e({ method: "GET", path: "/api/v1/admin/overview", res: res<AdminOverview>(), auth: "admin" }),
