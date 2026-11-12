@@ -92,7 +92,8 @@ function WarmupSet({ view, busy, onReview }: { view: TodayData; busy: (s: Course
 				{warmup.items.map(({ courseId, section }, i) => (
 					<li key={`${courseId}:${section.id}`} className="flex items-center gap-3 rounded-2xl border border-stage-line bg-card py-2 pl-4 pr-2">
 						<span className="min-w-0 flex-1">
-							<span className="block truncate text-lg font-medium">Review {sectionName(section)}</span>
+							{/* On a phone the title wraps to two lines; cut to "Review 1.2 Program S..." it said too little. */}
+							<span className="block text-lg font-medium leading-snug max-sm:line-clamp-2 sm:truncate">Review {sectionName(section)}</span>
 							<span className="block truncate text-sm text-muted-foreground">{courses[courseId]?.title}</span>
 						</span>
 						<Button size="sm" variant={i === 0 ? "default" : "secondary"} disabled={busy(section)} onClick={() => onReview(courseId, section)}>

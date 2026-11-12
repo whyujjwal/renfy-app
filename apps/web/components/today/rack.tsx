@@ -39,8 +39,9 @@ export function WorkoutRack({ sets, selected, onSelect, className }: { sets: rea
 									<span aria-hidden="true" className={cn("absolute bottom-0 left-1/2 h-4 w-[78%] max-w-40 -translate-x-1/2 rounded-[50%] border transition-colors", on ? "border-primary/40 bg-brand-soft" : "border-stage-line bg-secondary")} />
 								</span>
 								<span className={cn("mt-1 block font-display text-lg font-bold leading-tight transition-colors", on ? "text-primary" : set.state === "rest" ? "text-muted-foreground" : "text-foreground group-hover:text-primary")}>{set.title}</span>
-								<span className={cn("mt-0.5 flex items-center gap-1 px-1 text-sm leading-snug", set.state === "done" ? "font-medium text-success" : "text-muted-foreground")}>
-									{set.state === "done" ? <Check className="size-3.5" strokeWidth={3} aria-hidden="true" /> : null}
+								{/* The tick sits in the line of text, so on a narrow phone it stays beside "done today" and never hangs alone. */}
+								<span className={cn("mt-0.5 block text-pretty text-sm leading-snug", set.state === "done" ? "whitespace-nowrap font-medium text-success" : "text-muted-foreground")}>
+									{set.state === "done" ? <Check className="mr-1 inline-block size-3.5 align-[-2px]" strokeWidth={3} aria-hidden="true" /> : null}
 									{set.line}
 								</span>
 							</button>

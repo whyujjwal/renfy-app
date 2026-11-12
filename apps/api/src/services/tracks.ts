@@ -367,7 +367,8 @@ export async function todayPage(db: Db, state: LearnerState, now: Date): Promise
 			id: c.id,
 			title: c.title,
 			updatedAt: shift(c.updatedAt.toISOString()),
-			kind: c.purpose === "workout" || c.purpose === "review" ? "practice" : "teach",
+			// A session started with "Practise" from the sidebar has no track, but it is practice all the same.
+			kind: c.agent === "practitioner" || c.purpose === "workout" || c.purpose === "review" ? "practice" : "teach",
 			messageCount,
 			pendingQuestion: false,
 			pendingProblem: false,

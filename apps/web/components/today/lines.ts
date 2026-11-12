@@ -1,5 +1,6 @@
 import { trackColor, type TrackColorName } from "@renfy/tokens";
 import type { CourseSectionView, CourseSummary } from "@renfy/core/course";
+import { agoLabel } from "@renfy/core/sessions";
 import type { StreakSummary } from "@renfy/core/study";
 import type { EquipmentKind } from "@/components/ui/equipment";
 
@@ -45,17 +46,11 @@ export function workoutLine(minutes: number): string {
 	return `${text[0]!.toUpperCase()}${text.slice(1)} today.`;
 }
 
-/** "just now", "5m ago", "3h ago", "2d ago", then the date. */
+/** "just now", "5m ago", "3h ago", "2d ago", "1w ago", "2mo ago": how long ago a session was. */
 export function timeAgo(iso: string, now = new Date()): string {
-	const ms = now.getTime() - new Date(iso).getTime();
-	if (!Number.isFinite(ms) || ms < 60_000) return "just now";
-	const min = Math.floor(ms / 60_000);
-	if (min < 60) return `${min}m ago`;
-	const h = Math.floor(min / 60);
-	if (h < 24) return `${h}h ago`;
-	const d = Math.floor(h / 24);
-	if (d < 7) return `${d}d ago`;
-	return iso.slice(0, 10);
+	// The same labels as the sidebar's sessions list. Never a raw date.
+	if (!Number.isFinite(new Date(iso).getTime())) return "just now";
+	return agoLabel(iso, now);
 }
 
 /** The picture and colour that stand for a track, the same on every page. */

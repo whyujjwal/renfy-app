@@ -165,7 +165,8 @@ export async function studyContext(db: Db, userId: string, now: Date): Promise<S
 			const day = localDay(m.timestamp);
 			lastLearner.set(day, Math.max(lastLearner.get(day) ?? 0, m.timestamp));
 		}
-		const kind: SessionKind = c.purpose === "review" ? "review" : c.purpose === "workout" ? "practice" : "lesson";
+		// A free session with the practice tutor is practice too, not a lesson.
+		const kind: SessionKind = c.purpose === "review" ? "review" : c.purpose === "workout" || c.agent === "practitioner" ? "practice" : "lesson";
 		const found = c.trackId && c.sectionKey ? owner.get(`${c.trackId}:${c.sectionKey}`) : undefined;
 		const days = [...perDay.entries()].map(([day, minutes]) => {
 			// `at` is a wall-clock moment that Clock.shift() already registered, so the timeline can be put right again.

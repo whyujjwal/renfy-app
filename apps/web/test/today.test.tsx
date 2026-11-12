@@ -73,6 +73,10 @@ describe("Today copy helpers", () => {
 		expect(timeAgo("2026-11-12T11:30:00Z", now)).toBe("30m ago");
 		expect(timeAgo("2026-11-12T07:00:00Z", now)).toBe("5h ago");
 		expect(timeAgo("2026-11-10T12:00:00Z", now)).toBe("2d ago");
+		// Older sessions read the same way as the sidebar's list, never as a raw date like 2026-11-03.
+		expect(timeAgo("2026-11-03T12:00:00Z", now)).toBe("1w ago");
+		expect(timeAgo("2026-09-01T12:00:00Z", now)).toBe("2mo ago");
+		expect(timeAgo("not a date", now)).toBe("just now");
 	});
 });
 

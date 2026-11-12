@@ -98,6 +98,36 @@ describe("today", () => {
 		expect(today.streak.current).toBe(2);
 	});
 
+	it("counts a free practice session as practice, on Today and in Progress", async () => {
+		const t = await makeTestApp();
+		const me = await t.signUp();
+		await onboard(t, me.headers);
+		// A session the learner started from the sidebar with "Practise": no track, the practice tutor.
+		await t.db.insert(chats).values({
+			id: "free-practice",
+			userId: me.userId,
+			purpose: "free",
+			agent: "practitioner",
+			title: "Practice: recursion",
+			createdAt: new Date("2026-03-11T12:05:00Z"),
+			updatedAt: new Date("2026-03-11T12:20:00Z"),
+		});
+		await t.db.insert(chatMessages).values([
+			{ id: "fp1", chatId: "free-practice", seq: 0, role: "user", content: [{ type: "text", text: "start" }], createdAt: new Date("2026-03-11T12:05:00Z") },
+			{ id: "fp2", chatId: "free-practice", seq: 1, role: "assistant", content: [{ type: "text", text: "Here is a problem." }], createdAt: new Date("2026-03-11T12:06:00Z") },
+			{ id: "fp3", chatId: "free-practice", seq: 2, role: "user", content: [{ type: "text", text: "my thinking" }], createdAt: new Date("2026-03-11T12:20:00Z") },
+		]);
+		t.setNow(new Date("2026-03-11T12:30:00Z"));
+
+		const today = await getToday(t, me.headers);
+		const shown = [today.continueSession, ...today.recent].find((s) => s?.id === "free-practice");
+		expect(shown?.kind).toBe("practice");
+
+		const progress = await t.json<{ timeline: Array<{ items: Array<{ id: string; kind: string; label: string }> }> }>(await t.request(`${V1}/progress`, { headers: me.headers }));
+		const item = progress.timeline.flatMap((d) => d.items).find((i) => i.id.startsWith("session:free-practice:"));
+		expect(item).toMatchObject({ kind: "practice", label: "Practice" });
+	});
+
 	it("counts learning-log time in the week", async () => {
 		const t = await makeTestApp();
 		const me = await t.signUp();
