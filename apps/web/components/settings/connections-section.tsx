@@ -68,7 +68,7 @@ function NotOnPlan() {
 				</Link>
 			}
 		>
-			On the Your own AI plan you bring a key from any provider, or use the AI on your own computer through My computer, pick the models, and Renfy puts no limit on your use. Your other plans use Renfy&apos;s Claude. On them the tutor keeps using Renfy&apos;s Claude, even when a computer is paired.
+			On the Your own AI plan the tutor runs on the models you choose: a key from any provider, or the AI on your own computer through My computer. Renfy puts no limit on your use. Other plans use Renfy&apos;s Claude, even when a computer is paired.
 		</EmptyState>
 	);
 }

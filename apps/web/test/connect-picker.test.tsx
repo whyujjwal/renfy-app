@@ -102,12 +102,12 @@ describe("Connections: My computer", () => {
 		expect(within(screen.getByRole("listbox")).queryByText(/GPT-5 on ChatGPT/)).toBeNull();
 	});
 
-	it("tells a learner on another plan that the tutor keeps using Renfy's Claude", async () => {
+	it("tells a learner on another plan that the tutor uses Renfy's Claude even with a computer paired", async () => {
 		const { wrap } = harness({ connections: () => view({ enabled: false, connections: [], computer: { connectionId: "computer:u1", paired: 1, online: true }, models: [] }) });
 		render(wrap(<ConnectionsSection />));
 		expect(await screen.findByText("Use your own AI")).toBeTruthy();
 		expect(screen.getByText(/My computer/)).toBeTruthy();
-		expect(screen.getByText(/keeps using Renfy&apos;s Claude|keeps using Renfy's Claude/)).toBeTruthy();
+		expect(screen.getByText(/Other plans use Renfy's Claude, even when a computer is paired/)).toBeTruthy();
 	});
 });
 

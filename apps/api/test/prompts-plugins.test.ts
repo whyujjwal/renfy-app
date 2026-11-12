@@ -18,6 +18,14 @@ describe("the built-in plugins' instructions", () => {
 		expect(composePrompt("practitioner", new Map([["plugins:coding-practice", "My own coding rules."]]))).toContain("My own coding rules.");
 	});
 
+	it("are listed in Settings under names a learner understands, not file names", () => {
+		const title = new Map(promptFragments().map((f) => [f.key, f.title]));
+		expect(title.get("prober:10-probe-doctrine")).toBe("Finding your level");
+		expect(title.get("shared:05-app")).toBe("About Renfy");
+		expect(title.get("plugins:coding-teacher")).toBe("Coding questions");
+		for (const t of title.values()) expect(t).not.toMatch(/doctrine|^App$|^Base$|^Rich code$/i);
+	});
+
 	it("leave the default prompt unchanged when nothing is reworded", () => {
 		expect(composePrompt("teacher", new Map())).toBe(systemPrompt("teacher"));
 	});
