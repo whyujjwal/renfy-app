@@ -29,7 +29,7 @@ import type { Block, MessageMeta, StoredMessage, TutorClient } from "./types.ts"
 
 export class TutorError extends Error {
 	constructor(
-		readonly status: 400 | 402 | 404 | 409 | 429,
+		readonly status: 400 | 402 | 404 | 409 | 429 | 503,
 		message: string,
 		readonly extra: { code?: string; notice?: BudgetNotice } = {},
 	) {

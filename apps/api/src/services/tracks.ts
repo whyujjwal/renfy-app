@@ -16,6 +16,7 @@ import type { OnboardingBody, ImportTrackBody } from "@renfy/core/contract";
 import type { LibraryEntry } from "@renfy/core/course-library";
 import { summarizeCourse, uniqueCourseCode, type CourseSummary, type CourseView } from "@renfy/core/course";
 import { buildNotebook } from "@renfy/core/notebook";
+import { flashcardRecallCards } from "@renfy/core/flashcards";
 import { buildRecallCards, dueCount } from "@renfy/core/recall";
 import { localDay } from "@renfy/core/study";
 import { estimateMinutesByDay } from "@renfy/core/study-time";
@@ -381,7 +382,7 @@ export async function todayPage(db: Db, state: LearnerState, now: Date): Promise
 	);
 
 	const items = buildNotebook({ courses, log: state.log }).items;
-	const recallDue = dueCount(buildRecallCards(items, state.recall, state.today));
+	const recallDue = dueCount([...buildRecallCards(items, state.recall, state.today), ...flashcardRecallCards(state.flashcards, state.recall, state.today)]);
 
 	const view = buildTodayView({
 		now: wallClockDate(now, tz),

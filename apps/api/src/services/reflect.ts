@@ -36,6 +36,7 @@ import {
 	type RecallAnswer,
 	type RecallCard,
 } from "@renfy/core/recall";
+import { flashcardRecallCards } from "@renfy/core/flashcards";
 import { localDay } from "@renfy/core/study";
 import { estimateMinutesByDay } from "@renfy/core/study-time";
 import { buildWeekReview, cleanReflection, resolveWeekStart, type WeekReview } from "@renfy/core/week-review";
@@ -194,7 +195,7 @@ export async function studyContext(db: Db, userId: string, now: Date): Promise<S
 
 function recallCardsOf(ctx: StudyContext): RecallCard[] {
 	const items = buildNotebook({ courses: ctx.courses, log: ctx.log }).items;
-	return buildRecallCards(items, ctx.state.recall, ctx.state.today);
+	return [...buildRecallCards(items, ctx.state.recall, ctx.state.today), ...flashcardRecallCards(ctx.state.flashcards, ctx.state.recall, ctx.state.today)];
 }
 
 export function recallViewOf(ctx: StudyContext): RecallView {

@@ -14,6 +14,8 @@ import type { CourseSummary, CourseView } from "./course.ts";
 import type { LibraryEntry } from "./course-library.ts";
 import type { LogEntry } from "./learning-log.ts";
 import type { NotebookView } from "./notebook.ts";
+import type { FlashcardList, FlashcardView } from "./flashcards.ts";
+import { BulkCardsBody, FlashcardBody, FlashcardPatch, GenerateCardsBody } from "./flashcards.ts";
 import { CodeRun, TurnImage } from "./plugins.ts";
 import type { PlanFact } from "./pricing.ts";
 import type { ProfileView, ProfileSettings, PublicProfile } from "./profile.ts";
@@ -182,6 +184,8 @@ export interface CodeSpec {
 	/** True when the tutor wrote JavaScript tests, which this browser can run. */
 	runnable: boolean;
 }
+
+export type { FlashcardList, FlashcardView } from "./flashcards.ts";
 
 export interface QuestionOption {
 	label: string;
@@ -527,6 +531,14 @@ export const endpoints = {
 	portal: e({ method: "POST", path: "/api/v1/billing/portal", res: res<{ url: string }>(), auth: "learner" }),
 	saveOwnKey: e({ method: "PUT", path: "/api/v1/billing/own-key", body: OwnKeyBody, res: res<BillingView>(), auth: "learner" }),
 	deleteOwnKey: e({ method: "DELETE", path: "/api/v1/billing/own-key", res: res<BillingView>(), auth: "learner" }),
+
+	// built-in plugins: flashcards (cards are Recall cards, so answering them is the recall endpoints)
+	flashcards: e({ method: "GET", path: "/api/v1/flashcards", res: res<FlashcardList>(), auth: "learner" }),
+	addFlashcard: e({ method: "POST", path: "/api/v1/flashcards", body: FlashcardBody, res: res<FlashcardView>(), auth: "learner" }),
+	addFlashcards: e({ method: "POST", path: "/api/v1/flashcards/bulk", body: BulkCardsBody, res: res<{ added: number }>(), auth: "learner" }),
+	generateFlashcards: e({ method: "POST", path: "/api/v1/flashcards/generate", body: GenerateCardsBody, res: res<{ cards: Array<{ front: string; back: string }> }>(), auth: "learner" }),
+	editFlashcard: e({ method: "PATCH", path: "/api/v1/flashcards/:id", body: FlashcardPatch, res: res<FlashcardView>(), auth: "learner" }),
+	deleteFlashcard: e({ method: "DELETE", path: "/api/v1/flashcards/:id", res: res<{ ok: true }>(), auth: "learner" }),
 
 	// admin
 	adminOverview: e({ method: "GET", path: "/api/v1/admin/overview", res: res<AdminOverview>(), auth: "admin" }),

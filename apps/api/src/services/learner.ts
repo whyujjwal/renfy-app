@@ -24,11 +24,13 @@ import {
 } from "@renfy/core/course";
 import type { StudySettingsDto } from "@renfy/core/contract";
 import type { LogEntry, LogKind } from "@renfy/core/learning-log";
+import type { Flashcard } from "@renfy/core/flashcards";
 import type { RecallState } from "@renfy/core/recall";
 import type { ReviewResult } from "@renfy/core/study";
 import {
 	chats,
 	learnerSettings,
+	flashcards,
 	learningLog,
 	publicProfiles,
 	recallCards,
@@ -66,6 +68,8 @@ export interface LearnerState {
 	chats: ChatSummaryRow[];
 	log: LogEntry[];
 	recall: RecallState;
+	/** Built-in plugin: the learner's flashcards. They are Recall cards too. */
+	flashcards: Flashcard[];
 	/** week (Monday, YYYY-MM-DD) -> text */
 	reflections: Map<string, string>;
 	profile: PublicProfileRow;
@@ -216,6 +220,10 @@ async function timeZoneOf(db: Db, userId: string): Promise<{ row: typeof user.$i
 
 // ---------------------------------------------------------------- the loader
 
+export function flashcardOf(r: typeof flashcards.$inferSelect): Flashcard {
+	return { id: r.id, front: r.front, back: r.back, source: r.source, day: r.day, createdAt: r.createdAt.toISOString() };
+}
+
 /** Everything the learning pages need about one learner, as of `now`. */
 export async function loadLearner(db: Db, userId: string, now: Date): Promise<LearnerState> {
 	const who = await timeZoneOf(db, userId);
@@ -223,7 +231,7 @@ export async function loadLearner(db: Db, userId: string, now: Date): Promise<Le
 	const { row: u, tz } = who;
 	const today = learnerToday(tz, now);
 
-	const [settingsRow, trackRows, progressRows, reviewRows, chatRows, logRows, recallRows, reflectionRows, profileRows] = await Promise.all([
+	const [settingsRow, trackRows, progressRows, reviewRows, chatRows, logRows, recallRows, reflectionRows, profileRows, cardRows] = await Promise.all([
 		db.select().from(learnerSettings).where(eq(learnerSettings.userId, userId)).limit(1),
 		db.select().from(tracks).where(eq(tracks.userId, userId)).orderBy(tracks.createdAt),
 		db.select().from(sectionProgress).where(eq(sectionProgress.userId, userId)),
@@ -233,6 +241,7 @@ export async function loadLearner(db: Db, userId: string, now: Date): Promise<Le
 		db.select().from(recallCards).where(eq(recallCards.userId, userId)),
 		db.select().from(weekReflections).where(eq(weekReflections.userId, userId)),
 		db.select().from(publicProfiles).where(eq(publicProfiles.userId, userId)).limit(1),
+		db.select().from(flashcards).where(eq(flashcards.userId, userId)).orderBy(desc(flashcards.createdAt)),
 	]);
 
 	const trackStates: LearnerState["tracks"] = [];
@@ -256,6 +265,7 @@ export async function loadLearner(db: Db, userId: string, now: Date): Promise<Le
 		chats: chatRows,
 		log: logRows.map(logEntryOf),
 		recall: { cards: recallRows.map((r) => ({ key: r.cardKey, step: r.step, due: r.due, lastAt: r.lastAt.toISOString() })) },
+		flashcards: cardRows.map(flashcardOf),
 		reflections: new Map(reflectionRows.map((r) => [r.week, r.text])),
 		profile: profileRows[0] ?? {
 			userId,
