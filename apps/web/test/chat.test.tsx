@@ -263,6 +263,17 @@ describe("ChatView", () => {
 		expect(streamTurn.mock.calls[0]![1]).toEqual({ type: "next" });
 	});
 
+	it("says a session could not be opened, in words that fit any session, and offers ways on", async () => {
+		mount({
+			chat: () => {
+				throw new Error("not found");
+			},
+		});
+		expect(await screen.findByRole("heading", { name: "We could not open this session" })).toBeTruthy();
+		expect(screen.getByRole("link", { name: "Go to Today" }).getAttribute("href")).toBe("/today");
+		expect(screen.getByRole("link", { name: "See your tracks" }).getAttribute("href")).toBe("/tracks");
+	});
+
 	it("puts an open problem in the dock, not the transcript", async () => {
 		const items: TranscriptItem[] = [{ type: "problem", id: "p1", statement: "Find x in 2x = 4.", mode: "recall", at, open: true }];
 		mount({ chat: () => chatView({ agent: "practitioner", purpose: "workout", items, pending: "p1" }) });

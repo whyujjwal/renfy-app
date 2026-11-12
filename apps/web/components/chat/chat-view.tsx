@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Spinner, BudgetNotice, Button } from "@/components/ui";
+import { Spinner, BudgetNotice, Button, LinkButton } from "@/components/ui";
+import { Equipment } from "@/components/ui/equipment";
 import { PageTitle } from "@/components/shell/top-bar";
 import { FindBar } from "@/components/workspace/session-find";
 import { SideQuestions } from "@/components/workspace/side-question";
@@ -59,9 +60,16 @@ export function ChatView({ chatId }: { chatId: string }) {
 	}
 	if (lesson.loadError || !chat) {
 		return (
-			<div className="mx-auto max-w-xl space-y-3 py-16 text-center">
-				<h1 className="text-2xl">We could not open this lesson</h1>
-				<p className="text-lg text-muted-foreground">It may have been deleted, or it may belong to another account.</p>
+			<div className="mx-auto flex max-w-md flex-col items-center px-2 py-16 text-center">
+				<Equipment kind="kettlebell-ghost" size={96} />
+				<h1 className="mt-5 text-balance text-[28px] leading-[1.15]">We could not open this session</h1>
+				<p className="mt-3 text-lg text-muted-foreground">It may have been deleted, or it may belong to another account.</p>
+				<div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+					<LinkButton href="/today">Go to Today</LinkButton>
+					<LinkButton href="/tracks" variant="secondary">
+						See your tracks
+					</LinkButton>
+				</div>
 			</div>
 		);
 	}
