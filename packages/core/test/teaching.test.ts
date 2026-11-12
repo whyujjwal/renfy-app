@@ -56,7 +56,7 @@ describe("demoSrcdoc", () => {
 	it("says why a page cannot be shown", () => {
 		assert.ok(demoProblem(""));
 		assert.ok(demoProblem("<p>no script</p>"));
-		assert.ok(demoProblem("<script>1</script>".padEnd(300_000, " ")));
+		assert.ok(demoProblem(`<script>1</script><!--${"x".repeat(300_000)}-->`));
 		assert.equal(demoProblem("<script>1</script>"), null);
 	});
 });
