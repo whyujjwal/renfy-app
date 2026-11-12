@@ -6,6 +6,7 @@ import { PageTitle } from "@/components/shell/top-bar";
 import { Composer, Dock, ProblemDock } from "./docks";
 import { LessonBar } from "./lesson-bar";
 import { betweenProblems, lessonTitle, pendingOf, type ProblemItem } from "./state";
+import { GraphContextCard } from "@/components/graph/graph-context-card";
 import { Transcript } from "./transcript";
 import type { TurnInput } from "./types";
 import { useLessonChat } from "./use-lesson-chat";
@@ -74,6 +75,7 @@ export function ChatView({ chatId }: { chatId: string }) {
 			<LessonBar chat={chat} items={items} busy={busy} />
 
 			<div className="mx-auto w-full max-w-3xl flex-1 space-y-5 pt-6">
+				{chat.graphContext ? <GraphContextCard data={chat.graphContext} /> : null}
 				<Transcript items={items} pending={pending} busy={busy} onAnswer={answer} />
 
 				{streaming ? (

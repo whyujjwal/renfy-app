@@ -4,7 +4,7 @@ import { useEffect, useId, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
-import { Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Pencil, Plus, Search, Trash2, Waypoints } from "lucide-react";
 import { useApi, useEndpoint, useMutate } from "@renfy/client/react";
 import type { BudgetNotice } from "@renfy/core/budget";
 import type { ChatSummary, FreeSessionKind } from "@renfy/core/contract";
@@ -12,6 +12,7 @@ import { agoLabel, filterSessions, freeSessionBody, SESSION_FILTERS, TOPIC_MAX, 
 import { cn } from "@/lib/cn";
 import { Button, Dialog, Input, Spinner, Textarea } from "@/components/ui";
 import { describeStartError, StartError } from "@/components/today/start-error";
+import { StartFromGraphDialog } from "@/components/graph/start-from-graph";
 
 type StartFailure = { message: string; notice: BudgetNotice | null };
 
@@ -195,6 +196,7 @@ export function SessionsList({
 	activeId,
 	now,
 	onNew,
+	onGraph,
 	onRename,
 	onDelete,
 }: {
@@ -206,6 +208,8 @@ export function SessionsList({
 	activeId: string | null;
 	now: Date;
 	onNew: () => void;
+	/** Start a session from ideas in the knowledge graph. The button shows only when this is given. */
+	onGraph?: () => void;
 	onRename: (id: string, title: string) => void;
 	onDelete: (id: string) => void;
 }) {
@@ -220,9 +224,16 @@ export function SessionsList({
 				<h2 id={`${id}-h`} className="text-sm font-medium text-muted-foreground">
 					Sessions
 				</h2>
-				<button type="button" aria-label="New session" onClick={onNew} className="flex size-9 items-center justify-center rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground max-md:size-10">
-					<Plus className="size-[18px]" aria-hidden="true" />
-				</button>
+				<div className="flex">
+					{onGraph ? (
+						<button type="button" aria-label="Start from your graph" title="Start from your graph" onClick={onGraph} className="flex size-9 items-center justify-center rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground max-md:size-10">
+							<Waypoints className="size-[18px]" aria-hidden="true" />
+						</button>
+					) : null}
+					<button type="button" aria-label="New session" title="New session" onClick={onNew} className="flex size-9 items-center justify-center rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground max-md:size-10">
+						<Plus className="size-[18px]" aria-hidden="true" />
+					</button>
+				</div>
 			</div>
 			<div className="relative">
 				<Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
@@ -295,6 +306,7 @@ export function SessionsPanel() {
 	const rename = useMutation(useMutate("renameChat", { invalidates: ["chats"] }));
 	const remove = useMutation(useMutate("deleteChat", { invalidates: ["chats"] }));
 	const [creating, setCreating] = useState(false);
+	const [fromGraph, setFromGraph] = useState(false);
 	const [starting, setStarting] = useState(false);
 	const [error, setError] = useState<StartFailure | null>(null);
 	const activeId = pathname.startsWith("/chat/") ? (pathname.slice("/chat/".length).split("/")[0] ?? null) : null;
@@ -342,12 +354,14 @@ export function SessionsPanel() {
 					setError(null);
 					setCreating(true);
 				}}
+				onGraph={() => setFromGraph(true)}
 				onRename={(id, title) => rename.mutate({ params: { id }, body: { title } })}
 				onDelete={(id) => {
 					remove.mutate({ params: { id } });
 					if (id === activeId) router.push("/today");
 				}}
 			/>
+			<StartFromGraphDialog open={fromGraph} onClose={() => setFromGraph(false)} />
 			<Dialog open={creating} onClose={() => setCreating(false)} title="New session">
 				<div className="mt-4">
 					<NewSession bare onStart={start} busy={starting} error={error} />

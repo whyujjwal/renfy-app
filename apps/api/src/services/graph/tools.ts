@@ -21,12 +21,14 @@ export const graphToolDefs = [
 		description:
 			"List the sessions in the learner's own knowledge graph: every chat or imported-notes file that taught it something, most recent first. Each line gives the session's name, its kind, how many ideas were first taught there, its dates and its id. Use the id with list_propositions. Read this before you probe, to see what the learner has already covered and when.",
 		strict: true,
+		eager_input_streaming: true,
 		input_schema: { type: "object", additionalProperties: false, properties: {}, required: [] },
 	},
 	{
 		name: "list_propositions",
 		description: "List the ideas first taught in one session of the learner's knowledge graph: what was covered there. Names and ids only, no statements.",
 		strict: true,
+		eager_input_streaming: true,
 		input_schema: {
 			type: "object",
 			additionalProperties: false,

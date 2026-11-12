@@ -1,4 +1,4 @@
-import { BookOpen, CalendarCheck, Layers, Library, Settings, TrendingUp, UserRound, type LucideIcon } from "lucide-react";
+import { BookOpen, CalendarCheck, Layers, Library, Settings, TrendingUp, UserRound, Waypoints, type LucideIcon } from "lucide-react";
 
 export interface NavItem {
 	href: string;
@@ -13,6 +13,7 @@ export const NAV: NavItem[] = [
 	{ href: "/notebook", label: "Notebook", icon: BookOpen },
 	{ href: "/recall", label: "Recall", icon: Layers },
 	{ href: "/profile", label: "Profile", icon: UserRound },
+	{ href: "/graph", label: "Knowledge graph", icon: Waypoints },
 ];
 
 export const SETTINGS_NAV: NavItem = { href: "/settings", label: "Settings", icon: Settings };
@@ -28,6 +29,7 @@ const TITLES: Record<string, string> = {
 	progress: "Progress",
 	week: "This week in review",
 	profile: "Profile",
+	graph: "Knowledge graph",
 	settings: "Settings",
 };
 
