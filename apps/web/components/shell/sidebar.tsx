@@ -20,7 +20,7 @@ function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
 			href={item.href}
 			aria-current={active ? "page" : undefined}
 			className={cn(
-				"flex min-h-10 items-center gap-3 rounded-xl px-3 text-base font-medium transition-colors",
+				"flex min-h-10 items-center gap-3 rounded-xl px-3 text-base font-medium transition-colors md:min-h-9",
 				active ? "bg-card text-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground",
 			)}
 		>
@@ -40,8 +40,8 @@ function SidebarBody({ name, onClose }: { name: string; onClose?: () => void }) 
 		router.replace("/sign-in");
 	}
 	return (
-		<div className="flex h-full flex-col px-3 pb-3 pt-4">
-			<div className="flex items-center justify-between px-2 pb-5">
+		<div className="flex h-full flex-col overflow-y-auto px-3 pb-3 pt-4">
+			<div className="flex items-center justify-between px-2 pb-4">
 				<Link href="/today" aria-label="Renfy, today">
 					<Wordmark />
 				</Link>
@@ -58,7 +58,8 @@ function SidebarBody({ name, onClose }: { name: string; onClose?: () => void }) 
 				))}
 			</nav>
 			<SessionsPanel />
-			<div className="mt-auto flex flex-col gap-1 pt-6">
+			{/* Pinned: on a short screen the nav and sessions scroll under it, so Settings and signing out stay in reach. */}
+			<div className="sticky bottom-0 -mx-3 mt-auto flex flex-col gap-1 bg-shell px-3 pt-4">
 				<NavLink item={BACKGROUND_NAV} pathname={pathname} />
 				<NavLink item={SETTINGS_NAV} pathname={pathname} />
 				<div className="mt-2 flex items-center gap-2 rounded-xl px-3 py-1.5">

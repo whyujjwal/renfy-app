@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
@@ -231,7 +231,7 @@ export function SessionsList({
 	const searching = query.trim() !== "";
 	const empty = sessionsEmptyLine(sessions.length, filter, searching);
 	return (
-		<section aria-labelledby={`${id}-h`} className="flex min-h-0 flex-1 flex-col gap-2 pt-5">
+		<section aria-labelledby={`${id}-h`} className="flex flex-1 flex-col gap-2 pt-4">
 			<div className="flex items-center justify-between pl-3 pr-1">
 				<h2 id={`${id}-h`} className="text-sm font-medium text-muted-foreground">
 					Sessions
@@ -270,7 +270,7 @@ export function SessionsList({
 			{shown.length === 0 ? (
 				<p className="px-3 py-2 text-sm text-muted-foreground">{empty}</p>
 			) : (
-				<ul className="-mx-1 min-h-0 flex-1 space-y-0.5 overflow-y-auto px-1">
+				<ul className="-mx-1 min-h-[7rem] flex-1 space-y-0.5 overflow-y-auto px-1">
 					{shown.map((c) => (
 						<Row key={c.id} chat={c} active={c.id === activeId} now={now} onRename={onRename} onDelete={setDoomed} />
 					))}
@@ -314,7 +314,8 @@ export function SessionsPanel() {
 	const [query, setQuery] = useState("");
 	const [filter, setFilter] = useState<SessionFilter>("all");
 	const word = useDebounced(query.trim());
-	const list = useEndpoint("chats", { query: { limit: 100, ...(word ? { q: word } : {}) } }, { placeholderData: (previous) => previous });
+	// Sessions also start from Today, a track or the welcome steps, so the list reads again when the window comes back into focus.
+	const list = useEndpoint("chats", { query: { limit: 100, ...(word ? { q: word } : {}) } }, { placeholderData: (previous) => previous, refetchOnWindowFocus: true });
 	const rename = useMutation(useMutate("renameChat", { invalidates: ["chats"] }));
 	const remove = useMutation(useMutate("deleteChat", { invalidates: ["chats"] }));
 	const [creating, setCreating] = useState(false);
@@ -322,6 +323,16 @@ export function SessionsPanel() {
 	const [starting, setStarting] = useState(false);
 	const [error, setError] = useState<StartFailure | null>(null);
 	const activeId = pathname.startsWith("/chat/") ? (pathname.slice("/chat/".length).split("/")[0] ?? null) : null;
+
+	// The open session was started somewhere else and is not listed yet: read the list again, once for that session.
+	const askedFor = useRef<string | null>(null);
+	const { data: listed, isFetching, refetch } = list;
+	useEffect(() => {
+		if (!activeId || word || !listed || isFetching || askedFor.current === activeId) return;
+		if (listed.some((c) => c.id === activeId)) return;
+		askedFor.current = activeId;
+		void refetch();
+	}, [activeId, word, listed, isFetching, refetch]);
 
 	// The shortcuts (and Search or jump to) ask this block to open its form or focus its search box.
 	useEffect(() => {

@@ -269,6 +269,21 @@ describe("the sidebar's sessions, with the server", () => {
 		expect(client.call.mock.calls.length).toBe(reads);
 	});
 
+	it("reads the list again, once, when the open session was started somewhere else", async () => {
+		nav.pathname = "/chat/fresh";
+		const fresh = chat({ id: "fresh", title: "JS 0.1: Introduction", purpose: "lesson", agent: "teacher", updatedAt: "2026-11-12T11:59:00Z" });
+		let reads = 0;
+		const client = panel((name) => {
+			if (name !== "chats") return { ok: true };
+			reads++;
+			return reads === 1 ? rows : [fresh, ...rows];
+		});
+		expect((await screen.findByRole("link", { name: /JS 0.1: Introduction/ })).getAttribute("aria-current")).toBe("page");
+		// A session that is still missing after that read (deleted, say) is not asked for again and again.
+		await new Promise((r) => setTimeout(r, 50));
+		expect(client.call.mock.calls.filter(([n]) => n === "chats")).toHaveLength(2);
+	});
+
 	it("searches on the server once typing pauses", async () => {
 		const client = panel((name, o) => (name === "chats" && (o?.query as { q?: string })?.q === "bayes" ? [rows[1]] : rows));
 		await screen.findByRole("link", { name: /How a transistor works/ });
