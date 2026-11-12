@@ -1,4 +1,4 @@
-import { BookOpen, CalendarCheck, Layers, Library, Settings, TrendingUp, UserRound, type LucideIcon } from "lucide-react";
+import { Bot, BookOpen, CalendarCheck, Layers, Library, Settings, TrendingUp, UserRound, type LucideIcon } from "lucide-react";
 
 export interface NavItem {
 	href: string;
@@ -15,6 +15,8 @@ export const NAV: NavItem[] = [
 	{ href: "/profile", label: "Profile", icon: UserRound },
 ];
 
+export const BACKGROUND_NAV: NavItem = { href: "/background", label: "Background agents", icon: Bot };
+
 export const SETTINGS_NAV: NavItem = { href: "/settings", label: "Settings", icon: Settings };
 
 /** Page titles for the top bar, by first path segment. */
@@ -29,6 +31,7 @@ const TITLES: Record<string, string> = {
 	week: "This week in review",
 	profile: "Profile",
 	settings: "Settings",
+	background: "Background agents",
 };
 
 /** The breadcrumb for a path: the section, then a page title set by the page when it has one. */
