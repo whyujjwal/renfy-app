@@ -176,6 +176,7 @@ function TodayBody({ today, name, budget }: { today: TodayData; name: string; bu
 			) : null}
 
 			{today.recallDue ? <RecallEntry due={today.recallDue} /> : null}
+			<SessionsEntry />
 
 			<Pressable
 				accessibilityRole="button"
@@ -204,6 +205,37 @@ function TodayBody({ today, name, budget }: { today: TodayData; name: string; bu
 			/>
 			<LogSheet visible={logOpen} onClose={() => setLogOpen(false)} />
 		</>
+	);
+}
+
+/** The way into free sessions and the list of every session, as the sidebar's Sessions block is on the web. */
+function SessionsEntry() {
+	const router = useRouter();
+	const { colors, radii } = useTheme();
+	return (
+		<Pressable
+			accessibilityRole="button"
+			onPress={() => router.push("/sessions")}
+			style={({ pressed }) => ({
+				flexDirection: "row",
+				alignItems: "center",
+				justifyContent: "space-between",
+				gap: 12,
+				minHeight: 56,
+				paddingHorizontal: 16,
+				paddingVertical: 10,
+				borderRadius: radii[2],
+				borderWidth: 1,
+				borderColor: colors.border,
+				backgroundColor: colors.card,
+				opacity: pressed ? 0.7 : 1,
+			})}
+		>
+			<Text variant="body" style={{ flex: 1 }}>
+				Sessions: start one on anything, or pick up an earlier one
+			</Text>
+			<ArrowRight size={20} color={colors.mutedForeground} />
+		</Pressable>
 	);
 }
 

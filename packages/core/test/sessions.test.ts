@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { ChatSummary } from "../src/contract.ts";
-import { agoLabel, filterSessions, freeSessionBody, kindLabel, SESSION_FILTERS } from "../src/sessions.ts";
+import { agoLabel, filterSessions, freeSessionBody, kindLabel, SESSION_FILTERS, sessionsEmptyLine } from "../src/sessions.ts";
 
 describe("what a session is called", () => {
 	it("says teach or practice for a free session, by who runs it", () => {
@@ -80,5 +80,15 @@ describe("the Teaching, Practice and All tabs", () => {
 	it("all keeps everything, in the order given", () => {
 		assert.deepEqual(filterSessions(all, "all").map((c) => c.id), ["lesson", "probe", "drill", "review", "workout"]);
 		assert.deepEqual(filterSessions([], "practice"), []);
+	});
+});
+
+describe("what an empty list says", () => {
+	it("invites a first session, names the empty tab, or says a search found nothing", () => {
+		assert.equal(sessionsEmptyLine(0, "all", false), "No sessions yet. Press + to start one.");
+		assert.equal(sessionsEmptyLine(3, "practice", false), "No practice sessions yet.");
+		assert.equal(sessionsEmptyLine(3, "teaching", false), "No teaching sessions yet.");
+		assert.equal(sessionsEmptyLine(0, "all", true), "No sessions match.");
+		assert.equal(sessionsEmptyLine(4, "practice", true), "No sessions match.");
 	});
 });

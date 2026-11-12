@@ -47,3 +47,10 @@ export function agoLabel(iso: string, now: Date): string {
 	if (days < 365) return `${Math.floor(days / 30)}mo ago`;
 	return `${Math.floor(days / 365)}y ago`;
 }
+
+/** What an empty list says: a search found nothing, there are no sessions at all, or this tab has none. */
+export function sessionsEmptyLine(total: number, filter: SessionFilter, searching: boolean): string {
+	if (searching) return "No sessions match.";
+	if (total === 0) return "No sessions yet. Press + to start one.";
+	return `No ${filter} sessions yet.`;
+}

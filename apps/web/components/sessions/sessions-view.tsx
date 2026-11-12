@@ -8,7 +8,7 @@ import { Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useApi, useEndpoint, useMutate } from "@renfy/client/react";
 import type { BudgetNotice } from "@renfy/core/budget";
 import type { ChatSummary, FreeSessionKind } from "@renfy/core/contract";
-import { agoLabel, filterSessions, freeSessionBody, SESSION_FILTERS, TOPIC_MAX, type SessionFilter } from "@renfy/core/sessions";
+import { agoLabel, filterSessions, freeSessionBody, SESSION_FILTERS, sessionsEmptyLine, TOPIC_MAX, type SessionFilter } from "@renfy/core/sessions";
 import { cn } from "@/lib/cn";
 import { Button, Dialog, Input, Spinner, Textarea } from "@/components/ui";
 import { describeStartError, StartError } from "@/components/today/start-error";
@@ -213,7 +213,7 @@ export function SessionsList({
 	const id = useId();
 	const shown = filterSessions(sessions, filter);
 	const searching = query.trim() !== "";
-	const empty = searching ? "No sessions match." : sessions.length === 0 ? "No sessions yet. Press + to start one." : `No ${filter} sessions yet.`;
+	const empty = sessionsEmptyLine(sessions.length, filter, searching);
 	return (
 		<section aria-labelledby={`${id}-h`} className="flex min-h-0 flex-1 flex-col gap-2 pt-5">
 			<div className="flex items-center justify-between pl-3 pr-1">
