@@ -66,6 +66,9 @@ export function applyEvent(state: LiveChat, ev: TutorStreamEvent): LiveChat {
 			items[at] = ev.item;
 			return { ...state, items };
 		}
+		case "notice":
+			// The phone does not show the long-chat note yet.
+			return state;
 		case "done":
 			return { ...state, running: false, status: null, pending: ev.pending };
 		case "error":
