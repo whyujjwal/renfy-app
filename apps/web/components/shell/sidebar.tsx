@@ -7,6 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { LogOut, X } from "lucide-react";
 import { signOut } from "@/lib/auth-client";
 import { cn } from "@/lib/cn";
+import { SessionsPanel } from "@/components/sessions/sessions-view";
 import { Wordmark } from "./logo";
 import { isActive, NAV, SETTINGS_NAV, type NavItem } from "./nav";
 
@@ -54,6 +55,7 @@ function SidebarBody({ name, onClose }: { name: string; onClose?: () => void }) 
 					<NavLink key={item.href} item={item} pathname={pathname} />
 				))}
 			</nav>
+			<SessionsPanel />
 			<div className="mt-auto flex flex-col gap-1 pt-6">
 				<NavLink item={SETTINGS_NAV} pathname={pathname} />
 				<div className="mt-2 flex items-center gap-2 rounded-xl px-3 py-1.5">

@@ -83,6 +83,16 @@ The design that keeps them: a small program, Renfy Connect, that the learner run
 
 Prompt-override editor, per-model thinking and cache controls, session find, the context and cost stats row, demo artifacts and annotated-image visuals (they need a headless browser), PDF tools, keyboard shortcuts and rebinding, and the appearance extras (background colour, reading font, heading weight). All can come back after the six steps above, in the owner's order.
 
+## Where things go: the old app's own screenshots
+
+The owner pointed at the landing-page screenshots (`apps/web/public/site/app-today-light.webp`, `app-finish-light.webp`, `app-tracks-light.webp`). They show where the old app put each feature, and the restored ones follow it:
+
+- **Sessions are a block in the sidebar**, under the menu: a heading with a "+" (new session) and a second icon beside it (start from the graph), a "Search sessions" box, tabs **Teaching / Practice / All**, then each session as a title and "1d ago". Not a page of its own. (Step 1 was first built as a page and was rebuilt to this.)
+- **Knowledge graph** is a menu item after Profile (step 3). The icon beside "+" opens the graph composer (step 4).
+- **Background agents** sits at the bottom of the sidebar, above Settings (step 5).
+- **"Search or jump to"** is a search box at the top of the sidebar: one box to find a page, track or session. Cut by the rewrite too; to restore after step 1.
+- **Under the message box** in a chat: a **Dictate** button (step 5), a model chip and a thinking-level chip (step 2 and the "also cut" list), and a small context row.
+
 ## Settled after the first review (Claude's calls; tell me if one is wrong)
 
 A fresh reader of this plan asked seven questions. These are the answers I am building to.

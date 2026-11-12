@@ -119,8 +119,14 @@ export const ChatPurposes = ["lesson", "review", "workout", "free"] as const;
 export type ChatPurpose = (typeof ChatPurposes)[number];
 export type TutorAgent = "prober" | "teacher" | "practitioner";
 
+/** What a free session is for: to be taught something, or to practise it with problems. */
+export const FreeSessionKinds = ["teach", "practice"] as const;
+export type FreeSessionKind = (typeof FreeSessionKinds)[number];
+
 export const StartChatBody = z.object({
 	purpose: z.enum(ChatPurposes),
+	/** Free sessions only: teach (the default) or practice. Ignored for a lesson, review or workout. */
+	kind: z.enum(FreeSessionKinds).optional(),
 	trackId: z.string().max(80).optional(),
 	sectionKey: z.string().max(40).optional(),
 	/** Reviews: how sure the learner is before starting (1..3), omitted when skipped. */
@@ -129,6 +135,9 @@ export const StartChatBody = z.object({
 	topic: z.string().trim().max(500).optional(),
 });
 export type StartChatBody = z.infer<typeof StartChatBody>;
+
+export const RenameChatBody = z.object({ title: z.string().trim().min(1).max(80) });
+export type RenameChatBody = z.infer<typeof RenameChatBody>;
 
 /** What the learner sends for one turn. */
 export const TurnInput = z.discriminatedUnion("type", [
@@ -199,6 +208,8 @@ export interface ChatSummary {
 	id: string;
 	title: string;
 	purpose: ChatPurpose;
+	/** Who runs the session: the prober and teacher teach, the practitioner sets problems. */
+	agent: TutorAgent;
 	trackId: string | null;
 	sectionKey: string | null;
 	updatedAt: string;
@@ -451,6 +462,7 @@ export const endpoints = {
 	chats: e({ method: "GET", path: "/api/v1/chats", res: res<ChatSummary[]>(), auth: "learner" }),
 	startChat: e({ method: "POST", path: "/api/v1/chats", body: StartChatBody, res: res<{ chatId: string }>(), auth: "learner" }),
 	chat: e({ method: "GET", path: "/api/v1/chats/:id", res: res<ChatView>(), auth: "learner" }),
+	renameChat: e({ method: "PATCH", path: "/api/v1/chats/:id", body: RenameChatBody, res: res<ChatSummary>(), auth: "learner" }),
 	/** Streams TutorStreamEvent over SSE; use the client's streamTurn(), not call(). */
 	turn: e({ method: "POST", path: "/api/v1/chats/:id/turns", body: TurnInput, res: res<TutorStreamEvent>(), auth: "learner" }),
 	finishReview: e({ method: "POST", path: "/api/v1/chats/:id/finish-review", res: res<ReviewResultView>(), auth: "learner" }),
@@ -507,7 +519,7 @@ export type ResOf<N extends EndpointName> = Endpoints[N]["res"];
  * Query strings the GET endpoints accept (all optional):
  *   week          ?of=YYYY-MM-DD
  *   notebook      ?q=text&track=<trackId>
- *   chats         ?limit=20
+ *   chats         ?limit=20&purpose=free&q=word-in-title
  *   admin*        ?days=30 (7..365)
  *   adminUsers    ?q=email-or-name&plan=steady&cursor=<opaque>
  */
@@ -516,7 +528,7 @@ export type QueryOf<N extends EndpointName> = N extends "week"
 	: N extends "notebook"
 		? { q?: string; track?: string }
 		: N extends "chats"
-			? { limit?: number }
+			? { limit?: number; purpose?: ChatPurpose; q?: string }
 			: N extends "adminUsers"
 				? { q?: string; plan?: string; cursor?: string }
 				: N extends "adminOverview" | "adminRetention" | "adminLearning" | "adminCosts"

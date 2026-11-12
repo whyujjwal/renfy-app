@@ -1,0 +1,358 @@
+"use client";
+
+import { useEffect, useId, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useMutation } from "@tanstack/react-query";
+import { Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { useApi, useEndpoint, useMutate } from "@renfy/client/react";
+import type { BudgetNotice } from "@renfy/core/budget";
+import type { ChatSummary, FreeSessionKind } from "@renfy/core/contract";
+import { agoLabel, filterSessions, freeSessionBody, SESSION_FILTERS, TOPIC_MAX, type SessionFilter } from "@renfy/core/sessions";
+import { cn } from "@/lib/cn";
+import { Button, Dialog, Input, Spinner, Textarea } from "@/components/ui";
+import { describeStartError, StartError } from "@/components/today/start-error";
+
+type StartFailure = { message: string; notice: BudgetNotice | null };
+
+/** Start a free session: teach me something, or practise it with problems. `bare` drops the card and heading, for use inside a dialog that has its own. */
+export function NewSession({ onStart, busy, error, bare = false }: { onStart: (kind: FreeSessionKind, topic: string) => void; busy: boolean; error: StartFailure | null; bare?: boolean }) {
+	const [kind, setKind] = useState<FreeSessionKind>("teach");
+	const [topic, setTopic] = useState("");
+	const [ask, setAsk] = useState(false);
+	const id = useId();
+
+	function submit(e: FormEvent) {
+		e.preventDefault();
+		if (busy) return;
+		const body = freeSessionBody(kind, topic);
+		if (!body) {
+			setAsk(true);
+			return;
+		}
+		onStart(kind, body.topic!);
+	}
+
+	return (
+		<form onSubmit={submit} className={cn("space-y-4", !bare && "rounded-3xl border border-border bg-card p-5 sm:p-6")}>
+			{bare ? null : <h2 className="text-xl">New session</h2>}
+			<div role="radiogroup" aria-label="What kind of session" className="flex flex-wrap gap-2">
+				{(
+					[
+						["teach", "Teach me"],
+						["practice", "Practise"],
+					] as const
+				).map(([value, label]) => (
+					<label
+						key={value}
+						className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-input px-4 text-base has-[:checked]:border-primary has-[:checked]:bg-brand-soft has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary"
+					>
+						<input type="radio" name={`kind-${id}`} value={value} checked={kind === value} onChange={() => setKind(value)} className="sr-only" />
+						{label}
+					</label>
+				))}
+			</div>
+			<div className="space-y-1.5">
+				<label htmlFor={`${id}-topic`} className="block text-base font-medium">
+					What do you want to work on?
+				</label>
+				<Textarea
+					id={`${id}-topic`}
+					rows={3}
+					maxLength={TOPIC_MAX}
+					value={topic}
+					placeholder="Why the sky is blue"
+					autoFocus={bare}
+					onChange={(e) => {
+						setTopic(e.target.value);
+						if (e.target.value.trim()) setAsk(false);
+					}}
+				/>
+				{ask ? (
+					<p role="alert" className="text-base text-destructive">
+						Say what you want to work on.
+					</p>
+				) : null}
+			</div>
+			{error ? <StartError message={error.message} notice={error.notice} /> : null}
+			<Button type="submit" size="lg" disabled={busy}>
+				{busy ? "Starting" : "Start session"}
+			</Button>
+		</form>
+	);
+}
+
+const FILTER_LABEL: Record<SessionFilter, string> = { teaching: "Teaching", practice: "Practice", all: "All" };
+
+function Row({ chat, active, now, onRename, onDelete }: { chat: ChatSummary; active: boolean; now: Date; onRename: (id: string, title: string) => void; onDelete: (chat: ChatSummary) => void }) {
+	const [editing, setEditing] = useState(false);
+	const [title, setTitle] = useState(chat.title);
+	const [ask, setAsk] = useState(false);
+	const id = useId();
+
+	function save() {
+		const next = title.trim();
+		if (!next) {
+			setAsk(true);
+			return;
+		}
+		setEditing(false);
+		setAsk(false);
+		if (next !== chat.title) onRename(chat.id, next);
+	}
+
+	function cancel() {
+		setEditing(false);
+		setAsk(false);
+		setTitle(chat.title);
+	}
+
+	if (editing) {
+		return (
+			<li className="space-y-2 rounded-xl bg-card px-3 py-2.5">
+				<label htmlFor={id} className="sr-only">
+					Session name
+				</label>
+				<Input
+					id={id}
+					autoFocus
+					maxLength={80}
+					value={title}
+					onChange={(e) => {
+						setTitle(e.target.value);
+						setAsk(false);
+					}}
+					onKeyDown={(e) => {
+						if (e.key === "Enter") {
+							e.preventDefault();
+							save();
+						} else if (e.key === "Escape") {
+							e.stopPropagation();
+							cancel();
+						}
+					}}
+				/>
+				{ask ? (
+					<p role="alert" className="text-sm text-destructive">
+						Give it a name.
+					</p>
+				) : null}
+				<div className="flex gap-2">
+					<Button size="sm" onClick={save}>
+						Save
+					</Button>
+					<Button size="sm" variant="ghost" onClick={cancel}>
+						Cancel
+					</Button>
+				</div>
+			</li>
+		);
+	}
+
+	return (
+		<li className="group relative">
+			<Link
+				href={`/chat/${chat.id}`}
+				aria-current={active ? "page" : undefined}
+				className={cn("block rounded-xl px-3 py-2 pr-[4.5rem] transition-colors", active ? "bg-card text-foreground" : "text-foreground hover:bg-accent")}
+			>
+				<span className="block truncate text-[15px] font-medium leading-snug" title={chat.title}>
+					{chat.title}
+				</span>
+				<span className="block text-xs text-muted-foreground" suppressHydrationWarning>
+					{agoLabel(chat.updatedAt, now)}
+				</span>
+			</Link>
+			<span className="absolute right-1 top-1.5 flex opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 max-md:opacity-100">
+				<button
+					type="button"
+					aria-label={`Rename ${chat.title}`}
+					onClick={() => setEditing(true)}
+					className="flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground max-md:size-10"
+				>
+					<Pencil className="size-4" aria-hidden="true" />
+				</button>
+				<button
+					type="button"
+					aria-label={`Delete ${chat.title}`}
+					onClick={() => onDelete(chat)}
+					className="flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground max-md:size-10"
+				>
+					<Trash2 className="size-4" aria-hidden="true" />
+				</button>
+			</span>
+		</li>
+	);
+}
+
+/** The sessions block for the sidebar: a plus, a search box, the Teaching, Practice and All tabs, then the list. Props in, markup out. */
+export function SessionsList({
+	sessions,
+	filter,
+	onFilter,
+	query,
+	onQuery,
+	activeId,
+	now,
+	onNew,
+	onRename,
+	onDelete,
+}: {
+	sessions: ChatSummary[];
+	filter: SessionFilter;
+	onFilter: (f: SessionFilter) => void;
+	query: string;
+	onQuery: (q: string) => void;
+	activeId: string | null;
+	now: Date;
+	onNew: () => void;
+	onRename: (id: string, title: string) => void;
+	onDelete: (id: string) => void;
+}) {
+	const [doomed, setDoomed] = useState<ChatSummary | null>(null);
+	const id = useId();
+	const shown = filterSessions(sessions, filter);
+	const searching = query.trim() !== "";
+	const empty = searching ? "No sessions match." : sessions.length === 0 ? "No sessions yet. Press + to start one." : `No ${filter} sessions yet.`;
+	return (
+		<section aria-labelledby={`${id}-h`} className="flex min-h-0 flex-1 flex-col gap-2 pt-5">
+			<div className="flex items-center justify-between pl-3 pr-1">
+				<h2 id={`${id}-h`} className="text-sm font-medium text-muted-foreground">
+					Sessions
+				</h2>
+				<button type="button" aria-label="New session" onClick={onNew} className="flex size-9 items-center justify-center rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground max-md:size-10">
+					<Plus className="size-[18px]" aria-hidden="true" />
+				</button>
+			</div>
+			<div className="relative">
+				<Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+				<label htmlFor={`${id}-q`} className="sr-only">
+					Search sessions
+				</label>
+				<Input id={`${id}-q`} type="search" value={query} placeholder="Search sessions" className="rounded-full pl-9" onChange={(e) => onQuery(e.target.value)} />
+			</div>
+			<div role="group" aria-label="Show" className="grid grid-cols-3 gap-1 rounded-full bg-secondary p-1">
+				{SESSION_FILTERS.map((f) => (
+					<button
+						key={f}
+						type="button"
+						aria-pressed={filter === f}
+						onClick={() => onFilter(f)}
+						className={cn("min-h-8 rounded-full px-2 text-sm font-medium transition-colors max-md:min-h-10", filter === f ? "bg-card text-foreground" : "text-muted-foreground hover:text-foreground")}
+					>
+						{FILTER_LABEL[f]}
+					</button>
+				))}
+			</div>
+			{shown.length === 0 ? (
+				<p className="px-3 py-2 text-sm text-muted-foreground">{empty}</p>
+			) : (
+				<ul className="-mx-1 min-h-0 flex-1 space-y-0.5 overflow-y-auto px-1">
+					{shown.map((c) => (
+						<Row key={c.id} chat={c} active={c.id === activeId} now={now} onRename={onRename} onDelete={setDoomed} />
+					))}
+				</ul>
+			)}
+			<Dialog open={doomed !== null} onClose={() => setDoomed(null)} title="Delete this session?" description={doomed ? `${doomed.title} and everything said in it will be deleted. This can't be undone.` : undefined}>
+				<div className="mt-5 flex justify-end gap-2">
+					<Button variant="secondary" onClick={() => setDoomed(null)}>
+						Cancel
+					</Button>
+					<Button
+						variant="destructive"
+						onClick={() => {
+							if (doomed) onDelete(doomed.id);
+							setDoomed(null);
+						}}
+					>
+						Delete session
+					</Button>
+				</div>
+			</Dialog>
+		</section>
+	);
+}
+
+/** Waits a moment after typing before it asks the server, so a search is one request and not one per letter. */
+function useDebounced<T>(value: T, ms = 250): T {
+	const [v, setV] = useState(value);
+	useEffect(() => {
+		const id = setTimeout(() => setV(value), ms);
+		return () => clearTimeout(id);
+	}, [value, ms]);
+	return v;
+}
+
+/** The sidebar's sessions, wired to the server. */
+export function SessionsPanel() {
+	const api = useApi();
+	const router = useRouter();
+	const pathname = usePathname();
+	const [query, setQuery] = useState("");
+	const [filter, setFilter] = useState<SessionFilter>("all");
+	const word = useDebounced(query.trim());
+	const list = useEndpoint("chats", { query: { limit: 100, ...(word ? { q: word } : {}) } }, { placeholderData: (previous) => previous });
+	const rename = useMutation(useMutate("renameChat", { invalidates: ["chats"] }));
+	const remove = useMutation(useMutate("deleteChat", { invalidates: ["chats"] }));
+	const [creating, setCreating] = useState(false);
+	const [starting, setStarting] = useState(false);
+	const [error, setError] = useState<StartFailure | null>(null);
+	const activeId = pathname.startsWith("/chat/") ? (pathname.slice("/chat/".length).split("/")[0] ?? null) : null;
+
+	async function start(kind: FreeSessionKind, topic: string) {
+		setStarting(true);
+		setError(null);
+		try {
+			const { chatId } = await api.call("startChat", { body: { purpose: "free", kind, topic } });
+			setCreating(false);
+			setStarting(false);
+			router.push(`/chat/${chatId}`);
+		} catch (e) {
+			setError(describeStartError(e));
+			setStarting(false);
+		}
+	}
+
+	if (list.isPending) {
+		return (
+			<div className="flex flex-1 justify-center pt-8">
+				<Spinner className="size-5" />
+			</div>
+		);
+	}
+	if (list.isError) {
+		return (
+			<p role="alert" className="px-3 pt-5 text-sm text-destructive">
+				Your sessions could not load.
+			</p>
+		);
+	}
+
+	return (
+		<>
+			<SessionsList
+				sessions={list.data}
+				filter={filter}
+				onFilter={setFilter}
+				query={query}
+				onQuery={setQuery}
+				activeId={activeId}
+				now={new Date()}
+				onNew={() => {
+					setError(null);
+					setCreating(true);
+				}}
+				onRename={(id, title) => rename.mutate({ params: { id }, body: { title } })}
+				onDelete={(id) => {
+					remove.mutate({ params: { id } });
+					if (id === activeId) router.push("/today");
+				}}
+			/>
+			<Dialog open={creating} onClose={() => setCreating(false)} title="New session">
+				<div className="mt-4">
+					<NewSession bare onStart={start} busy={starting} error={error} />
+				</div>
+			</Dialog>
+		</>
+	);
+}

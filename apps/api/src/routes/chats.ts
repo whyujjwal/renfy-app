@@ -2,11 +2,13 @@
  * The tutor routes: start a chat, read it, stream a turn, finish a review, delete.
  * Everything is scoped to the signed-in learner, so another learner's id is just "no such chat".
  */
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, ilike } from "drizzle-orm";
 import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import {
+	ChatPurposes,
+	RenameChatBody,
 	StartChatBody,
 	TurnInput,
 	type ChatPurpose,
@@ -36,6 +38,7 @@ function summaryOf(c: Chat): ChatSummary {
 		id: c.id,
 		title: c.title,
 		purpose: c.purpose as ChatPurpose,
+		agent: c.agent as TutorAgent,
 		trackId: c.trackId,
 		sectionKey: c.sectionKey,
 		updatedAt: c.updatedAt.toISOString(),
@@ -47,12 +50,26 @@ function fail(c: Parameters<typeof jsonError>[0], err: unknown) {
 	throw err;
 }
 
+/** LIKE treats backslash, percent and underscore as pattern characters; put a backslash in front of each so they match themselves. */
+function escapeLike(text: string): string {
+	return text.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+}
+
 router.get("/chats", async (c) => {
 	const { db } = c.get("deps");
 	const user = c.get("user");
 	const asked = Number(c.req.query("limit") ?? 20);
 	const limit = Number.isFinite(asked) ? Math.min(100, Math.max(1, Math.trunc(asked))) : 20;
-	const rows = await db.select().from(chats).where(eq(chats.userId, user.id)).orderBy(desc(chats.updatedAt)).limit(limit);
+	const purpose = c.req.query("purpose");
+	if (purpose !== undefined && !(ChatPurposes as readonly string[]).includes(purpose)) return jsonError(c, 400, "Unknown kind of session");
+	// A search word is text, not a pattern: LIKE's own characters are escaped, so "%" finds only a percent sign.
+	const word = c.req.query("q")?.trim().slice(0, 80);
+	const rows = await db
+		.select()
+		.from(chats)
+		.where(and(eq(chats.userId, user.id), purpose ? eq(chats.purpose, purpose) : undefined, word ? ilike(chats.title, `%${escapeLike(word)}%`) : undefined))
+		.orderBy(desc(chats.updatedAt))
+		.limit(limit);
 	return c.json(rows.map(summaryOf));
 });
 
@@ -88,11 +105,16 @@ router.post("/chats", validate(StartChatBody), async (c) => {
 	if (!admission.ok) return jsonError(c, 402, admission.notice.title, { code: admission.code, notice: admission.notice });
 
 	const purpose = body.purpose;
-	const agent: TutorAgent = purpose === "review" || purpose === "workout" ? "practitioner" : "prober";
-	const opening =
-		purpose === "free" && section
-			? openingFor("lesson", track_!.definition, { ...section, ...(sectionView?.takeaway ? { takeaway: sectionView.takeaway } : {}) }, undefined)
-			: openingFor(purpose, track_?.definition ?? null, section ? { ...section, ...(sectionView?.takeaway ? { takeaway: sectionView.takeaway } : {}) } : null, body.topic);
+	const practising = purpose === "free" && body.kind === "practice";
+	const agent: TutorAgent = purpose === "review" || purpose === "workout" || practising ? "practitioner" : "prober";
+	const withTakeaway = section ? { ...section, ...(sectionView?.takeaway ? { takeaway: sectionView.takeaway } : {}) } : null;
+	const opening = practising
+		? section
+			? openingFor("workout", track_!.definition, withTakeaway, undefined)
+			: openingFor("free", null, null, body.topic, true)
+		: purpose === "free" && section
+			? openingFor("lesson", track_!.definition, withTakeaway, undefined)
+			: openingFor(purpose, track_?.definition ?? null, withTakeaway, body.topic);
 	const topic = body.topic?.trim();
 	const text = purpose === "free" && section && topic ? `${opening.text} What I want from it: ${topic}` : opening.text;
 
@@ -126,7 +148,7 @@ router.post("/chats", validate(StartChatBody), async (c) => {
 	}
 	await track(db, {
 		userId: user.id,
-		name: purpose === "lesson" || purpose === "free" ? "lesson_started" : "set_started",
+		name: (purpose === "lesson" || purpose === "free") && !practising ? "lesson_started" : "set_started",
 		props: { purpose, trackId: track_?.row.id ?? null, chatId },
 		platform: platformOf(c),
 	});
@@ -225,6 +247,20 @@ router.post("/chats/:id/finish-review", async (c) => {
 	} catch (err) {
 		return fail(c, err);
 	}
+});
+
+router.patch("/chats/:id", validate(RenameChatBody), async (c) => {
+	const { db } = c.get("deps");
+	const user = c.get("user");
+	const [row] = await db
+		.select()
+		.from(chats)
+		.where(and(eq(chats.id, c.req.param("id")), eq(chats.userId, user.id)))
+		.limit(1);
+	if (!row) return jsonError(c, 404, "No such chat");
+	// Renaming is not activity: the session keeps its place in the list.
+	const [saved] = await db.update(chats).set({ title: c.req.valid("json").title, updatedAt: row.updatedAt }).where(eq(chats.id, row.id)).returning();
+	return c.json(summaryOf(saved!));
 });
 
 router.delete("/chats/:id", async (c) => {
