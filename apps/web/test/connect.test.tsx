@@ -4,7 +4,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ApiProvider } from "@renfy/client/react";
 import type { ConnectDeviceView } from "@renfy/core/connect";
 import { MyComputerSection } from "@/components/connect/my-computer-section";
-import { lastSeenText, setupCommands, summarize, tokenProblem } from "@/components/connect/model";
+import { lastSeenText, summarize } from "@renfy/core/connect-status";
+import { setupCommands, tokenProblem } from "@/components/connect/model";
 import { SECTIONS, sectionOf } from "@/components/settings/helpers";
 
 afterEach(cleanup);

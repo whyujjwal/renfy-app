@@ -5,7 +5,8 @@ import { useMutation } from "@tanstack/react-query";
 import { useEndpoint, useMutate } from "@renfy/client/react";
 import type { ThinkingLevel } from "@renfy/core/connections";
 import { ComputerOfflineNote } from "./computer-note";
-import { modelName, orderModels, THINKING_HELP, THINKING_WORDS, usageLines } from "./format";
+import { modelName, orderModels } from "@renfy/core/connections";
+import { THINKING_HELP, THINKING_WORDS, usageLines } from "./format";
 import { MenuButton, ModelRow, modelKey, SearchList } from "./menu";
 
 /**

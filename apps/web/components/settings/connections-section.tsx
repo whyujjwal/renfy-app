@@ -7,6 +7,8 @@ import { useEndpoint, useMutate } from "@renfy/client/react";
 import {
 	CACHE_RETENTIONS,
 	MODEL_SLOTS,
+	modelName,
+	orderModels,
 	PROVIDER_PRESETS,
 	SEARCH_ENGINES,
 	SLOT_META,
@@ -22,7 +24,7 @@ import {
 } from "@renfy/core/connections";
 import { Button, Chip, ChipButton, Dialog, EmptyState, Equipment, Field, Input, Spinner } from "@/components/ui";
 import { ComputerOfflineNote, COMPUTER_SETTINGS } from "@/components/models/computer-note";
-import { CACHE_OPTIONS, cacheWords, modelName, orderModels, THINKING_HELP, THINKING_WORDS } from "@/components/models/format";
+import { CACHE_OPTIONS, cacheWords, THINKING_HELP, THINKING_WORDS } from "@/components/models/format";
 import { MenuButton, ModelRow, modelKey, SearchList } from "@/components/models/menu";
 import { errorText } from "./helpers";
 import { Panel, Status } from "./ui";

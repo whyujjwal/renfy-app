@@ -330,3 +330,16 @@ export interface ChatUsageView {
 	/** Some calls had no price, so the dollars are a floor. */
 	partlyUnpriced: boolean;
 }
+
+// ------------------------------------------------------------------ reading the catalog
+
+/** Models in the order a picker lists them: saved providers as they were added, My computer last. */
+export function orderModels(models: readonly ModelEntry[]): ModelEntry[] {
+	const rank = (m: ModelEntry) => (m.provider === "computer" ? 1 : 0);
+	return models.map((m, i) => ({ m, i })).sort((a, b) => rank(a.m) - rank(b.m) || a.i - b.i).map((x) => x.m);
+}
+
+/** The words for a model in a button: its name, which for My computer says the subscription too. */
+export function modelName(models: readonly ModelEntry[] | undefined, connectionId: string, id: string): string {
+	return models?.find((m) => m.connectionId === connectionId && m.id === id)?.name ?? id;
+}

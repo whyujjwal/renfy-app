@@ -10,7 +10,8 @@ import { Button, Chip, Dialog, EmptyState, Equipment, Field, Input, Spinner } fr
 import { errorText } from "@/components/settings/helpers";
 import { Panel } from "@/components/settings/ui";
 import { CommandBlock } from "./command-block";
-import { lastSeenText, setupCommands, summarize, tokenProblem } from "./model";
+import { lastSeenText, summarize } from "@renfy/core/connect-status";
+import { setupCommands, tokenProblem } from "./model";
 
 export function MyComputerSection() {
 	const devices = useEndpoint("connectDevices", {}, { refetchInterval: 15_000 });
