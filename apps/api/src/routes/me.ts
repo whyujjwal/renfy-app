@@ -3,18 +3,35 @@ import { Hono } from "hono";
 import { UpdateSettingsBody, type Me } from "@renfy/core/contract";
 import {
 	chatMessages,
+	chatModels,
 	chats,
+	connectDevices,
+	dictationKeys,
+	flashcards,
+	graphChains,
+	graphNodes,
+	graphPositions,
+	graphSettings,
+	graphSources,
+	jobMeta,
+	learnerFiles,
 	learnerSettings,
 	learningLog,
+	modelConnections,
+	modelSlots,
+	promptOverrides,
 	publicProfiles,
 	recallCards,
+	searchKeys,
 	sectionProgress,
 	sectionReviews,
+	sideQuestions,
 	subscriptions,
 	trackDesigns,
 	tracks,
 	user,
 	weekReflections,
+	workspacePrefs,
 	type Db,
 } from "@renfy/db";
 import { jsonError, validate, type AppEnv } from "../http.ts";
@@ -104,6 +121,45 @@ router.delete("/me", async (c) => {
 	return c.json({ ok: true as const });
 });
 
+/**
+ * What the learner set up for their own AI, as they see it in Settings: providers, the models they
+ * picked, their computers. Never a key, its ciphertext or a device token; a key is named only by its
+ * last four characters, as on the screen.
+ */
+async function ownAiOf(db: Db, userId: string) {
+	const [connections, slots, search, pins, dictation, computers] = await Promise.all([
+		db.select().from(modelConnections).where(eq(modelConnections.userId, userId)),
+		db.select().from(modelSlots).where(eq(modelSlots.userId, userId)),
+		db.select({ engine: searchKeys.engine, last4: searchKeys.last4 }).from(searchKeys).where(eq(searchKeys.userId, userId)),
+		db.select({ chatId: chatModels.chatId, connectionId: chatModels.connectionId, model: chatModels.model, thinking: chatModels.thinking }).from(chatModels).where(eq(chatModels.userId, userId)),
+		db.select({ last4: dictationKeys.last4 }).from(dictationKeys).where(eq(dictationKeys.userId, userId)),
+		db.select().from(connectDevices).where(eq(connectDevices.userId, userId)),
+	]);
+	const slot = slots[0];
+	return {
+		connections: connections.map((c) => ({
+			id: c.id,
+			provider: c.provider,
+			label: c.label,
+			baseUrl: c.baseUrl,
+			models: c.models,
+			...(c.last4 ? { keyEndsIn: c.last4 } : {}),
+			createdAt: c.createdAt,
+		})),
+		models: slot
+			? {
+					strong: slot.strongModel ? { connectionId: slot.strongConnectionId, model: slot.strongModel, thinking: slot.strongThinking } : null,
+					cheap: slot.cheapModel ? { connectionId: slot.cheapConnectionId, model: slot.cheapModel } : null,
+					vision: slot.visionModel ? { connectionId: slot.visionConnectionId, model: slot.visionModel } : null,
+				}
+			: null,
+		chatModels: pins,
+		searchKey: search[0] ? { engine: search[0].engine, keyEndsIn: search[0].last4 } : null,
+		dictationKey: dictation[0] ? { keyEndsIn: dictation[0].last4 } : null,
+		computers: computers.map((d) => ({ id: d.id, name: d.name, createdAt: d.createdAt, lastUsedAt: d.lastUsedAt, revokedAt: d.revokedAt, providers: d.providers })),
+	};
+}
+
 /** The learner's own data as one JSON document: no passwords, keys, billing ids or usage rows. */
 async function exportOf(db: Db, userId: string): Promise<Record<string, unknown>> {
 	const [u] = await db.select().from(user).where(eq(user.id, userId)).limit(1);
@@ -122,6 +178,25 @@ async function exportOf(db: Db, userId: string): Promise<Record<string, unknown>
 		db.select().from(recallCards).where(eq(recallCards.userId, userId)),
 		db.select().from(weekReflections).where(eq(weekReflections.userId, userId)),
 	]);
+	const [cards, asides, ideas, chains, sources, positions, graphPrefs, files, work, prefs, wording, ownAi] = await Promise.all([
+		db.select().from(flashcards).where(eq(flashcards.userId, userId)),
+		db.select().from(sideQuestions).where(eq(sideQuestions.userId, userId)),
+		db.select().from(graphNodes).where(eq(graphNodes.userId, userId)),
+		db.select().from(graphChains).where(eq(graphChains.userId, userId)),
+		db.select().from(graphSources).where(eq(graphSources.userId, userId)),
+		db.select().from(graphPositions).where(eq(graphPositions.userId, userId)),
+		db.select().from(graphSettings).where(eq(graphSettings.userId, userId)),
+		// A file's contents are not put in this document (a learner may keep up to 200 MB of them): its name, kind and size are.
+		db
+			.select({ id: learnerFiles.id, name: learnerFiles.name, mime: learnerFiles.mime, kind: learnerFiles.kind, size: learnerFiles.size, width: learnerFiles.width, height: learnerFiles.height, pageCount: learnerFiles.pageCount, createdAt: learnerFiles.createdAt })
+			.from(learnerFiles)
+			.where(eq(learnerFiles.userId, userId)),
+		db.select().from(jobMeta).where(eq(jobMeta.userId, userId)),
+		db.select().from(workspacePrefs).where(eq(workspacePrefs.userId, userId)),
+		db.select().from(promptOverrides).where(eq(promptOverrides.userId, userId)),
+		ownAiOf(db, userId),
+	]);
+	const pref = prefs[0];
 	const p = plan[0];
 	return {
 		exportedAt: new Date().toISOString(),
@@ -138,6 +213,14 @@ async function exportOf(db: Db, userId: string): Promise<Record<string, unknown>
 		learningLog: log,
 		recallCards: recall,
 		weekReflections: reflections,
+		flashcards: cards,
+		sideQuestions: asides,
+		graph: { settings: graphPrefs[0] ?? null, ideas, arguments: chains, sources, positions: positions[0]?.positions ?? null },
+		files,
+		backgroundWork: work,
+		preferences: pref ? { keymap: pref.keymap, appearance: pref.appearance, dictationLanguage: pref.dictationLanguage, updatedAt: pref.updatedAt } : null,
+		tutorWording: wording.map((w) => ({ segment: w.segment, body: w.body, enabled: w.enabled, updatedAt: w.updatedAt })),
+		ownAi,
 	};
 }
 

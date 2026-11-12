@@ -35,7 +35,9 @@ export function DataSection() {
 			<div className="space-y-5">
 				<div>
 					<h3 className="text-lg font-semibold">Everything, as one file</h3>
-					<p className="mt-1 text-base text-muted-foreground">Your tracks, progress, takeaways, chats and settings, as a JSON file.</p>
+					<p className="mt-1 text-base text-muted-foreground">
+						Your tracks, progress, sessions, takeaways, cards, knowledge graph and settings, as a JSON file. Pictures and PDFs you attached are listed by name; the files themselves are not in it.
+					</p>
 					<Button variant="secondary" className="mt-3" disabled={busy !== null} onClick={() => void run("json")}>
 						<Download /> {busy === "json" ? "Preparing" : "Download my data"}
 					</Button>
