@@ -11,11 +11,15 @@ import type { TurnInput, TutorAgent, TutorStreamEvent } from "@renfy/core/contra
 import { chats, subscriptions, type Chat } from "@renfy/db";
 import { nowOf, type AppDeps } from "../../lib/deps.ts";
 import { track } from "../../lib/events.ts";
+import { codeSubmissionText } from "@renfy/core/plugins";
+import { rateLimit } from "../../lib/rate-limit.ts";
 import { admit } from "../budget.ts";
 import { maybeQueueAfterTurn } from "../graph/job.ts";
 import { checkTargets, GRAPH_TOOL_AGENTS, GRAPH_TOOL_NAMES, graphToolDefs, graphToolsOn, runGraphTool } from "../graph/tools.ts";
 import { recordUsage } from "../metering.ts";
 import { ownKeyFor } from "../own-key.ts";
+import { imageBlocks, limitImages } from "./plugins/drawing.ts";
+import { TUTOR_PLUGINS } from "./plugins/registry.ts";
 import { parsePlan, type Plan } from "./plan.ts";
 import { systemPrompt } from "./prompts.ts";
 import { simulatedClient, SIMULATED_MODEL } from "./simulated.ts";
@@ -27,13 +31,13 @@ import { NO_SEARCH_NOTE, runWebTool, SEARCH_NOTE, WEB_FETCH_TOOL, WEB_SEARCH_TOO
 import type { CacheRetention, ThinkingLevel } from "@renfy/core/connections";
 import { appendMessage, deleteMessage, loadChat, loadMessages, setMessageMeta } from "./store.ts";
 import { attachFiles, hasUndelivered, isTeachingTool, runTeachingTool, takeJobResults, toModelMessages, undeliver } from "./teaching.ts";
-import { clientToolNames, clientToolSpecs, GRADED_TOOLS, QUESTION_TOOLS } from "./tools.ts";
+import { clientToolNames, clientToolSpecs, GRADED_TOOLS, NODE_TOOLS, PROBLEM_TOOLS, QUESTION_TOOLS } from "./tools.ts";
 import { openProblem, pendingToolUse, toTranscript } from "./transcript.ts";
 import type { Block, MessageMeta, StoredMessage, TutorClient } from "./types.ts";
 
 export class TutorError extends Error {
 	constructor(
-		readonly status: 400 | 402 | 404 | 409,
+		readonly status: 400 | 402 | 404 | 409 | 429 | 503,
 		message: string,
 		readonly extra: { code?: string; notice?: BudgetNotice } = {},
 	) {
@@ -49,6 +53,8 @@ export interface PreparedTurn {
 
 /** Longest a turn may hold the chat. A turn that died with the server is let go after this. */
 const STALE_RUNNING_MS = 10 * 60_000;
+/** Most turns with a drawing in one hour, per learner. */
+const DRAWINGS_PER_HOUR = 40;
 /** Most model calls in one turn (a safety stop for tool loops). */
 const MAX_STEPS = 10;
 
@@ -74,7 +80,14 @@ interface Built {
 	meta: MessageMeta;
 }
 
-function buildUserMessage(
+/** The learner's message, with any drawings from the pad added after the words and the tool results. */
+function buildUserMessage(input: Exclude<TurnInput, { type: "start" }>, messages: StoredMessage[], agent: TutorAgent): Built {
+	const built = buildWords(input, messages, agent);
+	const images = "images" in input ? input.images : undefined;
+	return images?.length ? { ...built, content: [...built.content, ...imageBlocks(images)] } : built;
+}
+
+function buildWords(
 	input: Exclude<TurnInput, { type: "start" }>,
 	messages: StoredMessage[],
 	agent: TutorAgent,
@@ -87,9 +100,18 @@ function buildUserMessage(
 		if (!pending || !pendingMsg || pending.toolUse.id !== input.toolUseId) throw new TutorError(400, "That question is not waiting for an answer");
 		const name = String(pending.toolUse.name);
 		const spec = (pending.toolUse.input ?? {}) as Record<string, unknown>;
-		if (name === "problem") throw new TutorError(400, "Send your thinking for a problem");
+		if (PROBLEM_TOOLS.has(name)) throw new TutorError(400, name === "coding_problem" ? "Send your code for a coding problem" : "Send your thinking for a problem");
 		const confidence = input.confidence;
 		const dontKnow = input.dontKnow === true;
+		if (name === "coding_question") {
+			const code = Array.isArray(input.answer) ? input.answer.join("\n") : input.answer;
+			if (!dontKnow && !code.trim()) throw new TutorError(400, "Write your code first");
+			const text = dontKnow ? "The learner said they do not know." : codeSubmissionText({ language: String(spec.language ?? ""), code, run: input.run });
+			return {
+				content: withPending(pendingMsg, toolResult(input.toolUseId, text)),
+				meta: { kind: "answer", toolUseId: input.toolUseId, answer: dontKnow ? "" : code, ...(input.run ? { run: input.run } : {}), ...(dontKnow ? { dontKnow } : {}) },
+			};
+		}
 		if (GRADED_TOOLS.has(name)) {
 			const options = (Array.isArray(spec.options) ? spec.options : []) as Array<{ value: string }>;
 			const values = (Array.isArray(input.answer) ? input.answer : [input.answer]).filter((v) => v !== "");
@@ -120,11 +142,23 @@ function buildUserMessage(
 		};
 	}
 
-	if (input.type === "thinking" || (input.type === "text" && agent === "practitioner" && open && (!pending || pending.toolUse.name === "problem"))) {
+	if (input.type === "code") {
+		if (agent !== "practitioner" || !open || open.tool !== "coding_problem") throw new TutorError(400, "There is no coding problem open");
+		const language = String(open.input.language ?? "");
+		const words = codeSubmissionText({ language, code: input.code, ...(input.text ? { thinking: input.text } : {}), run: input.run });
+		const meta: MessageMeta = { kind: "code", answer: input.code, language, ...(input.text ? { thinking: input.text } : {}), ...(input.run ? { run: input.run } : {}) };
+		if (pending && pendingMsg && PROBLEM_TOOLS.has(String(pending.toolUse.name))) {
+			return { content: withPending(pendingMsg, toolResult(String(pending.toolUse.id), words)), meta: { ...meta, toolUseId: String(pending.toolUse.id) } };
+		}
+		if (pending) throw new TutorError(400, "Answer the open question first");
+		return { content: [{ type: "text", text: words }], meta };
+	}
+
+	if (input.type === "thinking" || (input.type === "text" && agent === "practitioner" && open && (!pending || PROBLEM_TOOLS.has(String(pending.toolUse.name))))) {
 		const text = input.type === "thinking" ? input.text : (input as { text: string }).text;
 		if (agent !== "practitioner" || !open) throw new TutorError(400, "There is no problem open");
 		const words = `Your thinking:\n${text}`;
-		if (pending && pendingMsg && pending.toolUse.name === "problem") {
+		if (pending && pendingMsg && PROBLEM_TOOLS.has(String(pending.toolUse.name))) {
 			return {
 				content: withPending(pendingMsg, toolResult(String(pending.toolUse.id), words)),
 				meta: { kind: "thinking", toolUseId: String(pending.toolUse.id), answer: text },
@@ -136,7 +170,7 @@ function buildUserMessage(
 
 	if (input.type === "next") {
 		if (agent !== "practitioner") throw new TutorError(400, "There is no problem to move on from");
-		if (open && pending && pendingMsg && pending.toolUse.name === "problem") {
+		if (open && pending && pendingMsg && PROBLEM_TOOLS.has(String(pending.toolUse.name))) {
 			return {
 				content: withPending(pendingMsg, toolResult(String(pending.toolUse.id), "The learner dismissed this problem and asked for the next one. It is concluded. Pose the next problem per the selection rules, or wrap up if the arc is complete.")),
 				meta: { kind: "dismiss", toolUseId: String(pending.toolUse.id) },
@@ -244,6 +278,11 @@ export async function prepareTurn(deps: AppDeps, args: { userId: string; chatId:
 			// A message with only files has no words; the model may not be sent an empty text block.
 			built = { ...built, content: built.content.filter((b) => !(b.type === "text" && !String(b.text ?? "").trim())) };
 		}
+	}
+
+	// Drawings are the heavy part of a message, so they are limited per learner.
+	if ("images" in input && input.images?.length && !(await rateLimit(db, `drawing:${args.userId}`, DRAWINGS_PER_HOUR, 3600, now))) {
+		throw new TutorError(429, "You have sent a lot of drawings in the last hour. Wait a little, then send this one again.");
 	}
 
 	// Budget, before any model call. A refusal is calm and carries the notice.
@@ -365,8 +404,9 @@ export async function runTurn(deps: AppDeps, args: RunArgs): Promise<void> {
 			const localTools = claude ? [] : [WEB_FETCH_TOOL, ...(choice.search ? [WEB_SEARCH_TOOL] : [])];
 			const system = claude ? systemPrompt(agent) : systemPrompt(agent) + (choice.search ? SEARCH_NOTE : NO_SEARCH_NOTE);
 			const tools = [...clientToolSpecs(agent), ...graphTools(agent), ...localTools];
-			// Attached files become real picture and PDF content for the model; the saved chat keeps only references.
-			const all = (await toModelMessages(db, args.userId, history)).map((m) => ({ role: m.role as "user" | "assistant", content: m.content }));
+			// Only the newest drawings keep their pixels. Attached files then become real picture and PDF
+			// content for the model; the saved chat keeps only references.
+			const all = (await toModelMessages(db, args.userId, limitImages(history))).map((m) => ({ role: m.role as "user" | "assistant", content: m.content }));
 			const maxTokens = 16000;
 			const fit = claude
 				? { messages: all, dropped: 0 }
@@ -465,7 +505,7 @@ export async function runTurn(deps: AppDeps, args: RunArgs): Promise<void> {
 						refuse(problem);
 						continue;
 					}
-					if (name === "quiz" || name === "explain") {
+					if (NODE_TOOLS.has(name)) {
 						plan = { ...plan!, current: String(input.nodeId) };
 						await db.update(chats).set({ plan }).where(eq(chats.id, chat.id));
 					}
@@ -586,11 +626,16 @@ function checkQuestion(name: string, input: Record<string, unknown>, plan: Plan 
 	if (name === "recall" || name === "explain") {
 		if (!String(input.correctAnswer ?? "").trim()) return "Commit the correct answer before you ask.";
 	}
-	if (name === "quiz" || name === "explain") {
+	if (NODE_TOOLS.has(name)) {
 		if (!plan) return "Write the plan with plan_init before you quiz.";
 		const node = String(input.nodeId ?? "");
 		if (!plan.nodes.some((n) => n.id === node)) return `nodeId must be one of the plan's node ids: ${plan.nodes.map((n) => n.id).join(", ")}.`;
 	}
-	if (name === "problem" && problemOpen) return "A problem is already open. Conclude it before you pose another.";
+	if (PROBLEM_TOOLS.has(name) && problemOpen) return "A problem is already open. Conclude it before you pose another.";
+	for (const plugin of TUTOR_PLUGINS) {
+		if (!plugin.questionTools?.includes(name)) continue;
+		const told = plugin.check?.(name, input, { problemOpen, planNodes: plan?.nodes.map((n) => n.id) ?? null });
+		if (told) return told;
+	}
 	return null;
 }

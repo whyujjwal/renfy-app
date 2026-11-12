@@ -7,6 +7,17 @@ CREATE TABLE "chat_models" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "flashcards" (
+	"id" text PRIMARY KEY NOT NULL,
+	"user_id" text NOT NULL,
+	"front" text NOT NULL,
+	"back" text NOT NULL,
+	"source" text DEFAULT '' NOT NULL,
+	"day" text NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE "graph_chains" (
 	"id" text PRIMARY KEY NOT NULL,
 	"user_id" text NOT NULL,
@@ -139,6 +150,7 @@ CREATE TABLE "search_keys" (
 ALTER TABLE "chat_models" ADD CONSTRAINT "chat_models_chat_id_chats_id_fk" FOREIGN KEY ("chat_id") REFERENCES "public"."chats"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "chat_models" ADD CONSTRAINT "chat_models_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "chat_models" ADD CONSTRAINT "chat_models_connection_id_model_connections_id_fk" FOREIGN KEY ("connection_id") REFERENCES "public"."model_connections"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "flashcards" ADD CONSTRAINT "flashcards_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "graph_chains" ADD CONSTRAINT "graph_chains_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "graph_checkpoints" ADD CONSTRAINT "graph_checkpoints_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "graph_coverage" ADD CONSTRAINT "graph_coverage_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -156,6 +168,7 @@ ALTER TABLE "model_slots" ADD CONSTRAINT "model_slots_strong_connection_id_model
 ALTER TABLE "model_slots" ADD CONSTRAINT "model_slots_cheap_connection_id_model_connections_id_fk" FOREIGN KEY ("cheap_connection_id") REFERENCES "public"."model_connections"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "model_slots" ADD CONSTRAINT "model_slots_vision_connection_id_model_connections_id_fk" FOREIGN KEY ("vision_connection_id") REFERENCES "public"."model_connections"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "search_keys" ADD CONSTRAINT "search_keys_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "flashcards_user_idx" ON "flashcards" USING btree ("user_id","created_at");--> statement-breakpoint
 CREATE INDEX "graph_chains_user_idx" ON "graph_chains" USING btree ("user_id");--> statement-breakpoint
 CREATE INDEX "graph_nodes_user_idx" ON "graph_nodes" USING btree ("user_id","created_at");--> statement-breakpoint
 CREATE INDEX "graph_sources_user_idx" ON "graph_sources" USING btree ("user_id","created_at");--> statement-breakpoint

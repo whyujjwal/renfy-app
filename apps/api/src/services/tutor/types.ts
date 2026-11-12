@@ -35,7 +35,7 @@ export interface TutorClient {
 
 /** Renfy-only facts stored beside each message. */
 export type MessageMeta = {
-	kind?: "opening" | "text" | "answer" | "thinking" | "next" | "dismiss" | "tool-result" | "handoff" | "job-result";
+	kind?: "opening" | "text" | "answer" | "thinking" | "next" | "dismiss" | "tool-result" | "handoff" | "job-result" | "code";
 	toolUseId?: string;
 	grade?: { correct: boolean; answer: string[]; confidence?: 1 | 2 | 3; dontKnow?: boolean };
 	answer?: string | string[];
@@ -51,6 +51,10 @@ export type MessageMeta = {
 	files?: FileRef[];
 	/** Background jobs whose results this message carries to the tutor. */
 	jobIds?: string[];
+	/** Coding questions: what the learner's browser reported from the tests, a code submission's language and the thinking sent with it. */
+	run?: { status: "passed" | "failed" | "error"; summary: string; output: string };
+	language?: string;
+	thinking?: string;
 };
 
 export interface StoredMessage {

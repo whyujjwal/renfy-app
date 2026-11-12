@@ -4,6 +4,7 @@
  */
 import { readFileSync } from "node:fs";
 import type { TutorAgent } from "@renfy/core/contract";
+import { TUTOR_PLUGINS } from "./plugins/registry.ts";
 
 const dir = new URL("./prompts/", import.meta.url);
 /** Authoring notes in HTML comments are not part of the prompt. */
@@ -38,7 +39,9 @@ const cache = new Map<TutorAgent, string>();
 export function systemPrompt(agent: TutorAgent): string {
 	let text = cache.get(agent);
 	if (!text) {
-		text = FILES[agent].map(read).join("\n\n---\n\n");
+		// The built-in plugins' fragments come last, in the registry's order.
+		const plugins = TUTOR_PLUGINS.flatMap((p) => p.prompts?.[agent] ?? []);
+		text = [...FILES[agent], ...plugins].map(read).join("\n\n---\n\n");
 		cache.set(agent, text);
 	}
 	return text;

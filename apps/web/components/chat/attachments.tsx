@@ -8,9 +8,12 @@
 import { useCallback, useEffect, useId, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { FileText, Paperclip, SendHorizontal, X } from "lucide-react";
 import { useApi } from "@renfy/client/react";
+import type { TurnImage } from "@renfy/core/plugins";
 import { FILE_LIMITS, IMAGE_TYPES, PDF_TYPE, type FileKind, type FileView } from "@renfy/core/teaching";
 import { cn } from "@/lib/cn";
+import { hasInk } from "@/lib/drawing";
 import { Button, ProgressBar, Textarea } from "@/components/ui";
+import { DrawButton, DrawingPad, useDrawing } from "./drawing-pad";
 
 export interface Attachment {
 	key: string;
@@ -145,23 +148,37 @@ function Tile({ a, onRemove }: { a: Attachment; onRemove: () => void }) {
 }
 
 /** The message box with a paperclip and a tray for what is attached. Files can also be dropped on it. */
-export function AttachComposer({ disabled, busyLabel, onSend, footer }: { disabled: boolean; busyLabel?: string | null; onSend: (text: string, fileIds: string[]) => void; footer?: ReactNode }) {
+export function AttachComposer({
+	disabled,
+	busyLabel,
+	onSend,
+	footer,
+}: {
+	disabled: boolean;
+	busyLabel?: string | null;
+	onSend: (text: string, fileIds: string[], images?: TurnImage[]) => void;
+	footer?: ReactNode;
+}) {
 	const att = useAttachments();
+	const drawing = useDrawing();
 	const [text, setText] = useState("");
 	const [over, setOver] = useState(false);
 	const input = useRef<HTMLInputElement>(null);
 	const field = useRef<HTMLSpanElement>(null);
 	const id = useId();
 	const hasWords = text.trim().length > 0;
-	const canSend = !disabled && !att.uploading && !att.failed && (hasWords || att.fileIds.length > 0);
+	const canSend = !disabled && !att.uploading && !att.failed && (hasWords || att.fileIds.length > 0 || hasInk(drawing.strokes));
 
 	function send() {
 		if (!canSend) return;
-		const words = text.trim();
+		const images = drawing.images();
+		const words = text.trim() || (images.length && !att.fileIds.length ? "Here is my drawing." : "");
 		const ids = att.fileIds;
 		setText("");
 		att.clear();
-		onSend(words, ids);
+		drawing.clear();
+		if (images.length) onSend(words, ids, images);
+		else onSend(words, ids);
 		field.current?.querySelector<HTMLTextAreaElement>("textarea")?.focus();
 	}
 
@@ -227,6 +244,7 @@ export function AttachComposer({ disabled, busyLabel, onSend, footer }: { disabl
 					{att.problem}
 				</p>
 			) : null}
+			{drawing.open ? <DrawingPad drawing={drawing} /> : null}
 			<div className="flex items-center justify-between gap-3">
 				<div className="flex min-w-0 items-center gap-2">
 					<input
@@ -246,6 +264,7 @@ export function AttachComposer({ disabled, busyLabel, onSend, footer }: { disabl
 					<Button variant="ghost" size="sm" disabled={disabled} aria-label="Attach a picture or PDF" title="Attach a picture or PDF" className="size-10 px-0 md:size-8" onClick={() => input.current?.click()}>
 						<Paperclip aria-hidden="true" />
 					</Button>
+					<DrawButton drawing={drawing} disabled={disabled} />
 					<span className="hidden truncate text-sm text-muted-foreground sm:inline">Enter sends. Shift and Enter starts a new line.</span>
 				</div>
 				<Button type="submit" disabled={!canSend}>

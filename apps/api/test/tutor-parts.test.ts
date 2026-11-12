@@ -42,8 +42,8 @@ describe("the system prompts", () => {
 	});
 	it("give each agent the tools its prompt names", () => {
 		expect([...clientToolNames("prober")]).toEqual(["probe", "recall", "ask_user_question", "probe_done", "read_file", "show_image"]);
-		expect([...clientToolNames("teacher")]).toEqual(["quiz", "explain", "ask_user_question", "plan_init", "read_file", "show_image", "research", "visual", "demo"]);
-		expect([...clientToolNames("practitioner")]).toEqual(["problem", "conclude", "read_file", "show_image"]);
+		expect([...clientToolNames("teacher")]).toEqual(["quiz", "explain", "ask_user_question", "plan_init", "read_file", "show_image", "research", "visual", "demo", "coding_question"]);
+		expect([...clientToolNames("practitioner")]).toEqual(["problem", "conclude", "read_file", "show_image", "coding_problem"]);
 		for (const agent of ["prober", "teacher", "practitioner"] as const) {
 			const names = toolsFor(agent).map((t) => t.name);
 			expect(names).toContain("web_search");

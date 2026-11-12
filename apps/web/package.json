@@ -16,6 +16,7 @@
 		"@renfy/core": "workspace:*",
 		"@renfy/tokens": "workspace:*",
 		"@tanstack/react-query": "5.107.1",
+		"abcjs": "6.7.2",
 		"better-auth": "1.7.21",
 		"clsx": "2.1.1",
 		"katex": "0.19.1",
@@ -27,6 +28,7 @@
 		"rehype-katex": "7.0.1",
 		"remark-gfm": "4.0.1",
 		"remark-math": "6.0.0",
+		"smiles-drawer": "2.4.1",
 		"tailwind-merge": "3.7.0"
 	},
 	"devDependencies": {

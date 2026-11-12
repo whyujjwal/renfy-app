@@ -19,6 +19,9 @@ import type { RenderSettings } from "./graph-layout.ts";
 import type { LibraryEntry } from "./course-library.ts";
 import type { LogEntry } from "./learning-log.ts";
 import type { NotebookView } from "./notebook.ts";
+import type { FlashcardList, FlashcardView } from "./flashcards.ts";
+import { BulkCardsBody, FlashcardBody, FlashcardPatch, GenerateCardsBody } from "./flashcards.ts";
+import { CodeRun, TurnImage } from "./plugins.ts";
 import type { PlanFact } from "./pricing.ts";
 import type { ProfileView, ProfileSettings, PublicProfile } from "./profile.ts";
 import type { ProgressView } from "./progress.ts";
@@ -147,6 +150,9 @@ export type StartChatBody = z.infer<typeof StartChatBody>;
 export const RenameChatBody = z.object({ title: z.string().trim().min(1).max(80) });
 export type RenameChatBody = z.infer<typeof RenameChatBody>;
 
+/** Drawing pad: up to two PNG drawings sent with a message. */
+const DrawingList = z.array(TurnImage).max(2).optional();
+
 /** What the learner sends for one turn. */
 export const TurnInput = z.discriminatedUnion("type", [
 	/** The opening turn of a new chat (the server builds the opening prompt). */
@@ -157,22 +163,46 @@ export const TurnInput = z.discriminatedUnion("type", [
 			text: z.string().trim().max(8000),
 			/** Files uploaded with POST /files, attached to this message (images and PDFs). */
 			fileIds: z.array(z.string().min(1).max(64)).max(4).optional(),
+			/** Drawings from the pad, sent inline. */
+			images: DrawingList,
 		})
-		.refine((v) => v.text.length > 0 || (v.fileIds?.length ?? 0) > 0, { message: "Write a message or attach a file" }),
+		.refine((v) => v.text.length > 0 || (v.fileIds?.length ?? 0) > 0 || (v.images?.length ?? 0) > 0, { message: "Write a message, attach a file or send a drawing" }),
 	z.object({
 		type: z.literal("answer"),
 		toolUseId: z.string().min(1).max(100),
-		/** An option value (single choice), several values (multi), or free text. */
-		answer: z.union([z.string().max(8000), z.array(z.string().max(500)).max(20)]),
+		/** An option value (single choice), several values (multi), or free text. A coding question's answer is the code (up to 20000 characters). */
+		answer: z.union([z.string().max(20000), z.array(z.string().max(500)).max(20)]),
 		confidence: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
 		dontKnow: z.boolean().optional(),
+		/** Drawing pad: PNG drawings that go with the answer. */
+		images: DrawingList,
+		/** Coding questions: what the learner's own browser reported from running the tests. */
+		run: CodeRun.optional(),
 	}),
 	/** Practice: the learner's working on the open problem. */
-	z.object({ type: z.literal("thinking"), text: z.string().trim().min(1).max(8000) }),
+	z.object({ type: z.literal("thinking"), text: z.string().trim().min(1).max(8000), images: DrawingList }),
 	/** Practice: pose the next problem. */
 	z.object({ type: z.literal("next") }),
+	/** Practice: the learner's code for an open coding problem, with their thinking and the test run their browser reported. */
+	z.object({
+		type: z.literal("code"),
+		code: z.string().min(1).max(20000),
+		text: z.string().trim().max(8000).optional(),
+		run: CodeRun.optional(),
+		images: DrawingList,
+	}),
 ]);
 export type TurnInput = z.infer<typeof TurnInput>;
+
+/** What the learner's editor needs for a coding question or problem. The tests themselves are fetched when the learner runs them. */
+export interface CodeSpec {
+	language: string;
+	starterCode?: string;
+	/** True when the tutor wrote JavaScript tests, which this browser can run. */
+	runnable: boolean;
+}
+
+export type { FlashcardList, FlashcardView } from "./flashcards.ts";
 
 export interface QuestionOption {
 	label: string;
@@ -182,12 +212,12 @@ export interface QuestionOption {
 
 /** One thing shown in the lesson transcript. Answers are never sent before the learner answers. */
 export type TranscriptItem =
-	| { type: "learner"; id: string; text: string; at: string; files?: FileRef[] }
+	| { type: "learner"; id: string; text: string; at: string; files?: FileRef[]; drawings?: string[] }
 	| { type: "tutor"; id: string; markdown: string; at: string }
 	| {
 			type: "question";
 			id: string; // the tool_use id; answer with TurnInput "answer"
-			tool: "probe" | "recall" | "quiz" | "explain" | "ask";
+			tool: "probe" | "recall" | "quiz" | "explain" | "ask" | "code";
 			/** quiz/explain only. */
 			stage?: "predict" | "check";
 			question: string;
@@ -204,11 +234,19 @@ export type TranscriptItem =
 				/** Revealed after answering. */
 				correctAnswer?: string;
 				explanation?: string;
+				/** Coding questions: the model solution, and what the learner's browser reported from the tests. */
+				modelSolution?: string;
+				run?: CodeRun;
+				/** Drawing pad: ids of the drawings sent with the answer (GET /chats/:id/drawings/:drawingId). */
+				drawings?: string[];
 			};
+			/** Coding questions: how the editor should open. */
+			code?: CodeSpec;
 	  }
 	| { type: "plan"; id: string; mermaid: string; nodes: Array<{ id: string; title: string }>; current?: string; at: string }
-	| { type: "problem"; id: string; statement: string; mode: "recall" | "discrimination" | "composition"; at: string; open: boolean }
-	| { type: "thinking"; id: string; text: string; at: string }
+	| { type: "problem"; id: string; statement: string; mode: "recall" | "discrimination" | "composition"; at: string; open: boolean; code?: CodeSpec }
+	| { type: "thinking"; id: string; text: string; at: string; drawings?: string[] }
+	| { type: "submission"; id: string; language: string; code: string; thinking?: string; run?: CodeRun; at: string; drawings?: string[] }
 	| {
 			type: "conclusion";
 			id: string;
@@ -562,6 +600,10 @@ export const endpoints = {
 	renameChat: e({ method: "PATCH", path: "/api/v1/chats/:id", body: RenameChatBody, res: res<ChatSummary>(), auth: "learner" }),
 	/** Streams TutorStreamEvent over SSE; use the client's streamTurn(), not call(). */
 	turn: e({ method: "POST", path: "/api/v1/chats/:id/turns", body: TurnInput, res: res<TutorStreamEvent>(), auth: "learner" }),
+	/** Coding questions: the tests the tutor wrote for the open question or problem, fetched when the learner runs them. */
+	codeTests: e({ method: "GET", path: "/api/v1/chats/:id/tests/:toolUseId", res: res<{ language: string; code: string }>(), auth: "learner" }),
+	/** Drawing pad: a drawing the learner sent, as PNG bytes. */
+	chatDrawing: e({ method: "GET", path: "/api/v1/chats/:id/drawings/:drawingId", res: res<string>(), auth: "learner" }),
 	finishReview: e({ method: "POST", path: "/api/v1/chats/:id/finish-review", res: res<ReviewResultView>(), auth: "learner" }),
 	deleteChat: e({ method: "DELETE", path: "/api/v1/chats/:id", res: res<{ ok: true }>(), auth: "learner" }),
 
@@ -611,6 +653,13 @@ export const endpoints = {
 	chatModel: e({ method: "GET", path: "/api/v1/chats/:id/model", res: res<ChatModelView>(), auth: "learner" }),
 	saveChatModel: e({ method: "PUT", path: "/api/v1/chats/:id/model", body: ChatModelBody, res: res<ChatModelView>(), auth: "learner" }),
 	chatUsage: e({ method: "GET", path: "/api/v1/chats/:id/usage", res: res<ChatUsageView>(), auth: "learner" }),
+	// built-in plugins: flashcards (cards are Recall cards, so answering them is the recall endpoints)
+	flashcards: e({ method: "GET", path: "/api/v1/flashcards", res: res<FlashcardList>(), auth: "learner" }),
+	addFlashcard: e({ method: "POST", path: "/api/v1/flashcards", body: FlashcardBody, res: res<FlashcardView>(), auth: "learner" }),
+	addFlashcards: e({ method: "POST", path: "/api/v1/flashcards/bulk", body: BulkCardsBody, res: res<{ added: number }>(), auth: "learner" }),
+	generateFlashcards: e({ method: "POST", path: "/api/v1/flashcards/generate", body: GenerateCardsBody, res: res<{ cards: Array<{ front: string; back: string }> }>(), auth: "learner" }),
+	editFlashcard: e({ method: "PATCH", path: "/api/v1/flashcards/:id", body: FlashcardPatch, res: res<FlashcardView>(), auth: "learner" }),
+	deleteFlashcard: e({ method: "DELETE", path: "/api/v1/flashcards/:id", res: res<{ ok: true }>(), auth: "learner" }),
 
 	// admin
 	adminOverview: e({ method: "GET", path: "/api/v1/admin/overview", res: res<AdminOverview>(), auth: "admin" }),

@@ -4,6 +4,7 @@
  */
 import { and, desc, eq, ilike } from "drizzle-orm";
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { streamSSE } from "hono/streaming";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import {
@@ -202,7 +203,10 @@ router.get("/chats/:id", async (c) => {
 	return c.json(view);
 });
 
-router.post("/chats/:id/turns", validate(TurnInput), async (c) => {
+// Room for two drawings and a long piece of code, and no more.
+const TURN_BODY_LIMIT = 4 * 1024 * 1024;
+
+router.post("/chats/:id/turns", bodyLimit({ maxSize: TURN_BODY_LIMIT, onError: (c) => jsonError(c, 413, "That message is too big. Send a smaller drawing or shorter code.") }), validate(TurnInput), async (c) => {
 	const deps = c.get("deps");
 	const user = c.get("user");
 	let prepared;

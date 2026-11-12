@@ -16,10 +16,12 @@ import connections from "./connections.ts";
 import designs from "./designs.ts";
 import graph from "./graph.ts";
 import files from "./files.ts";
+import flashcards from "./flashcards.ts";
 import log from "./log.ts";
 import me from "./me.ts";
 import notebook from "./notebook.ts";
 import onboarding from "./onboarding.ts";
+import plugins from "./plugins.ts";
 import profile from "./profile.ts";
 import progress from "./progress.ts";
 import publicRoutes from "./public.ts";
@@ -55,5 +57,7 @@ export function createApiRoutes(): Hono<AppEnv> {
 	api.route("/", admin);
 	api.route("/", files);
 	api.route("/", background);
+	api.route("/", plugins);
+	api.route("/", flashcards);
 	return api;
 }

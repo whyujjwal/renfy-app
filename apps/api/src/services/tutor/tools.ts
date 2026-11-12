@@ -3,7 +3,8 @@
  * Which agent gets which tool is fixed here. Question tools end the turn; the rest return a result and the turn goes on.
  */
 import type { TutorAgent } from "@renfy/core/contract";
-import { teachingNamesFor, teachingToolsFor } from "./teaching.ts";
+import { PLUGIN_NODE_TOOLS, PLUGIN_PROBLEM_TOOLS, PLUGIN_QUESTION_TOOLS, TUTOR_PLUGINS } from "./plugins/registry.ts";
+import { teachingToolsFor } from "./teaching.ts";
 
 export type ToolName =
 	| "probe"
@@ -17,7 +18,11 @@ export type ToolName =
 	| "conclude";
 
 /** Tools whose call ends the turn: the learner answers them. */
-export const QUESTION_TOOLS: ReadonlySet<string> = new Set(["probe", "recall", "ask_user_question", "quiz", "explain", "problem"]);
+export const QUESTION_TOOLS: ReadonlySet<string> = new Set(["probe", "recall", "ask_user_question", "quiz", "explain", "problem", ...PLUGIN_QUESTION_TOOLS]);
+/** Tools that pose a practice problem (the core one and the built-in plugins'). */
+export const PROBLEM_TOOLS: ReadonlySet<string> = new Set(["problem", ...PLUGIN_PROBLEM_TOOLS]);
+/** Question tools that belong to a plan node: they carry a stage and a nodeId. */
+export const NODE_TOOLS: ReadonlySet<string> = new Set(["quiz", "explain", ...PLUGIN_NODE_TOOLS]);
 /** Multiple choice tools the server grades. */
 export const GRADED_TOOLS: ReadonlySet<string> = new Set(["probe", "quiz"]);
 
@@ -164,16 +169,31 @@ const CLIENT_TOOLS: Record<TutorAgent, ToolName[]> = {
 	practitioner: ["problem", "conclude"],
 };
 
-/** The tool list sent to the model for an agent. Fixed order, so it caches. */
-export function toolsFor(agent: TutorAgent) {
-	return [...CLIENT_TOOLS[agent].map((n) => T[n]), ...teachingToolsFor(agent), ...SERVER_TOOLS];
+/**
+ * Every client tool an agent has, in a fixed order so the list caches: the core tools, then the
+ * teaching tools (files, background work), then the built-in plugins' tools in the registry's order.
+ * The Anthropic list, the neutral specs and the allowed names all come from this one list.
+ */
+function clientTools(agent: TutorAgent) {
+	return [...CLIENT_TOOLS[agent].map((n) => T[n]), ...teachingToolsFor(agent), ...pluginToolsFor(agent)];
 }
 
+/** The tool list sent to the model for an agent. Fixed order, so it caches. */
+export function toolsFor(agent: TutorAgent) {
+	return [...clientTools(agent), ...SERVER_TOOLS];
+}
+
+/** Every client tool the agent may call. */
 export function clientToolNames(agent: TutorAgent): ReadonlySet<string> {
-	return new Set<string>([...CLIENT_TOOLS[agent], ...teachingNamesFor(agent)]);
+	return new Set<string>(clientTools(agent).map((t) => t.name));
 }
 
 /** The agent's client tools in the neutral shape the model layer takes (no Anthropic-only fields). */
 export function clientToolSpecs(agent: TutorAgent): Array<{ name: string; description: string; schema: Record<string, unknown> }> {
-	return [...CLIENT_TOOLS[agent].map((n) => T[n]), ...teachingToolsFor(agent)].map((t) => ({ name: t.name, description: t.description, schema: t.input_schema as unknown as Record<string, unknown> }));
+	return clientTools(agent).map((t) => ({ name: t.name, description: t.description, schema: t.input_schema as unknown as Record<string, unknown> }));
+}
+
+/** The built-in plugins' tools for an agent, in the registry's fixed order. */
+function pluginToolsFor(agent: TutorAgent) {
+	return TUTOR_PLUGINS.flatMap((p) => (p.agentTools?.[agent] ?? []).map((name) => p.tools!.find((t) => t.name === name)!));
 }

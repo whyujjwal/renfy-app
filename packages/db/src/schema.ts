@@ -734,3 +734,27 @@ export type GraphChainRow = typeof graphChains.$inferSelect;
 export type GraphSourceRow = typeof graphSources.$inferSelect;
 export type LearnerFile = typeof learnerFiles.$inferSelect;
 export type JobMeta = typeof jobMeta.$inferSelect;
+
+// ================================================================ BUILT-IN PLUGINS: flashcards
+// Cards a learner writes or makes from a lesson. A card has no schedule of its own: it comes back on the same
+// 1, 3, 7, 14, 30 and 60 day steps as Recall, and its answers live in `recall_cards` under the key `card:<id>`.
+
+export const flashcards = pgTable(
+	"flashcards",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		front: text("front").notNull(),
+		back: text("back").notNull(),
+		/** Where it came from, in words the learner sees ("Python basics", "Written by hand"). */
+		source: text("source").notNull().default(""),
+		/** The learner's local day it was made, YYYY-MM-DD. A new card is first due the day after. */
+		day: text("day").notNull(),
+		createdAt: created(),
+		updatedAt: updated(),
+	},
+	(t) => [index("flashcards_user_idx").on(t.userId, t.createdAt)],
+);
+export type FlashcardRow = typeof flashcards.$inferSelect;

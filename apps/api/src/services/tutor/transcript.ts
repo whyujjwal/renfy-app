@@ -2,13 +2,15 @@
  * Stored messages -> what the learner sees. The one rule that matters: an unanswered question or an open
  * problem never carries its answer, explanation or model solution.
  */
-import type { QuestionOption, TranscriptItem } from "@renfy/core/contract";
-import { GRADED_TOOLS, QUESTION_TOOLS } from "./tools.ts";
+import type { CodeSpec, QuestionOption, TranscriptItem } from "@renfy/core/contract";
+import { isRunnableLanguage } from "@renfy/core/plugins";
+import { drawingIds, isDrawingNote } from "./plugins/drawing.ts";
+import { GRADED_TOOLS, NODE_TOOLS, PROBLEM_TOOLS, QUESTION_TOOLS } from "./tools.ts";
 import { parsePlan } from "./plan.ts";
 import { isTeachingTool, teachingItem, type TranscriptContext } from "./teaching.ts";
 import type { Block, StoredMessage } from "./types.ts";
 
-const TOOL_LABEL = { probe: "probe", recall: "recall", quiz: "quiz", explain: "explain", ask_user_question: "ask" } as const;
+const TOOL_LABEL = { probe: "probe", recall: "recall", quiz: "quiz", explain: "explain", ask_user_question: "ask", coding_question: "code" } as const;
 
 const asString = (v: unknown) => (typeof v === "string" ? v : "");
 const asOptions = (v: unknown): QuestionOption[] =>
@@ -20,6 +22,17 @@ const asOptions = (v: unknown): QuestionOption[] =>
 					: [];
 			})
 		: [];
+
+/** How the editor opens for a coding question or problem. The tests and the model solution stay on the server. */
+export function codeSpecOf(input: Record<string, unknown>): CodeSpec {
+	const language = asString(input.language).trim();
+	const tests = input.tests as { code?: unknown } | undefined;
+	return {
+		language,
+		...(asString(input.starterCode) ? { starterCode: asString(input.starterCode) } : {}),
+		runnable: isRunnableLanguage(language) && typeof tests?.code === "string" && tests.code.trim() !== "",
+	};
+}
 
 export interface Pending {
 	/** The tool_use block waiting for the learner. */
@@ -49,15 +62,24 @@ export function pendingToolUse(messages: readonly StoredMessage[]): Pending | nu
 }
 
 /** The problem that has been posed and not concluded or dismissed, if any. */
-export function openProblem(messages: readonly StoredMessage[]): { id: string; statement: string; modelSolution: string } | null {
+export interface OpenProblem {
+	id: string;
+	statement: string;
+	modelSolution: string;
+	/** Which tool posed it: "problem" or a plugin's, such as "coding_problem". */
+	tool: string;
+	input: Record<string, unknown>;
+}
+
+export function openProblem(messages: readonly StoredMessage[]): OpenProblem | null {
 	const refused = refusedIds(messages);
-	let open: { id: string; statement: string; modelSolution: string } | null = null;
+	let open: OpenProblem | null = null;
 	for (const m of messages) {
 		if (m.role === "assistant") {
 			for (const b of m.content) {
 				if (b.type !== "tool_use" || refused.has(String(b.id))) continue;
 				const input = (b.input ?? {}) as Record<string, unknown>;
-				if (b.name === "problem") open = { id: String(b.id), statement: asString(input.statement), modelSolution: asString(input.modelSolution) };
+				if (PROBLEM_TOOLS.has(String(b.name))) open = { id: String(b.id), statement: asString(input.statement), modelSolution: asString(input.modelSolution), tool: String(b.name), input };
 				else if (b.name === "conclude") open = null;
 			}
 		} else if (m.meta?.kind === "dismiss") open = null;
@@ -69,7 +91,7 @@ export function toTranscript(messages: readonly StoredMessage[], ctx?: Transcrip
 	const items: TranscriptItem[] = [];
 	const refused = refusedIds(messages);
 	const questionAt = new Map<string, number>();
-	const problems = new Map<string, { statement: string; modelSolution: string; mode: "recall" | "discrimination" | "composition" }>();
+	const problems = new Map<string, { statement: string; modelSolution: string; mode: "recall" | "discrimination" | "composition"; language: string }>();
 	let openId: string | null = null;
 	const at = (m: StoredMessage) => m.createdAt.toISOString();
 
@@ -99,16 +121,17 @@ export function toTranscript(messages: readonly StoredMessage[], ctx?: Transcrip
 						...(asString(input.details) ? { details: asString(input.details) } : {}),
 						...(options.length ? { options } : {}),
 						...(input.multiSelect === true ? { multiSelect: true } : {}),
+						...(name === "coding_question" ? { code: codeSpecOf(input) } : {}),
 						at: at(m),
 					});
 				} else if (name === "plan_init") {
 					const parsed = parsePlan(asString(input.mermaid));
 					if (parsed.ok) items.push({ type: "plan", id, mermaid: parsed.plan.mermaid, nodes: parsed.plan.nodes, at: at(m) });
-				} else if (name === "problem") {
+				} else if (PROBLEM_TOOLS.has(name)) {
 					const mode = ["recall", "discrimination", "composition"].includes(asString(input.mode)) ? (input.mode as "recall") : "recall";
-					problems.set(id, { statement: asString(input.statement), modelSolution: asString(input.modelSolution), mode });
+					problems.set(id, { statement: asString(input.statement), modelSolution: asString(input.modelSolution), mode, language: name === "coding_problem" ? asString(input.language) : "" });
 					openId = id;
-					items.push({ type: "problem", id, statement: asString(input.statement), mode, at: at(m), open: true });
+					items.push({ type: "problem", id, statement: asString(input.statement), mode, at: at(m), open: true, ...(name === "coding_problem" ? { code: codeSpecOf(input) } : {}) });
 				} else if (isTeachingTool(name)) {
 					const shown = teachingItem(b, at(m), ctx);
 					if (shown) items.push(shown);
@@ -160,6 +183,7 @@ export function toTranscript(messages: readonly StoredMessage[], ctx?: Transcrip
 				const correctText = graded
 					? correctValues.map((v) => asOptions(input.options).find((o) => o.value === v)?.label ?? v).join("; ")
 					: asString(input.correctAnswer);
+				const drawings = drawingIds(m);
 				q.answered = {
 					answer,
 					...(meta.confidence ? { confidence: meta.confidence } : {}),
@@ -167,13 +191,35 @@ export function toTranscript(messages: readonly StoredMessage[], ctx?: Transcrip
 					...(graded && meta.grade ? { correct: meta.grade.correct } : {}),
 					...(correctText ? { correctAnswer: correctText } : {}),
 					...(asString(input.explanation) ? { explanation: asString(input.explanation) } : {}),
+					...(stored.name === "coding_question" && asString(input.modelSolution) ? { modelSolution: asString(input.modelSolution) } : {}),
+					...(meta.run ? { run: meta.run } : {}),
+					...(drawings.length ? { drawings } : {}),
 				};
 			}
 			continue;
 		}
 		const text = userText(m);
+		const drawings = drawingIds(m);
+		const withDrawings = drawings.length ? { drawings } : {};
+		if (kind === "code") {
+			const code = typeof meta?.answer === "string" ? meta.answer : "";
+			const language = meta?.language || (openId ? problems.get(openId)?.language : "") || "text";
+			if (code) {
+				items.push({
+					type: "submission",
+					id: `${m.id}:0`,
+					language,
+					code,
+					...(meta?.thinking ? { thinking: meta.thinking } : {}),
+					...(meta?.run ? { run: meta.run } : {}),
+					at: at(m),
+					...withDrawings,
+				});
+			}
+			continue;
+		}
 		if (kind === "thinking") {
-			if (text) items.push({ type: "thinking", id: `${m.id}:0`, text, at: at(m) });
+			if (text) items.push({ type: "thinking", id: `${m.id}:0`, text, at: at(m), ...withDrawings });
 			continue;
 		}
 		// Plain text, or text typed in place of an answer: the question counts as answered by what he wrote.
@@ -181,12 +227,12 @@ export function toTranscript(messages: readonly StoredMessage[], ctx?: Transcrip
 			const idx = questionAt.get(meta.toolUseId);
 			const q = idx === undefined ? undefined : items[idx];
 			if (q && q.type === "question") {
-				q.answered = { answer: text };
+				q.answered = { answer: text, ...(drawings.length ? { drawings } : {}) };
 				continue;
 			}
 		}
 		const files = meta?.files ?? [];
-		if (text || files.length) items.push({ type: "learner", id: `${m.id}:0`, text, at: at(m), ...(files.length ? { files } : {}) });
+		if (text || files.length) items.push({ type: "learner", id: `${m.id}:0`, text, at: at(m), ...(files.length ? { files } : {}), ...withDrawings });
 	}
 
 	// The plan shows where the lesson is: the latest node a question was about.
@@ -200,7 +246,7 @@ export function toTranscript(messages: readonly StoredMessage[], ctx?: Transcrip
 			for (const b of m.content) {
 				if (b.type !== "tool_use" || refused.has(String(b.id))) continue;
 				if (b.name === "plan_init" && b.id === lastPlan.id) seenPlan = true;
-				else if (seenPlan && (b.name === "quiz" || b.name === "explain")) {
+				else if (seenPlan && NODE_TOOLS.has(String(b.name))) {
 					const node = asString((b.input as Record<string, unknown>)?.nodeId);
 					if (lastPlan.nodes.some((n) => n.id === node)) current = node;
 				}
@@ -231,6 +277,6 @@ function userText(m: StoredMessage): string {
 		if (typeof meta.answer === "string") return meta.answer;
 	}
 	const parts: string[] = [];
-	for (const b of m.content) if (b.type === "text") parts.push(asString(b.text));
+	for (const b of m.content) if (b.type === "text" && !isDrawingNote(asString(b.text))) parts.push(asString(b.text));
 	return parts.join("\n").trim();
 }
