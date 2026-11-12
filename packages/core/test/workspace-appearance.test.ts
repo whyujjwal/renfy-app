@@ -1,0 +1,130 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import {
+	appearanceCss,
+	cleanAppearance,
+	DEFAULT_APPEARANCE,
+	exportTheme,
+	parseThemeFile,
+	READING_FONTS,
+	type Appearance,
+} from "../src/appearance.ts";
+
+const FILE = {
+	name: "My Theme",
+	mode: "dark",
+	colors: {
+		background: "#1e1e2e",
+		surface: "#313244",
+		border: "#45475a",
+		text: "#cdd6f4",
+		textMuted: "#a6adc8",
+		accent: "#cba6f7",
+		bold: "#b4befe",
+		italic: "#f5c2e7",
+		code: "#fab387",
+		error: "#f38ba8",
+		success: "#a6e3a1",
+		warning: "#f9e2af",
+	},
+};
+
+describe("theme files", () => {
+	it("reads a complete file", () => {
+		const r = parseThemeFile(JSON.stringify(FILE));
+		assert.equal(r.ok, true);
+		if (r.ok) {
+			assert.equal(r.theme.name, "My Theme");
+			assert.equal(r.theme.mode, "dark");
+			assert.equal(r.theme.colors.accent, "#cba6f7");
+		}
+	});
+
+	it("accepts three-digit hex and lower-cases it", () => {
+		const r = parseThemeFile(JSON.stringify({ ...FILE, colors: { ...FILE.colors, accent: "#ABC" } }));
+		assert.equal(r.ok && r.theme.colors.accent, "#aabbcc");
+	});
+
+	it("names the missing or invalid key", () => {
+		const { code: _c, ...rest } = FILE.colors;
+		const missing = parseThemeFile(JSON.stringify({ ...FILE, colors: rest }));
+		assert.equal(missing.ok, false);
+		if (!missing.ok) assert.match(missing.error, /code/);
+		const bad = parseThemeFile(JSON.stringify({ ...FILE, colors: { ...FILE.colors, border: "red" } }));
+		assert.equal(bad.ok, false);
+		if (!bad.ok) assert.match(bad.error, /border/);
+	});
+
+	it("refuses a file that is not JSON, has no name, or has a wrong mode", () => {
+		assert.equal(parseThemeFile("{nope").ok, false);
+		assert.equal(parseThemeFile(JSON.stringify({ ...FILE, name: "  " })).ok, false);
+		const m = parseThemeFile(JSON.stringify({ ...FILE, mode: "sepia" }));
+		assert.equal(m.ok, false);
+		if (!m.ok) assert.match(m.error, /mode/);
+	});
+
+	it("refuses a very long name and a file that is too big", () => {
+		assert.equal(parseThemeFile(JSON.stringify({ ...FILE, name: "x".repeat(61) })).ok, false);
+		assert.equal(parseThemeFile(" ".repeat(50_000) + JSON.stringify(FILE)).ok, false);
+	});
+
+	it("exports with overrides applied, and the export reads back the same", () => {
+		const r = parseThemeFile(JSON.stringify(FILE));
+		assert.ok(r.ok);
+		const text = exportTheme(r.theme, { background: "#000000", bold: null, italic: null });
+		const back = parseThemeFile(text);
+		assert.ok(back.ok);
+		assert.equal(back.theme.colors.background, "#000000");
+		assert.equal(back.theme.colors.bold, FILE.colors.bold);
+	});
+});
+
+describe("appearance", () => {
+	it("starts as the Renfy look", () => {
+		assert.deepEqual(DEFAULT_APPEARANCE, { background: null, bold: null, italic: null, readingFont: "default", readingSize: 16, headingWeight: 700, customTheme: null });
+		assert.equal(appearanceCss(DEFAULT_APPEARANCE), "");
+	});
+
+	it("cleans anything saved: bad colours, sizes and fonts fall back", () => {
+		const a = cleanAppearance({ background: "#ABCDEF", bold: "nope", readingFont: "comic", readingSize: 99, headingWeight: 650 });
+		assert.equal(a.background, "#abcdef");
+		assert.equal(a.bold, null);
+		assert.equal(a.readingFont, "default");
+		assert.equal(a.readingSize, 16);
+		assert.equal(a.headingWeight, 700);
+		assert.deepEqual(cleanAppearance(null), DEFAULT_APPEARANCE);
+		assert.equal(cleanAppearance({ readingSize: 18.4 }).readingSize, 18);
+	});
+
+	it("has the fonts the reading text can use", () => {
+		assert.deepEqual(READING_FONTS.map((f) => f.id), ["default", "serif", "sans", "mono"]);
+	});
+
+	it("writes css only for what the learner changed", () => {
+		const a: Appearance = { ...DEFAULT_APPEARANCE, background: "#101820", bold: "#ff0000", readingFont: "serif", readingSize: 18, headingWeight: 600 };
+		const css = appearanceCss(a);
+		assert.match(css, /--rf-background:\s*#101820/);
+		assert.match(css, /\.rf-prose strong[^}]*color:\s*#ff0000/);
+		assert.doesNotMatch(css, /em[^}]*color/);
+		assert.match(css, /font-size:\s*18px/);
+		assert.match(css, /font-weight:\s*600/);
+		assert.match(css, /serif/);
+	});
+
+	it("a custom theme sets the palette and its mode, and overrides sit on top", () => {
+		const r = parseThemeFile(JSON.stringify(FILE));
+		assert.ok(r.ok);
+		const css = appearanceCss({ ...DEFAULT_APPEARANCE, customTheme: r.theme, background: "#000000" });
+		assert.match(css, /--rf-primary:\s*#cba6f7/);
+		assert.match(css, /--rf-card:\s*#313244/);
+		assert.match(css, /--rf-background:\s*#000000/);
+		assert.doesNotMatch(css, /--rf-background:\s*#1e1e2e/);
+		assert.match(css, /color-scheme:\s*dark/);
+		assert.match(css, /\.rf-prose code[^}]*#fab387/);
+	});
+
+	it("never lets a value break out of the stylesheet", () => {
+		const css = appearanceCss(cleanAppearance({ background: "#fff;} body{display:none", readingSize: 16 }));
+		assert.equal(css, "");
+	});
+});

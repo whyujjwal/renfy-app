@@ -21,6 +21,17 @@ import type { RecallCard } from "./recall.ts";
 import type { TodayView } from "./today.ts";
 import type { TodaySets } from "./today-sets.ts";
 import type { WeekReview } from "./week-review.ts";
+import {
+	DictationKeyBody,
+	PromptOverrideBody,
+	SideQuestionBody,
+	UpdateWorkspaceBody,
+	type DictationToken,
+	type DictationView,
+	type PromptsView,
+	type SideQuestionView,
+	type WorkspacePrefs,
+} from "./workspace.ts";
 
 // ------------------------------------------------------------------ shared enums
 
@@ -491,6 +502,19 @@ export const endpoints = {
 	portal: e({ method: "POST", path: "/api/v1/billing/portal", res: res<{ url: string }>(), auth: "learner" }),
 	saveOwnKey: e({ method: "PUT", path: "/api/v1/billing/own-key", body: OwnKeyBody, res: res<BillingView>(), auth: "learner" }),
 	deleteOwnKey: e({ method: "DELETE", path: "/api/v1/billing/own-key", res: res<BillingView>(), auth: "learner" }),
+
+	// workspace: shortcuts and appearance, dictation, the tutor's instructions, side questions
+	workspace: e({ method: "GET", path: "/api/v1/me/workspace", res: res<WorkspacePrefs>(), auth: "learner" }),
+	updateWorkspace: e({ method: "PATCH", path: "/api/v1/me/workspace", body: UpdateWorkspaceBody, res: res<WorkspacePrefs>(), auth: "learner" }),
+	dictation: e({ method: "GET", path: "/api/v1/dictation", res: res<DictationView>(), auth: "learner" }),
+	saveDictationKey: e({ method: "PUT", path: "/api/v1/dictation/key", body: DictationKeyBody, res: res<DictationView>(), auth: "learner" }),
+	deleteDictationKey: e({ method: "DELETE", path: "/api/v1/dictation/key", res: res<DictationView>(), auth: "learner" }),
+	dictationToken: e({ method: "POST", path: "/api/v1/dictation/token", res: res<DictationToken>(), auth: "learner" }),
+	prompts: e({ method: "GET", path: "/api/v1/me/prompts", res: res<PromptsView>(), auth: "learner" }),
+	savePrompt: e({ method: "PUT", path: "/api/v1/me/prompts/:key", body: PromptOverrideBody, res: res<PromptsView>(), auth: "learner" }),
+	resetPrompt: e({ method: "DELETE", path: "/api/v1/me/prompts/:key", res: res<PromptsView>(), auth: "learner" }),
+	sideQuestions: e({ method: "GET", path: "/api/v1/chats/:id/side-questions", res: res<SideQuestionView[]>(), auth: "learner" }),
+	askSideQuestion: e({ method: "POST", path: "/api/v1/chats/:id/side-questions", body: SideQuestionBody, res: res<SideQuestionView>(), auth: "learner" }),
 
 	// admin
 	adminOverview: e({ method: "GET", path: "/api/v1/admin/overview", res: res<AdminOverview>(), auth: "admin" }),
