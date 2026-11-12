@@ -14,7 +14,7 @@ import type { CourseSummary } from "@renfy/core/course";
 import type { LibraryEntry } from "@renfy/core/course-library";
 import type { TrackColorName } from "@renfy/tokens";
 import { trackColor } from "@renfy/tokens";
-import { Button, Card, EmptyState, Equipment, LinkButton, ProgressBar, Spinner, Stage } from "@/components/ui";
+import { Button, Card, EmptyState, Equipment, LinkButton, PageLoading, ProgressBar, Stage } from "@/components/ui";
 import { isCopyOf, messageOf, shelfColor, timeLeft, trackArt, trackFill, trackInk } from "./track-utils";
 
 const sectionTitle = "font-display text-xl font-bold leading-tight";
@@ -197,9 +197,7 @@ export function TracksPage() {
 
 	if (tracks.isPending) {
 		return (
-			<div className="flex justify-center py-24">
-				<Spinner className="size-6" label="Loading your tracks" />
-			</div>
+			<PageLoading title="Your tracks" label="Loading your tracks" className="space-y-9" />
 		);
 	}
 	if (tracks.isError || !tracks.data) {

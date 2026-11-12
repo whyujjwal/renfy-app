@@ -8,7 +8,7 @@ import { useEndpoint, useMutate } from "@renfy/client/react";
 import type { LogEntry } from "@renfy/core/learning-log";
 import { aboutDuration, daySummary, streakSentence, takeawaysOnly, weekSentence, type ProgressDay, type ProgressView, type TimelineItem, type TrackProgress } from "@renfy/core/progress";
 import { lastSevenDays } from "@renfy/core/study";
-import { Button, Dialog, EmptyState, Equipment, ProgressBar, Spinner, Stage } from "@/components/ui";
+import { Button, Dialog, EmptyState, Equipment, PageLoading, ProgressBar, Stage } from "@/components/ui";
 import { LogDialog } from "@/components/log-dialog";
 import { TrackGear, quietLink, sectionTitle, trackFill } from "./gear";
 
@@ -339,9 +339,7 @@ export function ProgressPage() {
 
 	if (progress.isPending) {
 		return (
-			<div className="flex justify-center py-24">
-				<Spinner />
-			</div>
+			<PageLoading title="Progress" label="Loading your progress" equipment={<Equipment kind="stopwatch" size={140} float />} />
 		);
 	}
 	if (progress.isError || !progress.data) {

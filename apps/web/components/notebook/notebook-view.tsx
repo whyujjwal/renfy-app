@@ -6,7 +6,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import { useApi, useEndpoint, useMutate } from "@renfy/client/react";
 import { filterNotebook, notebookDay, notebookMonths, type NotebookItem, type NotebookView } from "@renfy/core/notebook";
-import { Button, ChipButton, EmptyState, Equipment, Input, LinkButton, Spinner, Stage } from "@/components/ui";
+import { Button, ChipButton, EmptyState, Equipment, Input, LinkButton, PageLoading, Stage } from "@/components/ui";
 import { TrackGear, sectionTitle } from "@/components/progress/gear";
 
 /** One takeaway, with where it came from and the day it was written under it. */
@@ -180,9 +180,7 @@ export function NotebookPage() {
 
 	if (notebook.isPending) {
 		return (
-			<div className="flex justify-center py-24">
-				<Spinner />
-			</div>
+			<PageLoading title="Notebook" label="Loading your notebook" equipment={<Equipment kind="notebook" size={120} float />} />
 		);
 	}
 	if (notebook.isError || !notebook.data) {

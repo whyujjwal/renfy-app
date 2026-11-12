@@ -9,7 +9,7 @@ import type { BudgetNotice as Notice } from "@renfy/core/budget";
 import type { ChatSummary, FlashcardList, FlashcardView } from "@renfy/core/contract";
 import { BACK_MAX, FRONT_MAX } from "@renfy/core/flashcards";
 import { relativeDay } from "@renfy/core/study";
-import { BudgetNotice, Button, Card, Chip, Dialog, EmptyState, Equipment, Field, LinkButton, Markdown, Spinner, Stage, Textarea } from "@/components/ui";
+import { BudgetNotice, Button, Card, Chip, Dialog, EmptyState, Equipment, Field, LinkButton, Markdown, PageLoading, Stage, Textarea } from "@/components/ui";
 
 const errorLine = (e: unknown) => (e instanceof ApiError ? e.message : "That did not work. Check your connection and try again.");
 
@@ -291,9 +291,7 @@ export function CardsPage() {
 
 	if (cards.isLoading) {
 		return (
-			<div className="flex justify-center py-24">
-				<Spinner className="size-6" label="Loading your cards" />
-			</div>
+			<PageLoading title="Cards" label="Loading your cards" equipment={<Equipment kind="cards" size={120} float />} />
 		);
 	}
 	if (cards.isError || !cards.data) {

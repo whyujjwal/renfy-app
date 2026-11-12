@@ -9,7 +9,7 @@ import { useEndpoint, useMutate } from "@renfy/client/react";
 import { notebookDay } from "@renfy/core/notebook";
 import { aboutDuration } from "@renfy/core/progress";
 import { REFLECTION_MAX, weekMarkdown, type WeekReview } from "@renfy/core/week-review";
-import { Button, EmptyState, Equipment, Spinner, Stage, Textarea, buttonClass } from "@/components/ui";
+import { Button, EmptyState, Equipment, PageLoading, Stage, Textarea, buttonClass } from "@/components/ui";
 import { quietLink, sectionTitle } from "@/components/progress/gear";
 
 /** "40 min", "1 h 5 min": short enough for seven columns on a phone. */
@@ -257,9 +257,7 @@ export function WeekPage() {
 	const week = useEndpoint("week", { query: of ? { of } : {} });
 	if (week.isPending) {
 		return (
-			<div className="flex justify-center py-24">
-				<Spinner />
-			</div>
+			<PageLoading title="Week in review" label="Loading the week" equipment={<Equipment kind="pencil" size={130} float />} />
 		);
 	}
 	if (week.isError || !week.data) {

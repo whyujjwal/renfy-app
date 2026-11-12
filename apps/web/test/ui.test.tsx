@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { Button, BudgetNotice, Dialog, ProgressBar, TutoringMeter } from "@/components/ui";
+import { Button, BudgetNotice, Dialog, PageLoading, ProgressBar, TutoringMeter } from "@/components/ui";
 import { budgetNotice } from "@renfy/core/budget";
 
 afterEach(cleanup);
@@ -89,5 +89,30 @@ describe("Dialog", () => {
 		expect(screen.getByRole("dialog", { name: "Delete this track" })).toBeTruthy();
 		fireEvent.keyDown(document, { key: "Escape" });
 		expect(onClose).toHaveBeenCalledTimes(1);
+	});
+});
+
+/**
+ * While a page's data loads, the page already shows its own header, with quiet blocks where the
+ * content will be. A lone spinner on an empty page made the whole page pop in afterwards.
+ */
+describe("PageLoading", () => {
+	it("shows the page's real title at once, and says what is loading", () => {
+		render(<PageLoading title="Cards" label="Loading your cards" />);
+		expect(screen.getByRole("heading", { level: 1, name: "Cards" })).toBeTruthy();
+		expect(screen.getByRole("status", { name: "Loading your cards" })).toBeTruthy();
+	});
+
+	it("holds the title's place when the title is not known yet", () => {
+		render(<PageLoading label="Loading the track" />);
+		expect(screen.queryByRole("heading")).toBeNull();
+		expect(screen.getByRole("status", { name: "Loading the track" })).toBeTruthy();
+	});
+
+	it("keeps the placeholder blocks out of the way of screen readers", () => {
+		const { container } = render(<PageLoading title="Notebook" label="Loading your notebook" blocks={2} />);
+		const blocks = container.querySelectorAll("[data-placeholder]");
+		expect(blocks).toHaveLength(2);
+		for (const b of blocks) expect(b.closest("[aria-hidden=true]")).toBeTruthy();
 	});
 });

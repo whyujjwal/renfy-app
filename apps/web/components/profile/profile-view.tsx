@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { Pencil } from "lucide-react";
 import { useEndpoint } from "@renfy/client/react";
-import { Chip, EmptyState, Equipment, LinkButton, Spinner, Stage } from "@/components/ui";
+import { Chip, EmptyState, Equipment, LinkButton, PageLoading, Stage } from "@/components/ui";
 import { TopBarActions } from "@/components/shell/top-bar";
 import { dataFromView, headline, isEmptyProfile, sinceLine } from "./model";
 import { ProfileSections } from "./sections";
@@ -20,9 +20,7 @@ export function ProfileView() {
 
 	if (page.isPending) {
 		return (
-			<div className="flex justify-center py-20">
-				<Spinner className="size-6" />
-			</div>
+			<PageLoading label="Loading your profile" className="space-y-4" />
 		);
 	}
 	if (page.isError || !data || !page.data) {

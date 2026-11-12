@@ -12,3 +12,4 @@ export * from "./dialog";
 export * from "./markdown";
 export * from "./budget-notice";
 export * from "./tutoring-meter";
+export * from "./page-loading";

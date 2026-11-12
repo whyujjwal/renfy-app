@@ -11,7 +11,7 @@ import { Settings2, Trash2 } from "lucide-react";
 import { useEndpoint, useMutate } from "@renfy/client/react";
 import type { GraphPage as GraphPageData } from "@renfy/core/contract";
 import type { Position } from "@renfy/core/graph";
-import { Button, Card, ChipButton, Dialog, EmptyState, Equipment, Input, Spinner, Stage } from "@/components/ui";
+import { Button, Card, ChipButton, Dialog, EmptyState, Equipment, Input, PageLoading, Spinner, Stage } from "@/components/ui";
 import { ChainsList } from "./chains-list";
 import { GraphCanvas } from "./graph-canvas";
 import { GraphSettingsForm } from "./graph-settings";
@@ -85,9 +85,7 @@ export function GraphPage() {
 
 	if (q.isPending) {
 		return (
-			<div className="flex justify-center pt-24">
-				<Spinner className="size-6" />
-			</div>
+			<PageLoading title="Knowledge graph" label="Loading your knowledge graph" equipment={<Equipment kind="molecule" size={112} float />} blocks={1} className="space-y-6" />
 		);
 	}
 	if (q.isError || !data) {

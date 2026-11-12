@@ -17,7 +17,7 @@ import { TAKEAWAY_MAX, sectionLabel, type CourseChapterView, type CourseSectionV
 import { localDay } from "@renfy/core/study";
 import type { TrackColorName } from "@renfy/tokens";
 import { PageTitle } from "@/components/shell/top-bar";
-import { BudgetNotice, Button, Chip, Dialog, EmptyState, Equipment, Input, LinkButton, ProgressBar, Spinner } from "@/components/ui";
+import { BudgetNotice, Button, Chip, Dialog, EmptyState, Equipment, Input, LinkButton, PageLoading, ProgressBar } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { hostOf, isPracticeTrack, messageOf, noticeOf, reviewLine, safeUrl, sectionContext, sectionName, sectionSource, timeLeft, trackArt, trackFill, trackInk } from "./track-utils";
 
@@ -579,9 +579,7 @@ export function TrackPage({ id }: { id: string }) {
 
 	if (track.isPending) {
 		return (
-			<div className="flex justify-center py-24">
-				<Spinner className="size-6" label="Loading the track" />
-			</div>
+			<PageLoading label="Loading the track" className="space-y-9" />
 		);
 	}
 	if (track.isError || !view) {
