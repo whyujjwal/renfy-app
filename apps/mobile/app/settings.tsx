@@ -5,11 +5,13 @@ import * as WebBrowser from "expo-web-browser";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEndpoint, useMutate } from "@renfy/client/react";
 import type { BillingView, Me, StudySettingsDto } from "@renfy/core/contract";
-import { Button, Card, Input, Screen, Text, TutoringMeter } from "@/components/ui";
+import { Button, Card, Input, Row, Screen, Text, TutoringMeter } from "@/components/ui";
+import { ChevronRight } from "lucide-react-native";
 import { Chip, ChipRow, ConfirmSheet, SectionTitle, SwitchRow } from "@/components/settings/parts";
 import { QueryGate } from "@/components/tracks/QueryGate";
-import { DELETE_WORD, THEMES, WEEKLY_HOURS, WORKOUT_MINUTES, billingVisible, deleteReady, keyError, last4Line, planName, planSentence, priceLine, settingsPatch, showPlanButton } from "@/components/settings/logic";
+import { DELETE_WORD, THEMES, WEEKLY_HOURS, WORKOUT_MINUTES, billingVisible, deleteReady, keyError, last4Line, ownAiRow, planName, planSentence, priceLine, settingsPatch, showPlanButton } from "@/components/settings/logic";
 import { authClient } from "@/lib/auth";
+import { useTheme } from "@/lib/theme";
 
 const REFRESH_ME: ("me" | "today" | "billing")[] = ["me", "today", "billing"];
 
@@ -284,7 +286,21 @@ function FreeTutoring({ b }: { b: BillingView }) {
 			<SectionTitle>Tutoring</SectionTitle>
 			<Card style={{ gap: 12 }}>
 				<TutoringMeter budget={b.budget} />
-				<Text variant="muted">Renfy is free. To use your own AI as well, open Settings on renfy.app and choose Connections.</Text>
+			</Card>
+		</>
+	);
+}
+
+/** The way into connections, models and My computer. Open to everyone while Renfy is free; a plan decides it once pricing is on. */
+function OwnAiEntry({ pricing }: { pricing: boolean }) {
+	const router = useRouter();
+	const { colors } = useTheme();
+	const row = ownAiRow(pricing);
+	return (
+		<>
+			<SectionTitle>Your own AI</SectionTitle>
+			<Card style={{ paddingVertical: 4 }}>
+				<Row title={row.title} detail={row.detail} last onPress={() => router.push("/own-ai")} right={<ChevronRight size={20} color={colors.mutedForeground} />} />
 			</Card>
 		</>
 	);
@@ -301,6 +317,7 @@ export default function SettingsScreen() {
 			<Text variant="title">Settings</Text>
 			<QueryGate query={me}>{(m) => <Study me={m} />}</QueryGate>
 			<QueryGate query={billing}>{(b) => (pricing ? <Plan b={b} /> : <FreeTutoring b={b} />)}</QueryGate>
+			<OwnAiEntry pricing={pricing} />
 			<QueryGate query={me}>{(m) => <Account me={m} />}</QueryGate>
 		</Screen>
 	);

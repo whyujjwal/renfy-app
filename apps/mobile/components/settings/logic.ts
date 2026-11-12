@@ -92,3 +92,11 @@ export const DELETE_WORD = "delete";
 export function deleteReady(typed: string): boolean {
 	return typed.trim().toLowerCase() === DELETE_WORD;
 }
+
+/** The Your own AI row in Settings: what it is, and whether it needs a plan. */
+export function ownAiRow(pricing: boolean): { title: string; detail: string } {
+	return {
+		title: "Your own AI",
+		detail: pricing ? "Run the tutor on your own keys or your own computer. Needs the Your own AI plan." : "Renfy is free. You can also run the tutor on your own keys or your own computer.",
+	};
+}
