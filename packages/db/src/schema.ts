@@ -823,3 +823,67 @@ export const connectEvents = pgTable(
 
 export type ConnectDeviceRow = typeof connectDevices.$inferSelect;
 export type ConnectJobRow = typeof connectJobs.$inferSelect;
+// ---------------------------------------------------------------- workspace (shortcuts, appearance, dictation, tutor instructions, side questions)
+// Added by the workspace restore. Every row belongs to one learner and goes with them.
+
+/** One row per learner: their changed shortcuts, appearance and dictation language. Absent means all defaults. */
+export const workspacePrefs = pgTable("workspace_prefs", {
+	userId: text("user_id")
+		.primaryKey()
+		.references(() => user.id, { onDelete: "cascade" }),
+	/** Only the shortcuts that differ from the defaults: { "find": "alt+f" }. */
+	keymap: jsonb("keymap").$type<Record<string, string>>().notNull().default({}),
+	/** Colours, reading font and size, heading weight and an imported theme file. See core appearance.ts. */
+	appearance: jsonb("appearance").$type<Record<string, unknown>>().notNull().default({}),
+	dictationLanguage: text("dictation_language").notNull().default("en"),
+	updatedAt: updated(),
+});
+
+/** A learner's Deepgram key for dictation, AES-256-GCM encrypted like own_keys. Never returned in full. */
+export const dictationKeys = pgTable("dictation_keys", {
+	userId: text("user_id")
+		.primaryKey()
+		.references(() => user.id, { onDelete: "cascade" }),
+	ciphertext: text("ciphertext").notNull(),
+	iv: text("iv").notNull(),
+	tag: text("tag").notNull(),
+	last4: text("last4").notNull(),
+	createdAt: created(),
+});
+
+/** A learner's own wording for one tutor instruction fragment. Used only in that learner's sessions. */
+export const promptOverrides = pgTable(
+	"prompt_overrides",
+	{
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		/** The fragment, e.g. "teacher:20-teaching" or "shared:10-voice". */
+		segment: text("segment").notNull(),
+		body: text("body").notNull(),
+		/** Switched off keeps the text but uses the default. */
+		enabled: boolean("enabled").notNull().default(true),
+		updatedAt: updated(),
+	},
+	(t) => [primaryKey({ columns: [t.userId, t.segment] })],
+);
+
+/** A question asked on the side of a lesson, with the tutor's short answer. Not part of the lesson's transcript. */
+export const sideQuestions = pgTable(
+	"side_questions",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		chatId: text("chat_id")
+			.notNull()
+			.references(() => chats.id, { onDelete: "cascade" }),
+		question: text("question").notNull(),
+		quote: text("quote"),
+		answer: text("answer").notNull(),
+		createdAt: created(),
+	},
+	(t) => [index("side_questions_chat_idx").on(t.chatId, t.createdAt)],
+);
+

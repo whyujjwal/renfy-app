@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState, type ReactNode } from "react";
+import { WorkspaceLayer } from "@/components/workspace/workspace-layer";
 import { Sidebar } from "./sidebar";
 import { TopBar, TopBarProvider } from "./top-bar";
 
@@ -10,6 +11,7 @@ export function AppShell({ name, children }: { name: string; children: ReactNode
 	const close = useCallback(() => setOpen(false), []);
 	return (
 		<TopBarProvider>
+			<WorkspaceLayer />
 			<div className="flex h-dvh bg-shell text-foreground">
 				<Sidebar name={name} open={open} onClose={close} />
 				<div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background md:my-2 md:mr-2 md:rounded-[18px] md:border md:border-border/70">

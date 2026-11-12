@@ -3,14 +3,21 @@ import type { PlanFact } from "@renfy/core/pricing";
 import { MIN_PASSWORD } from "@/lib/auth-errors";
 
 export const SECTIONS = [
+	// You
 	{ id: "account", label: "Account" },
 	{ id: "study", label: "Study" },
 	{ id: "profile", label: "Profile" },
+	// How the app works for you
 	{ id: "appearance", label: "Appearance" },
-	{ id: "billing", label: "Plan and billing" },
-	{ id: "data", label: "Your data" },
+	{ id: "keyboard", label: "Keyboard" },
+	{ id: "dictation", label: "Dictation" },
+	// The tutor and the AI behind it
+	{ id: "tutor", label: "Tutor" },
 	{ id: "connections", label: "Connections" },
 	{ id: "computer", label: "My computer" },
+	// Money and your records
+	{ id: "billing", label: "Plan and billing" },
+	{ id: "data", label: "Your data" },
 ] as const;
 export type SectionId = (typeof SECTIONS)[number]["id"];
 

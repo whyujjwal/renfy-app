@@ -11,6 +11,9 @@ import { AppearanceSection } from "./appearance-section";
 import { BillingSection } from "./billing-section";
 import { ConnectionsSection } from "./connections-section";
 import { DataSection } from "./data-section";
+import { DictationSection } from "./dictation-section";
+import { KeyboardSection } from "./keyboard-section";
+import { TutorSection } from "./tutor-section";
 import { SECTIONS, type SectionId } from "./helpers";
 import { ProfileSection } from "./profile-section";
 import { StudySection } from "./study-section";
@@ -24,6 +27,9 @@ const INTRO: Record<SectionId, string> = {
 	data: "Download a copy of what you have written.",
 	connections: "Bring your own AI: keys, models and web search.",
 	computer: "Use the AI models on your own computer.",
+	dictation: "Speak instead of type, with your own speech key.",
+	keyboard: "See the shortcuts and change them.",
+	tutor: "Read the tutor's instructions, and change the wording for your own sessions.",
 };
 
 export function SettingsPage({ section }: { section: SectionId }) {
@@ -78,6 +84,12 @@ export function SettingsPage({ section }: { section: SectionId }) {
 						<ConnectionsSection />
 					) : section === "computer" ? (
 						<MyComputerSection />
+					) : section === "dictation" ? (
+						<DictationSection />
+					) : section === "keyboard" ? (
+						<KeyboardSection />
+					) : section === "tutor" ? (
+						<TutorSection />
 					) : (
 						<DataSection />
 					)}

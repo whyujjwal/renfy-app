@@ -10,6 +10,8 @@ import { CodeEditor, RunResult } from "./code-editor";
 import { DrawButton, DrawingPad, DrawingThumbs, useDrawing } from "./drawing-pad";
 import { useCodeRun } from "./use-code-run";
 import { cn } from "@/lib/cn";
+import { DictateButton } from "@/components/workspace/dictate-button";
+import { joinDictation } from "@renfy/core/dictation";
 import { answerWords, CHOICE_GRADED_TOOLS, CONFIDENCE_WORDS, GRADED_TOOLS, type QuestionItem } from "./state";
 import type { TurnInput } from "./types";
 
@@ -125,6 +127,7 @@ function AnswerForm({ q, disabled, onAnswer }: { q: QuestionItem; disabled: bool
 					})}
 				</fieldset>
 			) : (
+				<div className="space-y-2">
 				<Textarea
 					value={text}
 					onChange={(e) => setText(e.target.value)}
@@ -139,6 +142,8 @@ function AnswerForm({ q, disabled, onAnswer }: { q: QuestionItem; disabled: bool
 					aria-label="Your answer"
 					placeholder="Write your answer here."
 				/>
+				<DictateButton disabled={disabled} onText={(spoken) => setText((cur) => joinDictation(cur, spoken))} />
+				</div>
 			)}
 
 			{graded ? (

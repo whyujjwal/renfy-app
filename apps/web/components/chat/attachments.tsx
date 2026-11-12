@@ -8,7 +8,9 @@
 import { useCallback, useEffect, useId, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { FileText, Paperclip, SendHorizontal, X } from "lucide-react";
 import { useApi } from "@renfy/client/react";
+import { joinDictation } from "@renfy/core/dictation";
 import type { TurnImage } from "@renfy/core/plugins";
+import { DictateButton } from "@/components/workspace/dictate-button";
 import { FILE_LIMITS, IMAGE_TYPES, PDF_TYPE, type FileKind, type FileView } from "@renfy/core/teaching";
 import { cn } from "@/lib/cn";
 import { hasInk } from "@/lib/drawing";
@@ -265,6 +267,7 @@ export function AttachComposer({
 						<Paperclip aria-hidden="true" />
 					</Button>
 					<DrawButton drawing={drawing} disabled={disabled} />
+					<DictateButton disabled={disabled} onText={(spoken) => setText((cur) => joinDictation(cur, spoken))} />
 					<span className="hidden truncate text-sm text-muted-foreground sm:inline">Enter sends. Shift and Enter starts a new line.</span>
 				</div>
 				<Button type="submit" disabled={!canSend}>

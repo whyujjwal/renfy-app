@@ -8,6 +8,8 @@ import { AnsweredCard, QuestionCard } from "@/components/chat/question-card";
 import { CodeProblemDock, Composer } from "@/components/chat/docks";
 import { Transcript } from "@/components/chat/transcript";
 import { withLearnerInput } from "@/components/chat/state";
+// The composer also holds the Dictate button, which talks to the API; these tests are about drawing.
+vi.mock("@/components/workspace/dictate-button", () => ({ DictateButton: () => null }));
 
 const sandbox = vi.hoisted(() => ({ run: vi.fn() }));
 vi.mock("@/lib/code-sandbox", () => ({ runInSandbox: sandbox.run }));

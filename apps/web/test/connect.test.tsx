@@ -44,7 +44,10 @@ describe("model", () => {
 		expect(tokenProblem("Home laptop")).toBeNull();
 	});
 	it("adds My computer to the settings sections", () => {
-		expect(SECTIONS.at(-1)).toEqual({ id: "computer", label: "My computer" });
+		const ids = SECTIONS.map((s) => s.id);
+		expect(SECTIONS.find((s) => s.id === "computer")).toEqual({ id: "computer", label: "My computer" });
+		// It sits right after Connections, with the other ways to bring your own AI.
+		expect(ids.indexOf("computer")).toBe(ids.indexOf("connections") + 1);
 		expect(sectionOf(["computer"])).toBe("computer");
 	});
 });

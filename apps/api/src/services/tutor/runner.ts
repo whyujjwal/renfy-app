@@ -20,8 +20,8 @@ import { recordUsage } from "../metering.ts";
 import { ownKeyFor } from "../own-key.ts";
 import { imageBlocks, limitImages } from "./plugins/drawing.ts";
 import { TUTOR_PLUGINS } from "./plugins/registry.ts";
+import { effectivePrompt } from "../workspace.ts";
 import { parsePlan, type Plan } from "./plan.ts";
-import { systemPrompt } from "./prompts.ts";
 import { simulatedClient, SIMULATED_MODEL } from "./simulated.ts";
 import { AnthropicModelClient } from "../models/anthropic.ts";
 import { fitToContext } from "../models/fit.ts";
@@ -402,7 +402,9 @@ export async function runTurn(deps: AppDeps, args: RunArgs): Promise<void> {
 			const claude = choice.model.caps.anthropicFeatures;
 			// Models other than Claude get Renfy's own page reader, and a search only if the learner saved a key.
 			const localTools = claude ? [] : [WEB_FETCH_TOOL, ...(choice.search ? [WEB_SEARCH_TOOL] : [])];
-			const system = claude ? systemPrompt(agent) : systemPrompt(agent) + (choice.search ? SEARCH_NOTE : NO_SEARCH_NOTE);
+			// The learner's own wording of the instructions, if they changed any (Settings, Tutor).
+			const instructions = await effectivePrompt(db, args.userId, agent);
+			const system = claude ? instructions : instructions + (choice.search ? SEARCH_NOTE : NO_SEARCH_NOTE);
 			const tools = [...clientToolSpecs(agent), ...graphTools(agent), ...localTools];
 			// Only the newest drawings keep their pixels. Attached files then become real picture and PDF
 			// content for the model; the saved chat keeps only references.

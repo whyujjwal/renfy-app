@@ -9,6 +9,8 @@ import { hasInk } from "@/lib/drawing";
 import { CodeEditor, RunResult } from "./code-editor";
 import { DrawButton, DrawingPad, useDrawing } from "./drawing-pad";
 import { useCodeRun } from "./use-code-run";
+import { DictateButton } from "@/components/workspace/dictate-button";
+import { joinDictation } from "@renfy/core/dictation";
 
 /** Sticks to the bottom of the page; on a phone it clears the home bar. */
 export function Dock({ children }: { children: ReactNode }) {
@@ -83,7 +85,8 @@ function SendField({
 			<div className="flex items-center justify-between gap-3">
 				<span className="flex items-center gap-3">
 					<DrawButton drawing={drawing} disabled={disabled} />
-					<span className="hidden text-sm text-muted-foreground sm:inline">{hint ?? "Enter sends. Shift and Enter starts a new line."}</span>
+					<DictateButton disabled={disabled} onText={(spoken) => setText((cur) => joinDictation(cur, spoken))} />
+					<span className="hidden text-sm text-muted-foreground lg:inline">{hint ?? "Enter sends. Shift and Enter starts a new line."}</span>
 				</span>
 				<Button type="submit" className="ml-auto" disabled={disabled || (text.trim().length === 0 && !hasInk(drawing.strokes))}>
 					<SendHorizontal aria-hidden="true" />
