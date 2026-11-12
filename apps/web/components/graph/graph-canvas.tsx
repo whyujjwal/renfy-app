@@ -245,7 +245,14 @@ export function GraphCanvas({ graph, render, selectedId, picked, onSelect, onPla
 		redraw();
 	}, [render, selectedId, picked, palette, size, redraw]);
 
-	useEffect(() => () => cancelAnimationFrame(frame.current), []);
+	// React's development mode mounts, unmounts and mounts again. Forget the cancelled frame, or nothing is ever drawn again.
+	useEffect(
+		() => () => {
+			cancelAnimationFrame(frame.current);
+			frame.current = 0;
+		},
+		[],
+	);
 
 	// The wheel zooms. It must not scroll the page, so it is attached by hand, not passive.
 	useEffect(() => {

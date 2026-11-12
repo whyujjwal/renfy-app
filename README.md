@@ -45,6 +45,17 @@ Then open http://localhost:3000 to sign up as a learner, and http://localhost:30
 
 With no settings at all, the API keeps its data in an embedded Postgres in `apps/api/.data/pglite`, prints emails (like password reset links) to its log, and runs a sample tutor that walks through a lesson without calling Claude. Add `ANTHROPIC_API_KEY` for the real tutor.
 
+### Fill the local app with demo data
+
+To see every page with content instead of empty states, sign up in the app first, then fill that learner's account (development only: it refuses `NODE_ENV=production` and any `DATABASE_URL` that is not on this computer). Stop the API first if it is using the embedded database, because that can only be opened by one process.
+
+```bash
+cd apps/api
+PGLITE_DIR=.data/pglite pnpm exec tsx scripts/seed-demo.ts --email you@example.com [--own-ai] [--reset]
+```
+
+It adds a few weeks of JavaScript study for that one learner: tracks, reviews, takeaways, flashcards, eight sessions, a knowledge graph, background results and a track being planned. `--own-ai` also switches them to the "Your own AI" plan with one clearly fake saved connection and one paired computer. A second run needs `--reset`, which clears that learner's rows in the tables it fills first (including their own sessions and cards) and never touches anyone else.
+
 ## Settings that matter for production
 
 All in `apps/api/.env.example`, with comments. The ones you must set:

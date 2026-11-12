@@ -59,7 +59,7 @@ const DRAWINGS_PER_HOUR = 40;
 /** Most model calls in one turn (a safety stop for tool loops). */
 const MAX_STEPS = 10;
 
-const HANDOFF_RESULT =
+export const HANDOFF_RESULT =
 	"The assessment is saved and the lesson now passes to the teacher. Plan the lesson from it: write the plan map with plan_init, present the approach in a few sentences, and end your reply. Do not teach yet.";
 
 // ------------------------------------------------------------------ the learner's input
