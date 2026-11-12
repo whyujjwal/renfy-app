@@ -5,7 +5,6 @@
  * closes the turn still finishes and is saved, and opening the chat again shows it.
  */
 import Anthropic from "@anthropic-ai/sdk";
-import type { BetaMessageStreamParams } from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import { and, eq, lt, or } from "drizzle-orm";
 import type { BudgetNotice } from "@renfy/core/budget";
 import type { TurnInput, TutorAgent, TutorStreamEvent } from "@renfy/core/contract";
@@ -18,8 +17,14 @@ import { ownKeyFor } from "../own-key.ts";
 import { parsePlan, type Plan } from "./plan.ts";
 import { systemPrompt } from "./prompts.ts";
 import { simulatedClient, SIMULATED_MODEL } from "./simulated.ts";
+import { AnthropicModelClient } from "../models/anthropic.ts";
+import { fitToContext } from "../models/fit.ts";
+import { resolveOwnModels } from "../models/resolve.ts";
+import type { ModelClient } from "../models/types.ts";
+import { NO_SEARCH_NOTE, runWebTool, SEARCH_NOTE, WEB_FETCH_TOOL, WEB_SEARCH_TOOL, type SearchAccess } from "../models/web-tools.ts";
+import type { CacheRetention, ThinkingLevel } from "@renfy/core/connections";
 import { appendMessage, deleteMessage, loadChat, loadMessages, setMessageMeta } from "./store.ts";
-import { clientToolNames, GRADED_TOOLS, QUESTION_TOOLS, toolsFor } from "./tools.ts";
+import { clientToolNames, clientToolSpecs, GRADED_TOOLS, QUESTION_TOOLS } from "./tools.ts";
 import { openProblem, pendingToolUse, toTranscript } from "./transcript.ts";
 import type { Block, MessageMeta, StoredMessage, TutorClient } from "./types.ts";
 
@@ -159,22 +164,46 @@ function buildUserMessage(
 // ------------------------------------------------------------------ choosing the model client
 
 export interface ClientChoice {
-	client: TutorClient;
+	/** Teaches: the Strong model. */
+	model: ModelClient;
+	/** Helps: grades reviews. The Cheap model. */
+	helper: ModelClient;
+	modelName: string;
+	helperName: string;
+	/** The learner's own connection paid (not Renfy's key). */
 	ownKey: boolean;
 	simulated: boolean;
+	thinking: ThinkingLevel | null;
+	cache: { strong: CacheRetention; cheap: CacheRetention };
+	/** The learner's search key, for models that cannot use Claude's own search. */
+	search: SearchAccess | null;
 }
 
-/** The learner's own key if they are on that plan, else the owner's key, else the simulated tutor. */
-export async function chooseClient(deps: AppDeps, userId: string): Promise<ClientChoice> {
+const effortOf = (deps: AppDeps) => deps.env.TUTOR_EFFORT;
+
+function anthropicChoice(deps: AppDeps, client: TutorClient, ownKey: boolean, simulated: boolean): ClientChoice {
+	const m = new AnthropicModelClient(client, { defaultEffort: effortOf(deps), kind: simulated ? "simulated" : "anthropic" });
+	return { model: m, helper: m, modelName: deps.env.TUTOR_MODEL, helperName: deps.env.HELPER_MODEL, ownKey, simulated, thinking: null, cache: { strong: "default", cheap: "default" }, search: null };
+}
+
+/**
+ * The learner's own connection if they are on Your own AI and have one, else a legacy Anthropic own key,
+ * else the owner's key, else the simulated tutor. `chatId` lets a chat's own model choice win.
+ */
+export async function chooseClient(deps: AppDeps, userId: string, chatId?: string): Promise<ClientChoice> {
+	const own = await resolveOwnModels(deps, userId, chatId);
+	if (own) {
+		return { model: own.strong.client, helper: own.cheap.client, modelName: own.strong.model, helperName: own.cheap.model, ownKey: true, simulated: false, thinking: own.thinking, cache: own.cache, search: own.search };
+	}
 	const key = await ownKeyFor(deps.db, deps.env, userId);
 	if (key) {
 		const make = deps.makeAnthropic ?? ((k: string) => new Anthropic({ apiKey: k }) as unknown as NonNullable<AppDeps["anthropic"]>);
-		return { client: make(key) as unknown as TutorClient, ownKey: true, simulated: false };
+		return anthropicChoice(deps, make(key) as unknown as TutorClient, true, false);
 	}
 	const [sub] = await deps.db.select({ plan: subscriptions.plan }).from(subscriptions).where(eq(subscriptions.userId, userId)).limit(1);
 	// An Own key learner with no usable key never spends the owner's key.
-	if (deps.anthropic && sub?.plan !== "own_key") return { client: deps.anthropic as unknown as TutorClient, ownKey: false, simulated: false };
-	return { client: simulatedClient(), ownKey: false, simulated: true };
+	if (deps.anthropic && sub?.plan !== "own_key") return anthropicChoice(deps, deps.anthropic as unknown as TutorClient, false, false);
+	return anthropicChoice(deps, simulatedClient(), false, true);
 }
 
 // ------------------------------------------------------------------ preparing a turn
@@ -222,7 +251,7 @@ export async function prepareTurn(deps: AppDeps, args: { userId: string; chatId:
 	let userRow: StoredMessage | null = null;
 	let choice: ClientChoice;
 	try {
-		choice = await chooseClient(deps, args.userId);
+		choice = await chooseClient(deps, args.userId, chat.id);
 		if (built) {
 			userRow = await appendMessage(db, chat.id, { seq: (messages.at(-1)?.seq ?? 0) + 1, role: "user", content: built.content, meta: built.meta }, now);
 			history = [...messages, userRow];
@@ -263,9 +292,10 @@ function calmError(err: unknown, ownKey: boolean): { message: string; code: stri
 	const status = (err as { status?: number })?.status;
 	if (status === 401 || status === 403) {
 		return ownKey
-			? { message: "Your own key was not accepted. Check it in Settings.", code: "own_key" }
+			? { message: "Your key was not accepted. Check it under Connections in Settings.", code: "own_key" }
 			: { message: "The tutor is not available right now. Please try again later.", code: "unavailable" };
 	}
+	if (status === 400 && ownKey) return { message: "Your model refused the request. In Settings, open Connections and set thinking to off, or pick another model.", code: "own_model" };
 	if (status === 429 || status === 529 || status === 503) return { message: "The tutor is busy. Try again in a moment.", code: "busy" };
 	return { message: "The tutor could not answer. Try again.", code: "failed" };
 }
@@ -285,6 +315,7 @@ export async function runTurn(deps: AppDeps, args: RunArgs): Promise<void> {
 	let agent = chat.agent as TutorAgent;
 	let plan = (chat.plan as Plan | null) ?? null;
 	let savedAssistant = false;
+	let warned = false;
 	const seen = new Set(toTranscript(history).items.map((i) => i.id));
 	const nextSeq = () => (history.at(-1)?.seq ?? 0) + 1;
 
@@ -300,42 +331,35 @@ export async function runTurn(deps: AppDeps, args: RunArgs): Promise<void> {
 		for (let step = 0; step < MAX_STEPS; step++) {
 			emit({ type: "status", status: "thinking" });
 			const rowId = crypto.randomUUID();
-			const params = {
-				model: env.TUTOR_MODEL,
-				max_tokens: 16000,
-				system: [{ type: "text", text: systemPrompt(agent), cache_control: { type: "ephemeral" } }],
-				tools: toolsFor(agent),
-				tool_choice: { type: "auto", disable_parallel_tool_use: true },
-				messages: history.map((m) => ({ role: m.role, content: m.content })),
-				output_config: { effort: env.TUTOR_EFFORT },
-				betas: ["server-side-fallback-2026-07-01", "compact-2026-01-12"],
-				fallbacks: "default",
-				context_management: { edits: [{ type: "compact_20260112" }] },
-			} as unknown as BetaMessageStreamParams;
-
-			const stream = choice.client.beta.messages.stream(params);
-			const writing = new Set<number>();
-			for await (const ev of stream) {
-				if (ev.type === "content_block_start" && ev.content_block) {
-					const t = ev.content_block.type;
-					if (t === "server_tool_use") emit({ type: "status", status: "searching" });
-					else if (t === "thinking") emit({ type: "status", status: "thinking" });
-				} else if (ev.type === "content_block_delta" && ev.delta?.type === "text_delta" && ev.delta.text && ev.index !== undefined) {
-					if (!writing.has(ev.index)) {
-						writing.add(ev.index);
-						emit({ type: "status", status: "writing" });
-					}
-					emit({ type: "text", itemId: `${rowId}:${ev.index}`, delta: ev.delta.text });
-				}
+			const claude = choice.model.caps.anthropicFeatures;
+			// Models other than Claude get Renfy's own page reader, and a search only if the learner saved a key.
+			const localTools = claude ? [] : [WEB_FETCH_TOOL, ...(choice.search ? [WEB_SEARCH_TOOL] : [])];
+			const system = claude ? systemPrompt(agent) : systemPrompt(agent) + (choice.search ? SEARCH_NOTE : NO_SEARCH_NOTE);
+			const tools = [...clientToolSpecs(agent), ...localTools];
+			const all = history.map((m) => ({ role: m.role, content: m.content }));
+			const maxTokens = 16000;
+			const fit = claude
+				? { messages: all, dropped: 0 }
+				: fitToContext({ system, tools, messages: all, contextTokens: choice.model.caps.contextTokens, maxOutput: Math.min(maxTokens, Math.floor((choice.model.caps.contextTokens ?? maxTokens * 4) / 4)) });
+			if (fit.dropped > 0 && !warned) {
+				warned = true;
+				emit({ type: "notice", message: "This chat is longer than your model can read at once, so the earliest messages are left out of what it sees. Your saved chat is unchanged." });
 			}
-			const final = await stream.finalMessage();
+			const answer = await choice.model.stream(
+				{ model: choice.modelName, system, messages: fit.messages, tools, maxTokens: claude ? maxTokens : Math.min(maxTokens, Math.floor((choice.model.caps.contextTokens ?? maxTokens * 4) / 4)), thinking: choice.thinking, cache: choice.cache.strong },
+				{
+					onStatus: (status) => emit({ type: "status", status }),
+					onText: (index, delta) => emit({ type: "text", itemId: `${rowId}:${index}`, delta }),
+				},
+			);
+			const final = { model: answer.model, usage: answer.usage, stop_reason: answer.stopReason, content: answer.content };
 
 			if (!choice.simulated) {
 				await recordUsage(db, {
 					userId: args.userId,
 					chatId: chat.id,
 					work: "turn",
-					model: final.model || env.TUTOR_MODEL,
+					model: final.model || choice.modelName,
 					usage: final.usage ?? {},
 					ownKey: choice.ownKey,
 					now: nowOf(deps),
@@ -386,6 +410,12 @@ export async function runTurn(deps: AppDeps, args: RunArgs): Promise<void> {
 				const name = String(use.name);
 				const input = (use.input ?? {}) as Record<string, unknown>;
 				const refuse = (text: string) => results.push({ tool_use_id: id, content: text, is_error: true });
+				if (!claude && (name === "web_fetch" || (name === "web_search" && choice.search))) {
+					emit({ type: "status", status: "searching" });
+					const r = await runWebTool(deps, args.userId, name, input, choice.search);
+					results.push({ tool_use_id: id, content: r.content, ...(r.isError ? { is_error: true } : {}) });
+					continue;
+				}
 				if (!allowed.has(name)) {
 					refuse(`${name} is not available to you. Use only the tools you were given.`);
 					continue;

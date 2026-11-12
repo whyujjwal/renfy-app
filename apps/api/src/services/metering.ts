@@ -71,7 +71,10 @@ export async function recordUsage(db: Db, input: UsageInput): Promise<number> {
 	const u = input.usage;
 	const tokens = (u.input_tokens ?? 0) + (u.output_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0);
 	if (tokens === 0 && !(u.server_tool_use?.web_search_requests ?? 0)) return 0;
-	const { usd, estimated } = costOf(input.model, u);
+	const priced = costOf(input.model, u);
+	// A model Renfy has no price for is never charged to Renfy's books when the learner pays: it stays unpriced, not free.
+	const estimated = priced.estimated;
+	const usd = input.ownKey && estimated ? 0 : priced.usd;
 	await db.insert(aiUsage).values({
 		id: crypto.randomUUID(),
 		userId: input.userId,

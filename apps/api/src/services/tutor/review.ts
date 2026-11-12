@@ -52,7 +52,8 @@ function simulatedVerdict(items: readonly TranscriptItem[]): { verdict: ReviewVe
 }
 
 async function judgeWithModel(
-	client: Awaited<ReturnType<typeof chooseClient>>["client"],
+	client: Awaited<ReturnType<typeof chooseClient>>["helper"],
+	helperModel: string,
 	deps: AppDeps,
 	prompt: { system: string; user: string },
 	timeoutMs: number,
@@ -66,16 +67,9 @@ async function judgeWithModel(
 		}, timeoutMs);
 	});
 	try {
-		const call = client.messages
-			.create(
-				{ model: deps.env.HELPER_MODEL, max_tokens: 200, system: prompt.system, messages: [{ role: "user", content: prompt.user }] },
-				{ signal: controller.signal },
-			)
-			.then((r) => ({
-				text: r.content.filter((b) => b.type === "text").map((b) => String(b.text ?? "")).join(""),
-				model: r.model ?? deps.env.HELPER_MODEL,
-				usage: (r.usage ?? {}) as Record<string, number>,
-			}))
+		const call = client
+			.complete({ model: helperModel, maxTokens: 200, system: prompt.system, messages: [{ role: "user", content: [{ type: "text", text: prompt.user }] }], signal: controller.signal })
+			.then((r) => ({ text: r.text, model: r.model || helperModel, usage: r.usage as Record<string, number> }))
 			.catch((err) => {
 				console.error("[tutor] review judge failed:", err instanceof Error ? err.message : err);
 				return null;
@@ -115,12 +109,12 @@ export async function finishReview(deps: AppDeps, userId: string, chatId: string
 		const admission = await admit(db, env, userId, "judge", { chatId: chat.id }, now);
 		if (!admission.ok) throw new TutorError(402, admission.notice.title, { code: admission.code, notice: admission.notice });
 
-		const choice = await chooseClient(deps, userId);
+		const choice = await chooseClient(deps, userId, chat.id);
 		if (choice.simulated) {
 			result = simulatedVerdict(items);
 		} else {
 			const prompt = judgePrompt({ sectionTitle: chat.title, problem: items.some((i) => i.type === "problem"), turns });
-			const reply = await judgeWithModel(choice.client, deps, prompt, opts.timeoutMs ?? JUDGE_TIMEOUT_MS);
+			const reply = await judgeWithModel(choice.helper, choice.helperName, deps, prompt, opts.timeoutMs ?? JUDGE_TIMEOUT_MS);
 			if (reply) {
 				await recordUsage(db, { userId, chatId: chat.id, work: "judge", model: reply.model, usage: reply.usage, ownKey: choice.ownKey, now }).catch(() => undefined);
 				result = parseVerdict(reply.text);
