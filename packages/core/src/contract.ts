@@ -20,6 +20,7 @@ import type { ProgressView } from "./progress.ts";
 import type { RecallCard } from "./recall.ts";
 import type { TodayView } from "./today.ts";
 import type { TodaySets } from "./today-sets.ts";
+import type { BackgroundView, FileRef, FileView, ImageMark, WorkKind, WorkStatus } from "./teaching.ts";
 import type { WeekReview } from "./week-review.ts";
 
 // ------------------------------------------------------------------ shared enums
@@ -143,7 +144,14 @@ export type RenameChatBody = z.infer<typeof RenameChatBody>;
 export const TurnInput = z.discriminatedUnion("type", [
 	/** The opening turn of a new chat (the server builds the opening prompt). */
 	z.object({ type: z.literal("start") }),
-	z.object({ type: z.literal("text"), text: z.string().trim().min(1).max(8000) }),
+	z
+		.object({
+			type: z.literal("text"),
+			text: z.string().trim().max(8000),
+			/** Files uploaded with POST /files, attached to this message (images and PDFs). */
+			fileIds: z.array(z.string().min(1).max(64)).max(4).optional(),
+		})
+		.refine((v) => v.text.length > 0 || (v.fileIds?.length ?? 0) > 0, { message: "Write a message or attach a file" }),
 	z.object({
 		type: z.literal("answer"),
 		toolUseId: z.string().min(1).max(100),
@@ -167,7 +175,7 @@ export interface QuestionOption {
 
 /** One thing shown in the lesson transcript. Answers are never sent before the learner answers. */
 export type TranscriptItem =
-	| { type: "learner"; id: string; text: string; at: string }
+	| { type: "learner"; id: string; text: string; at: string; files?: FileRef[] }
 	| { type: "tutor"; id: string; markdown: string; at: string }
 	| {
 			type: "question";
@@ -202,7 +210,28 @@ export type TranscriptItem =
 			modelSolution?: string;
 			at: string;
 	  }
-	| { type: "notice"; id: string; text: string; at: string };
+	| { type: "notice"; id: string; text: string; at: string }
+	/** One of the learner's pictures, shown by the tutor with optional marks drawn over it (fractions of its size). */
+	| { type: "image"; id: string; fileId: string; name: string; caption?: string; width: number | null; height: number | null; marks: ImageMark[]; gone?: boolean; at: string }
+	/** Something the tutor sent to a background job: research notes, a figure, or an interactive demonstration. */
+	| {
+			type: "work";
+			id: string;
+			jobId: string | null;
+			kind: WorkKind;
+			title: string;
+			status: WorkStatus;
+			activity?: string;
+			/** Research: the notes. */
+			text?: string;
+			/** Visual: a checked SVG. */
+			svg?: string;
+			/** Demo: the page, to be shown only in a sandboxed frame with the demo policy. */
+			html?: string;
+			notes?: string;
+			error?: string;
+			at: string;
+	  };
 
 export interface ChatSummary {
 	id: string;
@@ -467,6 +496,16 @@ export const endpoints = {
 	turn: e({ method: "POST", path: "/api/v1/chats/:id/turns", body: TurnInput, res: res<TutorStreamEvent>(), auth: "learner" }),
 	finishReview: e({ method: "POST", path: "/api/v1/chats/:id/finish-review", res: res<ReviewResultView>(), auth: "learner" }),
 	deleteChat: e({ method: "DELETE", path: "/api/v1/chats/:id", res: res<{ ok: true }>(), auth: "learner" }),
+
+	// learner files and background agents
+	/** Multipart upload (field "file"); use the client's uploadFile(), not call(). */
+	uploadFile: e({ method: "POST", path: "/api/v1/files", res: res<FileView>(), auth: "learner" }),
+	file: e({ method: "GET", path: "/api/v1/files/:id", res: res<FileView>(), auth: "learner" }),
+	/** The bytes, for the owner only. */
+	fileContent: e({ method: "GET", path: "/api/v1/files/:id/content", res: res<string>(), auth: "learner" }),
+	deleteFile: e({ method: "DELETE", path: "/api/v1/files/:id", res: res<{ ok: true }>(), auth: "learner" }),
+	background: e({ method: "GET", path: "/api/v1/background", res: res<BackgroundView>(), auth: "learner" }),
+	stopBackground: e({ method: "DELETE", path: "/api/v1/background/:id", res: res<{ ok: true }>(), auth: "learner" }),
 
 	// recall, notebook, progress, week, log
 	recall: e({ method: "GET", path: "/api/v1/recall", res: res<RecallView>(), auth: "learner" }),
