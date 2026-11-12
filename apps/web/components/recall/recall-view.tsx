@@ -6,7 +6,7 @@ import { useApi, useEndpoint } from "@renfy/client/react";
 import type { RecallView } from "@renfy/core/contract";
 import { answerDrill, drillCurrent, drillDone, drillSummary, startDrill, type Drill, type RecallAnswer } from "@renfy/core/recall";
 import { localDay, relativeDay } from "@renfy/core/study";
-import { Button, EmptyState, Equipment, LinkButton, ProgressBar, Spinner, Stage } from "@/components/ui";
+import { Button, EmptyState, Equipment, LinkButton, Markdown, ProgressBar, Spinner, Stage } from "@/components/ui";
 import { TrackGear, trackFill } from "@/components/progress/gear";
 
 const keyCap = "inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-md border border-border bg-secondary px-1.5 text-sm font-medium text-muted-foreground";
@@ -36,6 +36,7 @@ function DrillCard({
 }) {
 	const card = drillCurrent(drill)!;
 	const total = drill.queue.length - drill.retried.length;
+	const isCard = card.kind === "card";
 	const pct = drill.queue.length === 0 ? 0 : (drill.pos / drill.queue.length) * 100;
 	return (
 		<section aria-label="Recall card" data-testid="recall-card" className={panel}>
@@ -52,19 +53,36 @@ function DrillCard({
 						{Math.min(drill.pos + 1, total)} of {total}
 					</span>
 				</div>
-				<h2 className={`${panelTitle} mt-6`} data-testid="recall-prompt">
-					What did you take away from {card.source}?
-				</h2>
+				{isCard ? (
+					<div className={`${panelTitle} mt-6`} data-testid="recall-prompt">
+						<Markdown className="[&_p]:m-0">{card.text}</Markdown>
+					</div>
+				) : (
+					<h2 className={`${panelTitle} mt-6`} data-testid="recall-prompt">
+						What did you take away from {card.source}?
+					</h2>
+				)}
 				{revealed ? (
 					<div className="mt-7">
-						<p
-							ref={takeawayRef}
-							tabIndex={-1}
-							data-testid="recall-takeaway"
-							className="break-words rounded-xl bg-secondary px-5 py-4 text-xl leading-relaxed outline-none"
-						>
-							{card.text}
-						</p>
+						{isCard ? (
+							<div
+								ref={takeawayRef as React.Ref<HTMLDivElement>}
+								tabIndex={-1}
+								data-testid="recall-takeaway"
+								className="break-words rounded-xl bg-secondary px-5 py-4 text-xl leading-relaxed outline-none"
+							>
+								<Markdown>{card.answer ?? ""}</Markdown>
+							</div>
+						) : (
+							<p
+								ref={takeawayRef}
+								tabIndex={-1}
+								data-testid="recall-takeaway"
+								className="break-words rounded-xl bg-secondary px-5 py-4 text-xl leading-relaxed outline-none"
+							>
+								{card.text}
+							</p>
+						)}
 						<p className="mt-6 text-base text-muted-foreground">Did it come back to you?</p>
 						<div className="mt-3 flex flex-col gap-3 sm:flex-row">
 							<Button variant="secondary" size="xl" data-testid="recall-notyet" onClick={() => onAnswer("not-yet")} className="sm:flex-1">
@@ -88,7 +106,7 @@ function DrillCard({
 					<div className="mt-7">
 						<p className="text-lg text-muted-foreground">Think about it first, then check.</p>
 						<Button size="xl" className="mt-5 max-sm:w-full" data-testid="recall-show" onClick={onReveal} autoFocus>
-							Show my takeaway
+							{isCard ? "Show the answer" : "Show my takeaway"}
 							<span className="inline-flex h-[22px] items-center justify-center rounded-md bg-white/20 px-1.5 text-sm font-medium max-sm:hidden" aria-hidden="true">
 								Space
 							</span>
@@ -115,7 +133,7 @@ function Summary({ drill, after, today, onAgain }: { drill: Drill; after: Recall
 					<ul className="mt-2 space-y-1.5 text-base">
 						{s.notYet.map((c) => (
 							<li key={c.key} className="break-words">
-								{c.source}
+								{c.kind === "card" ? c.text : c.source}
 								<span className="text-muted-foreground">, {c.trackTitle}</span>
 							</li>
 						))}
@@ -125,7 +143,7 @@ function Summary({ drill, after, today, onAgain }: { drill: Drill; after: Recall
 			{after ? (
 				<p className="mt-5 text-base text-muted-foreground" data-testid="recall-next">
 					{more > 0
-						? `${more} more ${more === 1 ? "takeaway is" : "takeaways are"} waiting.`
+						? `${more} more ${more === 1 ? "card is" : "cards are"} waiting.`
 						: after.nextDue
 							? `The next ones are due ${relativeDay(after.nextDue, today)}.`
 							: "Nothing else is waiting."}
