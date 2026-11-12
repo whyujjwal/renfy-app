@@ -51,7 +51,7 @@ export function costOf(model: string, usage: AnthropicUsage): { usd: number; est
 	return { usd, estimated: false };
 }
 
-export type UsageWork = "turn" | "judge" | "design" | "compaction" | "graph";
+export type UsageWork = "turn" | "judge" | "design" | "compaction" | "graph" | "research" | "visual" | "demo";
 
 export interface UsageInput {
 	userId: string;

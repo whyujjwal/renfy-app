@@ -4,6 +4,7 @@ import { Markdown } from "@/components/ui";
 import { OUTCOME_WORDS, type QuestionItem } from "./state";
 import { PlanList } from "./plan-list";
 import { QuestionCard } from "./question-card";
+import { ImageCard, LearnerFiles, WorkCard } from "./teaching-cards";
 import type { TranscriptItem, TurnInput } from "./types";
 
 type Answer = Extract<TurnInput, { type: "answer" }>;
@@ -26,8 +27,9 @@ export function Transcript({
 				switch (item.type) {
 					case "learner":
 						return (
-							<div key={item.id} className="flex justify-end">
-								<p className="max-w-[85%] whitespace-pre-wrap rounded-2xl bg-secondary px-4 py-2.5 text-lg [overflow-wrap:anywhere]">{item.text}</p>
+							<div key={item.id} className="flex flex-col items-end gap-2">
+								{item.files?.length ? <LearnerFiles files={item.files} /> : null}
+								{item.text ? <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl bg-secondary px-4 py-2.5 text-lg [overflow-wrap:anywhere]">{item.text}</p> : null}
 							</div>
 						);
 					case "thinking":
@@ -68,6 +70,10 @@ export function Transcript({
 								) : null}
 							</section>
 						);
+					case "image":
+						return <ImageCard key={item.id} item={item} />;
+					case "work":
+						return <WorkCard key={item.id} item={item} />;
 					case "notice":
 						return (
 							<p key={item.id} className="text-center text-base text-muted-foreground">

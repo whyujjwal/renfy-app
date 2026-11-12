@@ -9,7 +9,7 @@ import { signOut } from "@/lib/auth-client";
 import { cn } from "@/lib/cn";
 import { SessionsPanel } from "@/components/sessions/sessions-view";
 import { Wordmark } from "./logo";
-import { isActive, NAV, SETTINGS_NAV, type NavItem } from "./nav";
+import { BACKGROUND_NAV, isActive, NAV, SETTINGS_NAV, type NavItem } from "./nav";
 
 function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
 	const active = isActive(pathname, item.href);
@@ -57,6 +57,7 @@ function SidebarBody({ name, onClose }: { name: string; onClose?: () => void }) 
 			</nav>
 			<SessionsPanel />
 			<div className="mt-auto flex flex-col gap-1 pt-6">
+				<NavLink item={BACKGROUND_NAV} pathname={pathname} />
 				<NavLink item={SETTINGS_NAV} pathname={pathname} />
 				<div className="mt-2 flex items-center gap-2 rounded-xl px-3 py-1.5">
 					<span className="min-w-0 flex-1 truncate text-base font-medium" title={name}>

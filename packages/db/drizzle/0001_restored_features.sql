@@ -66,6 +66,34 @@ CREATE TABLE "graph_sources" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "job_meta" (
+	"job_id" text PRIMARY KEY NOT NULL,
+	"user_id" text NOT NULL,
+	"chat_id" text,
+	"tool_use_id" text,
+	"kind" text NOT NULL,
+	"title" text NOT NULL,
+	"activity" text,
+	"result" jsonb,
+	"delivered_at" timestamp with time zone,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "learner_files" (
+	"id" text PRIMARY KEY NOT NULL,
+	"user_id" text NOT NULL,
+	"name" text NOT NULL,
+	"mime" text NOT NULL,
+	"kind" text NOT NULL,
+	"size" integer NOT NULL,
+	"width" integer,
+	"height" integer,
+	"page_count" integer,
+	"bytes" "bytea" NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE "model_connections" (
 	"id" text PRIMARY KEY NOT NULL,
 	"user_id" text NOT NULL,
@@ -118,6 +146,10 @@ ALTER TABLE "graph_nodes" ADD CONSTRAINT "graph_nodes_user_id_user_id_fk" FOREIG
 ALTER TABLE "graph_positions" ADD CONSTRAINT "graph_positions_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "graph_settings" ADD CONSTRAINT "graph_settings_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "graph_sources" ADD CONSTRAINT "graph_sources_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "job_meta" ADD CONSTRAINT "job_meta_job_id_jobs_id_fk" FOREIGN KEY ("job_id") REFERENCES "public"."jobs"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "job_meta" ADD CONSTRAINT "job_meta_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "job_meta" ADD CONSTRAINT "job_meta_chat_id_chats_id_fk" FOREIGN KEY ("chat_id") REFERENCES "public"."chats"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "learner_files" ADD CONSTRAINT "learner_files_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "model_connections" ADD CONSTRAINT "model_connections_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "model_slots" ADD CONSTRAINT "model_slots_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "model_slots" ADD CONSTRAINT "model_slots_strong_connection_id_model_connections_id_fk" FOREIGN KEY ("strong_connection_id") REFERENCES "public"."model_connections"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
@@ -127,4 +159,7 @@ ALTER TABLE "search_keys" ADD CONSTRAINT "search_keys_user_id_user_id_fk" FOREIG
 CREATE INDEX "graph_chains_user_idx" ON "graph_chains" USING btree ("user_id");--> statement-breakpoint
 CREATE INDEX "graph_nodes_user_idx" ON "graph_nodes" USING btree ("user_id","created_at");--> statement-breakpoint
 CREATE INDEX "graph_sources_user_idx" ON "graph_sources" USING btree ("user_id","created_at");--> statement-breakpoint
+CREATE INDEX "job_meta_user_idx" ON "job_meta" USING btree ("user_id","created_at");--> statement-breakpoint
+CREATE INDEX "job_meta_chat_idx" ON "job_meta" USING btree ("chat_id");--> statement-breakpoint
+CREATE INDEX "learner_files_user_idx" ON "learner_files" USING btree ("user_id","created_at");--> statement-breakpoint
 CREATE INDEX "model_connections_user_idx" ON "model_connections" USING btree ("user_id");

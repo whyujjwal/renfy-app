@@ -9,11 +9,13 @@ import { Hono } from "hono";
 import { endpoints } from "@renfy/core/contract";
 import { requireAdmin, requireLearner, type AppEnv } from "../http.ts";
 import admin from "./admin.ts";
+import background from "./background.ts";
 import billing from "./billing.ts";
 import chats from "./chats.ts";
 import connections from "./connections.ts";
 import designs from "./designs.ts";
 import graph from "./graph.ts";
+import files from "./files.ts";
 import log from "./log.ts";
 import me from "./me.ts";
 import notebook from "./notebook.ts";
@@ -51,5 +53,7 @@ export function createApiRoutes(): Hono<AppEnv> {
 	api.route("/", connections);
 	api.route("/", graph);
 	api.route("/", admin);
+	api.route("/", files);
+	api.route("/", background);
 	return api;
 }

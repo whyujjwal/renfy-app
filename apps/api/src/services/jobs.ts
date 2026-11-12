@@ -10,6 +10,7 @@ import { jobs, trackDesigns } from "@renfy/db";
 import { nowOf, type AppDeps } from "../lib/deps.ts";
 import { runDesignJob, type DesignJobOptions } from "./designs.ts";
 import { JobDeferred, runGraphJob } from "./graph/job.ts";
+import { jobKinds } from "./job-kinds.ts";
 
 export interface JobRunner {
 	stop(): void;
@@ -33,6 +34,7 @@ async function handle(deps: AppDeps, job: JobRow, opts: JobRunOptions): Promise<
 	try {
 		if (job.kind === "design") await runDesignJob(deps, job, opts);
 		else if (job.kind === "graph") await runGraphJob(deps, job);
+		else if (jobKinds[job.kind]) await jobKinds[job.kind]!(deps, job);
 		else throw new Error(`unknown job kind ${job.kind}`);
 		await deps.db.update(jobs).set({ status: "done", error: null, updatedAt: nowOf(deps) }).where(eq(jobs.id, job.id));
 	} catch (err) {

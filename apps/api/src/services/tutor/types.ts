@@ -1,4 +1,5 @@
 import type { BetaMessageStreamParams } from "@anthropic-ai/sdk/resources/beta/messages/messages";
+import type { FileRef } from "@renfy/core/teaching";
 import type { AnthropicUsage } from "../metering.ts";
 
 /** One Anthropic content block, kept as the API sent it. */
@@ -34,7 +35,7 @@ export interface TutorClient {
 
 /** Renfy-only facts stored beside each message. */
 export type MessageMeta = {
-	kind?: "opening" | "text" | "answer" | "thinking" | "next" | "dismiss" | "tool-result" | "handoff";
+	kind?: "opening" | "text" | "answer" | "thinking" | "next" | "dismiss" | "tool-result" | "handoff" | "job-result";
 	toolUseId?: string;
 	grade?: { correct: boolean; answer: string[]; confidence?: 1 | 2 | 3; dontKnow?: boolean };
 	answer?: string | string[];
@@ -46,6 +47,10 @@ export type MessageMeta = {
 	typed?: boolean;
 	/** The ideas a session was started from, picked in the knowledge graph. */
 	graphContext?: { propositions: Array<{ id: string; name: string; statement: string }>; chains: string[] };
+	/** Files the learner attached to this message. */
+	files?: FileRef[];
+	/** Background jobs whose results this message carries to the tutor. */
+	jobIds?: string[];
 };
 
 export interface StoredMessage {

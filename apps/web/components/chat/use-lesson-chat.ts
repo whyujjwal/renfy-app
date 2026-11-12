@@ -47,7 +47,7 @@ export function useLessonChat(chatId: string): LessonChat {
 		{
 			staleTime: 0,
 			refetchOnMount: "always",
-			refetchInterval: (q) => (q.state.data?.running && !streamingRef.current ? POLL_MS : false),
+			refetchInterval: (q) => ((q.state.data?.running || q.state.data?.items.some((i) => i.type === "work" && (i.status === "queued" || i.status === "running"))) && !streamingRef.current ? POLL_MS : false),
 		},
 	);
 	const data = query.data;

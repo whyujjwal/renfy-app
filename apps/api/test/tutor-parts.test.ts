@@ -35,15 +35,15 @@ describe("the system prompts", () => {
 		}
 	});
 	it("mention no tool that does not exist", () => {
-		const removed = /send_to_user|list_sessions|list_propositions|show_image|\bdemo tool|\bpdf tool|`research`|`read`/;
+		const removed = /send_to_user|list_sessions|list_propositions|\bpdf tool|`read`/;
 		for (const agent of ["prober", "teacher", "practitioner"] as const) expect(systemPrompt(agent)).not.toMatch(removed);
 		expect(systemPrompt("teacher")).toContain("web_fetch");
 		expect(systemPrompt("prober")).toContain("probe_done");
 	});
 	it("give each agent the tools its prompt names", () => {
-		expect([...clientToolNames("prober")]).toEqual(["probe", "recall", "ask_user_question", "probe_done"]);
-		expect([...clientToolNames("teacher")]).toEqual(["quiz", "explain", "ask_user_question", "plan_init"]);
-		expect([...clientToolNames("practitioner")]).toEqual(["problem", "conclude"]);
+		expect([...clientToolNames("prober")]).toEqual(["probe", "recall", "ask_user_question", "probe_done", "read_file", "show_image"]);
+		expect([...clientToolNames("teacher")]).toEqual(["quiz", "explain", "ask_user_question", "plan_init", "read_file", "show_image", "research", "visual", "demo"]);
+		expect([...clientToolNames("practitioner")]).toEqual(["problem", "conclude", "read_file", "show_image"]);
 		for (const agent of ["prober", "teacher", "practitioner"] as const) {
 			const names = toolsFor(agent).map((t) => t.name);
 			expect(names).toContain("web_search");

@@ -3,6 +3,7 @@
  * Which agent gets which tool is fixed here. Question tools end the turn; the rest return a result and the turn goes on.
  */
 import type { TutorAgent } from "@renfy/core/contract";
+import { teachingNamesFor, teachingToolsFor } from "./teaching.ts";
 
 export type ToolName =
 	| "probe"
@@ -165,14 +166,14 @@ const CLIENT_TOOLS: Record<TutorAgent, ToolName[]> = {
 
 /** The tool list sent to the model for an agent. Fixed order, so it caches. */
 export function toolsFor(agent: TutorAgent) {
-	return [...CLIENT_TOOLS[agent].map((n) => T[n]), ...SERVER_TOOLS];
+	return [...CLIENT_TOOLS[agent].map((n) => T[n]), ...teachingToolsFor(agent), ...SERVER_TOOLS];
 }
 
 export function clientToolNames(agent: TutorAgent): ReadonlySet<string> {
-	return new Set(CLIENT_TOOLS[agent]);
+	return new Set<string>([...CLIENT_TOOLS[agent], ...teachingNamesFor(agent)]);
 }
 
 /** The agent's client tools in the neutral shape the model layer takes (no Anthropic-only fields). */
 export function clientToolSpecs(agent: TutorAgent): Array<{ name: string; description: string; schema: Record<string, unknown> }> {
-	return CLIENT_TOOLS[agent].map((n) => ({ name: T[n].name, description: T[n].description, schema: T[n].input_schema as unknown as Record<string, unknown> }));
+	return [...CLIENT_TOOLS[agent].map((n) => T[n]), ...teachingToolsFor(agent)].map((t) => ({ name: t.name, description: t.description, schema: t.input_schema as unknown as Record<string, unknown> }));
 }

@@ -20,6 +20,7 @@ import {
 	type TurnInput,
 	type TutorStreamEvent,
 } from "@renfy/core/contract";
+import type { FileView } from "@renfy/core/teaching";
 import type { BudgetNotice } from "@renfy/core/budget";
 
 export class ApiError extends Error {
@@ -134,7 +135,49 @@ export function createApiClient(opts: ApiClientOptions) {
 		}
 	}
 
-	return { call, streamTurn, options: opts };
+	/**
+	 * Upload one file for a message (POST /files, multipart). Reports progress from 0 to 1 where the platform can
+	 * (the browser can; other fetches report 1 when done). Resolves to the stored file.
+	 */
+	async function uploadFile(file: File | Blob, o: { name?: string; onProgress?: (fraction: number) => void; signal?: AbortSignal } = {}): Promise<FileView> {
+		const extra = (await opts.headers?.()) ?? {};
+		const url = `${opts.baseUrl}${endpoints.uploadFile.path}`;
+		const form = new FormData();
+		form.set("file", file, o.name ?? (file instanceof File ? file.name : "file"));
+		if (typeof XMLHttpRequest !== "undefined" && !opts.fetch) {
+			return new Promise<FileView>((resolve, reject) => {
+				const xhr = new XMLHttpRequest();
+				xhr.open("POST", url);
+				xhr.withCredentials = (opts.credentials ?? "include") === "include";
+				xhr.setRequestHeader(PLATFORM_HEADER, opts.platform);
+				for (const [k, v] of Object.entries(extra)) xhr.setRequestHeader(k, v);
+				xhr.upload.onprogress = (e) => e.lengthComputable && o.onProgress?.(e.loaded / e.total);
+				xhr.onerror = () => reject(new ApiError("The upload failed. Check your connection and try again.", 0));
+				xhr.onabort = () => reject(new DOMException("Aborted", "AbortError"));
+				xhr.onload = () => {
+					let body: unknown = {};
+					try {
+						body = JSON.parse(xhr.responseText);
+					} catch {
+						// not JSON
+					}
+					if (xhr.status >= 200 && xhr.status < 300) resolve(body as FileView);
+					else {
+						const b = body as { error?: string; code?: string };
+						reject(new ApiError(b.error ?? `Request failed (${xhr.status})`, xhr.status, b.code));
+					}
+				};
+				o.signal?.addEventListener("abort", () => xhr.abort(), { once: true });
+				xhr.send(form);
+			});
+		}
+		const res = await doFetch(url, { method: "POST", headers: { accept: "application/json", [PLATFORM_HEADER]: opts.platform, ...extra }, body: form, credentials: opts.credentials ?? "include", signal: o.signal });
+		if (!res.ok) throw await errorFrom(res);
+		o.onProgress?.(1);
+		return (await res.json()) as FileView;
+	}
+
+	return { call, streamTurn, uploadFile, options: opts };
 }
 
 export { endpoints };

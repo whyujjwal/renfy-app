@@ -4,7 +4,8 @@ import { useEffect, useRef } from "react";
 import { Spinner, BudgetNotice, Button } from "@/components/ui";
 import { PageTitle } from "@/components/shell/top-bar";
 import { ModelBar } from "@/components/models/model-bar";
-import { Composer, Dock, ProblemDock } from "./docks";
+import { AttachComposer } from "./attachments";
+import { Dock, ProblemDock } from "./docks";
 import { LessonBar } from "./lesson-bar";
 import { betweenProblems, lessonTitle, pendingOf, type ProblemItem } from "./state";
 import { GraphContextCard } from "@/components/graph/graph-context-card";
@@ -119,7 +120,7 @@ export function ChatView({ chatId }: { chatId: string }) {
 							</Button>
 						</div>
 					) : null}
-					<Composer disabled={busy} busyLabel={busy ? "The tutor is answering. You can write once it is done." : null} onSend={(text) => void send({ type: "text", text })} footer={<ModelBar chatId={chatId} busy={busy} />} />
+					<AttachComposer disabled={busy} busyLabel={busy ? "The tutor is answering. You can write once it is done." : null} onSend={(text, fileIds) => void send({ type: "text", text, ...(fileIds.length ? { fileIds } : {}) })} footer={<ModelBar chatId={chatId} busy={busy} />} />
 				</Dock>
 			)}
 		</div>

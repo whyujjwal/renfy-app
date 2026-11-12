@@ -26,6 +26,7 @@ import type { ModelClient } from "../models/types.ts";
 import { NO_SEARCH_NOTE, runWebTool, SEARCH_NOTE, WEB_FETCH_TOOL, WEB_SEARCH_TOOL, type SearchAccess } from "../models/web-tools.ts";
 import type { CacheRetention, ThinkingLevel } from "@renfy/core/connections";
 import { appendMessage, deleteMessage, loadChat, loadMessages, setMessageMeta } from "./store.ts";
+import { attachFiles, hasUndelivered, isTeachingTool, runTeachingTool, takeJobResults, toModelMessages, undeliver } from "./teaching.ts";
 import { clientToolNames, clientToolSpecs, GRADED_TOOLS, QUESTION_TOOLS } from "./tools.ts";
 import { openProblem, pendingToolUse, toTranscript } from "./transcript.ts";
 import type { Block, MessageMeta, StoredMessage, TutorClient } from "./types.ts";
@@ -56,7 +57,7 @@ const HANDOFF_RESULT =
 
 // ------------------------------------------------------------------ the learner's input
 
-const toolResult = (id: string, content: string, isError = false): Block => ({
+const toolResult = (id: string, content: string | Block[], isError = false): Block => ({
 	type: "tool_result",
 	tool_use_id: id,
 	content,
@@ -210,7 +211,10 @@ export async function chooseClient(deps: AppDeps, userId: string, chatId?: strin
 
 // ------------------------------------------------------------------ preparing a turn
 
-export async function prepareTurn(deps: AppDeps, args: { userId: string; chatId: string; input: TurnInput }): Promise<PreparedTurn> {
+/** What prepareTurn takes: a learner turn, or the system handing finished background work to the tutor. */
+export type TurnRequest = TurnInput | { type: "jobs" };
+
+export async function prepareTurn(deps: AppDeps, args: { userId: string; chatId: string; input: TurnRequest }): Promise<PreparedTurn> {
 	const { db, env } = deps;
 	const now = nowOf(deps);
 	const chat = await loadChat(db, args.userId, args.chatId);
@@ -227,7 +231,19 @@ export async function prepareTurn(deps: AppDeps, args: { userId: string; chatId:
 		if (!only) throw new TutorError(400, "This chat has already started");
 	} else {
 		if (messages.length === 0) throw new TutorError(400, "This chat has not started");
-		built = buildUserMessage(input, messages, agent);
+		if (input.type === "jobs") {
+			if (pendingToolUse(messages)) throw new TutorError(409, "The learner has a question to answer first");
+			built = { content: [], meta: { kind: "job-result" } };
+		} else {
+			built = buildUserMessage(input, messages, agent);
+			if (input.type === "text" && input.fileIds?.length) {
+				const attached = await attachFiles(db, args.userId, input.fileIds);
+				if (!attached.ok) throw new TutorError(attached.status, attached.error);
+				built = { content: [...built.content, ...attached.blocks], meta: { ...built.meta, files: attached.refs } };
+			}
+			// A message with only files has no words; the model may not be sent an empty text block.
+			built = { ...built, content: built.content.filter((b) => !(b.type === "text" && !String(b.text ?? "").trim())) };
+		}
 	}
 
 	// Budget, before any model call. A refusal is calm and carries the notice.
@@ -255,6 +271,10 @@ export async function prepareTurn(deps: AppDeps, args: { userId: string; chatId:
 	try {
 		choice = await chooseClient(deps, args.userId, chat.id);
 		if (built) {
+			// Finished background work goes to the tutor with the learner's next message.
+			const delivered = await takeJobResults(db, chat.id, now);
+			if (delivered.ids.length) built = { content: [...built.content, ...delivered.blocks], meta: { ...built.meta, jobIds: delivered.ids } };
+			if (built.content.length === 0) throw new TutorError(409, "There is nothing to send");
 			userRow = await appendMessage(db, chat.id, { seq: (messages.at(-1)?.seq ?? 0) + 1, role: "user", content: built.content, meta: built.meta }, now);
 			history = [...messages, userRow];
 		}
@@ -318,6 +338,7 @@ export async function runTurn(deps: AppDeps, args: RunArgs): Promise<void> {
 	let plan = (chat.plan as Plan | null) ?? null;
 	let savedAssistant = false;
 	let warned = false;
+	let failed = false;
 	const seen = new Set(toTranscript(history).items.map((i) => i.id));
 	const nextSeq = () => (history.at(-1)?.seq ?? 0) + 1;
 
@@ -344,7 +365,8 @@ export async function runTurn(deps: AppDeps, args: RunArgs): Promise<void> {
 			const localTools = claude ? [] : [WEB_FETCH_TOOL, ...(choice.search ? [WEB_SEARCH_TOOL] : [])];
 			const system = claude ? systemPrompt(agent) : systemPrompt(agent) + (choice.search ? SEARCH_NOTE : NO_SEARCH_NOTE);
 			const tools = [...clientToolSpecs(agent), ...graphTools(agent), ...localTools];
-			const all = history.map((m) => ({ role: m.role, content: m.content }));
+			// Attached files become real picture and PDF content for the model; the saved chat keeps only references.
+			const all = (await toModelMessages(db, args.userId, history)).map((m) => ({ role: m.role as "user" | "assistant", content: m.content }));
 			const maxTokens = 16000;
 			const fit = claude
 				? { messages: all, dropped: 0 }
@@ -407,7 +429,7 @@ export async function runTurn(deps: AppDeps, args: RunArgs): Promise<void> {
 			}
 
 			// Run every client tool call. Question tools are checked here and answered by the learner.
-			const results: Array<{ tool_use_id: string; content: string; is_error?: boolean }> = [];
+			const results: Array<{ tool_use_id: string; content: string | Block[]; is_error?: boolean }> = [];
 			const allowed = new Set([...clientToolNames(agent), ...graphTools(agent).map((t) => t.name)]);
 			const before = history.slice(0, -1);
 			const open = openProblem(before);
@@ -426,6 +448,11 @@ export async function runTurn(deps: AppDeps, args: RunArgs): Promise<void> {
 				}
 				if (!allowed.has(name)) {
 					refuse(`${name} is not available to you. Use only the tools you were given.`);
+					continue;
+				}
+				if (isTeachingTool(name)) {
+					const ran = await runTeachingTool({ deps, userId: args.userId, chatId: chat.id, toolUseId: id, paid: !choice.simulated }, name, input);
+					results.push({ tool_use_id: id, content: ran.content, ...(ran.isError ? { is_error: true } : {}) });
 					continue;
 				}
 				if (QUESTION_TOOLS.has(name)) {
@@ -479,7 +506,9 @@ export async function runTurn(deps: AppDeps, args: RunArgs): Promise<void> {
 			if (question) {
 				// The learner's answer will carry the results of the other calls in this reply.
 				if (results.length) {
-					const meta: MessageMeta = { pendingResults: results };
+					const meta: MessageMeta = {
+						pendingResults: results.map((r) => ({ ...r, content: typeof r.content === "string" ? r.content : r.content.map((b) => (b.type === "text" ? String(b.text) : "[a picture]")).join("\n") })),
+					};
 					await setMessageMeta(db, row.id, meta);
 					row = { ...row, meta };
 					history = [...history.slice(0, -1), row];
@@ -507,11 +536,39 @@ export async function runTurn(deps: AppDeps, args: RunArgs): Promise<void> {
 	} catch (err) {
 		console.error(`[tutor] turn in chat ${chat.id} failed:`, err instanceof Error ? err.message : err);
 		// If nothing of the model's answer was saved, take the learner's input back so they can send it again.
-		if (!savedAssistant && args.userRow) await deleteMessage(db, args.userRow.id).catch(() => undefined);
+		failed = true;
+		if (!savedAssistant && args.userRow) {
+			await deleteMessage(db, args.userRow.id).catch(() => undefined);
+			// Background results that rode on that message go back to waiting.
+			if (args.userRow.meta?.jobIds?.length) await undeliver(db, args.userRow.meta.jobIds).catch(() => undefined);
+		}
 		const calm = calmError(err, choice.ownKey);
 		emit({ type: "error", message: calm.message, code: calm.code });
 	} finally {
 		await releaseChat(deps, chat.id);
+		// Work that finished during this turn goes to the tutor now, if nothing is waiting on the learner.
+		if (!failed && !choice.simulated) {
+			void hasUndelivered(db, chat.id)
+				.then((has) => (has ? wakeTutor(deps, args.userId, chat.id) : undefined))
+				.catch(() => undefined);
+		}
+	}
+}
+
+/**
+ * Hand finished background work to the tutor and let it carry on, with nobody listening: the answer is saved
+ * and shows when the learner looks. Does nothing when the learner has a question open, the tutor is busy,
+ * the budget is used, or this server has no AI key.
+ */
+export async function wakeTutor(deps: AppDeps, userId: string, chatId: string): Promise<boolean> {
+	try {
+		if ((await chooseClient(deps, userId)).simulated) return false;
+		const prepared = await prepareTurn(deps, { userId, chatId, input: { type: "jobs" } });
+		await prepared.run(() => undefined);
+		return true;
+	} catch (err) {
+		if (!(err instanceof TutorError)) console.error("[tutor] could not wake the tutor:", err instanceof Error ? err.message : err);
+		return false;
 	}
 }
 
