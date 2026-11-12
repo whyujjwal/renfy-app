@@ -1,0 +1,219 @@
+{
+	"id": "stats",
+	"code": "STATS",
+	"title": "Probability and statistics with Seeing Theory",
+	"url": "https://seeing-theory.brown.edu/",
+	"summary": "For anyone who finds probability and statistics confusing in symbols but friendlier in pictures. You will be able to explain chance, distributions, confidence intervals, Bayes' rule and regression, having played with each one on screen.",
+	"origin": "library",
+	"materials": [
+		{
+			"id": "seeing",
+			"title": "Seeing Theory",
+			"author": "Daniel Kunin and team, Brown University",
+			"url": "https://seeing-theory.brown.edu/",
+			"kind": "course",
+			"free": true,
+			"why": "A visual, interactive introduction. You change the numbers and watch what happens, which builds feel before the formulas."
+		}
+	],
+	"sections": [
+		{
+			"id": "1.1",
+			"chapter": 1,
+			"chapterTitle": "Basic probability",
+			"title": "Chance Events",
+			"isIntro": false,
+			"url": "https://seeing-theory.brown.edu/basic-probability/index.html#section1",
+			"words": 205,
+			"minutes": 10,
+			"materialId": "seeing"
+		},
+		{
+			"id": "1.2",
+			"chapter": 1,
+			"chapterTitle": "Basic probability",
+			"title": "Expectation",
+			"isIntro": false,
+			"url": "https://seeing-theory.brown.edu/basic-probability/index.html#section2",
+			"words": 120,
+			"minutes": 10,
+			"materialId": "seeing"
+		},
+		{
+			"id": "1.3",
+			"chapter": 1,
+			"chapterTitle": "Basic probability",
+			"title": "Variance",
+			"isIntro": false,
+			"url": "https://seeing-theory.brown.edu/basic-probability/index.html#section3",
+			"words": 105,
+			"minutes": 10,
+			"materialId": "seeing"
+		},
+		{
+			"id": "2.1",
+			"chapter": 2,
+			"chapterTitle": "Compound probability",
+			"title": "Set Theory",
+			"isIntro": false,
+			"url": "https://seeing-theory.brown.edu/compound-probability/index.html#section1",
+			"words": 120,
+			"minutes": 10,
+			"materialId": "seeing"
+		},
+		{
+			"id": "2.2",
+			"chapter": 2,
+			"chapterTitle": "Compound probability",
+			"title": "Counting",
+			"isIntro": false,
+			"url": "https://seeing-theory.brown.edu/compound-probability/index.html#section2",
+			"words": 98,
+			"minutes": 10,
+			"materialId": "seeing"
+		},
+		{
+			"id": "2.3",
+			"chapter": 2,
+			"chapterTitle": "Compound probability",
+			"title": "Conditional Probability",
+			"isIntro": false,
+			"url": "https://seeing-theory.brown.edu/compound-probability/index.html#section3",
+			"words": 161,
+			"minutes": 10,
+			"materialId": "seeing"
+		},
+		{
+			"id": "3.1",
+			"chapter": 3,
+			"chapterTitle": "Probability distributions",
+			"title": "Random Variables",
+			"isIntro": false,
+			"url": "https://seeing-theory.brown.edu/probability-distributions/index.html#section1",
+			"words": 81,
+			"minutes": 10,
+			"materialId": "seeing"
+		},
+		{
+			"id": "3.2",
+			"chapter": 3,
+			"chapterTitle": "Probability distributions",
+			"title": "Discrete and Continuous",
+			"isIntro": false,
+			"url": "https://seeing-theory.brown.edu/probability-distributions/index.html#section2",
+			"words": 949,
+			"minutes": 13,
+			"materialId": "seeing"
+		},
+		{
+			"id": "3.3",
+			"chapter": 3,
+			"chapterTitle": "Probability distributions",
+			"title": "Central Limit Theorem",
+			"isIntro": false,
+			"url": "https://seeing-theory.brown.edu/probability-distributions/index.html#section3",
+			"words": 115,
+			"minutes": 10,
+			"materialId": "seeing"
+		},
+		{
+			"id": "4.1",
+			"chapter": 4,
+			"chapterTitle": "Frequentist inference",
+			"title": "Point Estimation",
+			"isIntro": false,
+			"url": "https://seeing-theory.brown.edu/frequentist-inference/index.html#section1",
+			"words": 160,
+			"minutes": 10,
+			"materialId": "seeing"
+		},
+		{
+			"id": "4.2",
+			"chapter": 4,
+			"chapterTitle": "Frequentist inference",
+			"title": "Confidence Interval",
+			"isIntro": false,
+			"url": "https://seeing-theory.brown.edu/frequentist-inference/index.html#section2",
+			"words": 108,
+			"minutes": 10,
+			"materialId": "seeing"
+		},
+		{
+			"id": "4.3",
+			"chapter": 4,
+			"chapterTitle": "Frequentist inference",
+			"title": "The Bootstrap",
+			"isIntro": false,
+			"url": "https://seeing-theory.brown.edu/frequentist-inference/index.html#section3",
+			"words": 148,
+			"minutes": 10,
+			"materialId": "seeing"
+		},
+		{
+			"id": "5.1",
+			"chapter": 5,
+			"chapterTitle": "Bayesian inference",
+			"title": "Bayes' Theorem",
+			"isIntro": false,
+			"url": "https://seeing-theory.brown.edu/bayesian-inference/index.html#section1",
+			"words": 233,
+			"minutes": 10,
+			"materialId": "seeing"
+		},
+		{
+			"id": "5.2",
+			"chapter": 5,
+			"chapterTitle": "Bayesian inference",
+			"title": "Likelihood Function",
+			"isIntro": false,
+			"url": "https://seeing-theory.brown.edu/bayesian-inference/index.html#section2",
+			"words": 83,
+			"minutes": 10,
+			"materialId": "seeing"
+		},
+		{
+			"id": "5.3",
+			"chapter": 5,
+			"chapterTitle": "Bayesian inference",
+			"title": "Prior to Posterior",
+			"isIntro": false,
+			"url": "https://seeing-theory.brown.edu/bayesian-inference/index.html#section3",
+			"words": 139,
+			"minutes": 10,
+			"materialId": "seeing"
+		},
+		{
+			"id": "6.1",
+			"chapter": 6,
+			"chapterTitle": "Regression analysis",
+			"title": "Ordinary Least Squares",
+			"isIntro": false,
+			"url": "https://seeing-theory.brown.edu/regression-analysis/index.html#section1",
+			"words": 257,
+			"minutes": 10,
+			"materialId": "seeing"
+		},
+		{
+			"id": "6.2",
+			"chapter": 6,
+			"chapterTitle": "Regression analysis",
+			"title": "Correlation",
+			"isIntro": false,
+			"url": "https://seeing-theory.brown.edu/regression-analysis/index.html#section2",
+			"words": 122,
+			"minutes": 10,
+			"materialId": "seeing"
+		},
+		{
+			"id": "6.3",
+			"chapter": 6,
+			"chapterTitle": "Regression analysis",
+			"title": "Analysis of Variance",
+			"isIntro": false,
+			"url": "https://seeing-theory.brown.edu/regression-analysis/index.html#section3",
+			"words": 247,
+			"minutes": 10,
+			"materialId": "seeing"
+		}
+	]
+}

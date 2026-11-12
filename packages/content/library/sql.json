@@ -1,0 +1,262 @@
+{
+	"id": "sql",
+	"code": "SQL",
+	"title": "SQL with SQLBolt",
+	"url": "https://sqlbolt.com/",
+	"summary": "For anyone who has never written a database query. Short exercises you run in the browser take you from reading data to joining tables, summarising it, and changing it.",
+	"origin": "library",
+	"materials": [
+		{
+			"id": "sqlbolt",
+			"title": "SQLBolt",
+			"url": "https://sqlbolt.com/",
+			"kind": "exercises",
+			"free": true,
+			"why": "Each lesson is a short idea followed by exercises you run right on the page, so you learn SQL by typing it."
+		}
+	],
+	"sections": [
+		{
+			"id": "1.1",
+			"chapter": 1,
+			"chapterTitle": "Reading data",
+			"title": "Introduction to SQL",
+			"isIntro": false,
+			"url": "https://sqlbolt.com/lesson/introduction",
+			"words": 500,
+			"minutes": 15,
+			"materialId": "sqlbolt"
+		},
+		{
+			"id": "1.2",
+			"chapter": 1,
+			"chapterTitle": "Reading data",
+			"title": "SELECT queries 101",
+			"isIntro": false,
+			"url": "https://sqlbolt.com/lesson/select_queries_introduction",
+			"words": 347,
+			"minutes": 10,
+			"materialId": "sqlbolt"
+		},
+		{
+			"id": "1.3",
+			"chapter": 1,
+			"chapterTitle": "Reading data",
+			"title": "Queries with constraints (Pt. 1)",
+			"isIntro": false,
+			"url": "https://sqlbolt.com/lesson/select_queries_with_constraints",
+			"words": 325,
+			"minutes": 10,
+			"materialId": "sqlbolt"
+		},
+		{
+			"id": "1.4",
+			"chapter": 1,
+			"chapterTitle": "Reading data",
+			"title": "Queries with constraints (Pt. 2)",
+			"isIntro": false,
+			"url": "https://sqlbolt.com/lesson/select_queries_with_constraints_pt_2",
+			"words": 327,
+			"minutes": 10,
+			"materialId": "sqlbolt"
+		},
+		{
+			"id": "1.5",
+			"chapter": 1,
+			"chapterTitle": "Reading data",
+			"title": "Filtering and sorting Query results",
+			"isIntro": false,
+			"url": "https://sqlbolt.com/lesson/filtering_sorting_query_results",
+			"words": 502,
+			"minutes": 15,
+			"materialId": "sqlbolt"
+		},
+		{
+			"id": "1.6",
+			"chapter": 1,
+			"chapterTitle": "Reading data",
+			"title": "Review: Simple SELECT Queries",
+			"isIntro": false,
+			"url": "https://sqlbolt.com/lesson/select_queries_review",
+			"words": 185,
+			"minutes": 10,
+			"materialId": "sqlbolt"
+		},
+		{
+			"id": "2.1",
+			"chapter": 2,
+			"chapterTitle": "Joining and summarising",
+			"title": "Multi-table queries with JOINs",
+			"isIntro": false,
+			"url": "https://sqlbolt.com/lesson/select_queries_with_joins",
+			"words": 454,
+			"minutes": 15,
+			"materialId": "sqlbolt"
+		},
+		{
+			"id": "2.2",
+			"chapter": 2,
+			"chapterTitle": "Joining and summarising",
+			"title": "OUTER JOINs",
+			"isIntro": false,
+			"url": "https://sqlbolt.com/lesson/select_queries_with_outer_joins",
+			"words": 364,
+			"minutes": 10,
+			"materialId": "sqlbolt"
+		},
+		{
+			"id": "2.3",
+			"chapter": 2,
+			"chapterTitle": "Joining and summarising",
+			"title": "A short note on NULLs",
+			"isIntro": false,
+			"url": "https://sqlbolt.com/lesson/select_queries_with_nulls",
+			"words": 229,
+			"minutes": 10,
+			"materialId": "sqlbolt"
+		},
+		{
+			"id": "2.4",
+			"chapter": 2,
+			"chapterTitle": "Joining and summarising",
+			"title": "Queries with expressions",
+			"isIntro": false,
+			"url": "https://sqlbolt.com/lesson/select_queries_with_expressions",
+			"words": 250,
+			"minutes": 10,
+			"materialId": "sqlbolt"
+		},
+		{
+			"id": "2.5",
+			"chapter": 2,
+			"chapterTitle": "Joining and summarising",
+			"title": "Queries with aggregates (Pt. 1)",
+			"isIntro": false,
+			"url": "https://sqlbolt.com/lesson/select_queries_with_aggregates",
+			"words": 427,
+			"minutes": 10,
+			"materialId": "sqlbolt"
+		},
+		{
+			"id": "2.6",
+			"chapter": 2,
+			"chapterTitle": "Joining and summarising",
+			"title": "Queries with aggregates (Pt. 2)",
+			"isIntro": false,
+			"url": "https://sqlbolt.com/lesson/select_queries_with_aggregates_pt_2",
+			"words": 228,
+			"minutes": 10,
+			"materialId": "sqlbolt"
+		},
+		{
+			"id": "2.7",
+			"chapter": 2,
+			"chapterTitle": "Joining and summarising",
+			"title": "Order of execution of a Query",
+			"isIntro": false,
+			"url": "https://sqlbolt.com/lesson/select_queries_order_of_execution",
+			"words": 581,
+			"minutes": 15,
+			"materialId": "sqlbolt"
+		},
+		{
+			"id": "3.1",
+			"chapter": 3,
+			"chapterTitle": "Changing data",
+			"title": "Inserting rows",
+			"isIntro": false,
+			"url": "https://sqlbolt.com/lesson/inserting_rows",
+			"words": 468,
+			"minutes": 15,
+			"materialId": "sqlbolt"
+		},
+		{
+			"id": "3.2",
+			"chapter": 3,
+			"chapterTitle": "Changing data",
+			"title": "Updating rows",
+			"isIntro": false,
+			"url": "https://sqlbolt.com/lesson/updating_rows",
+			"words": 220,
+			"minutes": 10,
+			"materialId": "sqlbolt"
+		},
+		{
+			"id": "3.3",
+			"chapter": 3,
+			"chapterTitle": "Changing data",
+			"title": "Deleting rows",
+			"isIntro": false,
+			"url": "https://sqlbolt.com/lesson/deleting_rows",
+			"words": 158,
+			"minutes": 10,
+			"materialId": "sqlbolt"
+		},
+		{
+			"id": "4.1",
+			"chapter": 4,
+			"chapterTitle": "Building tables",
+			"title": "Creating tables",
+			"isIntro": false,
+			"url": "https://sqlbolt.com/lesson/creating_tables",
+			"words": 746,
+			"minutes": 15,
+			"materialId": "sqlbolt"
+		},
+		{
+			"id": "4.2",
+			"chapter": 4,
+			"chapterTitle": "Building tables",
+			"title": "Altering tables",
+			"isIntro": false,
+			"url": "https://sqlbolt.com/lesson/altering_tables",
+			"words": 264,
+			"minutes": 10,
+			"materialId": "sqlbolt"
+		},
+		{
+			"id": "4.3",
+			"chapter": 4,
+			"chapterTitle": "Building tables",
+			"title": "Dropping tables",
+			"isIntro": false,
+			"url": "https://sqlbolt.com/lesson/dropping_tables",
+			"words": 157,
+			"minutes": 10,
+			"materialId": "sqlbolt"
+		},
+		{
+			"id": "5.1",
+			"chapter": 5,
+			"chapterTitle": "Going further",
+			"title": "To infinity and beyond!",
+			"isIntro": false,
+			"url": "https://sqlbolt.com/lesson/end",
+			"words": 193,
+			"minutes": 10,
+			"materialId": "sqlbolt"
+		},
+		{
+			"id": "5.2",
+			"chapter": 5,
+			"chapterTitle": "Going further",
+			"title": "Subqueries",
+			"isIntro": false,
+			"url": "https://sqlbolt.com/topic/subqueries",
+			"words": 672,
+			"minutes": 15,
+			"materialId": "sqlbolt"
+		},
+		{
+			"id": "5.3",
+			"chapter": 5,
+			"chapterTitle": "Going further",
+			"title": "Unions, Intersections & Exceptions",
+			"isIntro": false,
+			"url": "https://sqlbolt.com/topic/set_operations",
+			"words": 237,
+			"minutes": 10,
+			"materialId": "sqlbolt"
+		}
+	]
+}

@@ -1,0 +1,82 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { ChevronRight, Menu } from "lucide-react";
+import { crumbsFor } from "./nav";
+
+interface TopBarState {
+	title: string | null;
+	setTitle: (t: string | null) => void;
+	slot: HTMLElement | null;
+	setSlot: (el: HTMLElement | null) => void;
+}
+
+const TopBarContext = createContext<TopBarState | null>(null);
+
+export function TopBarProvider({ children }: { children: ReactNode }) {
+	const [title, setTitle] = useState<string | null>(null);
+	const [slot, setSlot] = useState<HTMLElement | null>(null);
+	return <TopBarContext.Provider value={{ title, setTitle, slot, setSlot }}>{children}</TopBarContext.Provider>;
+}
+
+function useTopBar(): TopBarState {
+	const ctx = useContext(TopBarContext);
+	if (!ctx) throw new Error("TopBar helpers need <TopBarProvider>");
+	return ctx;
+}
+
+/** A page calls this to name itself in the breadcrumb (a track's title, a lesson's title). */
+export function PageTitle({ title }: { title: string | null | undefined }) {
+	const { setTitle } = useTopBar();
+	useEffect(() => {
+		setTitle(title ?? null);
+		return () => setTitle(null);
+	}, [title, setTitle]);
+	return null;
+}
+
+/** A page puts its right-hand buttons in the top bar with this. */
+export function TopBarActions({ children }: { children: ReactNode }) {
+	const { slot } = useTopBar();
+	return slot ? createPortal(children, slot) : null;
+}
+
+export function TopBar({ onMenu }: { onMenu: () => void }) {
+	const pathname = usePathname();
+	const { title, setSlot } = useTopBar();
+	const crumbs = crumbsFor(pathname, title);
+	return (
+		<header className="flex h-15 shrink-0 items-center gap-2 border-b border-border/70 px-3 sm:px-6">
+			<button type="button" onClick={onMenu} aria-label="Open the menu" className="-ml-1 flex size-10 items-center justify-center rounded-xl text-foreground hover:bg-accent md:hidden">
+				<Menu className="size-5" />
+			</button>
+			<nav aria-label="Breadcrumb" className="min-w-0 flex-1">
+				<ol className="flex min-w-0 items-center gap-1 text-lg">
+					{crumbs.map((c, i) => {
+						const last = i === crumbs.length - 1;
+						return (
+							<li key={`${c.label}-${i}`} className="flex min-w-0 items-center gap-1">
+								{i > 0 ? <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /> : null}
+								{last ? (
+									<span className="truncate font-display text-lg font-bold tracking-tight" aria-current="page">
+										{c.label}
+									</span>
+								) : c.href ? (
+									<Link href={c.href} className="truncate text-muted-foreground hover:text-foreground">
+										{c.label}
+									</Link>
+								) : (
+									<span className="truncate text-muted-foreground">{c.label}</span>
+								)}
+							</li>
+						);
+					})}
+				</ol>
+			</nav>
+			<div ref={setSlot} className="flex shrink-0 items-center gap-2" />
+		</header>
+	);
+}

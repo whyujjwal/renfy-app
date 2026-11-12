@@ -1,0 +1,150 @@
+import { eq, inArray } from "drizzle-orm";
+import { Hono } from "hono";
+import { UpdateSettingsBody, type Me } from "@renfy/core/contract";
+import {
+	chatMessages,
+	chats,
+	learnerSettings,
+	learningLog,
+	publicProfiles,
+	recallCards,
+	sectionProgress,
+	sectionReviews,
+	subscriptions,
+	trackDesigns,
+	tracks,
+	user,
+	weekReflections,
+	type Db,
+} from "@renfy/db";
+import { jsonError, validate, type AppEnv } from "../http.ts";
+import { nowOf, type AppDeps } from "../lib/deps.ts";
+import { track } from "../lib/events.ts";
+import { isValidTimeZone } from "../lib/time.ts";
+import { entitlement } from "../services/budget.ts";
+import { ensureLearnerRows, ownTrackIds, settingsDto } from "../services/learner.ts";
+
+// Paths are relative to /api/v1.
+const router = new Hono<AppEnv>();
+
+/** The signed-in learner's Me, read fresh from the database. */
+export async function buildMe(deps: AppDeps, userId: string): Promise<Me | null> {
+	const { db, env } = deps;
+	const now = nowOf(deps);
+	await ensureLearnerRows(db, userId, now);
+	const [u] = await db.select().from(user).where(eq(user.id, userId)).limit(1);
+	if (!u) return null;
+	const [[settings], [profile], ent] = await Promise.all([
+		db.select().from(learnerSettings).where(eq(learnerSettings.userId, userId)).limit(1),
+		db.select().from(publicProfiles).where(eq(publicProfiles.userId, userId)).limit(1),
+		entitlement(db, env, userId, now),
+	]);
+	return {
+		user: {
+			id: u.id,
+			name: u.name,
+			email: u.email,
+			role: u.role.split(",").includes("admin") ? "admin" : "learner",
+			timeZone: isValidTimeZone(u.timeZone) ? u.timeZone : "UTC",
+			image: u.image,
+		},
+		settings: settingsDto(settings),
+		onboarded: settings?.onboardedAt != null,
+		budget: ent.publicBudget,
+		profile: { handle: profile?.handle ?? null, isPublic: profile?.isPublic ?? false },
+	};
+}
+
+router.get("/me", async (c) => {
+	const deps = c.get("deps");
+	const me = await buildMe(deps, c.get("user").id);
+	if (!me) return jsonError(c, 401, "Sign in to continue");
+	return c.json(me);
+});
+
+router.patch("/me/settings", validate(UpdateSettingsBody), async (c) => {
+	const deps = c.get("deps");
+	const { db } = deps;
+	const userId = c.get("user").id;
+	const body = c.req.valid("json");
+	const now = nowOf(deps);
+
+	if (body.timeZone !== undefined && !isValidTimeZone(body.timeZone)) return jsonError(c, 400, "That time zone is not recognised");
+	if (body.focusTrackId) {
+		const own = await ownTrackIds(db, userId, [body.focusTrackId]);
+		if (!own.has(body.focusTrackId)) return jsonError(c, 400, "Pick one of your own tracks");
+	}
+
+	await ensureLearnerRows(db, userId, now);
+	if (body.name !== undefined || body.timeZone !== undefined) {
+		await db
+			.update(user)
+			.set({
+				...(body.name !== undefined ? { name: body.name } : {}),
+				...(body.timeZone !== undefined ? { timeZone: body.timeZone } : {}),
+				updatedAt: now,
+			})
+			.where(eq(user.id, userId));
+	}
+	const { name: _name, timeZone: _timeZone, ...study } = body;
+	if (Object.keys(study).length > 0) {
+		await db
+			.update(learnerSettings)
+			.set({ ...study, updatedAt: now })
+			.where(eq(learnerSettings.userId, userId));
+	}
+	return c.json((await buildMe(deps, userId))!);
+});
+
+router.delete("/me", async (c) => {
+	const { db } = c.get("deps");
+	const userId = c.get("user").id;
+	await track(db, { userId: null, name: "account_deleted", platform: c.get("platform") });
+	await db.delete(user).where(eq(user.id, userId));
+	return c.json({ ok: true as const });
+});
+
+/** The learner's own data as one JSON document: no passwords, keys, billing ids or usage rows. */
+async function exportOf(db: Db, userId: string): Promise<Record<string, unknown>> {
+	const [u] = await db.select().from(user).where(eq(user.id, userId)).limit(1);
+	const chatRows = await db.select().from(chats).where(eq(chats.userId, userId));
+	const chatIds = chatRows.map((r) => r.id);
+	const [settings, profile, plan, trackRows, progress, reviews, designs, messages, log, recall, reflections] = await Promise.all([
+		db.select().from(learnerSettings).where(eq(learnerSettings.userId, userId)),
+		db.select().from(publicProfiles).where(eq(publicProfiles.userId, userId)),
+		db.select().from(subscriptions).where(eq(subscriptions.userId, userId)),
+		db.select().from(tracks).where(eq(tracks.userId, userId)),
+		db.select().from(sectionProgress).where(eq(sectionProgress.userId, userId)),
+		db.select().from(sectionReviews).where(eq(sectionReviews.userId, userId)),
+		db.select().from(trackDesigns).where(eq(trackDesigns.userId, userId)),
+		chatIds.length ? db.select().from(chatMessages).where(inArray(chatMessages.chatId, chatIds)).orderBy(chatMessages.chatId, chatMessages.seq) : Promise.resolve([]),
+		db.select().from(learningLog).where(eq(learningLog.userId, userId)),
+		db.select().from(recallCards).where(eq(recallCards.userId, userId)),
+		db.select().from(weekReflections).where(eq(weekReflections.userId, userId)),
+	]);
+	const p = plan[0];
+	return {
+		exportedAt: new Date().toISOString(),
+		account: u ? { id: u.id, name: u.name, email: u.email, timeZone: u.timeZone, createdAt: u.createdAt } : null,
+		settings: settings[0] ?? null,
+		profile: profile[0] ?? null,
+		plan: p ? { plan: p.plan, interval: p.interval, status: p.status, startedAt: p.startedAt } : null,
+		tracks: trackRows,
+		sectionProgress: progress,
+		sectionReviews: reviews,
+		trackDesigns: designs,
+		chats: chatRows,
+		chatMessages: messages,
+		learningLog: log,
+		recallCards: recall,
+		weekReflections: reflections,
+	};
+}
+
+router.get("/me/export", async (c) => {
+	const data = await exportOf(c.get("deps").db, c.get("user").id);
+	c.header("content-disposition", 'attachment; filename="renfy-export.json"');
+	return c.json(data);
+});
+
+export default router;

@@ -1,0 +1,1265 @@
+{
+	"id": "econ",
+	"code": "ECON",
+	"title": "Economics with CORE's The Economy",
+	"url": "https://books.core-econ.org/the-economy/microeconomics/0-3-contents.html",
+	"summary": "For curious people with no economics background. You will be able to explain how growth, incentives, bargaining, firms, markets and inequality work, using real stories and simple models. This track covers the microeconomics volume.",
+	"origin": "library",
+	"materials": [
+		{
+			"id": "core",
+			"title": "The Economy 2.0: Microeconomics",
+			"author": "CORE Econ",
+			"url": "https://books.core-econ.org/the-economy/microeconomics/0-3-contents.html",
+			"kind": "book",
+			"free": true,
+			"why": "A free, modern textbook that starts from real events and history, then builds the models you need to make sense of them."
+		}
+	],
+	"sections": [
+		{
+			"id": "1.1",
+			"chapter": 1,
+			"chapterTitle": "Prosperity, inequality, and planetary limits",
+			"title": "Ibn Battuta’s fourteenth-century travels in a flat world",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/01-prosperity-inequality-01-ibn-battuta.html",
+			"words": 657,
+			"materialId": "core"
+		},
+		{
+			"id": "1.2",
+			"chapter": 1,
+			"chapterTitle": "Prosperity, inequality, and planetary limits",
+			"title": "History’s hockey stick",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/01-prosperity-inequality-02-historys-hockey-stick.html",
+			"words": 3878,
+			"materialId": "core"
+		},
+		{
+			"id": "1.3",
+			"chapter": 1,
+			"chapterTitle": "Prosperity, inequality, and planetary limits",
+			"title": "Another hockey stick: Climate change",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/01-prosperity-inequality-03-climate-change.html",
+			"words": 923,
+			"materialId": "core"
+		},
+		{
+			"id": "1.4",
+			"chapter": 1,
+			"chapterTitle": "Prosperity, inequality, and planetary limits",
+			"title": "Inequality in global income",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/01-prosperity-inequality-04-income-inequality.html",
+			"words": 2504,
+			"materialId": "core"
+		},
+		{
+			"id": "1.5",
+			"chapter": 1,
+			"chapterTitle": "Prosperity, inequality, and planetary limits",
+			"title": "The continuous technological revolution",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/01-prosperity-inequality-05-technological-revolution.html",
+			"words": 1158,
+			"materialId": "core"
+		},
+		{
+			"id": "1.6",
+			"chapter": 1,
+			"chapterTitle": "Prosperity, inequality, and planetary limits",
+			"title": "Explaining the flat part of the hockey stick: Production functions and the diminishing average product of labour",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/01-prosperity-inequality-06-production-function.html",
+			"words": 1755,
+			"materialId": "core"
+		},
+		{
+			"id": "1.7",
+			"chapter": 1,
+			"chapterTitle": "Prosperity, inequality, and planetary limits",
+			"title": "Explaining the flat part of the hockey stick: The Malthusian trap, population, and the average product of labour",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/01-prosperity-inequality-07-malthusian-trap.html",
+			"words": 2407,
+			"materialId": "core"
+		},
+		{
+			"id": "1.8",
+			"chapter": 1,
+			"chapterTitle": "Prosperity, inequality, and planetary limits",
+			"title": "Capitalist institutions",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/01-prosperity-inequality-08-capitalist-institutions.html",
+			"words": 2766,
+			"materialId": "core"
+		},
+		{
+			"id": "1.9",
+			"chapter": 1,
+			"chapterTitle": "Prosperity, inequality, and planetary limits",
+			"title": "From farm to firm, and what caused the hockey stick",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/01-prosperity-inequality-09-structural-transformation.html",
+			"words": 2658,
+			"materialId": "core",
+			"where": "Unit 1: first Structural transformation: From farm to firm, then Capitalism, causation, and history’s hockey stick (https://books.core-econ.org/the-economy/microeconomics/01-prosperity-inequality-10-capitalism-causation.html). Cover them in order."
+		},
+		{
+			"id": "1.11",
+			"chapter": 1,
+			"chapterTitle": "Prosperity, inequality, and planetary limits",
+			"title": "Application: Did the British colonization of India reduce Indian living standards?",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/01-prosperity-inequality-11-british-colonization-india.html",
+			"words": 2112,
+			"materialId": "core"
+		},
+		{
+			"id": "1.12",
+			"chapter": 1,
+			"chapterTitle": "Prosperity, inequality, and planetary limits",
+			"title": "Varieties of capitalism: Institutions, government, and politics",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/01-prosperity-inequality-12-capitalism-varieties.html",
+			"words": 1789,
+			"materialId": "core"
+		},
+		{
+			"id": "1.13",
+			"chapter": 1,
+			"chapterTitle": "Prosperity, inequality, and planetary limits",
+			"title": "Economics, the economy, and the biosphere",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/01-prosperity-inequality-13-economics-biosphere.html",
+			"words": 1557,
+			"materialId": "core"
+		},
+		{
+			"id": "2.1",
+			"chapter": 2,
+			"chapterTitle": "Technology and incentives",
+			"title": "Kutesmart automates personalized tailoring",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/02-technology-incentives-01-kutesmart-tailoring.html",
+			"words": 1632,
+			"materialId": "core"
+		},
+		{
+			"id": "2.2",
+			"chapter": 2,
+			"chapterTitle": "Technology and incentives",
+			"title": "Economic decisions: Opportunity costs, economic rents, and incentives",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/02-technology-incentives-02-economic-decisions.html",
+			"words": 2453,
+			"materialId": "core"
+		},
+		{
+			"id": "2.3",
+			"chapter": 2,
+			"chapterTitle": "Technology and incentives",
+			"title": "Comparative advantage, specialization, and markets",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/02-technology-incentives-03-comparative-advantage.html",
+			"words": 2687,
+			"materialId": "core"
+		},
+		{
+			"id": "2.4",
+			"chapter": 2,
+			"chapterTitle": "Technology and incentives",
+			"title": "Firms, technology, and production",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/02-technology-incentives-04-firms-technology-production.html",
+			"words": 3265,
+			"materialId": "core"
+		},
+		{
+			"id": "2.5",
+			"chapter": 2,
+			"chapterTitle": "Technology and incentives",
+			"title": "Modelling a dynamic economy: Technology and costs",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/02-technology-incentives-05-technology-costs.html",
+			"words": 2175,
+			"materialId": "core"
+		},
+		{
+			"id": "2.6",
+			"chapter": 2,
+			"chapterTitle": "Technology and incentives",
+			"title": "Modelling a dynamic economy: Innovation and profit",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/02-technology-incentives-06-innovation-profit.html",
+			"words": 2596,
+			"materialId": "core"
+		},
+		{
+			"id": "2.7",
+			"chapter": 2,
+			"chapterTitle": "Technology and incentives",
+			"title": "Cheap coal, expensive labour: The Industrial Revolution in Britain and incentives for new technologies",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/02-technology-incentives-07-industrial-revolution-technologies.html",
+			"words": 1858,
+			"materialId": "core"
+		},
+		{
+			"id": "2.8",
+			"chapter": 2,
+			"chapterTitle": "Technology and incentives",
+			"title": "Economic models: How to see more by looking at less",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/02-technology-incentives-08-economic-models.html",
+			"words": 2354,
+			"materialId": "core"
+		},
+		{
+			"id": "2.9",
+			"chapter": 2,
+			"chapterTitle": "Technology and incentives",
+			"title": "Markets, cheap calories, and cotton: The colonies, slavery, and the Industrial Revolution in Britain",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/02-technology-incentives-09-industrial-revolution-colonies.html",
+			"words": 1175,
+			"materialId": "core"
+		},
+		{
+			"id": "2.10",
+			"chapter": 2,
+			"chapterTitle": "Technology and incentives",
+			"title": "Growth: Escaping the Malthusian trap",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/02-technology-incentives-10-malthusian-trap.html",
+			"words": 1133,
+			"materialId": "core"
+		},
+		{
+			"id": "2.11",
+			"chapter": 2,
+			"chapterTitle": "Technology and incentives",
+			"title": "Capitalism + carbon = hockey stick growth + climate change",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/02-technology-incentives-11-capitalism-climate-change.html",
+			"words": 2865,
+			"materialId": "core"
+		},
+		{
+			"id": "2.12",
+			"chapter": 2,
+			"chapterTitle": "Technology and incentives",
+			"title": "How good is the model? Economists, historians, and the Industrial Revolution",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/02-technology-incentives-12-how-good-is-the-model.html",
+			"words": 789,
+			"materialId": "core"
+		},
+		{
+			"id": "3.1",
+			"chapter": 3,
+			"chapterTitle": "Doing the best you can: Scarcity, wellbeing, and working hours",
+			"title": "Would you work fewer hours if your hourly wage doubled?",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/03-scarcity-wellbeing-01-work-fewer-hours.html",
+			"words": 1706,
+			"materialId": "core"
+		},
+		{
+			"id": "3.2",
+			"chapter": 3,
+			"chapterTitle": "Doing the best you can: Scarcity, wellbeing, and working hours",
+			"title": "A problem of choice and scarcity",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/03-scarcity-wellbeing-02-choice-and-scarcity.html",
+			"words": 1013,
+			"materialId": "core"
+		},
+		{
+			"id": "3.3",
+			"chapter": 3,
+			"chapterTitle": "Doing the best you can: Scarcity, wellbeing, and working hours",
+			"title": "Goods and preferences",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/03-scarcity-wellbeing-03-goods-and-preferences.html",
+			"words": 5797,
+			"materialId": "core"
+		},
+		{
+			"id": "3.4",
+			"chapter": 3,
+			"chapterTitle": "Doing the best you can: Scarcity, wellbeing, and working hours",
+			"title": "The feasible set",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/03-scarcity-wellbeing-04-feasible-set.html",
+			"words": 2357,
+			"materialId": "core"
+		},
+		{
+			"id": "3.5",
+			"chapter": 3,
+			"chapterTitle": "Doing the best you can: Scarcity, wellbeing, and working hours",
+			"title": "Decision-making and scarcity",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/03-scarcity-wellbeing-05-decision-making-scarcity.html",
+			"words": 2955,
+			"materialId": "core"
+		},
+		{
+			"id": "3.6",
+			"chapter": 3,
+			"chapterTitle": "Doing the best you can: Scarcity, wellbeing, and working hours",
+			"title": "Hours of work and technological progress",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/03-scarcity-wellbeing-06-hours-technological-progress.html",
+			"words": 1717,
+			"materialId": "core"
+		},
+		{
+			"id": "3.7",
+			"chapter": 3,
+			"chapterTitle": "Doing the best you can: Scarcity, wellbeing, and working hours",
+			"title": "Income and substitution effects on hours of work and free time",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/03-scarcity-wellbeing-07-income-substitution-effects.html",
+			"words": 4845,
+			"materialId": "core"
+		},
+		{
+			"id": "3.8",
+			"chapter": 3,
+			"chapterTitle": "Doing the best you can: Scarcity, wellbeing, and working hours",
+			"title": "Is this a good model?",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/03-scarcity-wellbeing-08-a-good-model.html",
+			"words": 1987,
+			"materialId": "core"
+		},
+		{
+			"id": "3.9",
+			"chapter": 3,
+			"chapterTitle": "Doing the best you can: Scarcity, wellbeing, and working hours",
+			"title": "Explaining our working hours: Changes over time",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/03-scarcity-wellbeing-09-changes-over-time.html",
+			"words": 1959,
+			"materialId": "core"
+		},
+		{
+			"id": "3.10",
+			"chapter": 3,
+			"chapterTitle": "Doing the best you can: Scarcity, wellbeing, and working hours",
+			"title": "Application: Work hours, free time, and inequality",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/03-scarcity-wellbeing-10-hours-free-time-inequality.html",
+			"words": 1751,
+			"materialId": "core"
+		},
+		{
+			"id": "3.11",
+			"chapter": 3,
+			"chapterTitle": "Doing the best you can: Scarcity, wellbeing, and working hours",
+			"title": "Explaining our working hours: Gender and working time",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/03-scarcity-wellbeing-11-gender-working-time.html",
+			"words": 2700,
+			"materialId": "core"
+		},
+		{
+			"id": "3.12",
+			"chapter": 3,
+			"chapterTitle": "Doing the best you can: Scarcity, wellbeing, and working hours",
+			"title": "Explaining our working hours: Differences between countries",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/03-scarcity-wellbeing-12-differences-between-countries.html",
+			"words": 1636,
+			"materialId": "core"
+		},
+		{
+			"id": "4.1",
+			"chapter": 4,
+			"chapterTitle": "Strategic interactions and social dilemmas",
+			"title": "Climate negotiations: Conflicts and common interests",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/04-strategic-interactions-01-climate-negotiations.html",
+			"words": 1440,
+			"materialId": "core"
+		},
+		{
+			"id": "4.2",
+			"chapter": 4,
+			"chapterTitle": "Strategic interactions and social dilemmas",
+			"title": "Social interactions: Game theory",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/04-strategic-interactions-02-game-theory.html",
+			"words": 1370,
+			"materialId": "core"
+		},
+		{
+			"id": "4.3",
+			"chapter": 4,
+			"chapterTitle": "Strategic interactions and social dilemmas",
+			"title": "Best responses in the rice–cassava game: Nash equilibrium",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/04-strategic-interactions-03-nash-equilibrium.html",
+			"words": 1972,
+			"materialId": "core"
+		},
+		{
+			"id": "4.4",
+			"chapter": 4,
+			"chapterTitle": "Strategic interactions and social dilemmas",
+			"title": "Dominant strategy equilibrium and the prisoners’ dilemma",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/04-strategic-interactions-04-dominant-strategy-equilibrium.html",
+			"words": 1610,
+			"materialId": "core"
+		},
+		{
+			"id": "4.5",
+			"chapter": 4,
+			"chapterTitle": "Strategic interactions and social dilemmas",
+			"title": "Evaluating outcomes: The Pareto criterion",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/04-strategic-interactions-05-pareto-criterion.html",
+			"words": 2030,
+			"materialId": "core"
+		},
+		{
+			"id": "4.6",
+			"chapter": 4,
+			"chapterTitle": "Strategic interactions and social dilemmas",
+			"title": "Public good games and cooperation",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/04-strategic-interactions-06-public-good-games.html",
+			"words": 1793,
+			"materialId": "core"
+		},
+		{
+			"id": "4.7",
+			"chapter": 4,
+			"chapterTitle": "Strategic interactions and social dilemmas",
+			"title": "Social preferences: Altruism",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/04-strategic-interactions-07-social-preferences.html",
+			"words": 3675,
+			"materialId": "core"
+		},
+		{
+			"id": "4.8",
+			"chapter": 4,
+			"chapterTitle": "Strategic interactions and social dilemmas",
+			"title": "Repeated interaction: Social norms, reciprocity, and peer punishment in public good games",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/04-strategic-interactions-08-repeated-interaction.html",
+			"words": 1840,
+			"materialId": "core"
+		},
+		{
+			"id": "4.9",
+			"chapter": 4,
+			"chapterTitle": "Strategic interactions and social dilemmas",
+			"title": "Using experiments to study economic behaviour",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/04-strategic-interactions-09-using-experiments.html",
+			"words": 1662,
+			"materialId": "core"
+		},
+		{
+			"id": "4.10",
+			"chapter": 4,
+			"chapterTitle": "Strategic interactions and social dilemmas",
+			"title": "Cooperation, negotiation, and conflicts of interest",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/04-strategic-interactions-10-cooperation-negotiation-conflicts.html",
+			"words": 1029,
+			"materialId": "core"
+		},
+		{
+			"id": "4.11",
+			"chapter": 4,
+			"chapterTitle": "Strategic interactions and social dilemmas",
+			"title": "The ultimatum game: Dividing a pie (or leaving it on the table)",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/04-strategic-interactions-11-ultimatum-game.html",
+			"words": 1889,
+			"materialId": "core"
+		},
+		{
+			"id": "4.12",
+			"chapter": 4,
+			"chapterTitle": "Strategic interactions and social dilemmas",
+			"title": "Fair farmers, self-interested students? Experimental results of the ultimatum game",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/04-strategic-interactions-12-experimental-results.html",
+			"words": 2949,
+			"materialId": "core"
+		},
+		{
+			"id": "4.13",
+			"chapter": 4,
+			"chapterTitle": "Strategic interactions and social dilemmas",
+			"title": "Coordination games and conflicts of interest",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/04-strategic-interactions-13-coordination-games.html",
+			"words": 1304,
+			"materialId": "core"
+		},
+		{
+			"id": "4.14",
+			"chapter": 4,
+			"chapterTitle": "Strategic interactions and social dilemmas",
+			"title": "Modelling the global climate change problem",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/04-strategic-interactions-14-modelling-climate-change.html",
+			"words": 1915,
+			"materialId": "core"
+		},
+		{
+			"id": "5.1",
+			"chapter": 5,
+			"chapterTitle": "The rules of the game: Who gets what and why",
+			"title": "Pirate economics",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/05-the-rules-of-the-game-01-pirate-economics.html",
+			"words": 594,
+			"materialId": "core"
+		},
+		{
+			"id": "5.2",
+			"chapter": 5,
+			"chapterTitle": "The rules of the game: Who gets what and why",
+			"title": "Institutions and power",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/05-the-rules-of-the-game-02-institutions-and-power.html",
+			"words": 1666,
+			"materialId": "core"
+		},
+		{
+			"id": "5.3",
+			"chapter": 5,
+			"chapterTitle": "The rules of the game: Who gets what and why",
+			"title": "Evaluating institutions and outcomes: Fairness",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/05-the-rules-of-the-game-03-evaluating-institutions-outcomes.html",
+			"words": 1790,
+			"materialId": "core"
+		},
+		{
+			"id": "5.4",
+			"chapter": 5,
+			"chapterTitle": "The rules of the game: Who gets what and why",
+			"title": "Setting up a model: Technology and preferences",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/05-the-rules-of-the-game-04-technology-and-preferences.html",
+			"words": 5243,
+			"materialId": "core"
+		},
+		{
+			"id": "5.5",
+			"chapter": 5,
+			"chapterTitle": "The rules of the game: Who gets what and why",
+			"title": "Institutions, and the case of the independent farmer",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/05-the-rules-of-the-game-05-independent-farmer.html",
+			"words": 2628,
+			"materialId": "core"
+		},
+		{
+			"id": "5.6",
+			"chapter": 5,
+			"chapterTitle": "The rules of the game: Who gets what and why",
+			"title": "Case 1: Forced labour",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/05-the-rules-of-the-game-06-forced-labour.html",
+			"words": 3284,
+			"materialId": "core"
+		},
+		{
+			"id": "5.7",
+			"chapter": 5,
+			"chapterTitle": "The rules of the game: Who gets what and why",
+			"title": "Case 2: A take-it-or-leave-it contract",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/05-the-rules-of-the-game-07-take-it-or-leave-it.html",
+			"words": 3553,
+			"materialId": "core"
+		},
+		{
+			"id": "5.8",
+			"chapter": 5,
+			"chapterTitle": "The rules of the game: Who gets what and why",
+			"title": "Case 3: Bargaining in a democracy",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/05-the-rules-of-the-game-08-bargaining-in-democracy.html",
+			"words": 2188,
+			"materialId": "core"
+		},
+		{
+			"id": "5.9",
+			"chapter": 5,
+			"chapterTitle": "The rules of the game: Who gets what and why",
+			"title": "Case 3 continued: Negotiating to a Pareto-efficient sharing of the surplus",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/05-the-rules-of-the-game-09-pareto-efficient-sharing.html",
+			"words": 3446,
+			"materialId": "core"
+		},
+		{
+			"id": "5.10",
+			"chapter": 5,
+			"chapterTitle": "The rules of the game: Who gets what and why",
+			"title": "Lessons on the impact of institutions on efficiency and fairness",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/05-the-rules-of-the-game-10-impact-efficiency-fairness.html",
+			"words": 474,
+			"materialId": "core"
+		},
+		{
+			"id": "5.11",
+			"chapter": 5,
+			"chapterTitle": "The rules of the game: Who gets what and why",
+			"title": "The distribution of income: Endowments, technology, and institutions",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/05-the-rules-of-the-game-11-distribution-of-income.html",
+			"words": 1590,
+			"materialId": "core"
+		},
+		{
+			"id": "5.12",
+			"chapter": 5,
+			"chapterTitle": "The rules of the game: Who gets what and why",
+			"title": "Measuring economic inequality",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/05-the-rules-of-the-game-12-measuring-economic-inequality.html",
+			"words": 1549,
+			"materialId": "core"
+		},
+		{
+			"id": "5.13",
+			"chapter": 5,
+			"chapterTitle": "The rules of the game: Who gets what and why",
+			"title": "Application: A policy to redistribute the surplus and raise efficiency",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/05-the-rules-of-the-game-13-redistribute-surplus-raise-efficiency.html",
+			"words": 1219,
+			"materialId": "core"
+		},
+		{
+			"id": "5.14",
+			"chapter": 5,
+			"chapterTitle": "The rules of the game: Who gets what and why",
+			"title": "Application: Conflicts of interest and bargaining over wages, pollution, and jobs",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/05-the-rules-of-the-game-14-conflicts-and-bargaining.html",
+			"words": 2886,
+			"materialId": "core"
+		},
+		{
+			"id": "6.1",
+			"chapter": 6,
+			"chapterTitle": "The firm and its employees",
+			"title": "Exploding tyres: The mystery unravelled",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/06-firm-and-employees-01-exploding-tyres.html",
+			"words": 1865,
+			"materialId": "core"
+		},
+		{
+			"id": "6.2",
+			"chapter": 6,
+			"chapterTitle": "The firm and its employees",
+			"title": "The structure of the firm: Owners, managers, and workers",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/06-firm-and-employees-02-firm-structure.html",
+			"words": 1698,
+			"materialId": "core"
+		},
+		{
+			"id": "6.3",
+			"chapter": 6,
+			"chapterTitle": "The firm and its employees",
+			"title": "Other people’s money: The separation of ownership and control",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/06-firm-and-employees-03-separation-ownership-control.html",
+			"words": 1299,
+			"materialId": "core"
+		},
+		{
+			"id": "6.4",
+			"chapter": 6,
+			"chapterTitle": "The firm and its employees",
+			"title": "Finding jobs and filling vacancies",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/06-firm-and-employees-04-finding-jobs.html",
+			"words": 1953,
+			"materialId": "core"
+		},
+		{
+			"id": "6.5",
+			"chapter": 6,
+			"chapterTitle": "The firm and its employees",
+			"title": "Managing hiring and quitting: The reservation wage curve",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/06-firm-and-employees-05-reservation-wage-curve.html",
+			"words": 2887,
+			"materialId": "core"
+		},
+		{
+			"id": "6.6",
+			"chapter": 6,
+			"chapterTitle": "The firm and its employees",
+			"title": "Getting the work done: Contracts, principals, and agents",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/06-firm-and-employees-06-contracts-principals-agents.html",
+			"words": 1268,
+			"materialId": "core"
+		},
+		{
+			"id": "6.7",
+			"chapter": 6,
+			"chapterTitle": "The firm and its employees",
+			"title": "Employment rents: The cost of job loss",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/06-firm-and-employees-07-job-loss-cost.html",
+			"words": 2524,
+			"materialId": "core"
+		},
+		{
+			"id": "6.8",
+			"chapter": 6,
+			"chapterTitle": "The firm and its employees",
+			"title": "Counting the cost of job loss: Rents and reservation wages",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/06-firm-and-employees-08-rents-reservation-wages.html",
+			"words": 3286,
+			"materialId": "core"
+		},
+		{
+			"id": "6.9",
+			"chapter": 6,
+			"chapterTitle": "The firm and its employees",
+			"title": "Getting employees to work hard: The labour discipline model",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/06-firm-and-employees-09-labour-discipline-model.html",
+			"words": 2185,
+			"materialId": "core"
+		},
+		{
+			"id": "6.10",
+			"chapter": 6,
+			"chapterTitle": "The firm and its employees",
+			"title": "Combining recruitment and labour discipline: The wage-setting model",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/06-firm-and-employees-10-wage-setting-model.html",
+			"words": 4359,
+			"materialId": "core"
+		},
+		{
+			"id": "6.11",
+			"chapter": 6,
+			"chapterTitle": "The firm and its employees",
+			"title": "Putting the wage-setting model to work: Wages, employment, and the rate of unemployment",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/06-firm-and-employees-11-wages-employment-unemployment.html",
+			"words": 2285,
+			"materialId": "core"
+		},
+		{
+			"id": "6.12",
+			"chapter": 6,
+			"chapterTitle": "The firm and its employees",
+			"title": "How employers exercise power, and the minimum wage",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/06-firm-and-employees-12-employers-exercise-power.html",
+			"words": 1722,
+			"materialId": "core",
+			"where": "Unit 6: first How employers exercise power, then Application: The minimum wage (https://books.core-econ.org/the-economy/microeconomics/06-firm-and-employees-13-minimum-wage.html). Cover them in order."
+		},
+		{
+			"id": "6.14",
+			"chapter": 6,
+			"chapterTitle": "The firm and its employees",
+			"title": "Application: Another kind of business organization",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/06-firm-and-employees-14-business-organization.html",
+			"words": 1029,
+			"materialId": "core"
+		},
+		{
+			"id": "7.1",
+			"chapter": 7,
+			"chapterTitle": "The firm and its customers",
+			"title": "Winning brands",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/07-firm-and-customers-01-winning-brands.html",
+			"words": 1004,
+			"materialId": "core"
+		},
+		{
+			"id": "7.2",
+			"chapter": 7,
+			"chapterTitle": "The firm and its customers",
+			"title": "Breakfast cereal: Choosing a price",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/07-firm-and-customers-02-breakfast-cereal.html",
+			"words": 2934,
+			"materialId": "core"
+		},
+		{
+			"id": "7.3",
+			"chapter": 7,
+			"chapterTitle": "The firm and its customers",
+			"title": "Economies of scale and the cost advantages of large-scale production",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/07-firm-and-customers-03-large-scale-production.html",
+			"words": 2195,
+			"materialId": "core"
+		},
+		{
+			"id": "7.4",
+			"chapter": 7,
+			"chapterTitle": "The firm and its customers",
+			"title": "Production and costs: The cost function for Beautiful Cars",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/07-firm-and-customers-04-beautiful-cars.html",
+			"words": 3786,
+			"materialId": "core"
+		},
+		{
+			"id": "7.5",
+			"chapter": 7,
+			"chapterTitle": "The firm and its customers",
+			"title": "Demand, elasticity, and revenue",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/07-firm-and-customers-05-demand-elasticity-revenue.html",
+			"words": 4133,
+			"materialId": "core"
+		},
+		{
+			"id": "7.6",
+			"chapter": 7,
+			"chapterTitle": "The firm and its customers",
+			"title": "Setting price and quantity to maximize profit",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/07-firm-and-customers-06-maximize-profit.html",
+			"words": 4762,
+			"materialId": "core"
+		},
+		{
+			"id": "7.7",
+			"chapter": 7,
+			"chapterTitle": "The firm and its customers",
+			"title": "Gains from trade: The surplus and how it is divided",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/07-firm-and-customers-07-divided-surplus.html",
+			"words": 2541,
+			"materialId": "core"
+		},
+		{
+			"id": "7.8",
+			"chapter": 7,
+			"chapterTitle": "The firm and its customers",
+			"title": "Price setting, competition and product differentiation",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/07-firm-and-customers-08-price-setting-competition-market.html",
+			"words": 2714,
+			"materialId": "core",
+			"where": "Unit 7: first Price setting, competition, and the market, then How firms differentiate their products (https://books.core-econ.org/the-economy/microeconomics/07-firm-and-customers-09-firms-differentiate-products.html). Cover them in order."
+		},
+		{
+			"id": "7.10",
+			"chapter": 7,
+			"chapterTitle": "The firm and its customers",
+			"title": "Markets with few firms: Strategic price setting",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/07-firm-and-customers-10-strategic-price-setting.html",
+			"words": 1622,
+			"materialId": "core"
+		},
+		{
+			"id": "7.11",
+			"chapter": 7,
+			"chapterTitle": "The firm and its customers",
+			"title": "Decreasing costs and competition policy",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/07-firm-and-customers-11-decreasing-long-run-costs.html",
+			"words": 1983,
+			"materialId": "core",
+			"where": "Unit 7: first Firms and markets with decreasing long-run average costs, then Influencing market power, and competition policy (https://books.core-econ.org/the-economy/microeconomics/07-firm-and-customers-12-influencing-market-power.html). Cover them in order."
+		},
+		{
+			"id": "8.1",
+			"chapter": 8,
+			"chapterTitle": "Supply and demand: Markets with many buyers and sellers",
+			"title": "Supply and demand: Markets with many buyers and sellers",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/08-supply-demand-01-american-civil-war.html",
+			"words": 1554,
+			"materialId": "core"
+		},
+		{
+			"id": "8.2",
+			"chapter": 8,
+			"chapterTitle": "Supply and demand: Markets with many buyers and sellers",
+			"title": "Buying and selling: Demand, supply, and the market-clearing price",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/08-supply-demand-02-buying-and-selling.html",
+			"words": 2853,
+			"materialId": "core"
+		},
+		{
+			"id": "8.3",
+			"chapter": 8,
+			"chapterTitle": "Supply and demand: Markets with many buyers and sellers",
+			"title": "Competitive equilibrium and price-taking",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/08-supply-demand-03-competitive-equilibrium-price-taking.html",
+			"words": 2000,
+			"materialId": "core"
+		},
+		{
+			"id": "8.4",
+			"chapter": 8,
+			"chapterTitle": "Supply and demand: Markets with many buyers and sellers",
+			"title": "Firms in competitive equilibrium",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/08-supply-demand-04-firms-in-competitive-equilibrium.html",
+			"words": 4317,
+			"materialId": "core"
+		},
+		{
+			"id": "8.5",
+			"chapter": 8,
+			"chapterTitle": "Supply and demand: Markets with many buyers and sellers",
+			"title": "Gains from trade in competitive equilibrium: Allocation and distribution",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/08-supply-demand-05-gains-from-trade.html",
+			"words": 3889,
+			"materialId": "core"
+		},
+		{
+			"id": "8.6",
+			"chapter": 8,
+			"chapterTitle": "Supply and demand: Markets with many buyers and sellers",
+			"title": "Changes in supply and demand",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/08-supply-demand-06-changes-in-supply-demand.html",
+			"words": 4107,
+			"materialId": "core"
+		},
+		{
+			"id": "8.7",
+			"chapter": 8,
+			"chapterTitle": "Supply and demand: Markets with many buyers and sellers",
+			"title": "Short-run and long-run equilibria",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/08-supply-demand-07-equilibria.html",
+			"words": 3109,
+			"materialId": "core"
+		},
+		{
+			"id": "8.8",
+			"chapter": 8,
+			"chapterTitle": "Supply and demand: Markets with many buyers and sellers",
+			"title": "Application: Market dynamics in the oil market",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/08-supply-demand-08-market-dynamics.html",
+			"words": 1579,
+			"materialId": "core"
+		},
+		{
+			"id": "8.9",
+			"chapter": 8,
+			"chapterTitle": "Supply and demand: Markets with many buyers and sellers",
+			"title": "How competition works: Transforming a cartel coordination game into a competitive prisoners’ dilemma",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/08-supply-demand-09-how-competition-works.html",
+			"words": 1225,
+			"materialId": "core"
+		},
+		{
+			"id": "8.10",
+			"chapter": 8,
+			"chapterTitle": "Supply and demand: Markets with many buyers and sellers",
+			"title": "Supply, demand, and competitive equilibrium: Is this a good model?",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/08-supply-demand-10-supply-demand-competitive-equilibrium.html",
+			"words": 2650,
+			"materialId": "core"
+		},
+		{
+			"id": "8.11",
+			"chapter": 8,
+			"chapterTitle": "Supply and demand: Markets with many buyers and sellers",
+			"title": "Application: Why information about prices matters",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/08-supply-demand-11-information-about-prices.html",
+			"words": 774,
+			"materialId": "core"
+		},
+		{
+			"id": "8.12",
+			"chapter": 8,
+			"chapterTitle": "Supply and demand: Markets with many buyers and sellers",
+			"title": "The effect of a tax",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/08-supply-demand-12-effect-of-tax.html",
+			"words": 1414,
+			"materialId": "core"
+		},
+		{
+			"id": "8.13",
+			"chapter": 8,
+			"chapterTitle": "Supply and demand: Markets with many buyers and sellers",
+			"title": "Price controls",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/08-supply-demand-13-price-controls.html",
+			"words": 1306,
+			"materialId": "core"
+		},
+		{
+			"id": "9.1",
+			"chapter": 9,
+			"chapterTitle": "Lenders and borrowers and differences in wealth",
+			"title": "The importance of Chambar moneylenders",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/09-lenders-borrowers-01-chambar-moneylenders.html",
+			"words": 868,
+			"materialId": "core"
+		},
+		{
+			"id": "9.2",
+			"chapter": 9,
+			"chapterTitle": "Lenders and borrowers and differences in wealth",
+			"title": "Income and wealth",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/09-lenders-borrowers-02-income-and-wealth.html",
+			"words": 3545,
+			"materialId": "core"
+		},
+		{
+			"id": "9.3",
+			"chapter": 9,
+			"chapterTitle": "Lenders and borrowers and differences in wealth",
+			"title": "Borrowing: Bringing consumption forward in time to the present",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/09-lenders-borrowers-03-bringing-consumption-forward.html",
+			"words": 2574,
+			"materialId": "core"
+		},
+		{
+			"id": "9.4",
+			"chapter": 9,
+			"chapterTitle": "Lenders and borrowers and differences in wealth",
+			"title": "Reasons to borrow: The value of spending now",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/09-lenders-borrowers-04-reasons-to-borrow.html",
+			"words": 3537,
+			"materialId": "core"
+		},
+		{
+			"id": "9.5",
+			"chapter": 9,
+			"chapterTitle": "Lenders and borrowers and differences in wealth",
+			"title": "Application: Discounting, external effects, and the future of the planet",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/09-lenders-borrowers-05-discounting-external-effects.html",
+			"words": 1846,
+			"materialId": "core"
+		},
+		{
+			"id": "9.6",
+			"chapter": 9,
+			"chapterTitle": "Lenders and borrowers and differences in wealth",
+			"title": "Lending and storing: Moving consumption to the future",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/09-lenders-borrowers-06-lending-and-storing.html",
+			"words": 1262,
+			"materialId": "core"
+		},
+		{
+			"id": "9.7",
+			"chapter": 9,
+			"chapterTitle": "Lenders and borrowers and differences in wealth",
+			"title": "Investing: Another way to move consumption to the future",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/09-lenders-borrowers-07-investing-consumption.html",
+			"words": 2821,
+			"materialId": "core"
+		},
+		{
+			"id": "9.8",
+			"chapter": 9,
+			"chapterTitle": "Lenders and borrowers and differences in wealth",
+			"title": "Conflicts over the gains made possible by borrowing and lending",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/09-lenders-borrowers-08-conflicts-over-gains.html",
+			"words": 1036,
+			"materialId": "core"
+		},
+		{
+			"id": "9.9",
+			"chapter": 9,
+			"chapterTitle": "Lenders and borrowers and differences in wealth",
+			"title": "Borrowers and lenders: A principal–agent problem",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/09-lenders-borrowers-09-principal-agent-problem.html",
+			"words": 4152,
+			"materialId": "core"
+		},
+		{
+			"id": "9.10",
+			"chapter": 9,
+			"chapterTitle": "Lenders and borrowers and differences in wealth",
+			"title": "Inequality: Lenders, borrowers, and those excluded from credit markets",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/09-lenders-borrowers-10-inequality-credit-markets.html",
+			"words": 1541,
+			"materialId": "core"
+		},
+		{
+			"id": "9.11",
+			"chapter": 9,
+			"chapterTitle": "Lenders and borrowers and differences in wealth",
+			"title": "How good is the model?",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/09-lenders-borrowers-11-good-model.html",
+			"words": 1943,
+			"materialId": "core"
+		},
+		{
+			"id": "9.12",
+			"chapter": 9,
+			"chapterTitle": "Lenders and borrowers and differences in wealth",
+			"title": "A poverty trap for those with limited wealth",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/09-lenders-borrowers-12-poverty-trap.html",
+			"words": 1125,
+			"materialId": "core"
+		},
+		{
+			"id": "9.13",
+			"chapter": 9,
+			"chapterTitle": "Lenders and borrowers and differences in wealth",
+			"title": "Application: Policies to reduce risk exposure of less well off people",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/09-lenders-borrowers-13-reduce-risk-exposure.html",
+			"words": 1706,
+			"materialId": "core"
+		},
+		{
+			"id": "10.1",
+			"chapter": 10,
+			"chapterTitle": "Market successes and failures: The societal effects of private decisions",
+			"title": "Bananas, fish, and cancer",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/10-market-successes-failures-01-bananas-fish-cancer.html",
+			"words": 1796,
+			"materialId": "core"
+		},
+		{
+			"id": "10.2",
+			"chapter": 10,
+			"chapterTitle": "Market successes and failures: The societal effects of private decisions",
+			"title": "The external effects of pollution: Private and social costs and benefits",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/10-market-successes-failures-02-pollution-effects.html",
+			"words": 4727,
+			"materialId": "core"
+		},
+		{
+			"id": "10.3",
+			"chapter": 10,
+			"chapterTitle": "Market successes and failures: The societal effects of private decisions",
+			"title": "Solving the problem: Private bargaining and property rights",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/10-market-successes-failures-03-bargaining-property-rights.html",
+			"words": 3073,
+			"materialId": "core"
+		},
+		{
+			"id": "10.4",
+			"chapter": 10,
+			"chapterTitle": "Market successes and failures: The societal effects of private decisions",
+			"title": "Solving the problem: Regulation, taxation, and compensation",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/10-market-successes-failures-04-regulation-taxation-compensation.html",
+			"words": 2987,
+			"materialId": "core"
+		},
+		{
+			"id": "10.5",
+			"chapter": 10,
+			"chapterTitle": "Market successes and failures: The societal effects of private decisions",
+			"title": "External effects: More examples and diagnoses",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/10-market-successes-failures-05-examples-diagnoses.html",
+			"words": 4146,
+			"materialId": "core"
+		},
+		{
+			"id": "10.6",
+			"chapter": 10,
+			"chapterTitle": "Market successes and failures: The societal effects of private decisions",
+			"title": "Public goods, non-rivalry, and excludability: A model of radio broadcasting",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/10-market-successes-failures-06-radio-broadcasting.html",
+			"words": 1959,
+			"materialId": "core"
+		},
+		{
+			"id": "10.7",
+			"chapter": 10,
+			"chapterTitle": "Market successes and failures: The societal effects of private decisions",
+			"title": "Public goods and bads, open access, and shared resources",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/10-market-successes-failures-07-open-access-shared-resources.html",
+			"words": 2729,
+			"materialId": "core"
+		},
+		{
+			"id": "10.8",
+			"chapter": 10,
+			"chapterTitle": "Market successes and failures: The societal effects of private decisions",
+			"title": "Asymmetric information: Principal–agent relationships, hidden actions, and incomplete contracts",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/10-market-successes-failures-08-principal-agent-relationships.html",
+			"words": 1019,
+			"materialId": "core"
+		},
+		{
+			"id": "10.9",
+			"chapter": 10,
+			"chapterTitle": "Market successes and failures: The societal effects of private decisions",
+			"title": "Hidden actions and risk: Market failure in insurance and credit markets",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/10-market-successes-failures-09-insurance-credit-markets.html",
+			"words": 1558,
+			"materialId": "core"
+		},
+		{
+			"id": "10.10",
+			"chapter": 10,
+			"chapterTitle": "Market successes and failures: The societal effects of private decisions",
+			"title": "Asymmetric information: Hidden attributes and adverse selection",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/10-market-successes-failures-10-hidden-attributes.html",
+			"words": 2453,
+			"materialId": "core"
+		},
+		{
+			"id": "10.11",
+			"chapter": 10,
+			"chapterTitle": "Market successes and failures: The societal effects of private decisions",
+			"title": "The limits of markets",
+			"isIntro": false,
+			"url": "https://books.core-econ.org/the-economy/microeconomics/10-market-successes-failures-11-market-limits.html",
+			"words": 1740,
+			"materialId": "core"
+		}
+	]
+}

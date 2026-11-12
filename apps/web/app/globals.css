@@ -1,0 +1,210 @@
+@import "tailwindcss";
+@import "@renfy/tokens/tokens.css";
+@source "../components";
+@source "../lib";
+
+/* Tokens (--rf-*) become Tailwind colours. */
+@theme inline {
+	--color-shell: var(--rf-shell);
+	--color-background: var(--rf-background);
+	--color-card: var(--rf-card);
+	--color-foreground: var(--rf-foreground);
+	--color-muted-foreground: var(--rf-muted-foreground);
+	--color-border: var(--rf-border);
+	--color-secondary: var(--rf-secondary);
+	--color-accent: var(--rf-accent);
+	--color-primary: var(--rf-primary);
+	--color-primary-edge: var(--rf-primary-edge);
+	--color-brand-soft: var(--rf-brand-soft);
+	--color-destructive: var(--rf-destructive);
+	--color-success: var(--rf-success);
+	--color-warning: var(--rf-warning);
+	--color-input: var(--rf-input);
+	--color-stage-line: var(--rf-stage-line);
+	--color-track-cobalt: var(--rf-track-cobalt);
+	--color-track-coral: var(--rf-track-coral);
+	--color-track-mint: var(--rf-track-mint);
+	--color-track-violet: var(--rf-track-violet);
+	--color-track-sun: var(--rf-track-sun);
+	--color-track-cobalt-text: var(--rf-track-cobalt-text);
+	--color-track-coral-text: var(--rf-track-coral-text);
+	--color-track-mint-text: var(--rf-track-mint-text);
+	--color-track-violet-text: var(--rf-track-violet-text);
+	--color-track-sun-text: var(--rf-track-sun-text);
+
+	--font-display: var(--nf-display), ui-sans-serif, system-ui, sans-serif;
+	--font-ui: var(--nf-ui), ui-sans-serif, system-ui, sans-serif;
+	--font-prose: var(--nf-prose), ui-sans-serif, system-ui, sans-serif;
+	--font-mono: var(--nf-mono), ui-monospace, SFMono-Regular, monospace;
+
+	/* The type ladder. */
+	--text-xs: 11px;
+	--text-sm: 12.5px;
+	--text-base: 14px;
+	--text-lg: 16px;
+	--text-xl: 20px;
+	--text-2xl: 25px;
+	--text-3xl: 32px;
+
+	--radius-lg: 12px;
+	--radius-xl: 16px;
+	--radius-2xl: 16px;
+	--radius-3xl: 28px;
+}
+
+@layer base {
+	html {
+		-webkit-text-size-adjust: 100%;
+	}
+	body {
+		background: var(--rf-shell);
+		color: var(--rf-foreground);
+		font-family: var(--nf-ui), ui-sans-serif, system-ui, sans-serif;
+		font-size: 14px;
+		line-height: 1.5;
+		-webkit-font-smoothing: antialiased;
+	}
+	h1,
+	h2,
+	h3 {
+		font-family: var(--nf-display), ui-sans-serif, system-ui, sans-serif;
+		letter-spacing: -0.03em;
+		font-weight: 700;
+	}
+	button {
+		cursor: pointer;
+	}
+	:focus-visible {
+		outline: 2px solid var(--rf-primary);
+		outline-offset: 2px;
+	}
+}
+
+/* The hero: one per page. Title, sentence, one main action, a piece of equipment. */
+.rf-stage {
+	position: relative;
+	overflow: hidden;
+	border-radius: 28px;
+	border: 1px solid var(--rf-stage-line);
+	background: var(--rf-stage);
+}
+@media (max-width: 640px) {
+	.rf-stage {
+		border-radius: 24px;
+	}
+}
+
+@keyframes rf-float {
+	0%,
+	100% {
+		transform: translateY(0);
+	}
+	50% {
+		transform: translateY(-6px);
+	}
+}
+.rf-float {
+	animation: rf-float 3.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+	.rf-float {
+		animation: none;
+	}
+}
+
+/* Lesson and long-form text. */
+.rf-prose {
+	font-family: var(--nf-prose), ui-sans-serif, system-ui, sans-serif;
+	font-size: 16px;
+	line-height: 1.6;
+	color: var(--rf-foreground);
+	overflow-wrap: anywhere;
+}
+.rf-prose > * + * {
+	margin-top: 0.85em;
+}
+.rf-prose h1,
+.rf-prose h2,
+.rf-prose h3,
+.rf-prose h4 {
+	font-family: var(--nf-display), ui-sans-serif, system-ui, sans-serif;
+	line-height: 1.2;
+	margin-top: 1.4em;
+}
+.rf-prose h1 {
+	font-size: 25px;
+}
+.rf-prose h2 {
+	font-size: 20px;
+}
+.rf-prose h3,
+.rf-prose h4 {
+	font-size: 17px;
+}
+.rf-prose ul {
+	list-style: disc;
+	padding-left: 1.4em;
+}
+.rf-prose ol {
+	list-style: decimal;
+	padding-left: 1.4em;
+}
+.rf-prose li + li {
+	margin-top: 0.3em;
+}
+.rf-prose a {
+	color: var(--rf-primary);
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.rf-prose blockquote {
+	border-left: 0;
+	background: var(--rf-secondary);
+	border-radius: 12px;
+	padding: 0.6em 1em;
+	color: var(--rf-muted-foreground);
+}
+.rf-prose code {
+	font-family: var(--nf-mono), ui-monospace, monospace;
+	font-size: 0.88em;
+	background: var(--rf-secondary);
+	border-radius: 6px;
+	padding: 0.1em 0.35em;
+}
+.rf-prose pre {
+	background: var(--rf-secondary);
+	border: 1px solid var(--rf-border);
+	border-radius: 12px;
+	padding: 12px 14px;
+	overflow-x: auto;
+	font-size: 13px;
+	line-height: 1.5;
+}
+.rf-prose pre code {
+	background: none;
+	padding: 0;
+	font-size: inherit;
+}
+.rf-prose table {
+	display: block;
+	max-width: 100%;
+	overflow-x: auto;
+	border-collapse: collapse;
+}
+.rf-prose th,
+.rf-prose td {
+	border: 1px solid var(--rf-border);
+	padding: 6px 10px;
+	text-align: left;
+}
+.rf-prose th {
+	background: var(--rf-secondary);
+}
+.rf-prose img {
+	max-width: 100%;
+	border-radius: 12px;
+}
+.rf-prose .katex-display {
+	overflow-x: auto;
+	overflow-y: hidden;
+}

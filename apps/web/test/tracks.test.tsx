@@ -1,0 +1,377 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { buildCourseView, type CourseDefinition, type CourseProgress, type CourseSummary } from "@renfy/core/course";
+import type { LibraryEntry } from "@renfy/core/course-library";
+import type { DesignView } from "@renfy/core/contract";
+import { TracksBody } from "@/components/tracks/tracks-page";
+import { SureDialog, TrackBody, type TrackBodyProps } from "@/components/tracks/track-page";
+import { DesignerBody, type DesignerBodyProps } from "@/components/tracks/designer";
+import { ImportBody, summarizeList } from "@/components/tracks/import";
+import { EMPTY_FORM, designBody, designUrl, formReady, isCopyOf, phaseForDesign, reviewLine, safeUrl, sectionContext, sectionName, shelfColor, timeLeft, trackArt } from "@/components/tracks/track-utils";
+
+afterEach(cleanup);
+
+const def: CourseDefinition = {
+	id: "demo-ab12",
+	code: "DM",
+	title: "Demo track",
+	summary: "A small track for testing.",
+	origin: "library",
+	materials: [{ id: "m1", title: "The book", url: "https://example.com/book", kind: "book", free: true, why: "It is clear." }],
+	sections: [
+		{ id: "1", chapter: 1, chapterTitle: "Basics", title: "Basics", isIntro: true, words: 400, minutes: 10 },
+		{ id: "1.1", chapter: 1, chapterTitle: "Basics", title: "Vectors", isIntro: false, words: 800, minutes: 20, url: "https://example.com/vectors" },
+		{ id: "2.1", chapter: 2, chapterTitle: "Next", title: "Matrices", isIntro: false, words: 800, minutes: 25 },
+	],
+};
+const noProgress: CourseProgress = { version: 1, sections: {} };
+const TODAY = "2026-11-12";
+
+function bodyProps(over: Partial<TrackBodyProps> = {}): TrackBodyProps {
+	return {
+		view: buildCourseView(def, noProgress, [], TODAY),
+		today: TODAY,
+		busyId: null,
+		error: null,
+		notice: null,
+		takeawayId: null,
+		takeawayInStage: false,
+		onToggle: vi.fn(),
+		onStart: vi.fn(),
+		onOpen: vi.fn(),
+		onReview: vi.fn(),
+		onEdit: vi.fn(),
+		onDelete: vi.fn(),
+		onTakeaway: vi.fn(),
+		onTakeawayEdit: vi.fn(),
+		...over,
+	};
+}
+
+describe("track helpers", () => {
+	it("says time in plain words", () => {
+		expect(timeLeft(35)).toBe("about 35 minutes");
+		expect(timeLeft(1)).toBe("about 1 minute");
+		expect(timeLeft(120)).toBe("about 2 hours");
+	});
+
+	it("names sections and where they sit", () => {
+		expect(sectionName({ id: "1", chapter: 1, title: "Basics", isIntro: true })).toBe("Chapter 1, Basics");
+		expect(sectionName({ id: "2.1", chapter: 2, title: "Matrices", isIntro: false })).toBe("2.1 Matrices");
+		expect(sectionContext({ chapter: 2, chapterTitle: "Next", isIntro: false, minutes: 25 }, false)).toBe("Part of unit 2, Next. About 25 minutes.");
+	});
+
+	it("only opens web links", () => {
+		expect(safeUrl("https://example.com/a")).toBe("https://example.com/a");
+		expect(safeUrl("javascript:alert(1)")).toBeNull();
+		expect(safeUrl(undefined)).toBeNull();
+	});
+
+	it("tells a copy of a ready-made track from another track", () => {
+		expect(isCopyOf("python-4k2x", "python")).toBe(true);
+		expect(isCopyOf("python", "python")).toBe(true);
+		expect(isCopyOf("python-advanced", "python")).toBe(false);
+		expect(isCopyOf("pythonic", "python")).toBe(false);
+	});
+
+	it("gives problem tracks a cube and reading tracks a closed book, in the track's colour", () => {
+		expect(trackArt("x", "problem").kind).toBe("cube");
+		const a = trackArt("d2l", "section");
+		expect(a.color).toBe("cobalt");
+		expect(a.kind).toBe("book-closed-cobalt");
+		expect(shelfColor(5)).toBe("cobalt");
+	});
+
+	it("writes the review line", () => {
+		const view = buildCourseView(def, { version: 1, sections: { "1.1": { done: true, doneAt: "2026-11-01T10:00:00.000Z" } } }, [], TODAY);
+		const section = view.chapters[0]!.sections[1]!;
+		expect(reviewLine(section, TODAY)).toMatch(/^Due .*\. Review 1 of \d\.$/);
+	});
+});
+
+describe("designer helpers", () => {
+	it("picks the view a design belongs on", () => {
+		expect(phaseForDesign(null, false)).toBe("form");
+		expect(phaseForDesign({ status: "running" }, false)).toBe("working");
+		expect(phaseForDesign({ status: "ready" }, false)).toBe("review");
+		expect(phaseForDesign({ status: "error" }, false)).toBe("failed");
+		expect(phaseForDesign({ status: "cancelled" }, false)).toBe("form");
+	});
+
+	it("keeps the design and the track being changed in the address", () => {
+		expect(designUrl(null, null)).toBe("/tracks/new");
+		expect(designUrl("d1", null)).toBe("/tracks/new?design=d1");
+		expect(designUrl("d1", "t 1")).toBe("/tracks/new?revise=t%201&design=d1");
+	});
+
+	it("leaves empty optional fields out of the request", () => {
+		expect(designBody({ ...EMPTY_FORM, goal: "  linear algebra " })).toEqual({ goal: "linear algebra", hoursPerWeek: 4 });
+		expect(designBody({ ...EMPTY_FORM, goal: "abc", why: "to learn" }, "t1")).toMatchObject({ why: "to learn", reviseTrackId: "t1" });
+		expect(formReady({ ...EMPTY_FORM, goal: "ab" })).toBe(false);
+		expect(formReady({ ...EMPTY_FORM, goal: "abc" })).toBe(true);
+	});
+});
+
+function summary(over: Partial<CourseSummary>): CourseSummary {
+	return { id: "t1", code: "T", title: "Linear algebra", origin: "library", done: 3, total: 12, nextId: "1.4", nextTitle: "Matrices", minutesLeft: 90, dueReviews: 2, lastActive: null, archived: false, unit: "section", ...over };
+}
+const entry: LibraryEntry = { id: "sql", title: "SQL", summary: "Query data.", sections: 20, hours: 6, unit: "section" };
+
+describe("TracksBody", () => {
+	const base = { busyId: null, error: null, onAdd: vi.fn(), onRestore: vi.fn() };
+
+	it("shows what to do next when there are no tracks", () => {
+		render(<TracksBody {...base} active={[]} archived={[]} library={[entry]} />);
+		expect(screen.getByText("Start with one track")).toBeTruthy();
+		expect(screen.getByRole("link", { name: /Plan a track/ })).toBeTruthy();
+		expect(screen.getByRole("link", { name: "Import a list" })).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Add SQL" })).toBeTruthy();
+	});
+
+	it("lists tracks with progress, due reviews and what is next", () => {
+		render(<TracksBody {...base} active={[summary({})]} archived={[]} library={[]} />);
+		expect(screen.getByText("3 of 12")).toBeTruthy();
+		expect(screen.getByText("2 reviews due")).toBeTruthy();
+		expect(screen.getByText("Next: Matrices")).toBeTruthy();
+		expect(screen.getByRole("link", { name: /Linear algebra/ }).getAttribute("href")).toBe("/tracks/t1");
+		expect(screen.getByText("1 track, about 2 hours of study left.")).toBeTruthy();
+	});
+
+	it("adds a ready-made track and hides one the learner already has", () => {
+		const onAdd = vi.fn();
+		render(<TracksBody {...base} onAdd={onAdd} active={[summary({ id: "sql-9x2z" })]} archived={[]} library={[entry, { ...entry, id: "git", title: "Git" }]} />);
+		expect(screen.queryByRole("button", { name: "Add SQL" })).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: "Add Git" }));
+		expect(onAdd).toHaveBeenCalledWith("git");
+	});
+
+	it("brings an archived track back", () => {
+		const onRestore = vi.fn();
+		render(<TracksBody {...base} onRestore={onRestore} active={[]} archived={[summary({ id: "old", title: "Old track", archived: true })]} library={[]} />);
+		fireEvent.click(screen.getByText(/Archived \(1\)/));
+		fireEvent.click(screen.getByRole("button", { name: "Bring back" }));
+		expect(onRestore).toHaveBeenCalledWith("old");
+	});
+});
+
+describe("TrackBody", () => {
+	it("leads with the next section and one blue action", () => {
+		const props = bodyProps();
+		render(<TrackBody {...props} />);
+		expect(screen.getByText("0 of 3 sections done", { exact: false })).toBeTruthy();
+		expect(screen.getByRole("heading", { name: "Chapter 1, Basics" })).toBeTruthy();
+		fireEvent.click(screen.getByRole("button", { name: /Start lesson/ }));
+		expect(props.onStart).toHaveBeenCalledWith(props.view.next);
+	});
+
+	it("ticks a section and offers a takeaway where it was finished", () => {
+		const props = bodyProps();
+		const { rerender } = render(<TrackBody {...props} />);
+		fireEvent.click(screen.getByRole("checkbox", { name: /Section 1.1: Vectors: not done yet/ }));
+		expect(props.onToggle).toHaveBeenCalledTimes(1);
+
+		const done = buildCourseView(def, { version: 1, sections: { "1": { done: true, doneAt: "2026-11-12T08:00:00.000Z" } } }, [], TODAY);
+		rerender(<TrackBody {...props} view={done} takeawayId="1" takeawayInStage />);
+		expect(screen.getByText("Marked as done")).toBeTruthy();
+		const field = screen.getByLabelText(/Your takeaway/) as HTMLInputElement;
+		fireEvent.change(field, { target: { value: "A vector has size and direction" } });
+		fireEvent.click(screen.getByRole("button", { name: "Save" }));
+		expect(props.onTakeaway).toHaveBeenCalledWith(expect.objectContaining({ id: "1" }), "A vector has size and direction");
+	});
+
+	it("shows what is due for review and starts it", () => {
+		const view = buildCourseView(def, { version: 1, sections: { "1": { done: true, doneAt: "2026-10-01T08:00:00.000Z" } } }, [], TODAY);
+		const props = bodyProps({ view });
+		render(<TrackBody {...props} />);
+		const list = screen.getByRole("region", { name: "Due for review" });
+		fireEvent.click(within(list).getByRole("button", { name: "Start review" }));
+		expect(props.onReview).toHaveBeenCalledTimes(1);
+	});
+
+	it("uses problem wording for a practice track", () => {
+		const problems: CourseDefinition = { ...def, sections: def.sections.map((s) => ({ ...s, kind: "problem" as const, difficulty: "easy" as const })) };
+		render(<TrackBody {...bodyProps({ view: buildCourseView(problems, noProgress, [], TODAY) })} />);
+		expect(screen.getByText("0 of 3 problems solved", { exact: false })).toBeTruthy();
+		expect(screen.getByText("Next problem")).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Solve with the tutor" })).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Mark as solved" })).toBeTruthy();
+	});
+
+	it("says the track is finished, and an empty track is empty", () => {
+		const all = buildCourseView(def, { version: 1, sections: Object.fromEntries(def.sections.map((s) => [s.id, { done: true, doneAt: "2026-11-12T08:00:00.000Z" }])) }, [], TODAY);
+		const { unmount } = render(<TrackBody {...bodyProps({ view: all })} />);
+		expect(screen.getByText("You have finished the track.")).toBeTruthy();
+		unmount();
+		render(<TrackBody {...bodyProps({ view: buildCourseView({ ...def, sections: [] }, noProgress, [], TODAY) })} />);
+		expect(screen.getByText("This track has nothing in it yet.")).toBeTruthy();
+	});
+
+	it("shows the calm notice instead of an error when tutoring is used up", () => {
+		const notice = { title: "You've used this month's tutoring", body: "It comes back on 12 December.", ask: "Want more? You can upgrade.", state: "used" as const };
+		render(<TrackBody {...bodyProps({ notice } as never)} />);
+		expect(screen.getByText("You've used this month's tutoring")).toBeTruthy();
+		expect(screen.queryByRole("alert")).toBeNull();
+	});
+
+	it("never shows dollars, tokens or exclamation marks", () => {
+		const { container } = render(<TrackBody {...bodyProps()} />);
+		expect(container.textContent).not.toMatch(/\$|token|!/i);
+	});
+
+	it("only offers Change the plan on a designed track, and asks before deleting", () => {
+		const { unmount } = render(<TrackBody {...bodyProps()} />);
+		expect(screen.queryByRole("link", { name: "Change the plan" })).toBeNull();
+		unmount();
+		const props = bodyProps({ view: buildCourseView({ ...def, origin: "designed" }, noProgress, [], TODAY) });
+		render(<TrackBody {...props} />);
+		expect(screen.getByRole("link", { name: "Change the plan" }).getAttribute("href")).toBe("/tracks/new?revise=demo-ab12");
+		fireEvent.click(screen.getByRole("button", { name: "Delete track" }));
+		expect(props.onDelete).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe("SureDialog", () => {
+	it("asks how sure and lets the learner skip", () => {
+		const onPick = vi.fn();
+		render(<SureDialog open title="Section 1.1: Vectors" onPick={onPick} onCancel={vi.fn()} />);
+		fireEvent.click(screen.getByRole("button", { name: "Fairly sure" }));
+		expect(onPick).toHaveBeenLastCalledWith(2);
+		fireEvent.click(screen.getByRole("button", { name: "Skip" }));
+		expect(onPick).toHaveBeenLastCalledWith(undefined);
+	});
+});
+
+describe("ImportBody", () => {
+	const props = { text: "", name: "", kind: "problem" as const, busy: false, error: null, onText: vi.fn(), onName: vi.fn(), onKind: vi.fn(), onCreate: vi.fn() };
+
+	it("waits for a list", () => {
+		render(<ImportBody {...props} />);
+		expect(screen.getByText("Your list will show up here.")).toBeTruthy();
+		expect((screen.getByRole("button", { name: "Create track" }) as HTMLButtonElement).disabled).toBe(true);
+	});
+
+	it("previews units and items in the browser and asks for a name", () => {
+		render(<ImportBody {...props} text={"# Arrays\n- [x] Two Sum - Easy\n- Valid Anagram\n# Graphs\n- Number of Islands (Medium)"} />);
+		expect(screen.getByText("2 units, 3 items, 1 already done")).toBeTruthy();
+		expect(screen.getByText("Give your track a name.")).toBeTruthy();
+		expect((screen.getByRole("button", { name: "Create track" }) as HTMLButtonElement).disabled).toBe(true);
+	});
+
+	it("creates once there are items and a name", () => {
+		const onCreate = vi.fn();
+		render(<ImportBody {...props} onCreate={onCreate} name="Arrays" text={"- Two Sum\n- Valid Anagram"} />);
+		fireEvent.click(screen.getByRole("button", { name: "Create track" }));
+		expect(onCreate).toHaveBeenCalledTimes(1);
+	});
+
+	it("says when nothing could be read", () => {
+		render(<ImportBody {...props} text="----" />);
+		expect(screen.getByText("Renfy found nothing to import. Paste one item per line.")).toBeTruthy();
+	});
+
+	it("words the summary", () => {
+		expect(summarizeList(1, 1, 0)).toBe("1 unit, 1 item");
+	});
+});
+
+function design(over: Partial<DesignView> = {}): DesignView {
+	return {
+		id: "d1",
+		status: "ready",
+		input: { goal: "Linear algebra" },
+		activity: [],
+		plan: buildCourseView({ ...def, origin: "designed" }, noProgress, [], TODAY),
+		minutes: 55,
+		weeks: 2,
+		error: null,
+		trackId: null,
+		...over,
+	};
+}
+
+function designerProps(over: Partial<DesignerBodyProps> = {}): DesignerBodyProps {
+	return {
+		phase: "form",
+		revise: null,
+		form: EMPTY_FORM,
+		onForm: vi.fn(),
+		onStart: vi.fn(),
+		design: null,
+		feedback: "",
+		onFeedback: vi.fn(),
+		showFeedback: false,
+		onShowFeedback: vi.fn(),
+		onRevise: vi.fn(),
+		onAccept: vi.fn(),
+		onCancel: vi.fn(),
+		onStartOver: vi.fn(),
+		busy: false,
+		error: null,
+		notice: null,
+		...over,
+	};
+}
+
+describe("DesignerBody", () => {
+	it("starts from a goal of at least three letters", () => {
+		const p = designerProps();
+		const { rerender } = render(<>{DesignerBody(p)}</>);
+		const start = screen.getByRole("button", { name: "Plan my track" }) as HTMLButtonElement;
+		expect(start.disabled).toBe(true);
+		rerender(<>{DesignerBody({ ...p, form: { ...EMPTY_FORM, goal: "Linear algebra" } })}</>);
+		expect((screen.getByRole("button", { name: "Plan my track" }) as HTMLButtonElement).disabled).toBe(false);
+		fireEvent.click(screen.getByRole("radio", { name: "10" }));
+		expect(p.onForm).toHaveBeenCalledWith({ hours: 10 });
+	});
+
+	it("shows the latest activity while Renfy works, and can be cancelled", () => {
+		const p = designerProps({ phase: "working", design: design({ status: "running", plan: null, activity: [{ at: "1", text: "Looking for books" }, { at: "2", text: "Checking the links" }] }) });
+		render(<>{DesignerBody(p)}</>);
+		expect(screen.getByText("Looking for books")).toBeTruthy();
+		expect(screen.getByText("Checking the links")).toBeTruthy();
+		fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+		expect(p.onCancel).toHaveBeenCalled();
+	});
+
+	it("shows the plan to review and starts the track", () => {
+		const p = designerProps({ phase: "review", design: design() });
+		render(<>{DesignerBody(p)}</>);
+		expect(screen.getByText("Your track is ready")).toBeTruthy();
+		expect(screen.getByText("Unit 1: Basics")).toBeTruthy();
+		expect(screen.getByText("Matrices")).toBeTruthy();
+		expect(screen.getByText("The book").closest("a")?.getAttribute("href")).toBe("https://example.com/book");
+		fireEvent.click(screen.getByRole("button", { name: "Start this track" }));
+		expect(p.onAccept).toHaveBeenCalled();
+		fireEvent.click(screen.getByRole("button", { name: "Change something" }));
+		expect(p.onShowFeedback).toHaveBeenCalled();
+	});
+
+	it("saves changes when it is changing a plan, and sends feedback", () => {
+		const p = designerProps({ phase: "review", revise: { trackId: "t1", title: "Demo" }, showFeedback: true, feedback: "Fewer videos", design: design() });
+		render(<>{DesignerBody(p)}</>);
+		expect(screen.getByRole("button", { name: "Save these changes" })).toBeTruthy();
+		fireEvent.click(screen.getByRole("button", { name: "Update the plan" }));
+		expect(p.onRevise).toHaveBeenCalled();
+	});
+
+	it("says what went wrong and offers another try", () => {
+		const p = designerProps({ phase: "failed", design: design({ status: "error", plan: null, error: "No good material was found." }) });
+		render(<>{DesignerBody(p)}</>);
+		expect(screen.getByRole("alert").textContent).toBe("No good material was found.");
+		fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+		expect(p.onStartOver).toHaveBeenCalled();
+	});
+
+	it("shows the calm notice when the tutoring budget is used up", () => {
+		const notice = { title: "You've used this month's tutoring", body: "It comes back soon.", ask: "", state: "used" as const };
+		render(<>{DesignerBody(designerProps({ notice } as never))}</>);
+		expect(screen.getByText("You've used this month's tutoring")).toBeTruthy();
+	});
+
+	it("asks only what should change when changing a plan", () => {
+		render(<>{DesignerBody(designerProps({ revise: { trackId: "t1", title: "Demo track" } }))}</>);
+		expect(screen.getByText("Change the plan")).toBeTruthy();
+		expect(screen.getByLabelText("What should change?")).toBeTruthy();
+		expect(screen.queryByLabelText("What do you already know?")).toBeNull();
+	});
+});
