@@ -128,3 +128,32 @@ describe("appearance", () => {
 		assert.equal(css, "");
 	});
 });
+
+import { THEME_PRESETS } from "../src/theme-presets.ts";
+
+describe("theme presets", () => {
+	it("are all valid theme files with distinct names, light and dark both present", () => {
+		assert.ok(THEME_PRESETS.length >= 8);
+		assert.equal(new Set(THEME_PRESETS.map((t) => t.name)).size, THEME_PRESETS.length);
+		for (const t of THEME_PRESETS) assert.equal(parseThemeFile(JSON.stringify(t)).ok, true, t.name);
+		assert.ok(THEME_PRESETS.some((t) => t.mode === "light"));
+		assert.ok(THEME_PRESETS.some((t) => t.mode === "dark"));
+	});
+
+	it("have readable text on the page: text against background is well separated", () => {
+		const lum = (hex: string) => {
+			const n = parseInt(hex.slice(1), 16);
+			const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+				const c = v / 255;
+				return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+			});
+			return 0.2126 * ch[0]! + 0.7152 * ch[1]! + 0.0722 * ch[2]!;
+		};
+		for (const t of THEME_PRESETS) {
+			const a = lum(t.colors.text);
+			const b = lum(t.colors.background);
+			const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+			assert.ok(ratio >= 4.5, `${t.name} text contrast ${ratio.toFixed(1)}`);
+		}
+	});
+});

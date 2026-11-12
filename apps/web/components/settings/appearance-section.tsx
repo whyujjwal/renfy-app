@@ -6,6 +6,7 @@ import { applyTheme } from "@/lib/theme";
 import { cn } from "@/lib/cn";
 import { useSaveSettings } from "./use-save";
 import { Panel, Status } from "./ui";
+import { AppearanceExtras } from "./appearance-extras";
 
 const OPTIONS: Array<{ id: Me["settings"]["theme"]; label: string; sub: string; icon: LucideIcon }> = [
 	{ id: "light", label: "Light", sub: "Always light", icon: Sun },
@@ -17,6 +18,7 @@ export function AppearanceSection({ me }: { me: Me }) {
 	const { save, saved, error, busy } = useSaveSettings();
 	const current = me.settings.theme;
 	return (
+		<div className="space-y-4">
 		<Panel title="Appearance" intro="Pick how Renfy looks on this account. It applies on every device.">
 			<div role="radiogroup" aria-label="Theme" className="grid gap-3 sm:grid-cols-3">
 				{OPTIONS.map((o) => {
@@ -49,5 +51,7 @@ export function AppearanceSection({ me }: { me: Me }) {
 			</div>
 			<Status saved={saved} error={error} />
 		</Panel>
+		<AppearanceExtras />
+		</div>
 	);
 }

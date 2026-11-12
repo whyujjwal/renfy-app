@@ -9,6 +9,9 @@ import { AccountSection } from "./account-section";
 import { AppearanceSection } from "./appearance-section";
 import { BillingSection } from "./billing-section";
 import { DataSection } from "./data-section";
+import { DictationSection } from "./dictation-section";
+import { KeyboardSection } from "./keyboard-section";
+import { TutorSection } from "./tutor-section";
 import { SECTIONS, type SectionId } from "./helpers";
 import { ProfileSection } from "./profile-section";
 import { StudySection } from "./study-section";
@@ -20,6 +23,9 @@ const INTRO: Record<SectionId, string> = {
 	appearance: "Light, dark, or whatever your device uses.",
 	billing: "Your plan, your tutoring, and your own key.",
 	data: "Download a copy of what you have written.",
+	dictation: "Speak instead of type, with your own speech key.",
+	keyboard: "See the shortcuts and change them.",
+	tutor: "Read the tutor's instructions, and change the wording for your own sessions.",
 };
 
 export function SettingsPage({ section }: { section: SectionId }) {
@@ -70,6 +76,12 @@ export function SettingsPage({ section }: { section: SectionId }) {
 						<AppearanceSection me={me.data} />
 					) : section === "billing" ? (
 						<BillingSection />
+					) : section === "dictation" ? (
+						<DictationSection />
+					) : section === "keyboard" ? (
+						<KeyboardSection />
+					) : section === "tutor" ? (
+						<TutorSection />
 					) : (
 						<DataSection />
 					)}

@@ -16,7 +16,7 @@ afterEach(cleanup);
 const TRACKS = { active: [{ id: "t1", title: "Linear algebra", done: 3, total: 12, unit: "section", archived: false }], archived: [] };
 const CHATS = [{ id: "c1", title: "Eigenvectors, again", agent: "teacher", purpose: "free", trackId: null, sectionKey: null, updatedAt: "2026-11-10T10:00:00Z" }];
 const answer = (prefs = PREFS) => (name: string) => (name === "workspace" ? prefs : name === "tracks" ? TRACKS : name === "chats" ? CHATS : { ok: true });
-const press = (init: KeyboardEventInit & { key: string }, target: EventTarget = document.body) => fireEvent.keyDown(target, init);
+const press = (init: KeyboardEventInit & { key: string }, target: Element | Document = document.body) => fireEvent.keyDown(target, init);
 
 describe("keyboard layer", () => {
 	it("sends a global shortcut to the screen that owns it", async () => {
