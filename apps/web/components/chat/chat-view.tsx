@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { Spinner, BudgetNotice, Button } from "@/components/ui";
 import { PageTitle } from "@/components/shell/top-bar";
+import { ModelBar } from "@/components/models/model-bar";
 import { Composer, Dock, ProblemDock } from "./docks";
 import { LessonBar } from "./lesson-bar";
 import { betweenProblems, lessonTitle, pendingOf, type ProblemItem } from "./state";
@@ -15,7 +16,7 @@ const STATUS_WORDS = { thinking: "The tutor is thinking", searching: "The tutor 
 /** The lesson: transcript, the tutor's live answer, and the one thing it needs from you next. */
 export function ChatView({ chatId }: { chatId: string }) {
 	const lesson = useLessonChat(chatId);
-	const { chat, items, pending, streaming, elsewhere, status, error, notice, send } = lesson;
+	const { chat, items, pending, streaming, elsewhere, status, error, notice, contextNote, send } = lesson;
 	const busy = streaming || elsewhere;
 	const end = useRef<HTMLDivElement>(null);
 	const started = useRef(false);
@@ -89,6 +90,11 @@ export function ChatView({ chatId }: { chatId: string }) {
 					</p>
 				) : null}
 				{notice ? <BudgetNotice notice={notice} /> : null}
+				{contextNote ? (
+					<p role="status" className="text-base text-muted-foreground">
+						{contextNote}
+					</p>
+				) : null}
 				{error ? (
 					<p role="alert" className="text-base text-destructive">
 						{error}
@@ -111,7 +117,7 @@ export function ChatView({ chatId }: { chatId: string }) {
 							</Button>
 						</div>
 					) : null}
-					<Composer disabled={busy} busyLabel={busy ? "The tutor is answering. You can write once it is done." : null} onSend={(text) => void send({ type: "text", text })} />
+					<Composer disabled={busy} busyLabel={busy ? "The tutor is answering. You can write once it is done." : null} onSend={(text) => void send({ type: "text", text })} footer={<ModelBar chatId={chatId} busy={busy} />} />
 				</Dock>
 			)}
 		</div>

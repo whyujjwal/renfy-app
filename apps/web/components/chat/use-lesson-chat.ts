@@ -22,6 +22,8 @@ export interface LessonChat {
 	status: TutorStatus | null;
 	error: string | null;
 	notice: BudgetNotice | null;
+	/** A quiet note from the model layer, such as a long chat being trimmed for a smaller model. */
+	contextNote: string | null;
 	send: (input: TurnInput) => Promise<void>;
 	clearError: () => void;
 }
@@ -55,6 +57,7 @@ export function useLessonChat(chatId: string): LessonChat {
 	const [status, setStatus] = useState<TutorStatus | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [notice, setNotice] = useState<BudgetNotice | null>(null);
+	const [contextNote, setContextNote] = useState<string | null>(null);
 
 	// The saved copy is the truth whenever this tab is not in the middle of a turn.
 	useEffect(() => {
@@ -73,6 +76,7 @@ export function useLessonChat(chatId: string): LessonChat {
 			setStreaming(true);
 			setError(null);
 			setNotice(null);
+			setContextNote(null);
 			setStatus("thinking");
 			const ctl = new AbortController();
 			abortRef.current = ctl;
@@ -85,6 +89,7 @@ export function useLessonChat(chatId: string): LessonChat {
 					input,
 					(ev) => {
 						if (ev.type === "status") setStatus(ev.status);
+						else if (ev.type === "notice") setContextNote(ev.message);
 						else if (ev.type === "text" || ev.type === "item") setItems((cur) => applyStreamEvent(cur, ev));
 						else if (ev.type === "done") {
 							finished = true;
@@ -125,6 +130,7 @@ export function useLessonChat(chatId: string): LessonChat {
 		status,
 		error,
 		notice,
+		contextNote,
 		send,
 		clearError: useCallback(() => {
 			setError(null);

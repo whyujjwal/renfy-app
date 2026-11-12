@@ -5,6 +5,7 @@
  */
 import type { Db } from "@renfy/db";
 import type { Env } from "../env.ts";
+import type { GuardOptions } from "../services/models/outbound.ts";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export interface AnthropicLike {
@@ -31,6 +32,8 @@ export interface AppDeps {
 	/** Builds a client for a learner's own key (Own key plan). Tests fake it. */
 	makeAnthropic?: (apiKey: string) => AnthropicLike;
 	stripe?: StripeLike;
+	/** How the server reaches a learner's chosen endpoints and the web. Tests fake the network edge here. */
+	outbound?: GuardOptions & { fetch?: (url: string, init?: RequestInit) => Promise<Response> };
 	/** The clock. Tests control it. */
 	now?: () => Date;
 }

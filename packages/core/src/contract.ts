@@ -10,6 +10,8 @@
  */
 import { z } from "zod";
 import type { PublicBudget, BudgetNotice } from "./budget.ts";
+import { ChatModelBody, ConnectionBody, ConnectionPatchBody, SearchKeyBody, SlotsBody } from "./connections.ts";
+import type { ChatModelView, ChatUsageView, ConnectionsView, ConnectionView, TestConnectionResult } from "./connections.ts";
 import type { CourseSummary, CourseView } from "./course.ts";
 import type { LibraryEntry } from "./course-library.ts";
 import type { LogEntry } from "./learning-log.ts";
@@ -235,6 +237,7 @@ export type TutorStreamEvent =
 	| { type: "status"; status: "thinking" | "searching" | "writing" }
 	| { type: "text"; itemId: string; delta: string }
 	| { type: "item"; item: TranscriptItem }
+	| { type: "notice"; message: string }
 	| { type: "done"; agent: TutorAgent; pending: string | null }
 	| { type: "error"; message: string; code?: string; notice?: BudgetNotice };
 
@@ -491,6 +494,19 @@ export const endpoints = {
 	portal: e({ method: "POST", path: "/api/v1/billing/portal", res: res<{ url: string }>(), auth: "learner" }),
 	saveOwnKey: e({ method: "PUT", path: "/api/v1/billing/own-key", body: OwnKeyBody, res: res<BillingView>(), auth: "learner" }),
 	deleteOwnKey: e({ method: "DELETE", path: "/api/v1/billing/own-key", res: res<BillingView>(), auth: "learner" }),
+
+	// models and connections (Your own AI)
+	connections: e({ method: "GET", path: "/api/v1/connections", res: res<ConnectionsView>(), auth: "learner" }),
+	addConnection: e({ method: "POST", path: "/api/v1/connections", body: ConnectionBody, res: res<ConnectionView>(), auth: "learner" }),
+	patchConnection: e({ method: "PATCH", path: "/api/v1/connections/:id", body: ConnectionPatchBody, res: res<ConnectionView>(), auth: "learner" }),
+	deleteConnection: e({ method: "DELETE", path: "/api/v1/connections/:id", res: res<{ ok: true }>(), auth: "learner" }),
+	testConnection: e({ method: "POST", path: "/api/v1/connections/:id/test", res: res<TestConnectionResult>(), auth: "learner" }),
+	saveModelSlots: e({ method: "PUT", path: "/api/v1/model-slots", body: SlotsBody, res: res<ConnectionsView>(), auth: "learner" }),
+	saveSearchKey: e({ method: "PUT", path: "/api/v1/search-key", body: SearchKeyBody, res: res<ConnectionsView>(), auth: "learner" }),
+	deleteSearchKey: e({ method: "DELETE", path: "/api/v1/search-key", res: res<ConnectionsView>(), auth: "learner" }),
+	chatModel: e({ method: "GET", path: "/api/v1/chats/:id/model", res: res<ChatModelView>(), auth: "learner" }),
+	saveChatModel: e({ method: "PUT", path: "/api/v1/chats/:id/model", body: ChatModelBody, res: res<ChatModelView>(), auth: "learner" }),
+	chatUsage: e({ method: "GET", path: "/api/v1/chats/:id/usage", res: res<ChatUsageView>(), auth: "learner" }),
 
 	// admin
 	adminOverview: e({ method: "GET", path: "/api/v1/admin/overview", res: res<AdminOverview>(), auth: "admin" }),

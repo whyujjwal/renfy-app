@@ -9,6 +9,7 @@ export const SECTIONS = [
 	{ id: "appearance", label: "Appearance" },
 	{ id: "billing", label: "Plan and billing" },
 	{ id: "data", label: "Your data" },
+	{ id: "connections", label: "Connections" },
 ] as const;
 export type SectionId = (typeof SECTIONS)[number]["id"];
 
@@ -57,7 +58,7 @@ export function longDate(iso: string): string {
 	return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 }
 
-const PLAN_NAMES: Record<BillingView["plan"], string> = { trial: "Free trial", steady: "Steady", daily: "Daily", own_key: "Own key", unlimited: "Unlimited" };
+const PLAN_NAMES: Record<BillingView["plan"], string> = { trial: "Free trial", steady: "Steady", daily: "Daily", own_key: "Your own AI", unlimited: "Unlimited" };
 export function planName(plan: BillingView["plan"]): string {
 	return PLAN_NAMES[plan];
 }

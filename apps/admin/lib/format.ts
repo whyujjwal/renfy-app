@@ -28,6 +28,6 @@ export function dateTime(iso: string | null): string {
 
 /** Plan ids to words. */
 export function planName(plan: string): string {
-	const names: Record<string, string> = { trial: "Trial", steady: "Steady", daily: "Daily", own_key: "Own key", unlimited: "Unlimited" };
+	const names: Record<string, string> = { trial: "Trial", steady: "Steady", daily: "Daily", own_key: "Your own AI", unlimited: "Unlimited" };
 	return names[plan] ?? plan.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 }

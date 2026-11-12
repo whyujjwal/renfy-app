@@ -152,7 +152,7 @@ const T = {
 	),
 };
 
-const SERVER_TOOLS = [
+export const SERVER_TOOLS = [
 	{ type: "web_search_20260209", name: "web_search" },
 	{ type: "web_fetch_20260209", name: "web_fetch" },
 ];
@@ -170,4 +170,9 @@ export function toolsFor(agent: TutorAgent) {
 
 export function clientToolNames(agent: TutorAgent): ReadonlySet<string> {
 	return new Set(CLIENT_TOOLS[agent]);
+}
+
+/** The agent's client tools in the neutral shape the model layer takes (no Anthropic-only fields). */
+export function clientToolSpecs(agent: TutorAgent): Array<{ name: string; description: string; schema: Record<string, unknown> }> {
+	return CLIENT_TOOLS[agent].map((n) => ({ name: T[n].name, description: T[n].description, schema: T[n].input_schema as unknown as Record<string, unknown> }));
 }

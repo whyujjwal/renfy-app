@@ -11,6 +11,7 @@ import { requireAdmin, requireLearner, type AppEnv } from "../http.ts";
 import admin from "./admin.ts";
 import billing from "./billing.ts";
 import chats from "./chats.ts";
+import connections from "./connections.ts";
 import designs from "./designs.ts";
 import log from "./log.ts";
 import me from "./me.ts";
@@ -46,6 +47,7 @@ export function createApiRoutes(): Hono<AppEnv> {
 	api.route("/", log);
 	api.route("/", profile);
 	api.route("/", billing);
+	api.route("/", connections);
 	api.route("/", admin);
 	return api;
 }

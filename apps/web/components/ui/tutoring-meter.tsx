@@ -10,7 +10,7 @@ export function TutoringMeter({ budget, className }: { budget: PublicBudget; cla
 		return (
 			<div className={cn("space-y-1.5", className)}>
 				<p className="text-base font-medium">{title}</p>
-				<p className="text-sm text-muted-foreground">You are using your own key, so there is no limit from Renfy.</p>
+				<p className="text-sm text-muted-foreground">You are using your own AI, so there is no limit from Renfy.</p>
 			</div>
 		);
 	}

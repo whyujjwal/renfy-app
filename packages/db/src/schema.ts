@@ -469,3 +469,88 @@ export type AiUsageRow = typeof aiUsage.$inferSelect;
 export type EventRow = typeof events.$inferSelect;
 export type LearnerSettings = typeof learnerSettings.$inferSelect;
 export type PublicProfileRow = typeof publicProfiles.$inferSelect;
+
+// ================================================================ models and connections (restore/models)
+// A learner on "Your own AI" saves providers here. Keys are encrypted (AES-256-GCM, ENCRYPTION_KEY); only
+// the last four characters are ever read back out.
+
+/** One saved provider: a preset (OpenAI, Gemini, ...) or a custom base URL. */
+export const modelConnections = pgTable(
+	"model_connections",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		/** A preset id from core's PROVIDER_IDS, or "custom". */
+		provider: text("provider").notNull(),
+		label: text("label").notNull(),
+		/** The whole API base. For a preset this is the preset's own. */
+		baseUrl: text("base_url").notNull(),
+		ciphertext: text("ciphertext").notNull(),
+		iv: text("iv").notNull(),
+		tag: text("tag").notNull(),
+		last4: text("last4").notNull(),
+		/** Model ids the learner can pick: listed by the provider on "Test connection", or typed in. */
+		models: jsonb("models").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+		/** Tokens a custom endpoint's models read at once; null uses what Renfy knows. */
+		contextTokens: integer("context_tokens"),
+		/** A custom endpoint's models accept a thinking level. */
+		reasoning: boolean("reasoning").notNull().default(false),
+		createdAt: created(),
+		updatedAt: updated(),
+	},
+	(t) => [index("model_connections_user_idx").on(t.userId)],
+);
+
+/** Which model fills each slot, and the thinking level and cache preference. One row per learner. */
+export const modelSlots = pgTable("model_slots", {
+	userId: text("user_id")
+		.primaryKey()
+		.references(() => user.id, { onDelete: "cascade" }),
+	strongConnectionId: text("strong_connection_id").references(() => modelConnections.id, { onDelete: "set null" }),
+	strongModel: text("strong_model"),
+	cheapConnectionId: text("cheap_connection_id").references(() => modelConnections.id, { onDelete: "set null" }),
+	cheapModel: text("cheap_model"),
+	visionConnectionId: text("vision_connection_id").references(() => modelConnections.id, { onDelete: "set null" }),
+	visionModel: text("vision_model"),
+	/** "off" | "low" | "medium" | "high"; null leaves the model's own default. */
+	strongThinking: text("strong_thinking"),
+	/** "default" | "none" | "short" | "long" */
+	cacheStrong: text("cache_strong").notNull().default("default"),
+	cacheCheap: text("cache_cheap").notNull().default("default"),
+	cacheVision: text("cache_vision").notNull().default("default"),
+	updatedAt: updated(),
+});
+
+/** The learner's web search key for models other than Claude (Tavily, Brave or Exa). */
+export const searchKeys = pgTable("search_keys", {
+	userId: text("user_id")
+		.primaryKey()
+		.references(() => user.id, { onDelete: "cascade" }),
+	engine: text("engine").notNull(),
+	ciphertext: text("ciphertext").notNull(),
+	iv: text("iv").notNull(),
+	tag: text("tag").notNull(),
+	last4: text("last4").notNull(),
+	createdAt: created(),
+});
+
+/** One chat's own model choice, over the saved slots. */
+export const chatModels = pgTable("chat_models", {
+	chatId: text("chat_id")
+		.primaryKey()
+		.references(() => chats.id, { onDelete: "cascade" }),
+	userId: text("user_id")
+		.notNull()
+		.references(() => user.id, { onDelete: "cascade" }),
+	connectionId: text("connection_id")
+		.notNull()
+		.references(() => modelConnections.id, { onDelete: "cascade" }),
+	model: text("model").notNull(),
+	thinking: text("thinking"),
+	updatedAt: updated(),
+});
+
+export type ModelConnectionRow = typeof modelConnections.$inferSelect;
+export type ModelSlotsRow = typeof modelSlots.$inferSelect;
