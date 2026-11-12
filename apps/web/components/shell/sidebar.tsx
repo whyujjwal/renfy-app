@@ -8,6 +8,7 @@ import { LogOut, X } from "lucide-react";
 import { signOut } from "@/lib/auth-client";
 import { cn } from "@/lib/cn";
 import { SessionsPanel } from "@/components/sessions/sessions-view";
+import { QuickSearchButton } from "@/components/workspace/quick-search";
 import { Wordmark } from "./logo";
 import { isActive, NAV, SETTINGS_NAV, type NavItem } from "./nav";
 
@@ -50,6 +51,7 @@ function SidebarBody({ name, onClose }: { name: string; onClose?: () => void }) 
 					</button>
 				) : null}
 			</div>
+			<QuickSearchButton className="mb-3" />
 			<nav aria-label="Main" className="flex flex-col gap-1">
 				{NAV.map((item) => (
 					<NavLink key={item.href} item={item} pathname={pathname} />

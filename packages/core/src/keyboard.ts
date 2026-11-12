@@ -12,7 +12,6 @@
 export type KeyAction =
 	| "quick-search"
 	| "open-settings"
-	| "toggle-sidebar"
 	| "sessions-search"
 	| "new-session"
 	| "toggle-dictation"
@@ -35,7 +34,6 @@ export interface KeyActionDef {
 export const KEYBOARD_ACTIONS: readonly KeyActionDef[] = [
 	{ id: "quick-search", label: "Search or jump to", scope: "global", binding: "mod+j" },
 	{ id: "open-settings", label: "Open settings", scope: "global", binding: "mod+," },
-	{ id: "toggle-sidebar", label: "Toggle the sidebar", scope: "global", binding: "mod+b" },
 	{ id: "sessions-search", label: "Search sessions", scope: "global", binding: "mod+shift+f" },
 	{ id: "new-session", label: "New session", scope: "global", binding: "alt+n" },
 	{ id: "cheat-sheet", label: "Show the shortcuts", scope: "global", binding: "?" },

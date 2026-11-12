@@ -58,9 +58,9 @@ describe("workspace preferences", () => {
 	it("refuses a shortcut another one already uses, and says which", async () => {
 		const t = await makeTestApp();
 		const me = await t.signUp();
-		const res = await patch(t, me, "/api/v1/me/workspace", { keymap: { find: "mod+b" } });
+		const res = await patch(t, me, "/api/v1/me/workspace", { keymap: { find: "mod+," } });
 		expect(res.status).toBe(400);
-		expect((await t.json<{ error: string }>(res)).error).toMatch(/Toggle the sidebar/);
+		expect((await t.json<{ error: string }>(res)).error).toMatch(/Open settings/);
 		expect((await t.json<WorkspacePrefs>(await get(t, me, "/api/v1/me/workspace"))).keymap).toEqual({});
 	});
 

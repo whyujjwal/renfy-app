@@ -12,6 +12,7 @@ import { agoLabel, filterSessions, freeSessionBody, SESSION_FILTERS, TOPIC_MAX, 
 import { cn } from "@/lib/cn";
 import { Button, Dialog, Input, Spinner, Textarea } from "@/components/ui";
 import { describeStartError, StartError } from "@/components/today/start-error";
+import { keyEventName } from "@renfy/core/keyboard";
 
 type StartFailure = { message: string; notice: BudgetNotice | null };
 
@@ -298,6 +299,21 @@ export function SessionsPanel() {
 	const [starting, setStarting] = useState(false);
 	const [error, setError] = useState<StartFailure | null>(null);
 	const activeId = pathname.startsWith("/chat/") ? (pathname.slice("/chat/".length).split("/")[0] ?? null) : null;
+
+	// The shortcuts (and Search or jump to) ask this block to open its form or focus its search box.
+	useEffect(() => {
+		const openNew = () => {
+			setError(null);
+			setCreating(true);
+		};
+		const focusSearch = () => document.querySelector<HTMLInputElement>('input[type="search"][placeholder="Search sessions"]')?.focus();
+		window.addEventListener(keyEventName("new-session"), openNew);
+		window.addEventListener(keyEventName("sessions-search"), focusSearch);
+		return () => {
+			window.removeEventListener(keyEventName("new-session"), openNew);
+			window.removeEventListener(keyEventName("sessions-search"), focusSearch);
+		};
+	}, []);
 
 	async function start(kind: FreeSessionKind, topic: string) {
 		setStarting(true);

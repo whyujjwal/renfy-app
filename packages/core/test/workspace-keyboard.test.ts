@@ -60,9 +60,9 @@ describe("keyboard registry", () => {
 	});
 
 	it("refuses a binding another action already uses, and names that action", () => {
-		const msg = bindingProblem("mod+b", {}, "find");
-		assert.match(msg ?? "", /Toggle the sidebar/i);
-		assert.equal(bindingProblem("mod+b", {}, "toggle-sidebar"), null, "its own binding is fine");
+		const msg = bindingProblem("mod+,", {}, "find");
+		assert.match(msg ?? "", /Open settings/i);
+		assert.equal(bindingProblem("mod+,", {}, "open-settings"), null, "its own binding is fine");
 	});
 
 	it("applies overrides over the defaults", () => {
@@ -76,11 +76,11 @@ describe("keyboard registry", () => {
 		const ok = cleanKeymap({ find: "Alt+F", nonsense: "mod+x" });
 		assert.equal(ok.ok, true);
 		if (ok.ok) assert.deepEqual(ok.overrides, { find: "alt+f" });
-		const bad = cleanKeymap({ find: "mod+b" });
+		const bad = cleanKeymap({ find: "mod+," });
 		assert.equal(bad.ok, false);
 		const dup = cleanKeymap({ find: "alt+z", "cheat-sheet": "alt+z" });
 		assert.equal(dup.ok, false);
-		const same = cleanKeymap({ "toggle-sidebar": "mod+b" });
+		const same = cleanKeymap({ "open-settings": "mod+," });
 		assert.deepEqual(same.ok && same.overrides, {}, "an override equal to the default is not stored");
 	});
 
