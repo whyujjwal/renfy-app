@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ChevronRight, Menu } from "lucide-react";
+import { SITE_NAME } from "@/lib/site";
 import { crumbsFor } from "./nav";
 
 interface TopBarState {
@@ -28,13 +29,37 @@ function useTopBar(): TopBarState {
 	return ctx;
 }
 
-/** A page calls this to name itself in the breadcrumb (a track's title, a lesson's title). */
+/**
+ * A page calls this to name itself (a track's title, a lesson's title): in the breadcrumb, and in the
+ * browser tab, so open tabs, the history and bookmarks can be told apart.
+ */
 export function PageTitle({ title }: { title: string | null | undefined }) {
 	const { setTitle } = useTopBar();
 	useEffect(() => {
 		setTitle(title ?? null);
 		return () => setTitle(null);
 	}, [title, setTitle]);
+	useEffect(() => {
+		if (!title) return;
+		const named = `${title} - ${SITE_NAME}`;
+		const path = window.location.pathname;
+		// What the page's own metadata names the tab: the section ("Session - Renfy").
+		let section = document.title;
+		document.title = named;
+		// The page's metadata can arrive after this and write the section's name again (it does when the
+		// session is already loaded). While this page is the one open, its own name stays.
+		const watch = new MutationObserver(() => {
+			if (document.title === named || window.location.pathname !== path) return;
+			section = document.title;
+			document.title = named;
+		});
+		watch.observe(document.head, { childList: true, subtree: true, characterData: true });
+		return () => {
+			watch.disconnect();
+			// Put the section's name back, unless the app has already named the next page.
+			if (document.title === named) document.title = section;
+		};
+	}, [title]);
 	return null;
 }
 
