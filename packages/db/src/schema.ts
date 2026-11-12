@@ -469,3 +469,68 @@ export type AiUsageRow = typeof aiUsage.$inferSelect;
 export type EventRow = typeof events.$inferSelect;
 export type LearnerSettings = typeof learnerSettings.$inferSelect;
 export type PublicProfileRow = typeof publicProfiles.$inferSelect;
+
+// ---------------------------------------------------------------- Renfy Connect
+// A learner runs a small program on their own computer (apps/connect). It pairs with a device
+// token, collects model requests over HTTPS long polling and posts the streamed events back.
+// Postgres is the meeting point, so any API instance can serve either side. See docs/connect.md.
+
+/** A paired computer. Only the SHA-256 of its token is kept; the token itself is shown once. */
+export const connectDevices = pgTable(
+	"connect_devices",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		name: text("name").notNull(),
+		tokenHash: text("token_hash").notNull().unique(),
+		/** The providers and models the program last reported. */
+		providers: jsonb("providers").$type<Array<{ id: string; label: string; models: Array<{ id: string; name: string }> }>>().notNull().default(sql`'[]'::jsonb`),
+		/** The last poll or event post. Online means this is within 60 seconds. */
+		lastUsedAt: ts("last_used_at"),
+		revokedAt: ts("revoked_at"),
+		createdAt: created(),
+	},
+	(t) => [index("connect_devices_user_idx").on(t.userId)],
+);
+
+/** One model request waiting for, or being served by, a learner's computer. */
+export const connectJobs = pgTable(
+	"connect_jobs",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		provider: text("provider").notNull(),
+		model: text("model").notNull(),
+		request: jsonb("request").$type<Record<string, unknown>>().notNull(),
+		/** "queued" | "claimed" | "done" | "error" | "cancelled" */
+		status: text("status").notNull().default("queued"),
+		deviceId: text("device_id").references(() => connectDevices.id, { onDelete: "set null" }),
+		createdAt: created(),
+		claimedAt: ts("claimed_at"),
+		finishedAt: ts("finished_at"),
+	},
+	(t) => [index("connect_jobs_user_status_idx").on(t.userId, t.status), index("connect_jobs_created_idx").on(t.createdAt)],
+);
+
+/** The streamed events of a job, in order. The first copy of each (job, seq) wins. */
+export const connectEvents = pgTable(
+	"connect_events",
+	{
+		id: bigserial("id", { mode: "number" }).primaryKey(),
+		jobId: text("job_id")
+			.notNull()
+			.references(() => connectJobs.id, { onDelete: "cascade" }),
+		seq: integer("seq").notNull(),
+		event: jsonb("event").$type<Record<string, unknown>>().notNull(),
+		bytes: integer("bytes").notNull().default(0),
+		createdAt: created(),
+	},
+	(t) => [uniqueIndex("connect_events_job_seq_idx").on(t.jobId, t.seq)],
+);
+
+export type ConnectDeviceRow = typeof connectDevices.$inferSelect;
+export type ConnectJobRow = typeof connectJobs.$inferSelect;
