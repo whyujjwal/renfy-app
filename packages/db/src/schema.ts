@@ -11,6 +11,7 @@ import { sql } from "drizzle-orm";
 import {
 	bigserial,
 	boolean,
+	customType,
 	index,
 	integer,
 	jsonb,
@@ -460,6 +461,70 @@ export const jobs = pgTable(
 	(t) => [index("jobs_status_run_idx").on(t.status, t.runAt)],
 );
 
+// ---------------------------------------------------------------- teaching tools: learner files and background agents
+
+const bytea = customType<{ data: Buffer; driverData: Buffer | Uint8Array }>({
+	dataType: () => "bytea",
+	toDriver: (value) => value,
+	fromDriver: (value) => Buffer.from(value),
+});
+
+/**
+ * A file a learner attached to a message (an image or a PDF), stored whole in Postgres.
+ * Every read is scoped to `user_id`; the bytes are served only to their owner.
+ */
+export const learnerFiles = pgTable(
+	"learner_files",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		name: text("name").notNull(),
+		/** Sniffed from the bytes, never taken from the upload: image/png, image/jpeg, image/gif, image/webp or application/pdf. */
+		mime: text("mime").notNull(),
+		/** "image" | "pdf" */
+		kind: text("kind").notNull(),
+		size: integer("size").notNull(),
+		width: integer("width"),
+		height: integer("height"),
+		pageCount: integer("page_count"),
+		bytes: bytea("bytes").notNull(),
+		createdAt: created(),
+	},
+	(t) => [index("learner_files_user_idx").on(t.userId, t.createdAt)],
+);
+
+/**
+ * What a learner sees about one background job (research, a visual, a demo, or any later kind):
+ * who it is for, a title, and the result once it is done. The `jobs` row stays the queue entry.
+ */
+export const jobMeta = pgTable(
+	"job_meta",
+	{
+		jobId: text("job_id")
+			.primaryKey()
+			.references(() => jobs.id, { onDelete: "cascade" }),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		chatId: text("chat_id").references(() => chats.id, { onDelete: "cascade" }),
+		/** The tutor's tool call that started it. One job per call. */
+		toolUseId: text("tool_use_id"),
+		kind: text("kind").notNull(),
+		title: text("title").notNull(),
+		/** What it is doing now, one short line. */
+		activity: text("activity"),
+		/** The finished result: { text } for research, { svg } for a visual, { html } for a demo. */
+		result: jsonb("result").$type<Record<string, unknown>>(),
+		/** Set once the tutor has been given the result. */
+		deliveredAt: ts("delivered_at"),
+		createdAt: created(),
+		updatedAt: updated(),
+	},
+	(t) => [index("job_meta_user_idx").on(t.userId, t.createdAt), index("job_meta_chat_idx").on(t.chatId)],
+);
+
 export type User = typeof user.$inferSelect;
 export type Track = typeof tracks.$inferSelect;
 export type Chat = typeof chats.$inferSelect;
@@ -469,3 +534,5 @@ export type AiUsageRow = typeof aiUsage.$inferSelect;
 export type EventRow = typeof events.$inferSelect;
 export type LearnerSettings = typeof learnerSettings.$inferSelect;
 export type PublicProfileRow = typeof publicProfiles.$inferSelect;
+export type LearnerFile = typeof learnerFiles.$inferSelect;
+export type JobMeta = typeof jobMeta.$inferSelect;
