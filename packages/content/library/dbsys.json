@@ -300,17 +300,6 @@
 			"minutes": 20,
 			"where": "Lecture 25, notes, 5 pages",
 			"materialId": "course"
-		},
-		{
-			"id": "7.3",
-			"chapter": 7,
-			"chapterTitle": "Distributed databases",
-			"title": "Final Review + Systems Potpourri",
-			"isIntro": false,
-			"url": "https://15445.courses.cs.cmu.edu/spring2026/slides/26-potpourri.pdf",
-			"minutes": 34,
-			"where": "Lecture 26, slides, 17 slides (no notes for this lecture)",
-			"materialId": "course"
 		}
 	]
 }

@@ -29,29 +29,18 @@
 		{
 			"id": "1.1",
 			"chapter": 1,
-			"chapterTitle": "Foundations and tools",
+			"chapterTitle": "Foundations",
 			"title": "Introduction",
 			"isIntro": false,
 			"url": "https://pdos.csail.mit.edu/6.824/papers/mapreduce.pdf",
 			"materialId": "course",
-			"where": "Lecture 1, 13-page paper",
+			"where": "Lecture 1, the MapReduce paper, 13 pages",
 			"minutes": 52
 		},
 		{
 			"id": "1.2",
 			"chapter": 1,
-			"chapterTitle": "Foundations and tools",
-			"title": "RPC and Threads",
-			"isIntro": false,
-			"url": "http://tour.golang.org/",
-			"materialId": "course",
-			"minutes": 90,
-			"where": "Lecture 2, the online Go tutorial"
-		},
-		{
-			"id": "1.3",
-			"chapter": 1,
-			"chapterTitle": "Foundations and tools",
+			"chapterTitle": "Foundations",
 			"title": "GFS",
 			"isIntro": false,
 			"url": "https://pdos.csail.mit.edu/6.824/papers/gfs.pdf",
@@ -144,7 +133,7 @@
 			"isIntro": false,
 			"url": "https://pdos.csail.mit.edu/6.824/papers/farm-2015.pdf",
 			"materialId": "course",
-			"where": "Lecture 14, 17-page paper",
+			"where": "Lecture 14, the FaRM paper, 17 pages",
 			"minutes": 68
 		},
 		{
@@ -155,7 +144,7 @@
 			"isIntro": false,
 			"url": "https://pdos.csail.mit.edu/6.824/papers/ironfleet.pdf",
 			"materialId": "course",
-			"where": "Lecture 15, 17-page paper",
+			"where": "Lecture 15, the IronFleet paper, 17 pages",
 			"minutes": 68
 		},
 		{
@@ -177,7 +166,7 @@
 			"isIntro": false,
 			"url": "https://pdos.csail.mit.edu/6.824/papers/atc23-brooker.pdf",
 			"materialId": "course",
-			"where": "Lecture 17, 15-page paper",
+			"where": "Lecture 17, the paper on container loading in AWS Lambda, 15 pages",
 			"minutes": 60
 		},
 		{
@@ -221,7 +210,7 @@
 			"isIntro": false,
 			"url": "https://pdos.csail.mit.edu/6.824/papers/castro-practicalbft.pdf",
 			"materialId": "course",
-			"where": "Lecture 21, 14-page paper",
+			"where": "Lecture 21, the PBFT paper, 14 pages",
 			"minutes": 56
 		}
 	]

@@ -1,7 +1,7 @@
 {
 	"id": "interp",
 	"code": "INTERP",
-	"title": "Interpreters with Crafting Interpreters",
+	"title": "Compilers and interpreters with Crafting Interpreters",
 	"url": "https://craftinginterpreters.com/contents.html",
 	"summary": "For programmers who use languages every day and want to know how one works inside. You will be able to build a scanner, parser and tree-walking interpreter in Java, then a bytecode compiler, virtual machine and garbage collector in C.",
 	"origin": "library",
@@ -11,7 +11,7 @@
 	"listing": {
 		"slug": "interpreters",
 		"subject": "Compilers and interpreters",
-		"heading": "Study interpreters with Crafting Interpreters",
+		"heading": "Study compilers and interpreters with Crafting Interpreters",
 		"owner": "Robert Nystrom"
 	},
 	"materials": [
