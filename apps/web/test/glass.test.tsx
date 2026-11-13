@@ -24,6 +24,11 @@ describe("ribStrips", () => {
 			}
 		}
 	});
+	it("leaves the inner strips where the formula puts them", () => {
+		const s = ribStrips(4);
+		expect(s[1]!.backgroundPosition).toBe("25.000% 0");
+		expect(s[2]!.backgroundPosition).toBe("75.000% 0");
+	});
 	it("never cuts fewer than four strips", () => expect(ribStrips(2)).toHaveLength(4));
 });
 
@@ -73,15 +78,30 @@ describe("Glass", () => {
 			expect(css).toMatch(/--rf-field-base:/);
 			expect(css).toContain("var(--rf-field-base)");
 		});
-		it("keeps the glass rules in the components layer", () => {
-			const start = css.indexOf("@layer components");
-			expect(start).toBeGreaterThan(-1);
-			for (const sel of [".rf-glass {", ".rf-ribs {", ".rf-rib {", ".rf-frost {"]) {
-				expect(css.indexOf(sel)).toBeGreaterThan(start);
+		it("keeps the glass rules inside an @layer components block", () => {
+			// Bodies of every `@layer components { ... }`, found by brace matching.
+			const bodies: string[] = [];
+			for (let at = css.indexOf("@layer components"); at !== -1; at = css.indexOf("@layer components", at + 1)) {
+				const open = css.indexOf("{", at);
+				let depth = 0;
+				let i = open;
+				for (; i < css.length; i++) {
+					if (css[i] === "{") depth++;
+					else if (css[i] === "}" && --depth === 0) break;
+				}
+				bodies.push(css.slice(open + 1, i));
+			}
+			expect(bodies.length).toBeGreaterThan(0);
+			for (const sel of [".rf-glass {", ".rf-ribs {", ".rf-rib {", ".rf-frost {", ".rf-grain::after {"]) {
+				expect(bodies.some((b) => b.includes(sel)), `${sel} is outside @layer components`).toBe(true);
 			}
 			expect(css).not.toMatch(/\.rf-grain\s*\{[^}]*(position|overflow)/);
 		});
+		it("lets text in a frost panel follow the glass text colour", () => {
+			expect(css).toMatch(/\.rf-frost\s*\{[^}]*color:\s*var\(--rf-on-glass,\s*#fff\)/);
+		});
 		it("keeps the sheen soft enough for white text", () => {
+			expect(css).toContain("rgb(255 255 255 / .12) 0%, rgb(255 255 255 / 0) 42%");
 			expect(css).not.toContain("rgb(255 255 255 / .2) 0%");
 		});
 	});

@@ -328,7 +328,7 @@
 		backdrop-filter: blur(22px) saturate(1.25);
 		-webkit-backdrop-filter: blur(22px) saturate(1.25);
 		border-radius: 22px;
-		color: #fff;
+		color: var(--rf-on-glass, #fff);
 	}
 	@media (prefers-contrast: more) {
 		.rf-rib {
