@@ -15,16 +15,18 @@
 //   --widths 1280,375    viewport widths (default 1280,375)
 //   --contrast more      also emulate prefers-contrast: more
 //   --pre "<js>"        JS evaluated in the page after load, before measuring (e.g. inject a long bio)
-//   --shots <dir>        where to save screenshots of failures (default ./glass-contrast-shots, outside git use)
+//   --shots <dir>        where to save screenshots of failures (default <os tmpdir>/glass-contrast-shots: they can show the test learner)
 // Environment: CHROME_PATH overrides the Chrome binary.
 //
-// Method: for each element inside .rf-glass / .rf-frost that owns visible text, the page is
+// Method: for each element that owns visible text and is inside .rf-glass / .rf-frost / [data-on-glass], or whose box
+// overlaps one of those (a top bar lying over the glass without being inside it), the page is
 // screenshotted twice, once as is and once with all text made transparent. The second shot gives the
 // pixels behind the text; each pixel in the text box is compared with the element's computed colour.
 // The 5th percentile ratio (worst realistic case) and the minimum are reported. Pass when the 5th
 // percentile is >= 4.5:1, or >= 3:1 for large text (>= 24px, or >= 18.66px at weight >= 700).
 // Exit code 1 when anything fails, 2 on bad usage.
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import puppeteer from "puppeteer-core";
 
@@ -44,7 +46,7 @@ if (!base || paths.length === 0) {
 const modes = (opts.modes ?? "light,dark").split(",");
 const widths = (opts.widths ?? "1280,375").split(",").map(Number);
 const authPaths = new Set((opts["auth-paths"] ?? "").split(",").filter(Boolean));
-const shotsDir = opts.shots ?? "glass-contrast-shots";
+const shotsDir = opts.shots ?? join(tmpdir(), "glass-contrast-shots");
 const CHROME = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ["--hide-scrollbars"] });
@@ -70,43 +72,54 @@ async function newContext(withAuth) {
 	return ctx;
 }
 
-// Runs in the page: list text elements inside glass/frost with their boxes and styles.
+// Runs in the page: list text elements on glass with their boxes and styles. An element counts when it
+// is inside .rf-glass / .rf-frost / [data-on-glass], or when its text box overlaps one of their rectangles.
 function collect() {
 	window.scrollTo(0, 0);
 	const out = [];
-	const seen = new Set();
-	for (const root of document.querySelectorAll(".rf-glass, .rf-frost")) {
-		const els = [root, ...root.querySelectorAll("*")];
-		for (const el of els) {
-			if (seen.has(el)) continue;
-			if (["SCRIPT", "STYLE", "SVG", "svg", "CANVAS", "IMG"].includes(el.tagName)) continue;
-			const own = [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim());
-			if (!own.length) continue;
-			const cs = getComputedStyle(el);
-			if (cs.visibility === "hidden" || cs.display === "none" || Number(cs.opacity) === 0) continue;
-			const range = document.createRange();
-			let l = 1e9, t = 1e9, r = -1e9, b = -1e9;
-			for (const n of own) {
-				range.selectNodeContents(n);
-				for (const q of range.getClientRects()) {
-					if (q.width < 1 || q.height < 1) continue;
-					l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom);
-				}
+	const roots = [...document.querySelectorAll(".rf-glass, .rf-frost, [data-on-glass]")];
+	const rects = roots.map((r) => r.getBoundingClientRect()).filter((q) => q.width > 0 && q.height > 0);
+	// Every computed colour goes through a 1x1 canvas, so oklab(), color(srgb ...) and the like come out as sRGB bytes.
+	const cx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+	cx.canvas.width = 1; cx.canvas.height = 1;
+	const norm = (c) => {
+		cx.clearRect(0, 0, 1, 1);
+		cx.fillStyle = "#000";
+		cx.fillStyle = c;
+		cx.fillRect(0, 0, 1, 1);
+		const d = cx.getImageData(0, 0, 1, 1).data;
+		return [d[0], d[1], d[2], d[3] / 255];
+	};
+	for (const el of document.body.querySelectorAll("*")) {
+		if (["SCRIPT", "STYLE", "SVG", "svg", "CANVAS", "IMG"].includes(el.tagName)) continue;
+		const own = [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim());
+		if (!own.length) continue;
+		const cs = getComputedStyle(el);
+		if (cs.visibility === "hidden" || cs.display === "none" || Number(cs.opacity) === 0) continue;
+		const range = document.createRange();
+		let l = 1e9, t = 1e9, r = -1e9, b = -1e9;
+		for (const n of own) {
+			range.selectNodeContents(n);
+			for (const q of range.getClientRects()) {
+				if (q.width < 1 || q.height < 1) continue;
+				l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom);
 			}
-			if (r < l) continue;
-			// effective opacity from ancestors
-			let op = 1;
-			for (let p = el; p; p = p.parentElement) op *= Number(getComputedStyle(p).opacity);
-			seen.add(el);
-			const cls = typeof el.className === "string" ? el.className.trim().split(/\s+/).slice(0, 2).join(".") : "";
-			out.push({
-				sel: el.tagName.toLowerCase() + (cls ? "." + cls : ""),
-				text: own.map((n) => n.textContent.trim()).join(" ").slice(0, 40),
-				x: Math.floor(l), y: Math.floor(t), w: Math.ceil(r - l), h: Math.ceil(b - t),
-				color: cs.color, op,
-				size: parseFloat(cs.fontSize), weight: Number(cs.fontWeight) || 400,
-			});
 		}
+		if (r < l) continue;
+		const inside = roots.some((root) => root.contains(el));
+		const overlaps = rects.some((q) => l < q.right && r > q.left && t < q.bottom && b > q.top);
+		if (!inside && !overlaps) continue;
+		// effective opacity from ancestors
+		let op = 1;
+		for (let p = el; p; p = p.parentElement) op *= Number(getComputedStyle(p).opacity);
+		const cls = typeof el.className === "string" ? el.className.trim().split(/\s+/).slice(0, 2).join(".") : "";
+		out.push({
+			sel: el.tagName.toLowerCase() + (cls ? "." + cls : ""),
+			text: own.map((n) => n.textContent.trim()).join(" ").slice(0, 40),
+			x: Math.floor(l), y: Math.floor(t), w: Math.ceil(r - l), h: Math.ceil(b - t),
+			rgba: norm(cs.color), op,
+			size: parseFloat(cs.fontSize), weight: Number(cs.fontWeight) || 400,
+		});
 	}
 	return out;
 }
@@ -123,8 +136,8 @@ async function analyse({ png, items, dpr }) {
 	const lin = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
 	const lum = (r, g, b) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 	return items.map((it) => {
-		const m = it.color.match(/[\d.]+/g).map(Number);
-		const a = (m.length > 3 ? m[3] : 1) * it.op;
+		const m = it.rgba;
+		const a = m[3] * it.op;
 		const x = Math.max(0, Math.round(it.x * dpr)), y = Math.max(0, Math.round(it.y * dpr));
 		const w = Math.min(img.width - x, Math.round(it.w * dpr)), h = Math.min(img.height - y, Math.round(it.h * dpr));
 		if (w < 1 || h < 1) return { ...it, p5: null, min: null };
@@ -166,6 +179,8 @@ for (const path of paths) {
 				await page.evaluate(opts.pre);
 				await new Promise((r) => setTimeout(r, 200));
 			}
+			const finalPath = new URL(page.url()).pathname;
+			const wantPath = new URL(path, base).pathname;
 			const items = await page.evaluate(collect);
 			const shotOpts = { fullPage: true, encoding: "base64" };
 			const visible = await page.screenshot(shotOpts);
@@ -183,9 +198,13 @@ for (const path of paths) {
 				worst = Math.min(worst, r.p5);
 				if (r.p5 < need) bad.push({ ...r, need });
 			}
+			const problems = [];
+			if (finalPath !== wantPath) problems.push(`ended on ${finalPath}, not ${wantPath} (redirected? signed out?)`);
+			if (res.filter((r) => r.p5 != null).length === 0) problems.push("measured no text");
 			const tag = `${mode}${opts.contrast ? "+" + opts.contrast : ""}`;
-			rows.push({ path, mode: tag, width, n: res.length, worst: worst === Infinity ? null : worst, fails: bad.length });
-			if (bad.length) {
+			rows.push({ path, mode: tag, width, n: res.length, worst: worst === Infinity ? null : worst, fails: bad.length + problems.length });
+			for (const pr of problems) failures.push({ path, mode: tag, width, problem: pr });
+			if (bad.length || problems.length) {
 				const base64 = (s) => Buffer.from(s, "base64");
 				const stem = join(shotsDir, `${path.replace(/\W+/g, "_") || "root"}-${tag}-${width}`);
 				writeFileSync(stem + "-visible.png", base64(visible));
@@ -205,6 +224,7 @@ for (const r of rows) {
 if (failures.length) {
 	console.log(`\n${failures.length} failure(s) (screenshots in ${shotsDir}):`);
 	for (const f of failures) {
+		if (f.problem) { console.log(`  ${f.path} ${f.mode} ${f.width}px  ${f.problem}`); continue; }
 		console.log(`  ${f.path} ${f.mode} ${f.width}px  ${f.sel} "${f.text}"  ${f.size}px/${f.weight}  p5 ${f.p5.toFixed(2)}:1 min ${f.min.toFixed(2)}:1 (needs ${f.need}:1)`);
 	}
 	process.exit(1);
