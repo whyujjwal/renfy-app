@@ -318,7 +318,7 @@ export function Landing({ config }: { config: PublicConfig }) {
 								<li key={s.name}>
 									<StepArt step={i} />
 									<span className="mono n">Step {i + 1}</span>
-									<b>{s.name}</b>
+									<h3>{s.name}</h3>
 									<span className="what">{s.what}</span>
 								</li>
 							))}
@@ -392,7 +392,7 @@ export function Landing({ config }: { config: PublicConfig }) {
 					<Glass field="band" className="cta-band">
 						<div className="cta-band-in">
 							<h2>Pick a track and start.</h2>
-							<p>The tutor begins with what you already know. A first session takes about half an hour.</p>
+							<p>The tutor begins with what you already know. Most sessions take about half an hour.</p>
 							<div className="cta">
 								<a className="btn pill big" href={cta.href}>
 									{cta.label}

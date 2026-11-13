@@ -58,7 +58,7 @@ export const HOW_STEPS: ReadonlyArray<{ name: string; what: string }> = [
 	},
 	{
 		name: "Map the way to your goal",
-		what: "From there it works out what has to come before what, and draws that as a map you can see during the session, with where you are on it.",
+		what: "From there it works out what has to come before what, and shows you that plan during the session, with the step you are on picked out.",
 	},
 	{
 		name: "Learn one step at a time",
@@ -66,7 +66,7 @@ export const HOW_STEPS: ReadonlyArray<{ name: string; what: string }> = [
 	},
 	{
 		name: "Practise until you can use it",
-		what: "Separate practice sessions set problems that leave you to recall which idea fits. When you are stuck, the hints come one small step at a time.",
+		what: "Separate practice sessions set problems that leave you to choose which idea fits. When you are stuck, the hints come one small step at a time.",
 	},
 ];
 

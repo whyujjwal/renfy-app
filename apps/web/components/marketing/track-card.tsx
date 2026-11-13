@@ -10,6 +10,7 @@ import { TRACK_OUTCOMES } from "./track-outcomes";
 const PAPER_NAME: Record<string, string> = {
 	[INK.palerSky]: "paler",
 	[INK.paleSky]: "pale",
+	[INK.lightSky]: "pale",
 	[INK.sky]: "sky",
 	[INK.deepSky]: "deep",
 	[INK.navy]: "navy",

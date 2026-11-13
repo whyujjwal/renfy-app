@@ -65,16 +65,16 @@ export function privacyDoc(facts: LegalFacts, config: Pick<PublicConfig, "pricin
 					),
 					"Your learning:",
 					list(
-						"Your tracks, what you have finished, and your reviews.",
+						"Your tracks and the sections you have finished.",
 						"Your sessions with the tutor: everything you and the tutor write, your answers, and how sure you said you were.",
-						"Your takeaways, flashcards, learning log and weekly reflections.",
+						"Other learning records you create in Renfy, such as notes, answers and session history.",
 						"Pictures, PDFs and drawings you add to a session.",
 						"The knowledge graph Renfy builds from your sessions and notes.",
 						"Your settings, such as your goal, your shortcuts, your theme and any tutor wording you changed.",
 					),
 					"How Renfy is used:",
 					list(
-						"A short record of things you do, such as signing up, finishing a day or writing a takeaway, so we can see whether Renfy works. It stays in Renfy's own database.",
+						"A short record of things you do, such as signing up or finishing a section, so we can see whether Renfy works. It stays in Renfy's own database.",
 						"How much AI each session used, so that fair-use limits work.",
 						"Where you first came from: the site that linked to you, a campaign name if the link had one, and the first page you saw. No identifier is kept with it.",
 					),
@@ -115,7 +115,7 @@ export function privacyDoc(facts: LegalFacts, config: Pick<PublicConfig, "pricin
 				id: "sharing",
 				title: "Sharing a track",
 				body: [
-					"When you share a track with the community, its title, description, sections and links, and your name, are visible to other learners once it is approved. Your progress, takeaways and sessions are never shared.",
+					"When you share a track with the community, its title, description, sections and links, and your name, are visible to other learners once it is approved. Your progress, notes and sessions are never shared.",
 					"You can withdraw a track at any time, and it is no longer shown. Learners who already added it keep their own copy.",
 				],
 			},

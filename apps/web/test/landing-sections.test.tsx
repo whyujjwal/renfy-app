@@ -7,6 +7,8 @@ import { Landing } from "@/components/marketing/landing";
 import { FEATS, HOW_STEPS, SHELF_TABS, TRACKS, homeTracks } from "@/components/marketing/data";
 import { LEARN_PAGES, plural } from "@/components/marketing/learn-data";
 import { TRACK_OUTCOMES } from "@/components/marketing/track-outcomes";
+import { LegalPage } from "@/components/marketing/legal";
+import { privacyDoc, termsDoc } from "@/components/marketing/legal-data";
 
 vi.mock("@/lib/auth-client", () => ({
 	useSession: () => ({ data: null }),
@@ -56,10 +58,21 @@ describe("the page's story", () => {
 		expect(text).not.toMatch(/\breview/i);
 		expect(text).not.toMatch(/streak/i);
 		expect(text).not.toMatch(/three sets|one set|\bsets\b|set a day/i);
-		expect(text).not.toMatch(/warm.?up|takeaway|notebook|forget|fade/i);
+		expect(text).not.toMatch(/warm.?up|takeaway|notebook|forget|fade|recall|flashcard/i);
 		// The structured data says the same.
 		const ld = [...container.querySelectorAll('script[type="application/ld+json"]')].map((s) => s.textContent).join("");
 		expect(ld).not.toMatch(/\breview|streak|three sets/i);
+	});
+});
+
+describe("terms and privacy", () => {
+	it("describe learning records in general terms, without reviews, takeaways, flashcards or days", () => {
+		const facts = { operator: "Example Learning Ltd", contact: "hello@example.com", law: null, hosting: null, minAge: 16 };
+		for (const doc of [termsDoc(facts, config("open")), privacyDoc(facts, config("open", { googleSignIn: true }))]) {
+			const text = render(<LegalPage doc={doc} facts={facts} config={config("open")} />).container.textContent ?? "";
+			expect(text).not.toMatch(/\breviews?\b|takeaway|flashcard|streak|three sets|finishing a day|weekly reflection|learning log/i);
+			cleanup();
+		}
 	});
 });
 
@@ -103,7 +116,7 @@ describe("how it works", () => {
 		steps.forEach((li, i) => {
 			expect(li.querySelector('svg[aria-hidden="true"]')).toBeTruthy();
 			expect(li.textContent).toContain(`Step ${i + 1}`);
-			expect(li.textContent).toContain(HOW_STEPS[i]!.name);
+			expect(li.querySelector("h3")?.textContent).toBe(HOW_STEPS[i]!.name);
 		});
 		expect(how.textContent).not.toMatch(/\bmin\b|minutes/);
 	});

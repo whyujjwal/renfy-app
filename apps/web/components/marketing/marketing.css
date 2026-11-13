@@ -343,7 +343,7 @@
 .mk .step-art .s-sky{fill:var(--rf-brand);opacity:.45}
 .mk .step-art .s-fill{fill:var(--rf-brand);opacity:.45}
 .mk .steps .n{color:var(--muted)}
-.mk .steps b{margin-top:6px;font-size:22px;font-weight:500;letter-spacing:-.03em;line-height:1.15}
+.mk .steps h3{margin-top:6px;font-size:22px;font-weight:500;letter-spacing:-.03em;line-height:1.15}
 .mk .steps .what{margin-top:10px;font-size:15.5px;color:var(--muted)}
 
 /* What makes the tutor different: the knowledge graph as one wide card, then the rest two rows of three. */
@@ -403,6 +403,8 @@
 .mk .book[data-paper="sky"]{--bk-paper:#0593c6}
 .mk .book[data-paper="deep"]{--bk-paper:#04618a;--bk-ink:#fcffff;--bk-ring:rgb(252 255 255/.16)}
 .mk .book[data-paper="navy"]{--bk-paper:#062c40;--bk-ink:#fcffff;--bk-ring:rgb(252 255 255/.18)}
+/* The paper grain, lighter on a book than on a flat picture, so pale covers stay pale. */
+.mk .book.rf-grain::after{opacity:.12}
 .mk .book::before{content:"";position:absolute;inset:0 auto 0 0;z-index:2;width:11px;background:rgb(6 44 64/.22);box-shadow:1px 0 0 rgb(252 255 255/.22)}
 /* The title is 19px bold, large text, so navy on the sky paper (4.2:1) passes. */
 .mk .book-title{position:absolute;top:14px;left:21px;right:12px;z-index:1;font:700 19px/1.08 var(--nf-ui),sans-serif;letter-spacing:-.025em;color:var(--bk-ink)}
@@ -518,4 +520,3 @@
 .mk{--mk-on-glass:var(--rf-primary-foreground)}
 .mk .hero-track.rf-frost{background:transparent}
 .mk .hero-track .row,.mk .hero-session .you{background:transparent;border:1px solid color-mix(in srgb,var(--rf-on-glass) 40%,transparent)}}
-.mk .book.rf-grain::after{opacity:.12}
