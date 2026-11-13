@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type MutableRefObject } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
@@ -219,7 +219,8 @@ export function SessionsList({
 	onQuery: (q: string) => void;
 	activeId: string | null;
 	now: Date;
-	onNew: () => void;
+	/** Opens the new-session form. The plus shows only when this is given (the sidebar has its own New session button). */
+	onNew?: () => void;
 	/** Start a session from ideas in the knowledge graph. The button shows only when this is given. */
 	onGraph?: () => void;
 	onRename: (id: string, title: string) => void;
@@ -242,9 +243,11 @@ export function SessionsList({
 							<Waypoints className="size-[18px]" aria-hidden="true" />
 						</button>
 					) : null}
-					<button type="button" aria-label="New session" title="New session" onClick={onNew} className="flex size-9 items-center justify-center rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground max-md:size-10">
-						<Plus className="size-[18px]" aria-hidden="true" />
-					</button>
+					{onNew ? (
+						<button type="button" aria-label="New session" title="New session" onClick={onNew} className="flex size-9 items-center justify-center rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground max-md:size-10">
+							<Plus className="size-[18px]" aria-hidden="true" />
+						</button>
+					) : null}
 				</div>
 			</div>
 			<div className="relative">
@@ -307,8 +310,11 @@ function useDebounced<T>(value: T, ms = 250): T {
 	return v;
 }
 
-/** The sidebar's sessions, wired to the server. */
-export function SessionsPanel() {
+/**
+ * The sidebar's sessions, wired to the server. `plus` keeps the block's own plus; the sidebar turns it
+ * off because its primary New session button, above the menu, opens the same form through `opener`.
+ */
+export function SessionsPanel({ plus = true, opener }: { plus?: boolean; opener?: MutableRefObject<(() => void) | null> } = {}) {
 	const api = useApi();
 	const router = useRouter();
 	const pathname = usePathname();
@@ -335,9 +341,26 @@ export function SessionsPanel() {
 		void refetch();
 	}, [activeId, word, listed, isFetching, refetch]);
 
+	const openForm = () => {
+		setError(null);
+		setCreating(true);
+	};
+	// The sidebar's own New session button opens this block's form, and only this one.
+	useEffect(() => {
+		if (!opener) return;
+		opener.current = openForm;
+		return () => {
+			opener.current = null;
+		};
+	});
+
+	// The sidebar is drawn twice (the menu and the phone drawer). A closed drawer is inert, so its copy leaves the shortcut to the other.
+	const marker = useRef<HTMLSpanElement>(null);
+
 	// The shortcuts (and Search or jump to) ask this block to open its form or focus its search box.
 	useEffect(() => {
 		const openNew = () => {
+			if (marker.current?.closest("[inert]")) return;
 			setError(null);
 			setCreating(true);
 		};
@@ -364,18 +387,37 @@ export function SessionsPanel() {
 		}
 	}
 
+	// The forms open whether or not the list has loaded: New session never waits on the list.
+	const dialogs = (
+		<>
+			<span ref={marker} hidden />
+			<StartFromGraphDialog open={fromGraph} onClose={() => setFromGraph(false)} />
+			<Dialog open={creating} onClose={() => setCreating(false)} title="New session">
+				<div className="mt-4">
+					<NewSession bare onStart={start} busy={starting} error={error} />
+				</div>
+			</Dialog>
+		</>
+	);
+
 	if (list.isPending) {
 		return (
-			<div className="flex flex-1 justify-center pt-8">
-				<Spinner className="size-5" />
-			</div>
+			<>
+				<div className="flex flex-1 justify-center pt-8">
+					<Spinner className="size-5" />
+				</div>
+				{dialogs}
+			</>
 		);
 	}
 	if (list.isError) {
 		return (
-			<p role="alert" className="px-3 pt-5 text-sm text-destructive">
-				Your sessions could not load.
-			</p>
+			<>
+				<p role="alert" className="px-3 pt-5 text-sm text-destructive">
+					Your sessions could not load.
+				</p>
+				{dialogs}
+			</>
 		);
 	}
 
@@ -389,10 +431,7 @@ export function SessionsPanel() {
 				onQuery={setQuery}
 				activeId={activeId}
 				now={new Date()}
-				onNew={() => {
-					setError(null);
-					setCreating(true);
-				}}
+				{...(plus ? { onNew: openForm } : {})}
 				onGraph={() => setFromGraph(true)}
 				onRename={(id, title) => rename.mutate({ params: { id }, body: { title } })}
 				onDelete={(id) => {
@@ -400,12 +439,7 @@ export function SessionsPanel() {
 					if (id === activeId) router.push("/tracks");
 				}}
 			/>
-			<StartFromGraphDialog open={fromGraph} onClose={() => setFromGraph(false)} />
-			<Dialog open={creating} onClose={() => setCreating(false)} title="New session">
-				<div className="mt-4">
-					<NewSession bare onStart={start} busy={starting} error={error} />
-				</div>
-			</Dialog>
+			{dialogs}
 		</>
 	);
 }

@@ -1,4 +1,4 @@
-import { Bot, BookOpen, CalendarCheck, Layers, Library, Settings, StickyNote, TrendingUp, UserRound, Waypoints, type LucideIcon } from "lucide-react";
+import { Bot, Library, Settings, Waypoints, type LucideIcon } from "lucide-react";
 
 export interface NavItem {
 	href: string;
@@ -6,14 +6,13 @@ export interface NavItem {
 	icon: LucideIcon;
 }
 
+/**
+ * The main menu, shaped like LearnHarness: tracks and the knowledge graph, then the sessions. Today,
+ * Progress, Notebook, Recall and Cards are hidden (their routes redirect to Tracks); Profile is the
+ * avatar in the top bar.
+ */
 export const NAV: NavItem[] = [
-	{ href: "/today", label: "Today", icon: CalendarCheck },
 	{ href: "/tracks", label: "Tracks", icon: Library },
-	{ href: "/progress", label: "Progress", icon: TrendingUp },
-	{ href: "/notebook", label: "Notebook", icon: BookOpen },
-	{ href: "/recall", label: "Recall", icon: Layers },
-	{ href: "/cards", label: "Cards", icon: StickyNote },
-	{ href: "/profile", label: "Profile", icon: UserRound },
 	{ href: "/graph", label: "Knowledge graph", icon: Waypoints },
 ];
 

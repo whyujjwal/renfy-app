@@ -4,10 +4,11 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { LogOut, X } from "lucide-react";
+import { LogOut, Plus, X } from "lucide-react";
 import { signOut } from "@/lib/auth-client";
 import { cn } from "@/lib/cn";
 import { SessionsPanel } from "@/components/sessions/sessions-view";
+import { Button } from "@/components/ui";
 import { QuickSearchButton } from "@/components/workspace/quick-search";
 import { Wordmark } from "./logo";
 import { BACKGROUND_NAV, isActive, NAV, SETTINGS_NAV, type NavItem } from "./nav";
@@ -34,6 +35,7 @@ function SidebarBody({ name, onClose }: { name: string; onClose?: () => void }) 
 	const pathname = usePathname();
 	const router = useRouter();
 	const qc = useQueryClient();
+	const openNew = useRef<(() => void) | null>(null);
 	async function leave() {
 		await signOut();
 		qc.clear();
@@ -42,7 +44,7 @@ function SidebarBody({ name, onClose }: { name: string; onClose?: () => void }) 
 	return (
 		<div className="flex h-full flex-col overflow-y-auto px-3 pb-3 pt-4">
 			<div className="flex items-center justify-between px-2 pb-4">
-				<Link href="/today" aria-label="Renfy, today">
+				<Link href="/tracks" aria-label="Renfy, tracks">
 					<Wordmark />
 				</Link>
 				{onClose ? (
@@ -52,12 +54,17 @@ function SidebarBody({ name, onClose }: { name: string; onClose?: () => void }) 
 				) : null}
 			</div>
 			<QuickSearchButton className="mb-2" />
+			{/* The one primary action, as in LearnHarness: it opens the same form the sessions plus did. */}
+			<Button size="md" className="mb-3 w-full justify-start rounded-full px-3.5" onClick={() => openNew.current?.()}>
+				<Plus aria-hidden="true" />
+				New session
+			</Button>
 			<nav aria-label="Main" className="flex flex-col gap-0.5">
 				{NAV.map((item) => (
 					<NavLink key={item.href} item={item} pathname={pathname} />
 				))}
 			</nav>
-			<SessionsPanel />
+			<SessionsPanel plus={false} opener={openNew} />
 			<div className="mt-auto flex flex-col gap-0.5 pt-3">
 				<NavLink item={BACKGROUND_NAV} pathname={pathname} />
 				<NavLink item={SETTINGS_NAV} pathname={pathname} />

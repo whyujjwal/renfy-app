@@ -40,8 +40,8 @@ const rows = [
 ];
 
 describe("the menu", () => {
-	it("keeps its pages: sessions are a block in the sidebar, not a page of their own", () => {
-		expect(NAV.map((n) => n.label)).toEqual(["Today", "Tracks", "Progress", "Notebook", "Recall", "Cards", "Profile", "Knowledge graph"]);
+	it("is Tracks and the knowledge graph: sessions are a block in the sidebar, not a page of their own", () => {
+		expect(NAV.map((n) => n.label)).toEqual(["Tracks", "Knowledge graph"]);
 	});
 });
 

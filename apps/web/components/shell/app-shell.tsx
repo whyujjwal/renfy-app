@@ -15,7 +15,7 @@ export function AppShell({ name, children }: { name: string; children: ReactNode
 			<div className="flex h-dvh bg-background text-foreground">
 				<Sidebar name={name} open={open} onClose={close} />
 				<div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background">
-					<TopBar onMenu={() => setOpen(true)} />
+					<TopBar name={name} onMenu={() => setOpen(true)} />
 					<main id="main" className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
 						<div className="mx-auto max-w-[72rem] px-4 pb-12 pt-4 sm:px-6 sm:pt-6">{children}</div>
 					</main>

@@ -30,10 +30,10 @@ const nodes = [node("n_1", "Force", "c1"), node("n_2", "Mass", "c1"), node("n_3"
 const graph = graphSnapshot({ nodes, chains: [chain("arg_1", ["n_2"], "n_1")] }, { sessions: { c1: "How force works" }, fileSources: { src_1: "Physics notes" } });
 
 describe("the menu", () => {
-	it("puts the knowledge graph after Profile", () => {
+	it("puts the knowledge graph right after Tracks, last in the menu", () => {
 		const labels = NAV.map((n) => n.label);
 		expect(labels.at(-1)).toBe("Knowledge graph");
-		expect(labels.indexOf("Knowledge graph")).toBe(labels.indexOf("Profile") + 1);
+		expect(labels.indexOf("Knowledge graph")).toBe(labels.indexOf("Tracks") + 1);
 		expect(NAV.at(-1)!.href).toBe("/graph");
 	});
 });

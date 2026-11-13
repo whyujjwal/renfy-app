@@ -6,7 +6,8 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { createPortal } from "react-dom";
 import { ChevronRight, Menu } from "lucide-react";
 import { SITE_NAME } from "@/lib/site";
-import { crumbsFor } from "./nav";
+import { cn } from "@/lib/cn";
+import { crumbsFor, isActive } from "./nav";
 
 interface TopBarState {
 	title: string | null;
@@ -69,7 +70,39 @@ export function TopBarActions({ children }: { children: ReactNode }) {
 	return slot ? createPortal(children, slot) : null;
 }
 
-export function TopBar({ onMenu }: { onMenu: () => void }) {
+/** The learner's initial for the avatar: the first letter of their name, or a quiet dot when there is no name. */
+export function initialOf(name: string): string {
+	const first = Array.from(name.trim())[0];
+	return first ? first.toLocaleUpperCase() : "·";
+}
+
+/** The round avatar at the top right of every app page: it opens the learner's profile. */
+export function ProfileAvatar({ name, pathname }: { name: string; pathname: string }) {
+	const here = isActive(pathname, "/profile");
+	return (
+		<Link
+			href="/profile"
+			aria-label="Your profile"
+			title="Your profile"
+			aria-current={here ? "page" : undefined}
+			data-testid="profile-avatar"
+			// A 32px circle; on phones the link around it is 40px so it is easy to tap.
+			className="group/avatar flex size-8 shrink-0 items-center justify-center rounded-full max-md:size-10"
+		>
+			<span
+				aria-hidden="true"
+				className={cn(
+					"flex size-8 items-center justify-center rounded-full border border-border bg-brand-soft font-display text-sm font-medium leading-none text-primary transition-[filter] group-hover/avatar:brightness-95",
+					here && "border-primary",
+				)}
+			>
+				{initialOf(name)}
+			</span>
+		</Link>
+	);
+}
+
+export function TopBar({ name = "", onMenu }: { name?: string; onMenu: () => void }) {
 	const pathname = usePathname();
 	const { title, setSlot } = useTopBar();
 	const crumbs = crumbsFor(pathname, title);
@@ -102,6 +135,7 @@ export function TopBar({ onMenu }: { onMenu: () => void }) {
 				</ol>
 			</nav>
 			<div ref={setSlot} className="flex shrink-0 items-center gap-2" />
+			<ProfileAvatar name={name} pathname={pathname} />
 		</header>
 	);
 }
