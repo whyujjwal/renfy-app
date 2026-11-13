@@ -38,6 +38,12 @@ describe("WelcomePanel", () => {
 		expect(onNext).toHaveBeenCalled();
 	});
 
+	it("has no stage behind it, and step 2 shows each track's cover", () => {
+		const { container } = render(<WelcomePanel {...panel({ step: 2 })} />);
+		expect(container.querySelector(".rf-stage")).toBeNull();
+		expect(screen.getByTestId(`shelf-${LIBRARY_ID}`).querySelector("svg")).toBeTruthy();
+	});
+
 	it("step 2 lists the shelf and needs a pick before continuing", () => {
 		const onPick = vi.fn();
 		const { rerender } = render(<WelcomePanel {...panel({ step: 2, onPick, canGoBack: true })} />);

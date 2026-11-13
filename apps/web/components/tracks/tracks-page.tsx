@@ -13,91 +13,92 @@ import { useEndpoint, useMutate } from "@renfy/client/react";
 import type { CourseSummary } from "@renfy/core/course";
 import type { LibraryEntry } from "@renfy/core/course-library";
 import { areaGroups, entryScale, entryShelfLine, type ShelfFilter } from "@renfy/core/track-shelf";
-import type { TrackColorName } from "@renfy/tokens";
 import { trackColor } from "@renfy/tokens";
-import { Button, Card, EmptyState, Equipment, LinkButton, PageLoading, ProgressBar, Stage } from "@/components/ui";
+import { Button, Chip, EmptyState, Equipment, LinkButton, PageLoading, ProgressBar, Stage } from "@/components/ui";
+import { cn } from "@/lib/cn";
+import { TrackCardShell, cardMeta, cardTitle } from "./track-card";
 import { CommunitySection } from "./community";
 import { ShelfFilters } from "./shelf-filters";
-import { isCopyOf, messageOf, timeLeft, trackArt, trackFill, trackInk } from "./track-utils";
+import { isCopyOf, messageOf, timeLeft } from "./track-utils";
 
-const sectionTitle = "font-display text-xl font-bold leading-tight";
+const sectionTitle = "font-display text-xl font-medium leading-tight tracking-[-0.015em]";
 
-/** What a tile says under its bar: the count, reviews due, and what is next. */
-function TileProgress({ track, color }: { track: CourseSummary; color: TrackColorName }) {
+const SOURCE: Record<CourseSummary["origin"], string> = { book: "A book", designed: "Planned for you", library: "Curated track", imported: "Your list" };
+
+/** What a tile says under its title: the bar, the count, reviews due, and what is next. */
+function TileProgress({ track, urgent }: { track: CourseSummary; urgent: boolean }) {
 	const pct = track.total === 0 ? 0 : (track.done / track.total) * 100;
 	const finished = track.total > 0 && track.done === track.total;
 	return (
-		<span className="mt-auto block pt-5">
-			<ProgressBar value={pct} color={trackFill(color)} label={`${track.done} of ${track.total} done`} />
-			<span className="mt-2 flex items-baseline justify-between gap-3 text-sm text-muted-foreground">
-				<span className="shrink-0 tabular-nums">
+		<span className="mt-auto block pt-4">
+			<ProgressBar value={pct} label={`${track.done} of ${track.total} done`} />
+			<span className={cardMeta}>
+				<span>
 					{track.done} of {track.total}
 				</span>
 				{track.dueReviews > 0 ? (
-					<span className="truncate" style={{ color: trackInk(color) }}>
+					<Chip tone={urgent ? "now" : "brand"} className="px-2 py-0 font-sans text-[12px]">
 						{track.dueReviews} {track.dueReviews === 1 ? "review" : "reviews"} due
-					</span>
+					</Chip>
 				) : null}
 			</span>
-			<span className="mt-1.5 block truncate text-base font-medium">
+			<span className="mt-2 block truncate text-sm font-medium">
 				{finished ? "Finished" : track.nextTitle ? `Next: ${track.nextTitle}` : "Nothing planned yet"}
 			</span>
 		</span>
 	);
 }
 
-const tileClass = "flex h-full flex-col rounded-2xl border border-border bg-card p-5";
-const tileTitle = "font-display mt-3 line-clamp-2 text-xl font-bold leading-[1.2]";
-
-function TrackTile({ track, busy, onRestore }: { track: CourseSummary; busy?: boolean; onRestore?: () => void }) {
-	const art = trackArt(track.id, track.unit);
+function TrackTile({ track, urgent = false, busy, onRestore }: { track: CourseSummary; urgent?: boolean; busy?: boolean; onRestore?: () => void }) {
 	const href = `/tracks/${encodeURIComponent(track.id)}`;
+	const head = (
+		<>
+			<span className={cn(cardTitle, "block")}>{track.title}</span>
+			<span className="mt-0.5 block truncate text-sm text-muted-foreground">{SOURCE[track.origin]}</span>
+		</>
+	);
 	if (onRestore) {
 		return (
-			<li className={tileClass}>
-				<Equipment kind={art.kind} size={72} className="-ml-1 opacity-70" />
-				<Link href={href} className={`${tileTitle} hover:underline`}>
-					{track.title}
-				</Link>
-				<TileProgress track={track} color={art.color} />
-				<Button size="sm" variant="secondary" className="mt-4 self-start" disabled={busy} onClick={onRestore}>
-					{busy ? "Bringing back" : "Bring back"}
-				</Button>
+			<li>
+				<TrackCardShell id={track.id} className="opacity-90">
+					<Link href={href} className="hover:underline">
+						{head}
+					</Link>
+					<TileProgress track={track} urgent={false} />
+					<Button size="sm" variant="secondary" className="mt-4 self-start" disabled={busy} onClick={onRestore}>
+						{busy ? "Bringing back" : "Bring back"}
+					</Button>
+				</TrackCardShell>
 			</li>
 		);
 	}
 	return (
 		<li>
-			<Link href={href} className={`${tileClass} transition-colors hover:bg-accent`}>
-				<Equipment kind={art.kind} size={72} className="-ml-1" />
-				<span className={tileTitle}>{track.title}</span>
-				<TileProgress track={track} color={art.color} />
+			<Link href={href} className="group/card block h-full rounded-[14px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+				<TrackCardShell id={track.id} className="transition-colors group-hover/card:bg-accent">
+					{head}
+					<TileProgress track={track} urgent={urgent} />
+				</TrackCardShell>
 			</Link>
 		</li>
 	);
 }
 
 function ShelfCard({ entry, adding, onAdd }: { entry: LibraryEntry; adding: boolean; onAdd: () => void }) {
-	const art = trackArt(entry.id, entry.unit);
 	const shelfLine = entryShelfLine(entry);
 	return (
-		<Card className="flex h-full flex-col">
-			<div className="flex items-start gap-4">
-				<Equipment kind={art.kind} size={56} className="shrink-0" />
-				<div className="min-w-0">
-					<h3 className="font-display line-clamp-2 text-lg font-bold leading-tight">{entry.title}</h3>
-					{shelfLine ? <p className="mt-1 text-sm font-medium text-primary">{shelfLine}</p> : null}
-					<p className="mt-1 text-sm text-muted-foreground">{entryScale(entry)}</p>
-				</div>
-			</div>
-			{entry.summary ? <p className="mt-3 line-clamp-3 text-base text-muted-foreground">{entry.summary}</p> : null}
+		<TrackCardShell id={entry.id}>
+			<h3 className={cardTitle}>{entry.title}</h3>
+			{shelfLine ? <p className="mt-0.5 text-sm font-medium text-primary">{shelfLine}</p> : null}
+			{entry.summary ? <p className="mt-2 line-clamp-3 text-sm text-muted-foreground">{entry.summary}</p> : null}
 			{entry.prerequisites ? <p className="mt-2 line-clamp-3 text-sm text-muted-foreground">Know first: {entry.prerequisites}</p> : null}
-			<div className="mt-auto pt-4">
-				<Button size="sm" variant="secondary" disabled={adding} onClick={onAdd} aria-label={`Add ${entry.title}`}>
+			<div className="mt-auto">
+				<p className={cardMeta}>{entryScale(entry)}</p>
+				<Button size="sm" variant="secondary" className="mt-3" disabled={adding} onClick={onAdd} aria-label={`Add ${entry.title}`}>
 					{adding ? "Adding" : "Add"}
 				</Button>
 			</div>
-		</Card>
+		</TrackCardShell>
 	);
 }
 
@@ -115,8 +116,8 @@ function Shelf({ shelf, busyId, onAdd }: { shelf: readonly LibraryEntry[]; busyI
 			{groups.length === 0 ? <p className="px-1 text-base text-muted-foreground">No tracks match. Choose All subjects or All levels to see more.</p> : null}
 			{groups.map((g) => (
 				<div key={g.area ?? "more"} role="group" aria-label={g.label} className="space-y-3">
-					{groups.length > 1 || g.area ? <h3 className="px-1 text-lg font-bold">{g.label}</h3> : null}
-					<ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+					{groups.length > 1 || g.area ? <h3 className="px-1 font-display text-lg font-medium">{g.label}</h3> : null}
+					<ul className="grid grid-cols-2 gap-4 max-sm:grid-cols-1 lg:grid-cols-3 xl:grid-cols-4">
 						{g.entries.map((entry) => (
 							<li key={entry.id}>
 								<ShelfCard entry={entry} adding={busyId === `library:${entry.id}`} onAdd={() => onAdd(entry.id)} />
@@ -143,21 +144,19 @@ export interface TracksBodyProps {
 
 export function TracksBody({ active, archived, library, busyId, error, onAdd, onRestore, community }: TracksBodyProps) {
 	const minutes = active.reduce((sum, t) => sum + t.minutesLeft, 0);
+	const urgentId = active.reduce<CourseSummary | null>((top, t) => (t.dueReviews > (top?.dueReviews ?? 0) ? t : top), null)?.id;
 	const shelf = library.filter((l) => ![...active, ...archived].some((t) => t.origin === "library" && isCopyOf(t.id, l.id)));
-	const lead = active[0];
-	const art = lead ? trackArt(lead.id, lead.unit) : trackArt("book", "section", "cobalt");
 	return (
 		<div className="space-y-9">
 			<Stage
 				title="Your tracks"
-				equipment={<Equipment kind={art.kind} size={128} float className="max-sm:size-24!" />}
 				action={
 					<>
-						<LinkButton href="/tracks/new" size="xl">
+						<LinkButton href="/tracks/new" size="xl" variant="glass">
 							<Plus />
 							Plan a track
 						</LinkButton>
-						<LinkButton href="/tracks/import" size="xl" variant="ghost">
+						<LinkButton href="/tracks/import" size="xl" variant="glass">
 							Import a list
 						</LinkButton>
 					</>
@@ -175,9 +174,9 @@ export function TracksBody({ active, archived, library, busyId, error, onAdd, on
 			) : null}
 
 			{active.length > 0 ? (
-				<ul aria-label="Your tracks" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+				<ul aria-label="Your tracks" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
 					{active.map((t) => (
-						<TrackTile key={t.id} track={t} />
+						<TrackTile key={t.id} track={t} urgent={t.id === urgentId} />
 					))}
 				</ul>
 			) : (
@@ -196,7 +195,7 @@ export function TracksBody({ active, archived, library, busyId, error, onAdd, on
 						<ChevronRight className="size-4 transition-transform group-open:rotate-90" aria-hidden="true" />
 						Archived ({archived.length})
 					</summary>
-					<ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+					<ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
 						{archived.map((t) => (
 							<TrackTile key={t.id} track={t} busy={busyId === t.id} onRestore={() => onRestore(t.id)} />
 						))}

@@ -75,7 +75,7 @@ export function QuickSearch() {
 
 	return (
 		<div className="fixed inset-0 z-50 flex items-start justify-center bg-black/45 px-4 pt-[12vh]" onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
-			<div role="dialog" aria-modal="true" aria-label="Search or jump to" className="w-full max-w-[40rem] overflow-hidden rounded-3xl border border-border bg-card text-foreground shadow-2xl">
+			<div role="dialog" aria-modal="true" aria-label="Search or jump to" className="w-full max-w-[40rem] overflow-hidden rounded-2xl border border-border bg-card text-foreground">
 				<div className="flex items-center gap-3 border-b border-border px-5">
 					<Search className="size-[18px] shrink-0 text-muted-foreground" aria-hidden="true" />
 					<input
@@ -132,7 +132,7 @@ export function QuickSearch() {
 											tabIndex={-1}
 											onPointerMove={() => !on && setActive(flat.indexOf(item))}
 											onClick={() => pick(item)}
-											className={cn("flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left", on && "bg-accent")}
+											className={cn("flex w-full items-center gap-3 rounded-[10px] px-3 py-2 text-left", on && "bg-accent")}
 										>
 											<span className="min-w-0 flex-1">
 												<span className="block truncate text-base font-medium">{item.title}</span>

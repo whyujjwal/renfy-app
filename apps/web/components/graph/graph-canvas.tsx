@@ -33,7 +33,8 @@ function readPalette(): Palette {
 		border: v("--rf-border", "gray"),
 		primary: v("--rf-primary", "blue"),
 		card: v("--rf-card", "white"),
-		hues: ["cobalt", "coral", "mint", "violet", "sun"].map((n) => v(`--rf-track-${n}`, "gray")),
+		// Sky first, then navy, then light sky: the graph never leaves the one hue.
+		hues: [v("--rf-brand", "#1a9bdc"), v("--rf-foreground", "#062c40"), `color-mix(in srgb, ${v("--rf-brand", "#1a9bdc")} 45%, ${v("--rf-card", "white")})`],
 		font: getComputedStyle(document.body).fontFamily || "sans-serif",
 	};
 }
@@ -319,7 +320,7 @@ export function GraphCanvas({ graph, render, selectedId, picked, onSelect, onPla
 		redraw();
 	}
 
-	const button = "flex size-10 items-center justify-center rounded-xl border border-input bg-card text-foreground hover:bg-accent md:size-9";
+	const button = "flex size-10 items-center justify-center rounded-[9px] border border-input bg-card text-foreground hover:bg-accent md:size-9";
 	return (
 		<div ref={wrap} className="relative h-[34rem] overflow-hidden rounded-2xl border border-border bg-card" data-testid="graph-canvas">
 			<canvas

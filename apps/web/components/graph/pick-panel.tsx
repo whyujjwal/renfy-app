@@ -46,7 +46,7 @@ export function PickPanel({ graph, onStart, busy, error }: { graph: GraphSnapsho
 					<fieldset key={g.id} className="space-y-1.5">
 						<legend className="mb-1 text-sm font-medium text-muted-foreground">{g.label}</legend>
 						{g.ideas.map((i) => (
-							<label key={i.id} className={cn("flex min-h-10 cursor-pointer items-center gap-3 rounded-xl border px-3 text-base", picked.includes(i.id) ? "border-primary bg-brand-soft" : "border-input hover:bg-accent")}>
+							<label key={i.id} className={cn("flex min-h-10 cursor-pointer items-center gap-3 rounded-[10px] border px-3 text-base", picked.includes(i.id) ? "border-primary bg-brand-soft" : "border-input hover:bg-accent")}>
 								<input type="checkbox" checked={picked.includes(i.id)} aria-label={i.name} onChange={() => setPicked((p) => (p.includes(i.id) ? p.filter((x) => x !== i.id) : [...p, i.id]))} className="size-4 accent-primary" />
 								<span aria-hidden="true">{i.name}</span>
 							</label>

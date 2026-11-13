@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 
-export type ButtonVariant = "default" | "secondary" | "ghost" | "destructive" | "link";
+export type ButtonVariant = "default" | "secondary" | "ghost" | "destructive" | "link" | "glass";
 export type ButtonSize = "sm" | "md" | "lg" | "xl";
 
 const base =
@@ -13,6 +13,7 @@ const variants: Record<ButtonVariant, string> = {
 	secondary: "border border-input bg-card text-foreground hover:bg-accent active:bg-accent",
 	ghost: "text-foreground hover:bg-accent active:bg-accent",
 	destructive: "bg-destructive text-white hover:brightness-95",
+	glass: "bg-white text-[#062c40] hover:bg-white/90 focus-visible:outline-white",
 	link: "h-auto rounded-none p-0 text-primary underline-offset-4 hover:underline",
 };
 
@@ -25,7 +26,7 @@ const sizes: Record<ButtonSize, string> = {
 };
 
 export function buttonClass(variant: ButtonVariant = "default", size: ButtonSize = "md", className?: string): string {
-	return cn(base, variants[variant], variant === "link" ? "" : sizes[size], className);
+	return cn(base, variants[variant], variant === "link" ? "" : sizes[size], variant === "glass" && "rounded-full", className);
 }
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

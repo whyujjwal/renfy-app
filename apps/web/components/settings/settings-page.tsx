@@ -50,7 +50,7 @@ export function SettingsPage({ section, pricing = true }: { section: SectionId; 
 										href={s.id === "account" ? "/settings" : `/settings/${s.id}`}
 										aria-current={on ? "page" : undefined}
 										className={cn(
-											"flex min-h-10 items-center rounded-xl px-3.5 text-base font-medium transition-colors",
+											"flex min-h-10 items-center rounded-[10px] px-3.5 text-base font-medium transition-colors",
 											on ? "bg-brand-soft text-primary" : "text-muted-foreground hover:bg-accent hover:text-foreground max-md:border max-md:border-input",
 										)}
 									>

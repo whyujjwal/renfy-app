@@ -57,8 +57,8 @@ export function TopicsSection({ data, today }: { data: ProfileData; today: strin
 }
 
 const DOT: Record<string, string> = {
-	solid: "bg-primary",
-	building: "bg-primary/50",
+	solid: "bg-brand",
+	building: "bg-brand/50",
 	fading: "bg-warning",
 	"just-started": "bg-muted-foreground/60",
 };
@@ -104,7 +104,7 @@ export function TracksSection({ data, today }: { data: ProfileData; today: strin
 					<li key={`${t.title}-${i}`} className="border-t border-border py-3 first:border-t-0 first:pt-0 last:pb-0">
 						<div className="flex items-baseline justify-between gap-3">
 							<span className="min-w-0 text-base">{t.title}</span>
-							<span className="shrink-0 text-sm text-muted-foreground">{`${t.done} of ${t.total}`}</span>
+							<span className="shrink-0 font-mono text-xs text-muted-foreground">{`${t.done} of ${t.total}`}</span>
 						</div>
 						<ProgressBar className="mt-2" size="md" value={t.total > 0 ? (100 * t.done) / t.total : 0} label={`${t.title}: ${t.done} of ${t.total}`} />
 						{t.line ? <p className="mt-1.5 text-sm text-muted-foreground">{t.line}</p> : null}
@@ -134,7 +134,7 @@ export function TakeawaysSection({ data, today }: { data: ProfileData; today: st
 	);
 }
 
-const CELL = ["bg-secondary", "bg-primary/45", "bg-primary"] as const;
+const CELL = ["bg-border", "bg-brand/45", "bg-brand"] as const;
 
 export function CalendarSection({ data, today }: { data: ProfileData; today: string }) {
 	if (!data.days) return null;

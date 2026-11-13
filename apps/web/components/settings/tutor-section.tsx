@@ -68,7 +68,7 @@ export function TutorSection() {
 	return (
 		<div className="space-y-4">
 			<Panel title="Tutor instructions" intro="These are the instructions the tutor follows. You can read them, and change the wording for your own sessions. Nobody else sees your changes.">
-				<ul className="divide-y divide-border rounded-xl border border-border">
+				<ul className="divide-y divide-border rounded-[10px] border border-border">
 					{segments.map((s) => (
 						<li key={s.key}>
 							<button
@@ -104,7 +104,7 @@ export function TutorSection() {
 								setDraft(e.target.value);
 								setMessage(null);
 							}}
-							className="max-h-[28rem] min-h-48 w-full resize-y rounded-xl border border-input bg-card px-3.5 py-3 font-mono text-sm leading-relaxed text-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 max-md:text-[16px]"
+							className="max-h-[28rem] min-h-48 w-full resize-y rounded-[10px] border border-input bg-card px-3.5 py-3 font-mono text-sm leading-relaxed text-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 max-md:text-[16px]"
 						/>
 						<p className="text-sm text-muted-foreground">
 							{draft.length.toLocaleString("en")} of {PROMPT_MAX.toLocaleString("en")} characters. An empty box leaves this instruction out.

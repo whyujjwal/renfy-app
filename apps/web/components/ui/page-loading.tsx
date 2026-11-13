@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { Glass } from "./glass";
 import { Stage } from "./stage";
 
 const bar = "rounded-full bg-secondary";
@@ -10,20 +10,20 @@ const bar = "rounded-full bg-secondary";
  * arrives. A page whose title depends on its data (a track, a profile) leaves `title` out and gets
  * a bar in its place.
  */
-export function PageLoading({ title, label, equipment, blocks = 3, className }: { title?: string; label: string; equipment?: ReactNode; blocks?: number; className?: string }) {
+export function PageLoading({ title, label, blocks = 3, className }: { title?: string; label: string; blocks?: number; className?: string }) {
 	return (
 		<div role="status" aria-label={label} className={cn("space-y-8", className)}>
 			{title ? (
-				<Stage title={title} equipment={equipment}>
-					<span aria-hidden="true" className={cn(bar, "mt-1 block h-4 w-2/3 max-w-72 motion-safe:animate-pulse")} />
+				<Stage title={title}>
+					<span aria-hidden="true" className="mt-1 block h-4 w-72 max-w-full rounded-full bg-[color-mix(in_srgb,var(--rf-on-glass)_30%,transparent)] motion-safe:animate-pulse" />
 				</Stage>
 			) : (
-				<section aria-hidden="true" className="rf-stage px-5 py-6 sm:px-9 sm:py-10">
-					<div className="relative z-10 space-y-4 sm:min-h-40">
-						<span className={cn(bar, "block h-9 w-3/5 max-w-96 motion-safe:animate-pulse sm:h-11")} />
-						<span className={cn(bar, "block h-4 w-2/5 max-w-64 motion-safe:animate-pulse")} />
+				<Glass field="band" className="rounded-[18px] px-5 py-6 sm:min-h-[148px] sm:px-9 sm:py-7">
+					<div aria-hidden="true" className="space-y-4 sm:min-h-[92px]">
+						<span className="block h-9 w-3/5 max-w-96 rounded-full bg-[color-mix(in_srgb,var(--rf-on-glass)_30%,transparent)] motion-safe:animate-pulse sm:h-11" />
+						<span className="block h-4 w-2/5 max-w-64 rounded-full bg-[color-mix(in_srgb,var(--rf-on-glass)_30%,transparent)] motion-safe:animate-pulse" />
 					</div>
-				</section>
+				</Glass>
 			)}
 			<div aria-hidden="true" className="space-y-3">
 				{Array.from({ length: blocks }, (_, i) => (

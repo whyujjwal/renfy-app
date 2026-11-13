@@ -13,11 +13,12 @@ import { ExternalLink } from "lucide-react";
 import { useEndpoint, useMutate } from "@renfy/client/react";
 import { COMMUNITY_LIMITS } from "@renfy/core/contract";
 import { COMMUNITY_PAGE_SIZE, COMMUNITY_PREVIEW_COUNT, authorLine, checkReason, type CommunityPage as Page, type CommunityTrack, type CommunityTrackDetail, type OwnShare } from "@renfy/core/community";
-import { Button, Card, Dialog, EmptyState, Equipment, Field, Input, LinkButton, PageLoading, Stage, Textarea } from "@/components/ui";
+import { Button, Dialog, EmptyState, Equipment, Field, Input, LinkButton, PageLoading, Stage, Textarea } from "@/components/ui";
 import { ShareStateLine, WithdrawDialog } from "./share-panel";
-import { messageOf, safeUrl, trackArt } from "./track-utils";
+import { messageOf, safeUrl } from "./track-utils";
+import { TrackCardShell, cardMeta, cardTitle } from "./track-card";
 
-const sectionTitle = "font-display text-xl font-bold leading-tight";
+const sectionTitle = "font-display text-xl font-medium leading-tight tracking-[-0.015em]";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const sizeLine = (t: Pick<CommunityTrack, "sections" | "hours" | "unit">) => `${plural(t.sections, t.unit)}, about ${plural(t.hours, "hour")}`;
@@ -25,36 +26,32 @@ const learnersLine = (n: number) => (n === 0 ? "Nobody has added it yet" : `${pl
 
 /** One community track in a list. */
 export function CommunityCard({ item, adding, onPreview, onAdd }: { item: CommunityTrack; adding: boolean; onPreview: () => void; onAdd: () => void }) {
-	const art = trackArt(item.id, item.unit);
 	return (
-		<Card className="flex h-full flex-col">
-			<div className="flex items-start gap-4">
-				<Equipment kind={art.kind} size={56} className="shrink-0" />
-				<div className="min-w-0">
-					<h3 className="font-display line-clamp-2 break-words text-lg font-bold leading-tight">{item.title}</h3>
-					<p className="mt-1 text-sm text-muted-foreground">
-						<span className="break-words">{authorLine(item.by)}</span>, {learnersLine(item.learners).toLowerCase()}
-					</p>
-					<p className="mt-1 text-sm text-muted-foreground">{sizeLine(item)}</p>
+		<TrackCardShell id={item.id}>
+			<h3 className={cardTitle}>{item.title}</h3>
+			<p className="mt-0.5 text-sm text-muted-foreground">
+				<span className="break-words">{authorLine(item.by)}</span>, {learnersLine(item.learners).toLowerCase()}
+			</p>
+			<p className="mt-2 line-clamp-4 break-words text-sm text-muted-foreground">{item.description}</p>
+			{item.materials.length > 0 ? <p className="mt-2 line-clamp-2 break-words text-sm text-muted-foreground">Built on {item.materials.join(", ")}</p> : null}
+			<div className="mt-auto">
+				<p className={cardMeta}>{sizeLine(item)}</p>
+				<div className="mt-3 flex flex-wrap items-center gap-2">
+					<Button size="sm" variant="secondary" onClick={onPreview} aria-label={`Preview ${item.title}`}>
+						Preview
+					</Button>
+					{item.added ? (
+						<LinkButton size="sm" variant="ghost" href={`/tracks/${encodeURIComponent(item.added)}`} aria-label={`Open your copy of ${item.title}`}>
+							Open your copy
+						</LinkButton>
+					) : (
+						<Button size="sm" disabled={adding} onClick={onAdd} aria-label={`Add ${item.title}`}>
+							{adding ? "Adding" : "Add"}
+						</Button>
+					)}
 				</div>
 			</div>
-			<p className="mt-3 line-clamp-4 break-words text-base text-muted-foreground">{item.description}</p>
-			{item.materials.length > 0 ? <p className="mt-2 line-clamp-2 break-words text-sm text-muted-foreground">Built on {item.materials.join(", ")}</p> : null}
-			<div className="mt-auto flex flex-wrap items-center gap-2 pt-4">
-				<Button size="sm" variant="secondary" onClick={onPreview} aria-label={`Preview ${item.title}`}>
-					Preview
-				</Button>
-				{item.added ? (
-					<LinkButton size="sm" variant="ghost" href={`/tracks/${encodeURIComponent(item.added)}`} aria-label={`Open your copy of ${item.title}`}>
-						Open your copy
-					</LinkButton>
-				) : (
-					<Button size="sm" disabled={adding} onClick={onAdd} aria-label={`Add ${item.title}`}>
-						{adding ? "Adding" : "Add"}
-					</Button>
-				)}
-			</div>
-		</Card>
+		</TrackCardShell>
 	);
 }
 
@@ -101,7 +98,7 @@ export function PreviewBody({ detail, busy, error, reporting, onAdd, onReport }:
 			</div>
 			{detail.materialList.length > 0 ? (
 				<section aria-label="Materials">
-					<h3 className="text-base font-bold">What it is built on</h3>
+					<h3 className="font-display text-base font-medium">What it is built on</h3>
 					<ul className="mt-1 space-y-0.5">
 						{detail.materialList.map((m) => {
 							const href = safeUrl(m.url);
@@ -121,7 +118,7 @@ export function PreviewBody({ detail, busy, error, reporting, onAdd, onReport }:
 				</section>
 			) : null}
 			<section aria-label="Sections">
-				<h3 className="text-base font-bold">{plural(detail.sections, detail.unit)}</h3>
+				<h3 className="font-display text-base font-medium">{plural(detail.sections, detail.unit)}</h3>
 				<p className="mt-0.5 text-sm text-muted-foreground">Links open in a new tab.</p>
 				<div className="mt-2 space-y-3">
 					{chapters.map((c) => (
@@ -267,15 +264,15 @@ export function CommunityPreview({ id, onClose, onAdded }: { id: string; onClose
 /** One row of "Tracks you shared". */
 export function SharedRow({ share, onWithdraw }: { share: OwnShare; onWithdraw: () => void }) {
 	return (
-		<li className="rounded-2xl border border-border bg-card p-5">
+		<li className="rounded-[14px] border border-border bg-card p-5">
 			<div className="flex flex-wrap items-start justify-between gap-3">
 				<div className="min-w-0">
 					{share.trackId ? (
-						<Link href={`/tracks/${encodeURIComponent(share.trackId)}`} className="font-display break-words text-lg font-bold leading-tight hover:underline">
+						<Link href={`/tracks/${encodeURIComponent(share.trackId)}`} className="font-display break-words text-lg font-medium leading-tight tracking-[-0.015em] hover:underline">
 							{share.title}
 						</Link>
 					) : (
-						<span className="font-display break-words text-lg font-bold leading-tight">{share.title}</span>
+						<span className="font-display break-words text-lg font-medium leading-tight tracking-[-0.015em]">{share.title}</span>
 					)}
 					<p className="mt-0.5 text-sm text-muted-foreground">{plural(share.sections, "section")}, about {plural(share.hours, "hour")}</p>
 				</div>
@@ -357,7 +354,7 @@ function useAddAndOpen(onOpen: (trackId: string) => void) {
 
 export function CommunityGrid({ items, busyId, onPreview, onAdd }: { items: readonly CommunityTrack[]; busyId: string | null; onPreview: (id: string) => void; onAdd: (id: string) => void }) {
 	return (
-		<ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+		<ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
 			{items.map((item) => (
 				<li key={item.id}>
 					<CommunityCard item={item} adding={busyId === item.id} onPreview={() => onPreview(item.id)} onAdd={() => onAdd(item.id)} />
@@ -378,9 +375,9 @@ export function CommunityEmpty() {
 
 function CommunityLoading() {
 	return (
-		<div role="status" aria-label="Loading community tracks" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+		<div role="status" aria-label="Loading community tracks" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
 			{[0, 1, 2].map((i) => (
-				<div key={i} data-placeholder className="h-40 rounded-2xl border border-border bg-card p-5 motion-safe:animate-pulse">
+				<div key={i} data-placeholder className="h-64 rounded-[14px] border border-border bg-card p-5 motion-safe:animate-pulse">
 					<span className="block h-4 w-1/2 rounded-full bg-secondary" />
 					<span className="mt-3 block h-3 w-4/5 rounded-full bg-secondary opacity-70" />
 				</div>
@@ -448,9 +445,8 @@ export function CommunityBody({ page, query, onQuery, loadingMore, onMore, busyI
 		<div className="space-y-6">
 			<Stage
 				title="Community tracks"
-				equipment={<Equipment kind="book" size={128} float className="max-sm:size-24!" />}
 				action={
-					<LinkButton href="/tracks" size="lg" variant="ghost">
+					<LinkButton href="/tracks" size="lg" variant="glass">
 						Back to your tracks
 					</LinkButton>
 				}

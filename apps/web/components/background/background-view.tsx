@@ -35,7 +35,7 @@ function JobRow({ job, now, onStop }: { job: BackgroundJob; now: Date; onStop: (
 	return (
 		<li className="space-y-2 px-1 py-4">
 			<div className="flex items-start gap-3">
-				<span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary">
+				<span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-secondary">
 					<Icon className="size-[18px] text-muted-foreground" aria-hidden="true" />
 				</span>
 				<div className="min-w-0 flex-1">
@@ -93,11 +93,10 @@ export function BackgroundPage() {
 			<Stage
 				title="Background agents"
 				action={
-					<LinkButton href="/tracks/new" size="lg">
+					<LinkButton href="/tracks/new" size="lg" variant="glass">
 						Plan a track
 					</LinkButton>
 				}
-				equipment={<Equipment kind="stopwatch" size={120} float />}
 			>
 				Research, figures and demonstrations the tutor makes while you learn, and tracks being planned for you.
 			</Stage>

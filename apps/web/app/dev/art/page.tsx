@@ -3,6 +3,9 @@ import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { DESIGNED_COVER_IDS } from "@renfy/art";
 import { TrackCover } from "@/components/ui/art";
+import { Button } from "@/components/ui/button";
+import { Frost, Glass } from "@/components/ui/glass";
+import { Ticks } from "@/components/ui/ticks";
 import { Equipment, EQUIPMENT_KINDS } from "@/components/ui/equipment";
 
 export const metadata: Metadata = { title: "Art sheet", robots: { index: false, follow: false } };
@@ -73,6 +76,28 @@ export default function ArtSheet() {
 					</figure>
 				))}
 			</Section>
+
+			<section className="mt-10">
+				<h2 className="text-lg font-medium">Glass</h2>
+				<p className="mt-1 text-sm text-muted-foreground">The hero and the band field, each with a frosted panel, glass ticks and a glass button. Tab to a button to see the white focus ring.</p>
+				<div className="mt-4 grid gap-4">
+					{(["hero", "band"] as const).map((field) => (
+						<Glass key={field} field={field} className="rounded-2xl">
+							<div className="p-6 sm:p-8">
+								<h3 className="text-xl font-medium">{field === "hero" ? "Three sets a day." : "Today"}</h3>
+								<p className="mt-1 text-sm">White text on the {field} field.</p>
+								<Frost className="mt-4 max-w-md p-5">
+									<p className="text-sm">Set 2 of 3</p>
+									<Ticks tone="glass" total={12} done={5} label="5 of 12 reps" className="mt-2" />
+									<div className="mt-4">
+										<Button variant="glass">Start the set</Button>
+									</div>
+								</Frost>
+							</div>
+						</Glass>
+					))}
+				</div>
+			</section>
 		</main>
 	);
 }

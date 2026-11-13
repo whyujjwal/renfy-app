@@ -26,10 +26,14 @@ describe("Equipment", () => {
 		expect(container.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
 	});
 
+	it("lays grain only where it shows: from 48px up", () => {
+		expect((render(<Equipment kind="cube" size={24} />).container.firstElementChild as HTMLElement).className).not.toContain("rf-grain");
+		expect((render(<Equipment kind="cube" size={96} />).container.firstElementChild as HTMLElement).className).toContain("rf-grain");
+	});
 	it("sits on a rounded tile of the size asked for, with paper grain, and still floats", () => {
 		const { container } = render(<Equipment kind="cube" size={48} float className="-ml-1" />);
 		const tile = container.firstElementChild as HTMLElement;
-		expect(tile.className).toContain("rounded-xl");
+		expect(tile.className).toContain("rounded-[25%]");
 		expect(tile.className).toContain("rf-grain");
 		expect(tile.className).toContain("rf-float");
 		expect(tile.className).toContain("-ml-1");

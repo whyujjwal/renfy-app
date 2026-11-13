@@ -8,28 +8,28 @@ import { useEndpoint, useMutate } from "@renfy/client/react";
 import type { LogEntry } from "@renfy/core/learning-log";
 import { aboutDuration, daySummary, streakSentence, takeawaysOnly, weekSentence, type ProgressDay, type ProgressView, type TimelineItem, type TrackProgress } from "@renfy/core/progress";
 import { lastSevenDays } from "@renfy/core/study";
-import { Button, Dialog, EmptyState, Equipment, PageLoading, ProgressBar, Stage } from "@/components/ui";
+import { Button, Dialog, EmptyState, PageLoading, ProgressBar, Stage, TrackCover } from "@/components/ui";
 import { LogDialog } from "@/components/log-dialog";
-import { TrackGear, quietLink, sectionTitle, trackFill } from "./gear";
+import { quietLink, sectionTitle } from "./gear";
 
-/** No study, then four shades of the action blue laid over the empty square. */
+/** No study, then four shades of sky laid over the empty square. */
 const SHADES = [
-	"bg-secondary",
-	"bg-[color-mix(in_srgb,var(--rf-primary)_30%,var(--rf-secondary))]",
-	"bg-[color-mix(in_srgb,var(--rf-primary)_55%,var(--rf-secondary))]",
-	"bg-[color-mix(in_srgb,var(--rf-primary)_78%,var(--rf-secondary))]",
-	"bg-primary",
+	"bg-border",
+	"bg-[color-mix(in_srgb,var(--rf-brand)_30%,var(--rf-border))]",
+	"bg-[color-mix(in_srgb,var(--rf-brand)_55%,var(--rf-border))]",
+	"bg-[color-mix(in_srgb,var(--rf-brand)_78%,var(--rf-border))]",
+	"bg-brand",
 ] as const;
 
-/** The last seven days: a kettlebell for each day studied, a ghost for the rest. */
+/** The last seven days: a sky box for each day studied, today dashed until it is. */
 function WeekBells({ view }: { view: ProgressView }) {
 	const studied = new Set(view.calendar.weeks.flat().filter((d) => d.level > 0).map((d) => d.day));
 	return (
-		<ol data-testid="progress-week-days" className="flex justify-between gap-1" aria-label="The last seven days">
+		<ol data-testid="progress-week-days" className="flex justify-between gap-1.5" aria-label="The last seven days">
 			{lastSevenDays(studied, view.today).map((d) => (
-				<li key={d.day} className="flex min-w-0 flex-col items-center" title={d.studied ? `${d.day}: studied` : d.day}>
-					<Equipment kind={d.studied ? "kettlebell-cobalt" : "kettlebell-ghost"} size={44} />
-					<span className={`text-sm ${d.isToday ? "font-bold text-foreground" : "text-muted-foreground"}`}>{d.letter}</span>
+				<li key={d.day} className="min-w-0 flex-1 text-center" title={d.studied ? `${d.day}: studied` : d.day}>
+					<span aria-hidden="true" className={`block h-[30px] rounded-[7px] ${d.studied ? "bg-brand" : d.isToday ? "border-[1.5px] border-dashed border-now" : "bg-border"}`} />
+					<span className={`mt-1.5 block font-mono text-[11px] leading-4 ${d.isToday ? "text-foreground" : "text-muted-foreground"}`}>{d.letter}</span>
 					<span className="sr-only">{d.studied ? "studied" : "no study"}</span>
 				</li>
 			))}
@@ -117,16 +117,16 @@ function TrackRow({ track }: { track: TrackProgress }) {
 	const line = trackLine(track);
 	return (
 		<li data-testid="progress-track">
-			<Link href={track.href} className="flex min-h-12 items-center gap-3 rounded-2xl px-2 py-1.5 transition-colors hover:bg-accent">
-				<TrackGear id={summary.id} unit={track.unit} size={48} />
+			<Link href={track.href} className="flex min-h-12 items-center gap-3 rounded-[10px] px-2 py-1.5 transition-colors hover:bg-accent">
+				<TrackCover id={summary.id} variant="thumb" className="shrink-0" />
 				<span className="min-w-0 flex-1">
 					<span className="flex items-baseline justify-between gap-3">
 						<span className="truncate text-base font-medium">{summary.title}</span>
-						<span className="shrink-0 text-sm tabular-nums text-muted-foreground">
+						<span className="shrink-0 font-mono text-xs text-muted-foreground">
 							{summary.done} of {summary.total}
 						</span>
 					</span>
-					<ProgressBar value={pct} color={trackFill(summary.id)} label={`${summary.title}, ${summary.done} of ${summary.total}`} className="mt-1.5" />
+					<ProgressBar value={pct} label={`${summary.title}, ${summary.done} of ${summary.total}`} className="mt-1.5" />
 					{line ? <span className="mt-1 block text-sm text-muted-foreground">{line}</span> : null}
 				</span>
 			</Link>
@@ -205,9 +205,8 @@ export function ProgressBody({
 		<div className="space-y-8">
 			<Stage
 				title="Progress"
-				equipment={<Equipment kind="stopwatch" size={140} float />}
 				action={
-					<Button size="xl" onClick={onLog} data-testid="progress-log">
+					<Button variant="glass" size="xl" onClick={onLog} data-testid="progress-log">
 						<Plus />
 						Log learning
 					</Button>
@@ -281,7 +280,7 @@ export function ProgressBody({
 						<Link href="/notebook" data-testid="progress-open-notebook" className={`text-base max-md:inline-flex max-md:min-h-10 max-md:items-center ${quietLink}`}>
 							Open the notebook
 						</Link>
-						<div role="group" aria-label="Show in the timeline" className="inline-flex items-center gap-0.5 rounded-xl bg-secondary p-1">
+						<div role="group" aria-label="Show in the timeline" className="inline-flex items-center gap-0.5 rounded-[10px] bg-secondary p-1">
 							<button
 								type="button"
 								aria-pressed={!onlyTakeaways}
@@ -313,7 +312,7 @@ export function ProgressBody({
 					<div className="mt-5 space-y-7">
 						{timeline.map((d) => (
 							<div key={d.day} className="grid gap-x-8 gap-y-2.5 sm:grid-cols-[9.5rem_minmax(0,1fr)]">
-								<h3 className="text-lg font-semibold leading-8">{d.label}</h3>
+								<h3 className="text-lg font-medium leading-8">{d.label}</h3>
 								<ul className="divide-y divide-border">
 									{d.items.map((i) => (
 										<TimelineRow key={i.id} item={i} onEdit={onEdit} onDelete={onDelete} />
@@ -339,7 +338,7 @@ export function ProgressPage() {
 
 	if (progress.isPending) {
 		return (
-			<PageLoading title="Progress" label="Loading your progress" equipment={<Equipment kind="stopwatch" size={140} float />} />
+			<PageLoading title="Progress" label="Loading your progress" />
 		);
 	}
 	if (progress.isError || !progress.data) {

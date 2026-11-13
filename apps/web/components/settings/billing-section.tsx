@@ -58,7 +58,7 @@ function BillingBody({ b }: { b: BillingView }) {
 						<p className="mt-2 text-sm text-muted-foreground">Change your card, switch plan, download receipts or cancel.</p>
 					</div>
 				) : null}
-				{!b.stripeEnabled ? <p className="rounded-xl bg-secondary px-3.5 py-2.5 text-base text-muted-foreground">Payments are not switched on yet.</p> : null}
+				{!b.stripeEnabled ? <p className="rounded-[14px] bg-secondary px-3.5 py-2.5 text-base text-muted-foreground">Payments are not switched on yet.</p> : null}
 			</Panel>
 
 			<section aria-labelledby="plans-title" className="space-y-3">
@@ -85,10 +85,10 @@ function BillingBody({ b }: { b: BillingView }) {
 							return (
 								<article key={p.id} className={cn("flex flex-col rounded-2xl border bg-card p-5", here ? "border-primary" : "border-border")}>
 									<div className="flex items-center justify-between gap-2">
-										<h3 className="text-lg font-semibold">{p.name}</h3>
+										<h3 className="text-lg font-medium">{p.name}</h3>
 										{here ? <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-sm font-medium text-primary">Your plan</span> : p.recommended ? <span className="rounded-full bg-secondary px-2.5 py-0.5 text-sm text-muted-foreground">Most people</span> : null}
 									</div>
-									<p className="mt-2 text-2xl font-bold">{price.main}</p>
+									<p className="mt-2 font-mono text-2xl font-medium">{price.main}</p>
 									{price.note ? <p className="text-sm text-muted-foreground">{price.note}</p> : null}
 									<p className="mt-2 text-base text-muted-foreground">{p.sessions.charAt(0).toUpperCase() + p.sessions.slice(1)}.</p>
 									<ul className="mt-3 flex-1 space-y-1.5">

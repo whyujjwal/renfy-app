@@ -8,7 +8,7 @@ import { levelGroups, entryShelfLine, type ShelfFilter } from "@renfy/core/track
 import { trackColor, TRACK_COLOR_NAMES, type TrackColorName } from "@renfy/tokens";
 import { ShelfFilters } from "@/components/tracks/shelf-filters";
 import { cn } from "@/lib/cn";
-import { Button, Equipment, Input } from "@/components/ui";
+import { Button, Equipment, Input, TrackCover } from "@/components/ui";
 import type { EquipmentKind } from "@/components/ui";
 import { StartError } from "@/components/today/start-error";
 import { LENGTH_LINE, LEARNER_NAME_MAX, WORKOUT_MINUTES, shelfSizeParts, welcomeTitle } from "./words";
@@ -41,7 +41,7 @@ function Piece({ step, picked, pickedColor, minutes }: { step: WelcomeStep; pick
 		return (
 			<div data-testid="welcome-workout-pieces" className="flex items-end justify-center gap-2 sm:gap-4">
 				<Equipment kind="cards" size={104} className="max-sm:!size-20" />
-				<Equipment kind="book" size={164} float className="max-sm:!size-32" />
+				<Equipment kind="book" size={164} className="max-sm:!size-32" />
 				<Equipment kind="dumbbell" size={104} className="max-sm:!size-20" />
 			</div>
 		);
@@ -67,7 +67,7 @@ function Piece({ step, picked, pickedColor, minutes }: { step: WelcomeStep; pick
 }
 
 /** One curated track on the shelf: what it is, how hard, and what a learner needs first. */
-function ShelfCard({ entry, color, selected, onSelect }: { entry: LibraryEntry; color: TrackColorName; selected: boolean; onSelect: () => void }) {
+function ShelfCard({ entry, selected, onSelect }: { entry: LibraryEntry; selected: boolean; onSelect: () => void }) {
 	const size = shelfSizeParts(entry);
 	return (
 		<button
@@ -75,9 +75,9 @@ function ShelfCard({ entry, color, selected, onSelect }: { entry: LibraryEntry; 
 			aria-pressed={selected}
 			data-testid={`shelf-${entry.id}`}
 			onClick={onSelect}
-			className={cn("flex h-full min-h-24 w-full items-start gap-3 rounded-2xl border p-3.5 text-left transition-colors", selected ? "border-primary bg-brand-soft ring-2 ring-primary/30" : "border-border bg-card hover:bg-accent")}
+			className={cn("flex h-full min-h-24 w-full items-start gap-3 rounded-[14px] border p-3.5 text-left transition-colors", selected ? "border-primary bg-brand-soft ring-2 ring-primary/30" : "border-border bg-card hover:bg-accent")}
 		>
-			<Equipment kind={gearOf(entry, color)} size={52} />
+			<TrackCover id={entry.id} variant="thumb" className="shrink-0" />
 			<span className="min-w-0 flex-1">
 				<span className="block text-base font-medium leading-snug">{entry.title}</span>
 				{entryShelfLine(entry) ? <span className="mt-0.5 block text-sm font-medium text-primary">{entryShelfLine(entry)}</span> : null}
@@ -144,7 +144,7 @@ export function WelcomePanel(p: WelcomePanelProps) {
 		</div>
 	);
 	return (
-		<section data-testid="welcome" className="rf-stage flex min-h-[calc(100dvh-9rem)] flex-col">
+		<section data-testid="welcome" className="flex min-h-[calc(100dvh-9rem)] flex-col">
 			<div className="relative z-10 flex flex-1 flex-col p-5 sm:p-8 lg:p-12">
 				{step === 2 ? (
 					<>
@@ -172,7 +172,7 @@ export function WelcomePanel(p: WelcomePanelProps) {
 												<ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
 													{g.entries.map((e) => (
 														<li key={e.id} className="min-w-0">
-															<ShelfCard entry={e} color={trackColor(e.id)} selected={e.id === p.pickedId} onSelect={() => p.onPick(e.id)} />
+															<ShelfCard entry={e} selected={e.id === p.pickedId} onSelect={() => p.onPick(e.id)} />
 														</li>
 													))}
 												</ul>

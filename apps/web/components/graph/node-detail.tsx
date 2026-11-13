@@ -15,8 +15,8 @@ export function NodeDetail({ node, graph, onDelete, deleting, onClose }: { node:
 	return (
 		<Card className="space-y-4" data-testid="node-detail">
 			<div className="flex items-start justify-between gap-3">
-				<h2 className="font-display text-xl font-bold leading-tight">{node.name}</h2>
-				<button type="button" aria-label="Close" onClick={onClose} className="flex size-10 shrink-0 items-center justify-center rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground md:size-8">
+				<h2 className="font-display text-xl font-medium leading-tight">{node.name}</h2>
+				<button type="button" aria-label="Close" onClick={onClose} className="flex size-10 shrink-0 items-center justify-center rounded-[9px] text-muted-foreground hover:bg-accent hover:text-foreground md:size-8">
 					<X className="size-4" aria-hidden="true" />
 				</button>
 			</div>

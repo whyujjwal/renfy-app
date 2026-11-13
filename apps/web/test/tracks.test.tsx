@@ -160,6 +160,16 @@ describe("TracksBody", () => {
 		expect(screen.getByText("1 track, about 2 hours of study left.")).toBeTruthy();
 	});
 
+	it("puts one generated cover on each track card, and pink on only the most urgent due chip", () => {
+		render(<TracksBody {...base} active={[summary({ id: "a1", title: "Alpha", dueReviews: 1 }), summary({ id: "b2", title: "Beta", dueReviews: 4 }), summary({ id: "c3", title: "Gamma", dueReviews: 0 })]} archived={[]} library={[]} />);
+		const cards = within(screen.getByRole("list", { name: "Your tracks" })).getAllByRole("listitem");
+		expect(cards).toHaveLength(3);
+		for (const card of cards) expect(card.querySelectorAll(".rf-grain svg")).toHaveLength(1);
+		expect(document.querySelectorAll(".bg-now-soft")).toHaveLength(1);
+		expect(screen.getByText("4 reviews due").className).toContain("bg-now-soft");
+		expect(screen.getByText("1 review due").className).not.toContain("bg-now-soft");
+	});
+
 	it("adds a ready-made track and hides one the learner already has", () => {
 		const onAdd = vi.fn();
 		render(<TracksBody {...base} onAdd={onAdd} active={[summary({ id: `${LIBRARY_ID}-9x2z` })]} archived={[]} library={[entry, { ...entry, id: OTHER_LIBRARY_ID, title: "Algorithms" }]} />);
@@ -228,6 +238,15 @@ describe("TrackBody", () => {
 		const list = screen.getByRole("region", { name: "Due for review" });
 		fireEvent.click(within(list).getByRole("button", { name: "Start review" }));
 		expect(props.onReview).toHaveBeenCalledTimes(1);
+	});
+
+	it("marks only the first due review with the now chip", () => {
+		const view = buildCourseView(def, { version: 1, sections: { "1": { done: true, doneAt: "2026-10-01T08:00:00.000Z" }, "1.1": { done: true, doneAt: "2026-10-02T08:00:00.000Z" } } }, [], TODAY);
+		render(<TrackBody {...bodyProps({ view })} />);
+		const rows = within(screen.getByRole("region", { name: "Due for review" })).getAllByRole("listitem");
+		expect(rows.length).toBeGreaterThan(1);
+		expect(rows[0]!.querySelector(".bg-now-soft")).toBeTruthy();
+		for (const row of rows.slice(1)) expect(row.querySelector(".bg-now-soft")).toBeNull();
 	});
 
 	it("uses problem wording for a practice track", () => {

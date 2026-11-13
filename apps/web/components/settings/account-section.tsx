@@ -151,7 +151,7 @@ function LeavePanel({ email }: { email: string }) {
 				<p className="text-sm text-muted-foreground">{`Signed in as ${email}.`}</p>
 			</div>
 			<div className="border-t border-border pt-4">
-				<h3 className="text-lg font-semibold">Delete your account</h3>
+				<h3 className="text-lg font-medium">Delete your account</h3>
 				<p className="mt-1 text-base text-muted-foreground">This removes your tracks, takeaways, chats and profile for good. It cannot be undone. You can download everything first, under Your data.</p>
 				<Button variant="destructive" className="mt-3" onClick={() => { setTyped(""); setError(null); setOpen(true); }}>
 					Delete my account

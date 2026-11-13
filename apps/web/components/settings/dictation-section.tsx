@@ -10,7 +10,7 @@ import { errorText } from "./helpers";
 import { Panel, Status } from "./ui";
 
 const selectClass =
-	"h-11 w-full max-w-sm rounded-xl border border-input bg-card px-3 text-base text-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 max-md:text-[16px] md:h-10";
+	"h-11 w-full max-w-sm rounded-[9px] border border-input bg-card px-3 text-base text-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 max-md:text-[16px] md:h-10";
 
 /** Dictation: the learner's own speech key (open to everyone) and the language they speak. */
 export function DictationSection() {

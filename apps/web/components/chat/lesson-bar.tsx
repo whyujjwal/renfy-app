@@ -7,7 +7,7 @@ import { Check } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { endpointKey, useApi, useEndpoint } from "@renfy/client/react";
 import { streakSentence } from "@renfy/core/progress";
-import { Button, Chip, Equipment, Input } from "@/components/ui";
+import { Button, Chip, Input, Ticks, TrackCover } from "@/components/ui";
 import type { EquipmentKind } from "@/components/ui";
 import { SetCompleteDialog, type NextSetKind, type SetFacts } from "@/components/set-complete";
 import { describeStartError, StartError } from "@/components/today/start-error";
@@ -108,6 +108,7 @@ export function LessonBar({ chat, items, busy }: { chat: ChatView; items: Transc
 
 	const t = today.data;
 	const sets = t?.sets;
+	const setsDone = sets ? sets.sets.filter((x) => x.state === "done").length : 0;
 	const nextKey = sets?.current ?? null;
 	const next: NextSetKind | null = nextKey === "cooldown" ? "practise" : nextKey === "main" ? "learn" : null;
 	const counts = checkCounts(items);
@@ -146,7 +147,7 @@ export function LessonBar({ chat, items, busy }: { chat: ChatView; items: Transc
 	return (
 		<div className="sticky top-0 z-10 -mx-4 border-b border-border bg-background px-4 sm:-mx-6 sm:px-6">
 			<div className="mx-auto flex min-h-14 max-w-3xl flex-wrap items-center gap-x-3 gap-y-2 py-2">
-				<Equipment kind={gearFor(chat)} size={32} />
+				<TrackCover id={section.trackId} variant="thumb" className="shrink-0" />
 				<div className="min-w-0 flex-1 basis-36">
 					<div className="flex min-w-0 text-sm text-muted-foreground">
 						<Link href={`/tracks/${encodeURIComponent(section.trackId)}`} className="truncate hover:text-foreground hover:underline">
@@ -156,7 +157,12 @@ export function LessonBar({ chat, items, busy }: { chat: ChatView; items: Transc
 					</div>
 					<div className="truncate text-base font-medium">{section.title}</div>
 				</div>
-				{position ? <span className="hidden shrink-0 text-sm tabular-nums text-muted-foreground sm:inline">Set {position} of 3</span> : null}
+				{position ? (
+					<span className="flex shrink-0 items-center gap-2">
+						<Ticks total={3} done={setsDone} label={`Set ${position} of 3`} decorative />
+						<span className="hidden text-sm tabular-nums text-muted-foreground sm:inline">Set {position} of 3</span>
+					</span>
+				) : null}
 
 				{lesson && !section.done ? (
 					asking ? null : (

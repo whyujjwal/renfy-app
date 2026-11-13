@@ -85,7 +85,7 @@ export function GraphPage() {
 
 	if (q.isPending) {
 		return (
-			<PageLoading title="Knowledge graph" label="Loading your knowledge graph" equipment={<Equipment kind="molecule" size={112} float />} blocks={1} className="space-y-6" />
+			<PageLoading title="Knowledge graph" label="Loading your knowledge graph" blocks={1} className="space-y-6" />
 		);
 	}
 	if (q.isError || !data) {
@@ -108,7 +108,7 @@ export function GraphPage() {
 
 	return (
 		<div className="space-y-6">
-			<Stage title="Knowledge graph" equipment={<Equipment kind="molecule" size={112} float />} action={<Button onClick={() => setImporting(true)}>Add notes</Button>}>
+			<Stage title="Knowledge graph" action={<Button variant="glass" onClick={() => setImporting(true)}>Add notes</Button>}>
 				The ideas from your sessions and notes, and the arguments that join them. Only you can see this.
 			</Stage>
 
@@ -191,7 +191,7 @@ export function GraphPage() {
 					) : null}
 
 					{picked.size > 0 ? (
-						<div className="sticky bottom-3 z-10 mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-3 shadow-sm">
+						<div className="sticky bottom-3 z-10 mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-3">
 							<p role="status" className="px-1 text-base">
 								{plural(picked.size, "idea", "ideas")} picked
 							</p>
@@ -218,7 +218,7 @@ export function GraphPage() {
 
 			{data.sources.length > 0 ? (
 				<section aria-labelledby="sources-h" className="mx-auto w-full max-w-3xl space-y-3">
-					<h2 id="sources-h" className="font-display text-xl font-bold">
+					<h2 id="sources-h" className="font-display text-xl font-medium">
 						Notes you added
 					</h2>
 					<Card className="divide-y divide-border p-0">
@@ -228,7 +228,7 @@ export function GraphPage() {
 									<p className="truncate text-base font-medium">{s.title}</p>
 									<p className="text-sm text-muted-foreground">{plural(s.ideas, "idea", "ideas")}</p>
 								</div>
-								<button type="button" aria-label={`Remove ${s.title}`} title="Remove these notes" onClick={() => setDoomedSource({ id: s.id, title: s.title })} className="flex size-10 shrink-0 items-center justify-center rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground md:size-9">
+								<button type="button" aria-label={`Remove ${s.title}`} title="Remove these notes" onClick={() => setDoomedSource({ id: s.id, title: s.title })} className="flex size-10 shrink-0 items-center justify-center rounded-[9px] text-muted-foreground hover:bg-accent hover:text-foreground md:size-9">
 									<Trash2 className="size-4" aria-hidden="true" />
 								</button>
 							</div>

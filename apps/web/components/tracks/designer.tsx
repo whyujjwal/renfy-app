@@ -16,13 +16,13 @@ import { endpointKey, useEndpoint, useMutate } from "@renfy/client/react";
 import type { BudgetNotice as Notice } from "@renfy/core/budget";
 import type { DesignView } from "@renfy/core/contract";
 import type { CourseView } from "@renfy/core/course";
-import { BudgetNotice, Button, Card, Equipment, Field, Input, LinkButton, Spinner, Stage, Textarea } from "@/components/ui";
+import { BudgetNotice, Button, Card, Field, Input, LinkButton, Spinner, Stage, Textarea } from "@/components/ui";
 import { PageTitle } from "@/components/shell/top-bar";
 import { cn } from "@/lib/cn";
 import { HOURS, designBody, designUrl, formFromInput, formReady, messageOf, minutesText, noticeOf, phaseForDesign, safeUrl, timeLeft, type DesignForm, type DesignerPhase, EMPTY_FORM } from "./track-utils";
 
 const COLUMN = "mx-auto mt-9 max-w-2xl space-y-6";
-const sectionTitle = "font-display text-xl font-bold leading-tight";
+const sectionTitle = "font-display text-xl font-medium leading-tight tracking-[-0.015em]";
 
 function ErrorLine({ error }: { error: string | null }) {
 	return error ? (
@@ -35,7 +35,7 @@ function ErrorLine({ error }: { error: string | null }) {
 function FormView({ form, onForm, onStart, busy, error, notice }: { form: DesignForm; onForm: (patch: Partial<DesignForm>) => void; onStart: () => void; busy: boolean; error: string | null; notice: Notice | null }) {
 	return (
 		<>
-			<Stage title="Plan a track" equipment={<Equipment kind="pencil" size={112} float className="max-sm:size-20!" />}>
+			<Stage title="Plan a track">
 				Tell Renfy what you want to learn. It looks for the best free books, courses and videos, checks the links, and plans the track around your time.
 			</Stage>
 			<div className={COLUMN}>
@@ -97,7 +97,7 @@ function FormView({ form, onForm, onStart, busy, error, notice }: { form: Design
 function ReviseFormView({ title, form, onForm, onStart, busy, error, notice }: { title: string; form: DesignForm; onForm: (patch: Partial<DesignForm>) => void; onStart: () => void; busy: boolean; error: string | null; notice: Notice | null }) {
 	return (
 		<>
-			<Stage title="Change the plan" equipment={<Equipment kind="pencil" size={112} float className="max-sm:size-20!" />}>
+			<Stage title="Change the plan">
 				{title ? `Say what should be different in "${title}". ` : "Say what should be different. "}
 				Renfy keeps what works and updates the rest. Your progress on sections that stay is kept.
 			</Stage>
@@ -126,7 +126,7 @@ function WorkingView({ design, onCancel, busy, error }: { design: DesignView | n
 	const lines = (design?.activity ?? []).slice(-6);
 	return (
 		<>
-			<Stage title="Planning your track" equipment={<Equipment kind="stopwatch" size={112} float className="max-sm:size-20!" />}>
+			<Stage title="Planning your track">
 				This takes a few minutes. You can leave this page and come back. Renfy keeps working.
 			</Stage>
 			<div className={COLUMN}>
@@ -203,7 +203,7 @@ function PlanView({ plan, minutes, weeks, hours }: { plan: CourseView; minutes: 
 				<h2 className={sectionTitle}>The plan</h2>
 				{plan.chapters.map((unit) => (
 					<Card key={unit.chapter} className="overflow-hidden p-0">
-						<h3 className="font-display border-b border-border px-5 py-3 text-lg font-bold">
+						<h3 className="font-display border-b border-border px-5 py-3 text-lg font-medium">
 							Unit {unit.chapter}: {unit.title}
 						</h3>
 						<ul className="divide-y divide-border">
@@ -253,7 +253,7 @@ function ReviewView(p: ReviewViewProps) {
 	const accepted = design.status === "accepted";
 	return (
 		<>
-			<Stage title={revising ? "Your new plan is ready" : "Your track is ready"} equipment={<Equipment kind="book" size={112} float className="max-sm:size-20!" />}>
+			<Stage title={revising ? "Your new plan is ready" : "Your track is ready"}>
 				{plan.materials.some((m) => m.id === "sample")
 					? "This is a sample plan, made without research, so you can see how a track looks."
 					: "Check the plan. Every link was opened and checked while it was made."}
@@ -299,7 +299,7 @@ function ReviewView(p: ReviewViewProps) {
 
 function FailedView({ design, onStartOver, error }: { design: DesignView | null; onStartOver: () => void; error: string | null }) {
 	return (
-		<Stage title="That did not work" action={<Button size="xl" onClick={onStartOver}>Try again</Button>}>
+		<Stage title="That did not work" action={<Button variant="glass" size="xl" onClick={onStartOver}>Try again</Button>}>
 			<span role="alert">{error ?? design?.error ?? "Renfy could not build a plan for this. Try again."}</span>
 		</Stage>
 	);

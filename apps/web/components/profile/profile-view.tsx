@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { Pencil } from "lucide-react";
 import { useEndpoint } from "@renfy/client/react";
-import { Chip, EmptyState, Equipment, LinkButton, PageLoading, Stage } from "@/components/ui";
+import { Chip, EmptyState, LinkButton, PageLoading, Stage } from "@/components/ui";
 import { TopBarActions } from "@/components/shell/top-bar";
 import { dataFromView, headline, isEmptyProfile, sinceLine } from "./model";
 import { ProfileSections } from "./sections";
@@ -46,12 +46,11 @@ export function ProfileView() {
 			</TopBarActions>
 			<Stage
 				title={data.name || "Your profile"}
-				equipment={<Equipment kind="notebook" size={140} float />}
 				action={
 					<>
-						<LinkButton href="/settings/profile" variant="secondary">Edit profile</LinkButton>
+						<LinkButton href="/settings/profile" variant="glass">Edit profile</LinkButton>
 						{live ? (
-							<a href={page.data.url!} target="_blank" rel="noreferrer" className="text-base font-medium text-primary underline-offset-4 hover:underline">
+							<a href={page.data.url!} target="_blank" rel="noreferrer" className="text-base font-medium text-[var(--rf-on-glass)] underline underline-offset-4">
 								View your public page
 							</a>
 						) : null}

@@ -8,7 +8,7 @@ import { thresholdLabel } from "./logic";
 function Group({ title, children }: { title: string; children: ReactNode }) {
 	return (
 		<section className="space-y-4">
-			<h3 className="font-display text-lg font-bold">{title}</h3>
+			<h3 className="font-display text-lg font-medium">{title}</h3>
 			{children}
 		</section>
 	);
@@ -57,7 +57,7 @@ export function GraphSettingsForm({ settings, render, onSettings, onRender }: { 
 					<label htmlFor={sizeId} className="block text-base font-medium">
 						How much of a session to read at a time
 					</label>
-					<select id={sizeId} value={settings.extractionTokens} disabled={!settings.enabled} onChange={(e) => onSettings({ extractionTokens: Number(e.target.value) })} aria-describedby={`${sizeId}-h`} className="h-11 w-full rounded-xl border border-input bg-card px-3.5 text-base focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60 md:h-10">
+					<select id={sizeId} value={settings.extractionTokens} disabled={!settings.enabled} onChange={(e) => onSettings({ extractionTokens: Number(e.target.value) })} aria-describedby={`${sizeId}-h`} className="h-11 w-full rounded-[9px] border border-input bg-card px-3.5 text-base focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60 md:h-10">
 						{EXTRACTION_TOKEN_CHOICES.map((n) => (
 							<option key={n} value={n}>
 								{thresholdLabel(n)}

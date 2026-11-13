@@ -10,7 +10,7 @@ import { useApi, useEndpoint } from "@renfy/client/react";
 import type { CourseSectionView } from "@renfy/core/course";
 import { sectionLabel } from "@renfy/core/course";
 import { TopBarActions } from "@/components/shell";
-import { Button, Spinner, Stage } from "@/components/ui";
+import { Button, PageLoading, Stage } from "@/components/ui";
 import { useMe } from "@/lib/use-me";
 import { LogDialog } from "@/components/log-dialog";
 import { TodayBody } from "./today-body";
@@ -87,7 +87,7 @@ export function TodayPage() {
 				<Stage
 					title="Today could not load"
 					action={
-						<Button size="lg" onClick={() => void today.refetch()}>
+						<Button variant="glass" size="lg" onClick={() => void today.refetch()}>
 							Try again
 						</Button>
 					}
@@ -95,9 +95,7 @@ export function TodayPage() {
 					Check your connection, then try again. Nothing you have done is lost.
 				</Stage>
 			) : (
-				<div className="flex justify-center py-24" role="status" aria-label="Loading today">
-					<Spinner className="size-6" />
-				</div>
+				<PageLoading label="Loading today" />
 			)}
 			<SureAsk
 				open={sureFor !== null}
