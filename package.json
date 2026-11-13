@@ -12,6 +12,7 @@
 		"test": "turbo run test",
 		"typecheck": "turbo run typecheck",
 		"lint": "turbo run lint",
+		"check:glass": "node scripts/glass-contrast.mjs",
 		"db:generate": "pnpm --filter @renfy/db generate",
 		"db:migrate": "pnpm --filter @renfy/db migrate"
 	},
