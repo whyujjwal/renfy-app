@@ -74,8 +74,8 @@ function TrackTile({ track, urgent = false, busy, onRestore }: { track: CourseSu
 	}
 	return (
 		<li>
-			<Link href={href} className="block h-full rounded-[14px] transition-colors hover:[&>div]:bg-accent">
-				<TrackCardShell id={track.id}>
+			<Link href={href} className="group/card block h-full rounded-[14px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+				<TrackCardShell id={track.id} className="transition-colors group-hover/card:bg-accent">
 					{head}
 					<TileProgress track={track} urgent={urgent} />
 				</TrackCardShell>

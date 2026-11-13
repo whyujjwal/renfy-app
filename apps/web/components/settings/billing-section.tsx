@@ -58,7 +58,7 @@ function BillingBody({ b }: { b: BillingView }) {
 						<p className="mt-2 text-sm text-muted-foreground">Change your card, switch plan, download receipts or cancel.</p>
 					</div>
 				) : null}
-				{!b.stripeEnabled ? <p className="rounded-[10px] bg-secondary px-3.5 py-2.5 text-base text-muted-foreground">Payments are not switched on yet.</p> : null}
+				{!b.stripeEnabled ? <p className="rounded-[14px] bg-secondary px-3.5 py-2.5 text-base text-muted-foreground">Payments are not switched on yet.</p> : null}
 			</Panel>
 
 			<section aria-labelledby="plans-title" className="space-y-3">

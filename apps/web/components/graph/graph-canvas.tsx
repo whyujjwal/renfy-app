@@ -320,7 +320,7 @@ export function GraphCanvas({ graph, render, selectedId, picked, onSelect, onPla
 		redraw();
 	}
 
-	const button = "flex size-10 items-center justify-center rounded-[10px] border border-input bg-card text-foreground hover:bg-accent md:size-9";
+	const button = "flex size-10 items-center justify-center rounded-[9px] border border-input bg-card text-foreground hover:bg-accent md:size-9";
 	return (
 		<div ref={wrap} className="relative h-[34rem] overflow-hidden rounded-2xl border border-border bg-card" data-testid="graph-canvas">
 			<canvas
@@ -333,7 +333,7 @@ export function GraphCanvas({ graph, render, selectedId, picked, onSelect, onPla
 				onPointerUp={up}
 				onPointerCancel={up}
 				onKeyDown={keys}
-				className="size-full touch-none cursor-grab rounded-[14px] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary active:cursor-grabbing"
+				className="size-full touch-none cursor-grab rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary active:cursor-grabbing"
 				style={{ width: "100%", height: "100%" }}
 			/>
 			<div className="absolute bottom-3 right-3 flex flex-col gap-2">

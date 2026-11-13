@@ -8,7 +8,7 @@ import { answerDrill, drillCurrent, drillDone, drillSummary, startDrill, type Dr
 import { localDay, relativeDay } from "@renfy/core/study";
 import { Button, EmptyState, LinkButton, Markdown, ProgressBar, Spinner, Stage } from "@/components/ui";
 
-const keyCap = "inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-md border border-border bg-secondary px-1.5 font-mono text-xs text-muted-foreground";
+const keyCap = "inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-md border border-border bg-secondary px-1.5 text-[12px] font-medium text-muted-foreground";
 const panel = "mx-auto w-full max-w-2xl rounded-2xl border border-border bg-card";
 const panelTitle = "font-display text-2xl font-medium leading-tight tracking-[-0.015em] text-balance sm:text-[30px]";
 
@@ -91,7 +91,7 @@ function DrillCard({
 							</Button>
 							<Button size="xl" data-testid="recall-had" onClick={() => onAnswer("had")} className="sm:flex-1">
 								Had it
-								<span className="inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-md bg-white/20 font-mono px-1.5 text-sm font-medium" aria-hidden="true">
+								<span className="inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-md bg-white/20 px-1.5 text-[13px] font-medium" aria-hidden="true">
 									2
 								</span>
 							</Button>
@@ -105,7 +105,7 @@ function DrillCard({
 						<p className="text-lg text-muted-foreground">Think about it first, then check.</p>
 						<Button size="xl" className="mt-5 max-sm:w-full" data-testid="recall-show" onClick={onReveal} autoFocus>
 							{isCard ? "Show the answer" : "Show my takeaway"}
-							<span className="inline-flex h-[22px] items-center justify-center rounded-md bg-white/20 font-mono px-1.5 text-sm font-medium max-sm:hidden" aria-hidden="true">
+							<span className="inline-flex h-[22px] items-center justify-center rounded-md bg-white/20 px-1.5 text-[13px] font-medium max-sm:hidden" aria-hidden="true">
 								Space
 							</span>
 						</Button>

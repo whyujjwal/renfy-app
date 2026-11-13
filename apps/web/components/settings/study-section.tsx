@@ -46,7 +46,7 @@ export function StudySection({ me }: { me: Me }) {
 						value={s.focusTrackId ?? ""}
 						disabled={busy || tracks.isPending}
 						onChange={(e) => void save({ focusTrackId: e.target.value === "" ? null : e.target.value })}
-						className="h-11 w-full max-w-sm rounded-[10px] border border-input bg-card px-3 text-base text-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 max-md:text-[16px] md:h-10"
+						className="h-11 w-full max-w-sm rounded-[9px] border border-input bg-card px-3 text-base text-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 max-md:text-[16px] md:h-10"
 					>
 						<option value="">No focus track</option>
 						{active.map((t) => (

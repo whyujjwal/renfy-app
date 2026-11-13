@@ -82,78 +82,78 @@ export function SetCompleteView({ facts, takeaway, week, streak, next, titleId =
 	return (
 		<Glass field="hero" className="w-full">
 			<div className="flex min-h-dvh items-center justify-center px-4 py-10 sm:py-16">
-			<Frost className="w-full max-w-md p-2">
-				<div data-testid="set-complete" data-title={words.title}>
-					<SetPiece kind={pieceFor(facts.role, facts.problem)} />
-					<div className="space-y-5 px-4 pb-4 pt-5 text-center sm:px-5">
-						<div className="space-y-2">
-							<h2 id={titleId} data-testid="set-complete-title" className="font-display text-[30px] font-medium leading-[1.05] tracking-[-0.02em]">
-								{words.title}
-							</h2>
-							<p data-testid="set-complete-lead" className="text-lg">
-								{lead}
-							</p>
-							{rest.length > 0 || !ready ? (
-								<div data-testid="set-complete-later" className={cn(!ready && "min-h-5 max-sm:min-h-10")}>
-									{rest.length > 0 ? (
+				<Frost className="w-full max-w-md p-2">
+					<div data-testid="set-complete" data-title={words.title}>
+						<SetPiece kind={pieceFor(facts.role, facts.problem)} />
+						<div className="space-y-5 px-4 pb-4 pt-5 text-center sm:px-5">
+							<div className="space-y-2">
+								<h2 id={titleId} data-testid="set-complete-title" className="font-display text-[30px] font-medium leading-[1.05] tracking-[-0.02em]">
+									{words.title}
+								</h2>
+								<p data-testid="set-complete-lead" className="text-lg">
+									{lead}
+								</p>
+								{rest.length > 0 || !ready ? (
+									<div data-testid="set-complete-later" className={cn(!ready && "min-h-5 max-sm:min-h-10")}>
+										{rest.length > 0 ? (
+											<FadeIn>
+												<div className="space-y-2">
+													{rest.map((s) => (
+														<p key={s} data-testid="set-complete-more" className="text-lg">
+															{s}
+														</p>
+													))}
+												</div>
+											</FadeIn>
+										) : null}
+									</div>
+								) : null}
+							</div>
+							{takeaway ? (
+								<div data-testid="set-complete-takeaway" className="rounded-[14px] bg-[color-mix(in_srgb,var(--rf-on-glass)_15%,transparent)] px-4 py-3 text-left">
+									<p className="break-words text-lg leading-[1.5]">{takeaway.text}</p>
+									<div className="mt-2 flex items-start gap-2 text-sm leading-[18px]">
+										<Equipment kind={takeaway.gear} size={24} />
+										<span className="min-w-0 flex-1 break-words py-[3px]">
+											{takeaway.source}, {takeaway.trackTitle}
+										</span>
+										<span className="shrink-0 py-[3px] tabular-nums">{takeaway.day}</span>
+									</div>
+								</div>
+							) : null}
+							{week || !ready ? (
+								<div data-testid="set-complete-week" className={cn(!ready && "min-h-[90px]")}>
+									{week ? (
 										<FadeIn>
 											<div className="space-y-2">
-												{rest.map((s) => (
-													<p key={s} data-testid="set-complete-more" className="text-lg">
-														{s}
+												<WeekRow days={week} />
+												{streak ? (
+													<p data-testid="set-complete-streak" className="text-base">
+														{streak}
 													</p>
-												))}
+												) : null}
 											</div>
 										</FadeIn>
 									) : null}
 								</div>
 							) : null}
-						</div>
-						{takeaway ? (
-							<div data-testid="set-complete-takeaway" className="rounded-[14px] bg-[color-mix(in_srgb,var(--rf-on-glass)_15%,transparent)] px-4 py-3 text-left">
-								<p className="break-words text-lg leading-[1.5]">{takeaway.text}</p>
-								<div className="mt-2 flex items-start gap-2 text-sm leading-[18px]">
-									<Equipment kind={takeaway.gear} size={24} />
-									<span className="min-w-0 flex-1 break-words py-[3px]">
-										{takeaway.source}, {takeaway.trackTitle}
-									</span>
-									<span className="shrink-0 py-[3px] tabular-nums">{takeaway.day}</span>
+							{/* A next set the budget refused shows as the calm notice, anything else as one plain line. */}
+							{error || errorNotice ? (
+								<div className="text-left">
+									<StartError className="text-center text-base text-[var(--rf-on-glass)]" message={error ?? ""} notice={errorNotice} />
 								</div>
+							) : null}
+							<div className="flex flex-col gap-2">
+								<button ref={mainRef} type="button" className={buttonClass("glass", "xl")} data-testid="set-complete-main" disabled={busy} onClick={onMain}>
+									{busy ? "Starting" : buttons.main}
+								</button>
+								<Button variant="ghost" size="lg" className="text-[var(--rf-on-glass)] hover:bg-[color-mix(in_srgb,var(--rf-on-glass)_15%,transparent)] hover:text-[var(--rf-on-glass)] focus-visible:outline-[var(--rf-on-glass)]" data-testid="set-complete-stay" onClick={onStay}>
+									{buttons.stay}
+								</Button>
 							</div>
-						) : null}
-						{week || !ready ? (
-							<div data-testid="set-complete-week" className={cn(!ready && "min-h-[90px]")}>
-								{week ? (
-									<FadeIn>
-										<div className="space-y-2">
-											<WeekRow days={week} />
-											{streak ? (
-												<p data-testid="set-complete-streak" className="text-base">
-													{streak}
-												</p>
-											) : null}
-										</div>
-									</FadeIn>
-								) : null}
-							</div>
-						) : null}
-						{/* A next set the budget refused shows as the calm notice, anything else as one plain line. */}
-						{error || errorNotice ? (
-							<div className="text-left">
-								<StartError className="text-center text-base text-[var(--rf-on-glass)]" message={error ?? ""} notice={errorNotice} />
-							</div>
-						) : null}
-						<div className="flex flex-col gap-2">
-							<button ref={mainRef} type="button" className={buttonClass("glass", "xl")} data-testid="set-complete-main" disabled={busy} onClick={onMain}>
-								{busy ? "Starting" : buttons.main}
-							</button>
-							<Button variant="ghost" size="lg" className="text-[var(--rf-on-glass)] hover:bg-[color-mix(in_srgb,var(--rf-on-glass)_15%,transparent)] hover:text-[var(--rf-on-glass)] focus-visible:outline-[var(--rf-on-glass)]" data-testid="set-complete-stay" onClick={onStay}>
-								{buttons.stay}
-							</Button>
 						</div>
 					</div>
-				</div>
-			</Frost>
+				</Frost>
 			</div>
 		</Glass>
 	);
@@ -217,7 +217,7 @@ export function SetCompleteDialog(props: Omit<SetCompleteProps, "titleId" | "mai
 
 	if (!mounted) return null;
 	return createPortal(
-		<div className="fixed inset-0 z-50 flex overflow-y-auto overscroll-contain bg-[#062c40]">
+		<div className="fixed inset-0 z-50 flex overflow-y-auto overscroll-contain bg-primary">
 			{/* The glass fills the window and scrolls with it when the panel is taller; a press outside the frosted panel closes it. */}
 			<div ref={panel} role="dialog" aria-modal="true" aria-labelledby="set-complete-title" data-testid="set-complete-dialog" className="flex w-full" onMouseDown={(e) => !(e.target as HTMLElement).closest(".rf-frost") && onClose()}>
 				<SetCompleteView {...view} mainRef={main} onStay={onClose} />

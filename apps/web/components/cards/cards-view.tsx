@@ -107,7 +107,7 @@ export function MakeCards({
 							id={`${id}-s`}
 							value={chatId}
 							onChange={(e) => setChatId(e.target.value)}
-							className="h-11 w-full rounded-[10px] border border-input bg-card px-3.5 text-base focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 max-md:text-[16px] md:h-10"
+							className="h-11 w-full rounded-[9px] border border-input bg-card px-3.5 text-base focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 max-md:text-[16px] md:h-10"
 						>
 							<option value="">None, I will paste text</option>
 							{sessions.map((s) => (
@@ -145,7 +145,7 @@ export function MakeCards({
 						<ul className="space-y-2">
 							{proposals.map((c, i) => (
 								<li key={`${i}-${c.front}`}>
-									<label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-[10px] border border-input bg-card px-3.5 py-2.5 has-[:checked]:border-primary has-[:checked]:bg-brand-soft">
+									<label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-[9px] border border-input bg-card px-3.5 py-2.5 has-[:checked]:border-primary has-[:checked]:bg-brand-soft">
 										<input
 											type="checkbox"
 											checked={!skipped.has(i)}
@@ -189,10 +189,10 @@ function CardRow({ card, today, urgent, onEdit, onDelete }: { card: FlashcardVie
 				</p>
 			</div>
 			<div className="flex shrink-0 gap-1">
-				<button type="button" onClick={onEdit} aria-label={`Edit the card: ${card.front}`} title="Edit" className="flex size-10 items-center justify-center rounded-[10px] text-muted-foreground hover:bg-accent hover:text-foreground">
+				<button type="button" onClick={onEdit} aria-label={`Edit the card: ${card.front}`} title="Edit" className="flex size-10 items-center justify-center rounded-[9px] text-muted-foreground hover:bg-accent hover:text-foreground">
 					<Pencil className="size-[18px]" aria-hidden="true" />
 				</button>
-				<button type="button" onClick={onDelete} aria-label={`Delete the card: ${card.front}`} title="Delete" className="flex size-10 items-center justify-center rounded-[10px] text-muted-foreground hover:bg-accent hover:text-destructive">
+				<button type="button" onClick={onDelete} aria-label={`Delete the card: ${card.front}`} title="Delete" className="flex size-10 items-center justify-center rounded-[9px] text-muted-foreground hover:bg-accent hover:text-destructive">
 					<Trash2 className="size-[18px]" aria-hidden="true" />
 				</button>
 			</div>

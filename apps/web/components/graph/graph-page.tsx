@@ -228,7 +228,7 @@ export function GraphPage() {
 									<p className="truncate text-base font-medium">{s.title}</p>
 									<p className="text-sm text-muted-foreground">{plural(s.ideas, "idea", "ideas")}</p>
 								</div>
-								<button type="button" aria-label={`Remove ${s.title}`} title="Remove these notes" onClick={() => setDoomedSource({ id: s.id, title: s.title })} className="flex size-10 shrink-0 items-center justify-center rounded-[10px] text-muted-foreground hover:bg-accent hover:text-foreground md:size-9">
+								<button type="button" aria-label={`Remove ${s.title}`} title="Remove these notes" onClick={() => setDoomedSource({ id: s.id, title: s.title })} className="flex size-10 shrink-0 items-center justify-center rounded-[9px] text-muted-foreground hover:bg-accent hover:text-foreground md:size-9">
 									<Trash2 className="size-4" aria-hidden="true" />
 								</button>
 							</div>

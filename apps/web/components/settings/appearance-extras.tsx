@@ -76,7 +76,7 @@ function Choice({ label, on, onPick, disabled, className }: { label: string; on:
 function ColorRow({ id, label, hint, value, fallback, clearLabel, disabled, onChange }: { id: string; label: string; hint: string; value: string | null; fallback: string; clearLabel: string; disabled: boolean; onChange: (v: string | null) => void }) {
 	return (
 		<div className="flex flex-wrap items-center gap-3">
-			<input id={id} type="color" aria-label={label} value={value ?? fallback} disabled={disabled} onChange={(e) => onChange(e.target.value)} className="size-10 shrink-0 cursor-pointer rounded-[10px] border border-input bg-card p-1" />
+			<input id={id} type="color" aria-label={label} value={value ?? fallback} disabled={disabled} onChange={(e) => onChange(e.target.value)} className="size-10 shrink-0 cursor-pointer rounded-[9px] border border-input bg-card p-1" />
 			<div className="min-w-0 flex-1">
 				<label htmlFor={id} className="block text-base font-medium">
 					{label}
@@ -138,7 +138,7 @@ export function AppearanceExtras() {
 					) : null}
 				</div>
 				<div className="flex flex-wrap items-center gap-2">
-					<label className="inline-flex min-h-10 cursor-pointer items-center rounded-[10px] border border-input bg-card px-4 text-base font-medium hover:bg-accent has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary md:min-h-9">
+					<label className="inline-flex min-h-10 cursor-pointer items-center rounded-[9px] border border-input bg-card px-4 text-base font-medium hover:bg-accent has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary md:min-h-9">
 						Import a theme file
 						<input type="file" accept="application/json,.json" aria-label="Import a theme file" onChange={(e) => void onFile(e)} className="sr-only" />
 					</label>
@@ -182,7 +182,7 @@ export function AppearanceExtras() {
 							}}
 							className="h-10 w-full max-w-xs accent-[var(--rf-primary)]"
 						/>
-						<span className="w-12 font-mono text-sm">{size ?? a.readingSize} px</span>
+						<span className="w-12 font-mono text-[13px]">{size ?? a.readingSize} px</span>
 					</div>
 				</div>
 				<div>
@@ -195,7 +195,7 @@ export function AppearanceExtras() {
 						))}
 					</div>
 				</div>
-				<div className="rf-prose max-w-prose rounded-[10px] border border-border bg-background p-4" aria-label="Preview of lesson text">
+				<div className="rf-prose max-w-prose rounded-[14px] border border-border bg-background p-4" aria-label="Preview of lesson text">
 					<h3>How a lesson reads</h3>
 					<p>
 						A <strong>bold idea</strong> and an <em>emphasised one</em>, with <code>some code</code> beside them.

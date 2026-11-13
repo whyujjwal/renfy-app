@@ -392,7 +392,6 @@ export function TrackBody({ view, today, busyId, error, notice, takeawayId, take
 							<Chip>Archived</Chip>
 						</p>
 					) : null}
-					<div>
 					{asked ? (
 						<>
 							<p className="flex items-center gap-1.5 text-base font-medium text-success">
@@ -456,8 +455,7 @@ export function TrackBody({ view, today, busyId, error, notice, takeawayId, take
 					) : (
 						<h2 className="text-2xl leading-tight">{practice ? "You have solved every problem." : "You have finished the track."}</h2>
 					)}
-				{notice ? <BudgetNotice notice={notice} className="mt-4 max-w-xl" /> : error ? <p role="alert" className="mt-4 text-base text-destructive">{error}</p> : null}
-					</div>
+					{notice ? <BudgetNotice notice={notice} className="mt-4 max-w-xl" /> : error ? <p role="alert" className="mt-4 text-base text-destructive">{error}</p> : null}
 				</div>
 			</section>
 

@@ -186,7 +186,10 @@ describe("ChatView", () => {
 			}),
 			script: (_i, emit) => emit({ type: "done", agent: "teacher", pending: null }),
 		});
-		const ticks = await screen.findByRole("img", { name: "Set 2 of 3" });
+		const label = await screen.findByText("Set 2 of 3");
+		expect(screen.queryByRole("img", { name: "Set 2 of 3" })).toBeNull();
+		const ticks = label.parentElement!.querySelector('span[aria-hidden="true"]') as HTMLElement;
+		expect(ticks.getAttribute("role")).toBeNull();
 		expect(ticks.querySelectorAll("i").length).toBe(3);
 		expect(ticks.querySelectorAll("i.bg-brand").length).toBe(1);
 		expect(screen.getByRole("button", { name: /Finish/ })).toBeTruthy();
