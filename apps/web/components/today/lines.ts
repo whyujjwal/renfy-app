@@ -2,6 +2,8 @@ import { trackColor, type TrackColorName } from "@renfy/tokens";
 import type { CourseSectionView, CourseSummary } from "@renfy/core/course";
 import { agoLabel } from "@renfy/core/sessions";
 import type { StreakSummary } from "@renfy/core/study";
+import type { SetKey, TodaySet } from "@renfy/core/today-sets";
+import type { Workout } from "@renfy/core/workout";
 import type { EquipmentKind } from "@/components/ui/equipment";
 
 /** "about 45 minutes", "about 2 hours". */
@@ -44,6 +46,22 @@ export function workoutLine(minutes: number): string {
 	if (minutes === 0) return "Nothing planned yet.";
 	const text = readingLeft(minutes);
 	return `${text[0]!.toUpperCase()}${text.slice(1)} today.`;
+}
+
+/** Each set's planned minutes today; 0 for a set with nothing in it. */
+export function setMinutes(workout: Pick<Workout, "warmup" | "main" | "cooldown">): Record<SetKey, number> {
+	return { warmup: workout.warmup.minutes, main: workout.main?.minutes ?? 0, cooldown: workout.cooldown?.minutes ?? 0 };
+}
+
+/**
+ * The day's planned minutes, and the planned minutes of the sets already done today. It is not
+ * time spent: a set counts in full once it is done.
+ */
+export function plannedMinutes(workout: Pick<Workout, "warmup" | "main" | "cooldown">, sets: readonly Pick<TodaySet, "key" | "state">[]): { done: number; total: number } {
+	const each = setMinutes(workout);
+	const total = each.warmup + each.main + each.cooldown;
+	const done = sets.filter((s) => s.state === "done").reduce((sum, s) => sum + each[s.key], 0);
+	return { done, total };
 }
 
 /** "just now", "5m ago", "3h ago", "2d ago", "1w ago", "2mo ago": how long ago a session was. */

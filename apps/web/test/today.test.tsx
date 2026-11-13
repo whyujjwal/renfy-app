@@ -97,7 +97,7 @@ describe("TodayBody", () => {
 		render(<TodayBody view={view} {...handlers} onStart={onStart} />);
 		expect(screen.getByRole("heading", { name: /Today.s workout/ })).toBeTruthy();
 		expect(screen.getByTestId("rack-warmup")).toBeTruthy();
-		expect(screen.getByTestId("rack-main").getAttribute("aria-pressed")).toBe("true");
+		expect(screen.getByTestId("rack-main").getAttribute("aria-expanded")).toBe("true");
 		fireEvent.click(screen.getByRole("button", { name: /Start lesson/ }));
 		expect(onStart).toHaveBeenCalledWith("demo", expect.objectContaining({ id: view.workout.main!.section.id }));
 	});
