@@ -85,20 +85,6 @@
 	}
 }
 
-/* The hero: one per page. Title, sentence, one main action, a piece of equipment. */
-.rf-stage {
-	position: relative;
-	overflow: hidden;
-	border-radius: 28px;
-	border: 1px solid var(--rf-stage-line);
-	background: var(--rf-stage);
-}
-@media (max-width: 640px) {
-	.rf-stage {
-		border-radius: 24px;
-	}
-}
-
 @keyframes rf-float {
 	0%,
 	100% {

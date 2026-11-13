@@ -151,12 +151,13 @@ function chatView(over: Partial<ChatView> = {}): ChatView {
 	};
 }
 
-function mount(opts: { chat: () => ChatView; script?: (input: unknown, emit: (e: TutorStreamEvent) => void) => void }) {
+function mount(opts: { today?: () => unknown; chat: () => ChatView; script?: (input: unknown, emit: (e: TutorStreamEvent) => void) => void }) {
 	const streamTurn = vi.fn(async (_id: string, input: unknown, onEvent: (e: TutorStreamEvent) => void) => {
 		opts.script?.(input, onEvent);
 	});
 	const call = vi.fn(async (name: string) => {
 		if (name === "chat") return opts.chat();
+		if (name === "today" && opts.today) return opts.today();
 		throw new Error(`unexpected ${name}`);
 	});
 	const client = { call, streamTurn, options: {} } as unknown as ApiClient;
@@ -174,6 +175,23 @@ function mount(opts: { chat: () => ChatView; script?: (input: unknown, emit: (e:
 }
 
 describe("ChatView", () => {
+	it("counts the day's sets as ticks in the session header", async () => {
+		const piece = { courseId: "t1", section: { id: "s1" } };
+		mount({
+			chat: () => chatView({ purpose: "lesson", section: { trackId: "t1", trackTitle: "Linear algebra", key: "s1", title: "Vectors", kind: "lesson", done: false } }),
+			today: () => ({
+				today: "2026-11-12",
+				workout: { warmup: { items: [], minutes: 0, done: true }, main: piece, cooldown: null },
+				sets: { current: "main", allDone: false, sets: [{ key: "warmup", state: "done" }, { key: "main", state: "now" }, { key: "cooldown", state: "next" }] },
+			}),
+			script: (_i, emit) => emit({ type: "done", agent: "teacher", pending: null }),
+		});
+		const ticks = await screen.findByRole("img", { name: "Set 2 of 3" });
+		expect(ticks.querySelectorAll("i").length).toBe(3);
+		expect(ticks.querySelectorAll("i.bg-brand").length).toBe(1);
+		expect(screen.getByRole("button", { name: /Finish/ })).toBeTruthy();
+	});
+
 	it("opens an empty chat by asking the tutor to start", async () => {
 		const { streamTurn } = mount({
 			chat: () => chatView(),

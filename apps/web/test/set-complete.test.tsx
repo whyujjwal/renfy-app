@@ -70,6 +70,22 @@ describe("SetCompleteView", () => {
 		expect(onStay).toHaveBeenCalledTimes(1);
 	});
 
+	it("sits on ribbed glass inside a frosted panel, with a white pill for the next set", () => {
+		const { container } = render(<SetCompleteView facts={lesson} week={week} streak={null} next="practise" />);
+		expect(container.querySelector(".rf-glass")).toBeTruthy();
+		expect(container.querySelector(".rf-glass .rf-frost [data-testid='set-complete-title']")).toBeTruthy();
+		expect(container.querySelector(".rf-stage")).toBeNull();
+		expect(screen.getByTestId("set-complete-main").className).toContain("bg-white");
+	});
+
+	it("marks studied days and today in the week without kettlebells", () => {
+		render(<SetCompleteView facts={lesson} week={week} streak={null} next={null} />);
+		const days = screen.getByTestId("week-row").querySelectorAll("li");
+		expect(screen.getByTestId("week-row").querySelectorAll("[data-studied]").length).toBe(1);
+		expect(days[6]!.hasAttribute("data-today")).toBe(true);
+		expect(screen.getByTestId("week-row").querySelector("svg, img")).toBeNull();
+	});
+
 	it("holds space for the numbers while they load", () => {
 		render(<SetCompleteView facts={lesson} week={null} streak={null} next={null} ready={false} />);
 		expect(screen.getByTestId("set-complete-later")).toBeTruthy();
