@@ -178,9 +178,33 @@ describe("the sidebar", () => {
 		expect(within(dialog).getByText("Or study something else")).toBeTruthy();
 		expect(within(dialog).getByText(/A free session goes under Free study/)).toBeTruthy();
 		expect(within(dialog).getByLabelText("What do you want to work on?")).toBeTruthy();
+		// Once the track has loaded, its first button takes focus.
+		await waitFor(() => expect(document.activeElement).toBe(learn));
+		// Long section titles wrap inside the dialog instead of running past it on a phone.
+		expect(learn.className).toContain("whitespace-normal");
+		expect(learn.className).not.toContain("whitespace-nowrap");
 		fireEvent.click(learn);
 		await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/chat/new-1"));
 		expect(client.call).toHaveBeenCalledWith("startChat", expect.objectContaining({ body: { purpose: "lesson", trackId: "os", sectionKey: "1.1" } }));
+		// The dialog closes as the session opens.
+		expect(screen.queryByRole("dialog", { name: "New session" })).toBeNull();
+	});
+
+	it("closes New session when it continues a lesson already open on the track's next section", async () => {
+		nav.pathname = "/tracks/os";
+		const started = { ...osView, next: { ...osView.next, sessions: [{ id: "lesson-9", title: "OS 1.1: Processes", updatedAt: "2026-11-11T11:00:00Z" }] } };
+		renderWithApi(
+			<ScopeProvider>
+				<Sidebar name="Maya" open={false} onClose={() => {}} />
+			</ScopeProvider>,
+			(name) => (name === "chats" ? rows : name === "tracks" ? tracks : name === "track" ? started : {}),
+		);
+		await within(menu()).findByRole("link", { name: /OS 1.1: Processes/ });
+		fireEvent.click(within(menu()).getByRole("button", { name: "New session" }));
+		const dialog = await screen.findByRole("dialog", { name: "New session" });
+		fireEvent.click(await within(dialog).findByRole("button", { name: "Continue learning Processes" }));
+		expect(nav.push).toHaveBeenCalledWith("/chat/lesson-9");
+		expect(screen.queryByRole("dialog", { name: "New session" })).toBeNull();
 	});
 
 	it("starts a practice session on the track's next section from New session", async () => {
@@ -191,7 +215,8 @@ describe("the sidebar", () => {
 		const dialog = await screen.findByRole("dialog", { name: "New session" });
 		fireEvent.click(await within(dialog).findByRole("button", { name: "Practice Processes" }));
 		await waitFor(() => expect(client.call).toHaveBeenCalledWith("startChat", expect.objectContaining({ body: { purpose: "workout", trackId: "os", sectionKey: "1.1" } })));
-		expect(nav.push).toHaveBeenCalledWith("/chat/new-1");
+		await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/chat/new-1"));
+		expect(screen.queryByRole("dialog", { name: "New session" })).toBeNull();
 	});
 
 	it("opens one form for the new-session shortcut, though the sidebar is drawn twice", async () => {

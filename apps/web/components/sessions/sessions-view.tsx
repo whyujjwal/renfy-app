@@ -332,15 +332,38 @@ export function scopeEmptyLine(scope: Scope): string | undefined {
 	return undefined;
 }
 
+/** The track buttons carry a section's title, so they wrap onto more lines instead of running past a phone's dialog. */
+const trackButton = "h-auto min-h-11 max-md:h-auto justify-start whitespace-normal py-2 text-left leading-snug";
+
 /**
  * In a track, New session first offers the track's next section: Learn (or Continue learning) and
- * Practice (or Continue practice), started the way the track's Curriculum starts them.
+ * Practice (or Continue practice), started the way the track's Curriculum starts them. `onStarted`
+ * closes the dialog as the session opens.
  */
-function TrackNext({ trackId, trackTitle, open, onFailure }: { trackId: string; trackTitle: string | null; open: boolean; onFailure: (f: StartFailure | null) => void }) {
+function TrackNext({
+	trackId,
+	trackTitle,
+	open,
+	onFailure,
+	onStarted,
+}: {
+	trackId: string;
+	trackTitle: string | null;
+	open: boolean;
+	onFailure: (f: StartFailure | null) => void;
+	onStarted: () => void;
+}) {
 	const api = useApi();
 	const router = useRouter();
 	const track = useEndpoint("track", { params: { id: trackId } }, { enabled: open });
 	const [busy, setBusy] = useState<string | null>(null);
+	const box = useRef<HTMLElement>(null);
+	const loaded = track.data !== undefined;
+
+	// The dialog picks its focus when it opens, usually before the track has loaded: once it has, the first track button takes focus.
+	useEffect(() => {
+		if (open && loaded) box.current?.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+	}, [open, loaded]);
 
 	if (track.isPending) {
 		return (
@@ -356,7 +379,11 @@ function TrackNext({ trackId, trackTitle, open, onFailure }: { trackId: string; 
 	if (!next) return <p className="text-base text-muted-foreground">{view.available && view.total > 0 ? `You have finished ${name}.` : `${name} has nothing to study yet.`}</p>;
 
 	const problem = next.kind === "problem";
-	const go = (chatId: string) => router.push(`/chat/${encodeURIComponent(chatId)}`);
+	const go = (chatId: string) => {
+		onStarted();
+		setBusy(null);
+		router.push(`/chat/${encodeURIComponent(chatId)}`);
+	};
 	const launch = async (s: CourseSectionView, purpose: "lesson" | "workout") => {
 		const key = `${purpose}:${s.id}`;
 		setBusy(key);
@@ -371,26 +398,26 @@ function TrackNext({ trackId, trackTitle, open, onFailure }: { trackId: string; 
 	};
 	const learnWord = problem ? "Solve" : "Learn";
 	return (
-		<section aria-label={`Next in ${name}`} className="space-y-3">
+		<section ref={box} aria-label={`Next in ${name}`} className="space-y-3">
 			<p className="text-base text-muted-foreground">
 				Next in <span className="font-medium text-foreground">{name}</span>
 			</p>
 			<div className="flex flex-col gap-2">
 				{next.sessions.length > 0 ? (
-					<Button size="lg" className="justify-start" data-autofocus onClick={() => go(next.sessions[0]!.id)}>
+					<Button size="lg" className={trackButton} data-autofocus onClick={() => go(next.sessions[0]!.id)}>
 						{problem ? "Continue" : "Continue learning"} {next.title}
 					</Button>
 				) : (
-					<Button size="lg" className="justify-start" data-autofocus disabled={busy !== null} onClick={() => void launch(next, "lesson")}>
+					<Button size="lg" className={trackButton} data-autofocus disabled={busy !== null} onClick={() => void launch(next, "lesson")}>
 						{busy === `lesson:${next.id}` ? "Starting" : `${learnWord} ${next.title}`}
 					</Button>
 				)}
 				{problem ? null : next.practiceSessions.length > 0 ? (
-					<Button size="lg" variant="secondary" className="justify-start" onClick={() => go(next.practiceSessions[0]!.id)}>
+					<Button size="lg" variant="secondary" className={trackButton} onClick={() => go(next.practiceSessions[0]!.id)}>
 						Continue practice {next.title}
 					</Button>
 				) : (
-					<Button size="lg" variant="secondary" className="justify-start" disabled={busy !== null} onClick={() => void launch(next, "workout")}>
+					<Button size="lg" variant="secondary" className={trackButton} disabled={busy !== null} onClick={() => void launch(next, "workout")}>
 						{busy === `workout:${next.id}` ? "Starting" : `Practice ${next.title}`}
 					</Button>
 				)}
@@ -469,7 +496,7 @@ export function SessionsPanel({
 	// The sidebar is drawn twice (the menu and the phone drawer). A closed drawer is inert, so its copy leaves the shortcut to the other.
 	const marker = useRef<HTMLSpanElement>(null);
 
-	// The shortcuts (and Search or jump to) ask this block to open its form or focus its search box.
+	// The keyboard shortcuts and the quick search ask this block to open its form or focus its search box.
 	useEffect(() => {
 		const openNew = () => {
 			if (marker.current?.closest("[inert]")) return;
@@ -508,7 +535,7 @@ export function SessionsPanel({
 			<Dialog open={creating} onClose={() => setCreating(false)} title="New session">
 				{scope.kind === "track" ? (
 					<div className="mt-4 space-y-5">
-						<TrackNext trackId={scope.id} trackTitle={trackTitle} open={creating} onFailure={setTrackError} />
+						<TrackNext trackId={scope.id} trackTitle={trackTitle} open={creating} onFailure={setTrackError} onStarted={() => setCreating(false)} />
 						{trackError ? <StartError message={trackError.message} notice={trackError.notice} /> : null}
 						<div className="space-y-3 border-t border-border pt-4">
 							<div>
