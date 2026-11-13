@@ -20,6 +20,18 @@ function block(selector: string): Record<string, string> {
 }
 
 type Mode = typeof colors.light;
+
+/** A `#rrggbb` or `rgb(r g b / a)` colour as an opaque hex, composited over an opaque `over`. */
+function composite(value: string, over: string): string {
+	const m = /^rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)$/.exec(value);
+	if (!m) return value;
+	const a = Number(m[4]);
+	const hex = [1, 2, 3].map((i, k) => {
+		const under = Number.parseInt(over.slice(1 + k * 2, 3 + k * 2), 16);
+		return Math.round(Number(m[i]) * a + under * (1 - a)).toString(16).padStart(2, "0");
+	});
+	return `#${hex.join("")}`;
+}
 /** Each colour token as the CSS declares it, keyed by its TS name. */
 function expected(mode: Mode): Record<string, string> {
 	const out: Record<string, string> = {};
@@ -60,6 +72,12 @@ for (const mode of ["light", "dark"] as const) {
 	test(`${mode}: text on a button reads, also when hovered`, () => {
 		assert.ok(contrast(c.primaryForeground, c.primary) >= 4.5);
 		assert.ok(contrast(c.primaryForeground, c.primaryEdge) >= 4.5);
+	});
+	test(`${mode}: selected-state text reads on the soft brand fill and the accent`, () => {
+		const soft = composite(c.brandSoft, c.card);
+		for (const fg of ["primary", "mutedForeground", "foreground"] as const)
+			assert.ok(contrast(c[fg], soft) >= 4.5, `${fg} on brandSoft: ${contrast(c[fg], soft).toFixed(2)}`);
+		assert.ok(contrast(c.primary, c.accent) >= 4.5, `primary on accent: ${contrast(c.primary, c.accent).toFixed(2)}`);
 	});
 	test(`${mode}: control edges can be seen`, () => {
 		assert.ok(contrast(c.input, c.background) >= 3);

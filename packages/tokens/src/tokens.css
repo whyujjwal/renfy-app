@@ -7,12 +7,12 @@
 	--rf-muted-foreground: #547080;
 	--rf-border: #dbe9f0;
 	--rf-secondary: #f2f9fc;
-	--rf-accent: #e6f3f9;
+	--rf-accent: #eaf5fa;
 	--rf-primary: #0477a2;
 	--rf-primary-edge: #036a91;
 	--rf-primary-foreground: #ffffff;
 	--rf-brand: #0593c6;
-	--rf-brand-soft: #d9f0f9;
+	--rf-brand-soft: #e6f5fb;
 	--rf-now: #d83995;
 	--rf-now-deep: #b32478;
 	--rf-now-soft: #fce6f2;
@@ -49,7 +49,7 @@
 	--rf-primary-edge: #55c2ea;
 	--rf-primary-foreground: #041722;
 	--rf-brand: #2aaee0;
-	--rf-brand-soft: rgb(5 147 198 / 0.18);
+	--rf-brand-soft: rgb(5 147 198 / 0.15);
 	--rf-now: #f26bb5;
 	--rf-now-deep: #f79ccb;
 	--rf-now-soft: rgb(216 57 149 / 0.2);
@@ -86,7 +86,7 @@
 		--rf-primary-edge: #55c2ea;
 		--rf-primary-foreground: #041722;
 		--rf-brand: #2aaee0;
-		--rf-brand-soft: rgb(5 147 198 / 0.18);
+		--rf-brand-soft: rgb(5 147 198 / 0.15);
 		--rf-now: #f26bb5;
 		--rf-now-deep: #f79ccb;
 		--rf-now-soft: rgb(216 57 149 / 0.2);
