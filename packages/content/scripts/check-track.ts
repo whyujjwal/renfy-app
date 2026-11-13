@@ -47,7 +47,9 @@ export function catalogueProblems(t: CourseDefinition): TrackProblem[] {
 		if (!s.chapterTitle) bad(`section ${s.id}`, "has no chapter title");
 		if (!(typeof s.minutes === "number" && s.minutes > 0) && !(s.words > 0)) bad(`section ${s.id}`, "has no time: give minutes, or words to work it out from");
 		if (typeof s.minutes === "number" && s.minutes > 240) bad(`section ${s.id}`, "is over four hours: split it");
-		if (!/^\d+\.\d+$/.test(s.id)) bad(`section ${s.id}`, 'ids look like "3.2": chapter, then place in the chapter');
+		// A chapter's opening section has just the chapter number for an id: "2".
+		const opening = s.isIntro === true && /^\d+$/.test(s.id);
+		if (!opening && !/^\d+\.\d+$/.test(s.id)) bad(`section ${s.id}`, 'ids look like "3.2": chapter, then place in the chapter (a chapter\'s opening section is just "3")');
 		else if (Number(s.id.split(".")[0]) !== s.chapter) bad(`section ${s.id}`, `its id says chapter ${s.id.split(".")[0]} but its chapter is ${s.chapter}`);
 		if (s.chapter < lastChapter) bad(`section ${s.id}`, "chapters go in order");
 		lastChapter = Math.max(lastChapter, s.chapter);
