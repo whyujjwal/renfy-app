@@ -8,7 +8,7 @@ import { chainRows, ideaGroups, matchesQuery, plural } from "@renfy/core/graph-l
 function Idea({ id, name, selected, picked, pickMode, onSelect, onTogglePick }: { id: string; name: string; selected: boolean; picked: boolean; pickMode: boolean; onSelect: (id: string) => void; onTogglePick: (id: string) => void }) {
 	if (pickMode) {
 		return (
-			<label className={cn("inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border px-3 text-base has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary md:min-h-8", picked ? "border-primary bg-brand-soft" : "border-input bg-card hover:bg-accent")}>
+			<label className={cn("inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-[10px] border px-3 text-base has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary md:min-h-8", picked ? "border-primary bg-brand-soft" : "border-input bg-card hover:bg-accent")}>
 				<input type="checkbox" checked={picked} onChange={() => onTogglePick(id)} aria-label={name} className="size-4 accent-primary" />
 				<span aria-hidden="true">{name}</span>
 			</label>
@@ -19,7 +19,7 @@ function Idea({ id, name, selected, picked, pickMode, onSelect, onTogglePick }: 
 			type="button"
 			onClick={() => onSelect(id)}
 			aria-pressed={selected}
-			className={cn("inline-flex min-h-10 items-center rounded-xl border px-3 text-base transition-colors md:min-h-8", selected ? "border-primary bg-brand-soft text-primary" : "border-input bg-card hover:bg-accent")}
+			className={cn("inline-flex min-h-10 items-center rounded-[10px] border px-3 text-base transition-colors md:min-h-8", selected ? "border-primary bg-brand-soft text-primary" : "border-input bg-card hover:bg-accent")}
 		>
 			{name}
 		</button>

@@ -71,7 +71,7 @@ export function NotesImport({ open, onClose, onImport, busy, error }: { open: bo
 					<label htmlFor={fileId} className="block text-base font-medium">
 						Or choose a text or Markdown file
 					</label>
-					<input id={fileId} type="file" accept=".txt,.md,.markdown,text/plain,text/markdown" onChange={(e) => void choose(e.target.files?.[0])} className="block min-h-10 w-full text-base file:mr-3 file:h-9 file:rounded-xl file:border file:border-input file:bg-card file:px-4 file:text-base" />
+					<input id={fileId} type="file" accept=".txt,.md,.markdown,text/plain,text/markdown" onChange={(e) => void choose(e.target.files?.[0])} className="block min-h-10 w-full text-base file:mr-3 file:h-9 file:rounded-[10px] file:border file:border-input file:bg-card file:px-4 file:text-base" />
 				</div>
 				{shown ? (
 					<p role="alert" className="text-base text-destructive">

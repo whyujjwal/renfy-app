@@ -65,7 +65,7 @@ function NotOnPlan() {
 			title="Use your own AI"
 			equipment={<Equipment kind="cube" size={72} />}
 			action={
-				<Link href="/settings/billing" className="inline-flex h-10 items-center rounded-xl bg-primary px-5 text-base font-medium text-primary-foreground">
+				<Link href="/settings/billing" className="inline-flex h-10 items-center rounded-[10px] bg-primary px-5 text-base font-medium text-primary-foreground">
 					See the plans
 				</Link>
 			}
@@ -121,7 +121,7 @@ function ComputerRow({ view }: { view: ConnectionsView }) {
 	const link = "text-primary underline-offset-4 hover:underline";
 	if (!computer) {
 		return (
-			<div className="rounded-xl bg-secondary p-3">
+			<div className="rounded-[10px] bg-secondary p-3">
 				<p className="text-base font-medium">My computer</p>
 				<p className="text-sm text-muted-foreground">Use your ChatGPT, Copilot or Grok plan, Claude Code, or a local model by pairing your computer.</p>
 				<Link href={COMPUTER_SETTINGS} className={`${link} mt-1 inline-block text-base`}>
@@ -132,7 +132,7 @@ function ComputerRow({ view }: { view: ConnectionsView }) {
 	}
 	const count = view.models.filter((m) => m.connectionId === computer.connectionId).length;
 	return (
-		<div className="rounded-xl bg-secondary p-3">
+		<div className="rounded-[10px] bg-secondary p-3">
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<p className="text-base font-medium">My computer</p>
 				<Chip tone={computer.online ? "success" : "neutral"}>{computer.online ? "Running" : "Not running"}</Chip>
@@ -418,7 +418,7 @@ function SlotRow({
 						{(close) => (
 							<div className="space-y-0.5">
 								{entry.supportedLevels.map((l) => (
-									<button key={l} type="button" onClick={() => (onThinking(l), close())} className="flex min-h-10 w-full flex-col rounded-xl px-3 py-1.5 text-left hover:bg-accent">
+									<button key={l} type="button" onClick={() => (onThinking(l), close())} className="flex min-h-10 w-full flex-col rounded-[10px] px-3 py-1.5 text-left hover:bg-accent">
 										<span className="text-base">{THINKING_WORDS[l]}</span>
 										<span className="text-sm text-muted-foreground">{THINKING_HELP[l]}</span>
 									</button>
@@ -437,7 +437,7 @@ function SlotRow({
 								{CACHE_RETENTIONS.map((v) => {
 									const o = CACHE_OPTIONS.find((x) => x.value === v)!;
 									return (
-										<button key={v} type="button" onClick={() => (onCache(v), close())} className="flex min-h-10 w-full flex-col rounded-xl px-3 py-1.5 text-left hover:bg-accent">
+										<button key={v} type="button" onClick={() => (onCache(v), close())} className="flex min-h-10 w-full flex-col rounded-[10px] px-3 py-1.5 text-left hover:bg-accent">
 											<span className="text-base">{o.label}</span>
 											<span className="text-sm text-muted-foreground">{o.help}</span>
 										</button>

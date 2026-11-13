@@ -18,7 +18,7 @@ function Swatch({ theme }: { theme: ThemeFile | null }) {
 			<span aria-hidden="true" className="flex h-12 w-full items-stretch overflow-hidden rounded-lg border border-border">
 				<span className="flex-1 bg-background" />
 				<span className="flex-1 bg-card" />
-				<span className="w-3 bg-primary" />
+				<span className="w-3 bg-brand" />
 			</span>
 		);
 	}
@@ -76,7 +76,7 @@ function Choice({ label, on, onPick, disabled, className }: { label: string; on:
 function ColorRow({ id, label, hint, value, fallback, clearLabel, disabled, onChange }: { id: string; label: string; hint: string; value: string | null; fallback: string; clearLabel: string; disabled: boolean; onChange: (v: string | null) => void }) {
 	return (
 		<div className="flex flex-wrap items-center gap-3">
-			<input id={id} type="color" aria-label={label} value={value ?? fallback} disabled={disabled} onChange={(e) => onChange(e.target.value)} className="size-10 shrink-0 cursor-pointer rounded-xl border border-input bg-card p-1" />
+			<input id={id} type="color" aria-label={label} value={value ?? fallback} disabled={disabled} onChange={(e) => onChange(e.target.value)} className="size-10 shrink-0 cursor-pointer rounded-[10px] border border-input bg-card p-1" />
 			<div className="min-w-0 flex-1">
 				<label htmlFor={id} className="block text-base font-medium">
 					{label}
@@ -138,7 +138,7 @@ export function AppearanceExtras() {
 					) : null}
 				</div>
 				<div className="flex flex-wrap items-center gap-2">
-					<label className="inline-flex min-h-10 cursor-pointer items-center rounded-xl border border-input bg-card px-4 text-base font-medium hover:bg-accent has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary md:min-h-9">
+					<label className="inline-flex min-h-10 cursor-pointer items-center rounded-[10px] border border-input bg-card px-4 text-base font-medium hover:bg-accent has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary md:min-h-9">
 						Import a theme file
 						<input type="file" accept="application/json,.json" aria-label="Import a theme file" onChange={(e) => void onFile(e)} className="sr-only" />
 					</label>
@@ -182,7 +182,7 @@ export function AppearanceExtras() {
 							}}
 							className="h-10 w-full max-w-xs accent-[var(--rf-primary)]"
 						/>
-						<span className="w-12 text-base tabular-nums">{size ?? a.readingSize} px</span>
+						<span className="w-12 font-mono text-sm">{size ?? a.readingSize} px</span>
 					</div>
 				</div>
 				<div>
@@ -195,7 +195,7 @@ export function AppearanceExtras() {
 						))}
 					</div>
 				</div>
-				<div className="rf-prose max-w-prose rounded-xl border border-border bg-background p-4" aria-label="Preview of lesson text">
+				<div className="rf-prose max-w-prose rounded-[10px] border border-border bg-background p-4" aria-label="Preview of lesson text">
 					<h3>How a lesson reads</h3>
 					<p>
 						A <strong>bold idea</strong> and an <em>emphasised one</em>, with <code>some code</code> beside them.
@@ -204,9 +204,9 @@ export function AppearanceExtras() {
 			</Panel>
 
 			<Panel title="Colors" intro="Change one color without changing the theme. Your choice stays when you pick another theme.">
-				<ColorRow id="color-background" label="Page background color" hint="The color behind lessons." value={a.background} fallback="#fbfbf9" clearLabel="Use the theme color for the page background" disabled={busy} onChange={(v) => void change({ background: v })} />
-				<ColorRow id="color-bold" label="Bold text color" hint="Bold words in lessons." value={a.bold} fallback="#15161b" clearLabel="Use the theme color for bold text" disabled={busy} onChange={(v) => void change({ bold: v })} />
-				<ColorRow id="color-italic" label="Italic text color" hint="Italic words in lessons." value={a.italic} fallback="#15161b" clearLabel="Use the theme color for italic text" disabled={busy} onChange={(v) => void change({ italic: v })} />
+				<ColorRow id="color-background" label="Page background color" hint="The color behind lessons." value={a.background} fallback="#fcffff" clearLabel="Use the theme color for the page background" disabled={busy} onChange={(v) => void change({ background: v })} />
+				<ColorRow id="color-bold" label="Bold text color" hint="Bold words in lessons." value={a.bold} fallback="#062c40" clearLabel="Use the theme color for bold text" disabled={busy} onChange={(v) => void change({ bold: v })} />
+				<ColorRow id="color-italic" label="Italic text color" hint="Italic words in lessons." value={a.italic} fallback="#062c40" clearLabel="Use the theme color for italic text" disabled={busy} onChange={(v) => void change({ italic: v })} />
 				<Status saved={saved} error={error} />
 			</Panel>
 		</>

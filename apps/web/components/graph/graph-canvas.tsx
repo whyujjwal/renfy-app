@@ -320,7 +320,7 @@ export function GraphCanvas({ graph, render, selectedId, picked, onSelect, onPla
 		redraw();
 	}
 
-	const button = "flex size-10 items-center justify-center rounded-xl border border-input bg-card text-foreground hover:bg-accent md:size-9";
+	const button = "flex size-10 items-center justify-center rounded-[10px] border border-input bg-card text-foreground hover:bg-accent md:size-9";
 	return (
 		<div ref={wrap} className="relative h-[34rem] overflow-hidden rounded-2xl border border-border bg-card" data-testid="graph-canvas">
 			<canvas

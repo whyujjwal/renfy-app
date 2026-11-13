@@ -104,7 +104,7 @@ export function WeekReviewBody({
 						<div className="mt-3 space-y-5">
 							{review.groups.map((g) => (
 								<div key={g.trackTitle ?? "other"}>
-									<h3 className="text-lg font-semibold">
+									<h3 className="text-lg font-medium">
 										{g.href ? (
 											<Link href={g.href} className="hover:text-primary hover:underline">
 												{g.trackTitle}

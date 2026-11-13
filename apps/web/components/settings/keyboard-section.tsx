@@ -76,7 +76,7 @@ export function KeyboardSection() {
 											autoFocus
 											onKeyDown={(e) => onCapture(a.id, e)}
 											onBlur={() => setCapturing(null)}
-											className="min-h-10 rounded-xl border border-primary bg-brand-soft px-3 text-base text-primary md:min-h-9"
+											className="min-h-10 rounded-[10px] border border-primary bg-brand-soft px-3 text-base text-primary md:min-h-9"
 										>
 											Press the new keys, or Esc to stop
 										</button>

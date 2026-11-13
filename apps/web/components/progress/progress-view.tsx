@@ -280,7 +280,7 @@ export function ProgressBody({
 						<Link href="/notebook" data-testid="progress-open-notebook" className={`text-base max-md:inline-flex max-md:min-h-10 max-md:items-center ${quietLink}`}>
 							Open the notebook
 						</Link>
-						<div role="group" aria-label="Show in the timeline" className="inline-flex items-center gap-0.5 rounded-xl bg-secondary p-1">
+						<div role="group" aria-label="Show in the timeline" className="inline-flex items-center gap-0.5 rounded-[10px] bg-secondary p-1">
 							<button
 								type="button"
 								aria-pressed={!onlyTakeaways}

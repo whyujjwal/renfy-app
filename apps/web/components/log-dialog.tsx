@@ -108,7 +108,7 @@ export function LogFormBody({
 				<label htmlFor={`${id}-track`} className="block text-base font-medium">
 					Track (optional)
 				</label>
-				<select id={`${id}-track`} value={draft.trackId} onChange={(e) => set({ trackId: e.target.value })} className="h-11 w-full rounded-xl border border-input bg-card px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-primary/30 max-md:text-[16px] md:h-10">
+				<select id={`${id}-track`} value={draft.trackId} onChange={(e) => set({ trackId: e.target.value })} className="h-11 w-full rounded-[10px] border border-input bg-card px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-primary/30 max-md:text-[16px] md:h-10">
 					<option value="">No track</option>
 					{draft.trackId && !tracks.some((t) => t.id === draft.trackId) ? <option value={draft.trackId}>Deleted track</option> : null}
 					{tracks.map((t) => (
