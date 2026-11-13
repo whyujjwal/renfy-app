@@ -1,8 +1,9 @@
-import type { Metadata } from "next";
-import { NotebookPage } from "@/components/notebook/notebook-view";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Notebook" };
-
-export default function Page() {
-	return <NotebookPage />;
+/**
+ * Notebook is hidden while the app centres on tracks and sessions. Its API, tables and data stay, and so do
+ * its components on disk; an old link or bookmark lands on Tracks instead.
+ */
+export default function Page(): never {
+	redirect("/tracks");
 }

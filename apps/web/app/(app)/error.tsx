@@ -19,8 +19,8 @@ export default function AppError({ error, retry }: { error: unknown; retry: () =
 			<p className="mt-3 text-lg text-muted-foreground">Everything you finished is saved. Try again, and if it keeps happening, come back in a little while.</p>
 			<div className="mt-6 flex flex-wrap items-center justify-center gap-3">
 				<Button onClick={() => retry()}>Try again</Button>
-				<LinkButton href="/today" variant="secondary">
-					Go to Today
+				<LinkButton href="/tracks" variant="secondary">
+					Go to your tracks
 				</LinkButton>
 			</div>
 		</div>

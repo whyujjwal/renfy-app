@@ -315,7 +315,7 @@ export function SessionsPanel() {
 	const [query, setQuery] = useState("");
 	const [filter, setFilter] = useState<SessionFilter>("all");
 	const word = useDebounced(query.trim());
-	// Sessions also start from Today, a track or the welcome steps, so the list reads again when the window comes back into focus.
+	// Sessions also start from a track, the graph or the welcome steps, so the list reads again when the window comes back into focus.
 	const list = useEndpoint("chats", { query: { limit: 100, ...(word ? { q: word } : {}) } }, { placeholderData: (previous) => previous, refetchOnWindowFocus: true });
 	const rename = useMutation(useMutate("renameChat", { invalidates: ["chats"] }));
 	const remove = useMutation(useMutate("deleteChat", { invalidates: ["chats"] }));
@@ -397,7 +397,7 @@ export function SessionsPanel() {
 				onRename={(id, title) => rename.mutate({ params: { id }, body: { title } })}
 				onDelete={(id) => {
 					remove.mutate({ params: { id } });
-					if (id === activeId) router.push("/today");
+					if (id === activeId) router.push("/tracks");
 				}}
 			/>
 			<StartFromGraphDialog open={fromGraph} onClose={() => setFromGraph(false)} />

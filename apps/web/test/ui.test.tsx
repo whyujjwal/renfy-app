@@ -39,10 +39,12 @@ describe("BudgetNotice", () => {
 		const notice = budgetNotice({ plan: "steady", ended: false, comesBack: "12 December", ownerName: "Renfy", state: "used" });
 		render(<BudgetNotice notice={notice} />);
 		expect(screen.getByText("You've used this month's tutoring")).toBeTruthy();
-		expect(screen.getByText(/A good use of today: go back over your takeaways\. Recalling them is practice too, and needs no tutor\./)).toBeTruthy();
-		for (const [label, href] of [["Recall", "/recall"], ["Notebook", "/notebook"], ["Progress", "/progress"], ["Tracks", "/tracks"]] as const) {
+		expect(screen.getByText(/A good use of today: look back over your tracks and your knowledge graph\. Going over what you learned needs no tutor\./)).toBeTruthy();
+		for (const [label, href] of [["Tracks", "/tracks"], ["Knowledge graph", "/graph"]] as const) {
 			expect(screen.getByRole("link", { name: label }).getAttribute("href")).toBe(href);
 		}
+		// The hidden pages are not offered.
+		for (const name of ["Recall", "Notebook", "Progress"]) expect(screen.queryByRole("link", { name })).toBeNull();
 		expect(screen.getByText(notice.ask)).toBeTruthy();
 	});
 

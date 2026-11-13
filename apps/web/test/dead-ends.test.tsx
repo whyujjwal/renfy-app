@@ -13,16 +13,16 @@ afterEach(cleanup);
  * words and always has a way to carry on. No screen is a dead end.
  */
 describe("a page that does not exist", () => {
-	it("says so, and offers Today and the home page", () => {
+	it("says so, and offers Tracks and the home page", () => {
 		render(<NotFound />);
 		expect(screen.getByRole("heading", { level: 1, name: "This page isn't here" })).toBeTruthy();
-		expect(screen.getByRole("link", { name: "Go to Today" }).getAttribute("href")).toBe("/today");
+		expect(screen.getByRole("link", { name: "Go to your tracks" }).getAttribute("href")).toBe("/tracks");
 		expect(screen.getByRole("link", { name: "Renfy home" }).getAttribute("href")).toBe("/");
 	});
 });
 
 describe("a page that broke", () => {
-	it("inside the app: says what is safe, tries again, and offers Today", () => {
+	it("inside the app: says what is safe, tries again, and offers Tracks", () => {
 		const retry = vi.fn();
 		const spy = vi.spyOn(console, "error").mockImplementation(() => {});
 		render(<AppError error={new Error("boom: secret detail")} retry={retry} />);
@@ -31,7 +31,7 @@ describe("a page that broke", () => {
 		expect(screen.queryByText(/boom|secret detail/)).toBeNull();
 		fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 		expect(retry).toHaveBeenCalledTimes(1);
-		expect(screen.getByRole("link", { name: "Go to Today" }).getAttribute("href")).toBe("/today");
+		expect(screen.getByRole("link", { name: "Go to your tracks" }).getAttribute("href")).toBe("/tracks");
 		spy.mockRestore();
 	});
 

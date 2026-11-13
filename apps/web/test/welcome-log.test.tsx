@@ -13,7 +13,7 @@ const shelf: LibraryEntry[] = [
 ];
 
 function panel(over: Partial<WelcomePanelProps> = {}): WelcomePanelProps {
-	return { step: 1, name: "", onName: () => {}, shelf, pickedId: null, onPick: () => {}, minutes: 30, onMinutes: () => {}, busy: false, error: null, canGoBack: false, onBack: () => {}, onNext: () => {}, onFinish: () => {}, ...over };
+	return { step: 1, name: "", onName: () => {}, shelf, pickedId: null, onPick: () => {}, busy: false, error: null, canGoBack: false, onBack: () => {}, onNext: () => {}, onFinish: () => {}, ...over };
 }
 
 describe("welcome words", () => {
@@ -38,6 +38,14 @@ describe("WelcomePanel", () => {
 		expect(onNext).toHaveBeenCalled();
 	});
 
+	it("step 1 says what Renfy is without the three sets a day or their row of equipment", () => {
+		const { container } = render(<WelcomePanel {...panel()} />);
+		expect(screen.getByTestId("welcome-steps").getAttribute("aria-label")).toBe("Step 1 of 2");
+		expect(container.textContent).not.toMatch(/workout|warm up|three sets|gym/i);
+		expect(screen.queryByTestId("welcome-workout-pieces")).toBeNull();
+		expect(screen.getByTestId("welcome-book")).toBeTruthy();
+	});
+
 	it("has no stage behind it, and step 2 shows each track's cover", () => {
 		const { container } = render(<WelcomePanel {...panel({ step: 2 })} />);
 		expect(container.querySelector(".rf-stage")).toBeNull();
@@ -58,15 +66,15 @@ describe("WelcomePanel", () => {
 		}
 	});
 
-	it("step 2 lists the shelf and needs a pick before continuing", () => {
+	it("step 2 lists the shelf and needs a pick before finishing", () => {
 		const onPick = vi.fn();
 		const { rerender } = render(<WelcomePanel {...panel({ step: 2, onPick, canGoBack: true })} />);
 		expect(screen.getByTestId("welcome-shelf").querySelectorAll("li").length).toBe(2);
-		expect((screen.getByTestId("welcome-continue") as HTMLButtonElement).disabled).toBe(true);
+		expect((screen.getByTestId("welcome-finish") as HTMLButtonElement).disabled).toBe(true);
 		fireEvent.click(screen.getByTestId("shelf-dsa"));
 		expect(onPick).toHaveBeenCalledWith("dsa");
 		rerender(<WelcomePanel {...panel({ step: 2, pickedId: "dsa", onPick })} />);
-		expect((screen.getByTestId("welcome-continue") as HTMLButtonElement).disabled).toBe(false);
+		expect((screen.getByTestId("welcome-finish") as HTMLButtonElement).disabled).toBe(false);
 		expect(screen.getByTestId("shelf-dsa").getAttribute("aria-pressed")).toBe("true");
 	});
 
@@ -92,25 +100,19 @@ describe("WelcomePanel", () => {
 		expect(onRetryShelf).toHaveBeenCalled();
 	});
 
-	it("step 3 picks a length and starts the first lesson", () => {
-		const onMinutes = vi.fn();
+	it("step 2 is the last: it adds the picked track, with no workout length to choose", () => {
 		const onFinish = vi.fn();
-		render(<WelcomePanel {...panel({ step: 3, pickedId: LIBRARY_ID, onMinutes, onFinish, canGoBack: true })} />);
-		expect(screen.getByTestId("welcome-length-line").textContent).toBe(LENGTH_LINE[30]);
-		expect(screen.getByTestId("welcome-minutes-30").getAttribute("aria-checked")).toBe("true");
-		fireEvent.click(screen.getByTestId("welcome-minutes-45"));
-		expect(onMinutes).toHaveBeenCalledWith(45);
-		fireEvent.click(screen.getByRole("button", { name: /Start my first lesson/ }));
+		render(<WelcomePanel {...panel({ step: 2, pickedId: LIBRARY_ID, onFinish, canGoBack: true })} />);
+		expect(screen.getByTestId("welcome-steps").getAttribute("aria-label")).toBe("Step 2 of 2");
+		expect(screen.queryByRole("radiogroup", { name: "Workout length" })).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: /Add it to my tracks/ }));
 		expect(onFinish).toHaveBeenCalled();
 	});
 
-	it("step 3 offers a way on when the track was added but the lesson did not start", () => {
-		const onToday = vi.fn();
-		render(<WelcomePanel {...panel({ step: 3, pickedId: LIBRARY_ID, added: true, error: "That did not start. Try again in a moment.", onToday })} />);
+	it("step 2 says plainly when the track could not be added, and never offers Today", () => {
+		render(<WelcomePanel {...panel({ step: 2, pickedId: LIBRARY_ID, error: "That did not work. Try again in a moment." })} />);
 		expect(screen.getByRole("alert")).toBeTruthy();
-		expect(screen.getByRole("button", { name: /Try the lesson again/ })).toBeTruthy();
-		fireEvent.click(screen.getByRole("button", { name: "Go to Today" }));
-		expect(onToday).toHaveBeenCalled();
+		expect(screen.queryByText(/Today/)).toBeNull();
 	});
 });
 

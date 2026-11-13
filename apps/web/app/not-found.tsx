@@ -4,7 +4,7 @@ import { LinkButton } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Page not found" };
 
-/** Any address that is not a page. The grey kettlebell is the one the app uses for a day with no training. */
+/** Any address that is not a page. The grey kettlebell is the app's picture for nothing here. */
 export default function NotFound() {
 	return (
 		<DeadEnd
@@ -12,7 +12,7 @@ export default function NotFound() {
 			equipment="kettlebell-ghost"
 			actions={
 				<>
-					<LinkButton href="/today">Go to Today</LinkButton>
+					<LinkButton href="/tracks">Go to your tracks</LinkButton>
 					<LinkButton href="/" variant="secondary">
 						Renfy home
 					</LinkButton>

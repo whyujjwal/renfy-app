@@ -295,8 +295,8 @@ describe("ChatView", () => {
 			},
 		});
 		expect(await screen.findByRole("heading", { name: "We could not open this session" })).toBeTruthy();
-		expect(screen.getByRole("link", { name: "Go to Today" }).getAttribute("href")).toBe("/today");
 		expect(screen.getByRole("link", { name: "See your tracks" }).getAttribute("href")).toBe("/tracks");
+		expect(screen.queryByRole("link", { name: /Today/ })).toBeNull();
 	});
 
 	it("puts an open problem in the dock, not the transcript", async () => {

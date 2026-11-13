@@ -11,20 +11,22 @@ import { cn } from "@/lib/cn";
 import { Button, Dialog, Equipment, Input, TrackCover } from "@/components/ui";
 import { CuratedPreview } from "@/components/tracks/curated-contents";
 import { StartError } from "@/components/today/start-error";
-import { LENGTH_LINE, LEARNER_NAME_MAX, WORKOUT_MINUTES, shelfSizeParts, welcomeTitle } from "./words";
+import { LEARNER_NAME_MAX, shelfSizeParts, welcomeTitle } from "./words";
 
-export type WelcomeStep = 1 | 2 | 3;
+/** Two steps: a name, then a first track. Finishing adds the track and lands on Tracks. */
+export type WelcomeStep = 1 | 2;
+const STEPS = 2;
 
 /** The colour of the n-th card on the shelf. */
 export function shelfColor(index: number): TrackColorName {
 	return TRACK_COLOR_NAMES[index % TRACK_COLOR_NAMES.length]!;
 }
 
-/** "Step 2 of 3" with three marks: a place in a short path, not a number to look at. */
+/** "Step 1 of 2" with a mark per step: a place in a short path, not a number to look at. */
 function StepMarks({ step }: { step: WelcomeStep }) {
 	return (
-		<div data-testid="welcome-steps" role="img" aria-label={`Step ${step} of 3`} className="flex items-center gap-1.5">
-			{([1, 2, 3] as const).map((n) => (
+		<div data-testid="welcome-steps" role="img" aria-label={`Step ${step} of ${STEPS}`} className="flex items-center gap-1.5">
+			{([1, 2] as const).map((n) => (
 				<span key={n} className={cn("h-1.5 w-8 rounded-full", n <= step ? "bg-primary" : "bg-border")} />
 			))}
 		</div>
@@ -32,37 +34,28 @@ function StepMarks({ step }: { step: WelcomeStep }) {
 }
 
 /** The picture beside the words: it pictures the step and follows what the learner has chosen. */
-function Piece({ step, picked, minutes }: { step: WelcomeStep; picked: LibraryEntry | null; minutes: number }) {
+function Piece({ step, picked }: { step: WelcomeStep; picked: LibraryEntry | null }) {
 	if (step === 1) {
+		// One open book: learning something, not a row of daily sets.
 		return (
-			<div data-testid="welcome-workout-pieces" className="flex items-end justify-center gap-2 sm:gap-4">
-				<Equipment kind="cards" size={104} className="max-sm:!size-20" />
+			<span data-testid="welcome-book" className="block">
 				<Equipment kind="book" size={164} className="max-sm:!size-32" />
-				<Equipment kind="dumbbell" size={104} className="max-sm:!size-20" />
-			</div>
-		);
-	}
-	if (step === 2) {
-		if (!picked) {
-			return (
-				<div data-testid="welcome-books" className="flex items-end gap-1 sm:gap-2">
-					{(["cobalt", "coral", "mint"] as const).map((c) => (
-						<Equipment key={c} kind={`book-closed-${c}`} size={100} className="max-sm:!size-14" />
-					))}
-				</div>
-			);
-		}
-		// The chosen track stands as its cover, a paperback on its end.
-		return (
-			<span data-testid="welcome-picked-cover" className="block">
-				<TrackCover id={picked.id} variant="thumb" size={{ w: 114, h: 150 }} className="rounded-[8px] max-sm:!h-20 max-sm:!w-[61px] max-sm:rounded-[5px]" />
 			</span>
 		);
 	}
-	const scale = ({ 15: 0.55, 30: 0.7, 45: 0.85, 60: 1 } as Record<number, number>)[minutes] ?? 0.7;
+	if (!picked) {
+		return (
+			<div data-testid="welcome-books" className="flex items-end gap-1 sm:gap-2">
+				{(["cobalt", "coral", "mint"] as const).map((c) => (
+					<Equipment key={c} kind={`book-closed-${c}`} size={100} className="max-sm:!size-14" />
+				))}
+			</div>
+		);
+	}
+	// The chosen track stands as its cover, a paperback on its end.
 	return (
-		<span data-testid="welcome-bell" className="inline-block origin-bottom transition-transform duration-500 ease-out motion-reduce:transition-none" style={{ transform: `scale(${scale})` }}>
-			<Equipment kind="kettlebell-cobalt" size={190} className="max-sm:!size-28" />
+		<span data-testid="welcome-picked-cover" className="block">
+			<TrackCover id={picked.id} variant="thumb" size={{ w: 114, h: 150 }} className="rounded-[8px] max-sm:!h-20 max-sm:!w-[61px] max-sm:rounded-[5px]" />
 		</span>
 	);
 }
@@ -108,23 +101,18 @@ export interface WelcomePanelProps {
 	onRetryShelf?: () => void;
 	pickedId: string | null;
 	onPick: (id: string) => void;
-	minutes: number;
-	onMinutes: (minutes: number) => void;
 	busy: boolean;
 	error: string | null;
 	errorNotice?: BudgetNotice | null;
-	/** The track is added and only the first lesson failed to start: offer a way on. */
-	added?: boolean;
 	canGoBack: boolean;
 	onBack: () => void;
 	onNext: () => void;
+	/** Add the picked track and go to Tracks. */
 	onFinish: () => void;
-	/** After a track was added but the first lesson did not start. */
-	onToday?: () => void;
 	titleRef?: Ref<HTMLHeadingElement>;
 }
 
-/** The welcome: one panel, three steps. Pure props in, markup out. */
+/** The welcome: one panel, two steps. Pure props in, markup out. */
 export function WelcomePanel(p: WelcomePanelProps) {
 	const { step, shelf } = p;
 	const picked = shelf.find((e) => e.id === p.pickedId) ?? null;
@@ -132,7 +120,7 @@ export function WelcomePanel(p: WelcomePanelProps) {
 	const [seeing, setSeeing] = useState<string | null>(null);
 	const seen = shelf.find((e) => e.id === seeing) ?? null;
 	const groups = levelGroups(shelf, filter);
-	const title = step === 1 ? welcomeTitle(p.name) : step === 2 ? "Pick your first track" : "How long is a good workout?";
+	const title = step === 1 ? welcomeTitle(p.name) : "Pick your first track";
 	const back = p.canGoBack ? (
 		<Button size="xl" variant="ghost" disabled={p.busy} onClick={p.onBack}>
 			<ArrowLeft />
@@ -146,9 +134,9 @@ export function WelcomePanel(p: WelcomePanelProps) {
 				{title}
 			</h1>
 			<p className="mt-3 max-w-[30rem] text-lg text-muted-foreground">
-				{step === 1 ? "A gym for your mind. A short workout every day: warm up what you know, learn one new thing, then practise it." : null}
-				{step === 2 ? "Start with one. You can add more later." : null}
-				{step === 3 ? "Renfy fits each day to this. You can change it later in Settings, under Study." : null}
+				{step === 1
+					? "Pick something to learn. A patient tutor teaches it section by section, and you practise it until it is yours."
+					: "Start with one. You can add more, or plan your own, on Tracks."}
 			</p>
 		</div>
 	);
@@ -160,7 +148,7 @@ export function WelcomePanel(p: WelcomePanelProps) {
 						<div className="flex flex-col-reverse items-start gap-4 sm:flex-row sm:items-end sm:justify-between">
 							{lead}
 							<div className="flex shrink-0 items-end">
-								<Piece step={step} picked={picked} minutes={p.minutes} />
+								<Piece step={step} picked={picked} />
 							</div>
 						</div>
 						<div className="mt-8">
@@ -193,10 +181,20 @@ export function WelcomePanel(p: WelcomePanelProps) {
 							) : (
 								<p className="text-base text-muted-foreground">Loading the curated tracks.</p>
 							)}
+							{picked ? (
+								<p className="mt-6 text-base text-muted-foreground">
+									Your first track: <span className="font-medium text-foreground">{picked.title}</span>.
+								</p>
+							) : null}
+							{p.error || p.errorNotice ? (
+								<div className="mt-4">
+									<StartError message={p.error ?? ""} notice={p.errorNotice} />
+								</div>
+							) : null}
 							<div className="mt-6 flex flex-wrap items-center gap-2">
-								<Button size="xl" data-testid="welcome-continue" disabled={!picked} onClick={p.onNext}>
-									Continue
-									<ArrowRight />
+								<Button size="xl" data-testid="welcome-finish" disabled={p.busy || !picked} onClick={p.onFinish}>
+									{p.busy ? "Setting up" : "Add it to my tracks"}
+									{p.busy ? null : <ArrowRight />}
 								</Button>
 								{back}
 							</div>
@@ -206,74 +204,25 @@ export function WelcomePanel(p: WelcomePanelProps) {
 					<div className="grid flex-1 items-center gap-6 xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
 						<div className="order-2 xl:order-1">
 							{lead}
-							{step === 1 ? (
-								<form
-									className="mt-8 max-w-[26rem] space-y-5"
-									onSubmit={(e) => {
-										e.preventDefault();
-										p.onNext();
-									}}
-								>
-									<label className="block text-base font-medium">
-										What should I call you? <span className="font-normal text-muted-foreground">(optional)</span>
-										<Input data-testid="welcome-name" className="mt-1.5 h-12 font-normal" value={p.name} maxLength={LEARNER_NAME_MAX} autoComplete="given-name" placeholder="Your first name" onChange={(e) => p.onName(e.target.value)} />
-									</label>
-									<Button type="submit" size="xl" data-testid="welcome-continue">
-										Continue
-										<ArrowRight />
-									</Button>
-								</form>
-							) : (
-								<div className="mt-8 max-w-[34rem]">
-									<div role="radiogroup" aria-label="Workout length" className="grid max-w-[30rem] grid-cols-2 gap-2 sm:grid-cols-4">
-										{WORKOUT_MINUTES.map((m) => {
-											const active = p.minutes === m;
-											return (
-												<button
-													key={m}
-													type="button"
-													role="radio"
-													aria-checked={active}
-													data-testid={`welcome-minutes-${m}`}
-													onClick={() => p.onMinutes(m)}
-													className={cn("h-12 whitespace-nowrap rounded-full border px-3 text-base font-medium", active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:bg-accent")}
-												>
-													{m} minutes
-												</button>
-											);
-										})}
-									</div>
-									<p data-testid="welcome-length-line" className="mt-4 text-lg text-foreground">
-										{LENGTH_LINE[p.minutes] ?? LENGTH_LINE[30]}
-									</p>
-									{picked ? (
-										<p className="mt-2 text-base text-muted-foreground">
-											Your first track: <span className="font-medium text-foreground">{picked.title}</span>.
-										</p>
-									) : null}
-									{p.error || p.errorNotice ? (
-										<div className="mt-4">
-											<StartError message={p.error ?? ""} notice={p.errorNotice} />
-										</div>
-									) : null}
-									<div className="mt-6 flex flex-wrap items-center gap-2">
-										<Button size="xl" data-testid="welcome-finish" disabled={p.busy || !picked} onClick={p.onFinish}>
-											{p.busy ? "Setting up" : p.added ? "Try the lesson again" : "Start my first lesson"}
-											{p.busy ? null : <ArrowRight />}
-										</Button>
-										{p.added ? (
-											<Button size="xl" variant="ghost" disabled={p.busy} onClick={p.onToday}>
-												Go to Today
-											</Button>
-										) : (
-											back
-										)}
-									</div>
-								</div>
-							)}
+							<form
+								className="mt-8 max-w-[26rem] space-y-5"
+								onSubmit={(e) => {
+									e.preventDefault();
+									p.onNext();
+								}}
+							>
+								<label className="block text-base font-medium">
+									What should I call you? <span className="font-normal text-muted-foreground">(optional)</span>
+									<Input data-testid="welcome-name" className="mt-1.5 h-12 font-normal" value={p.name} maxLength={LEARNER_NAME_MAX} autoComplete="given-name" placeholder="Your first name" onChange={(e) => p.onName(e.target.value)} />
+								</label>
+								<Button type="submit" size="xl" data-testid="welcome-continue">
+									Continue
+									<ArrowRight />
+								</Button>
+							</form>
 						</div>
 						<div className="order-1 flex h-36 items-end justify-center sm:h-60 xl:order-2 xl:h-full xl:min-h-[20rem] xl:pb-[8%]">
-							<Piece step={step} picked={picked} minutes={p.minutes} />
+							<Piece step={step} picked={picked} />
 						</div>
 					</div>
 				)}

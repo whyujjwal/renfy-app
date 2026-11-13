@@ -65,10 +65,7 @@ export function ChatView({ chatId }: { chatId: string }) {
 				<h1 className="mt-5 text-balance text-[28px] leading-[1.15]">We could not open this session</h1>
 				<p className="mt-3 text-lg text-muted-foreground">It may have been deleted, or it may belong to another account.</p>
 				<div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-					<LinkButton href="/today">Go to Today</LinkButton>
-					<LinkButton href="/tracks" variant="secondary">
-						See your tracks
-					</LinkButton>
+					<LinkButton href="/tracks">See your tracks</LinkButton>
 				</div>
 			</div>
 		);

@@ -115,8 +115,8 @@ export function BackgroundPage() {
 						title="Nothing is running"
 						equipment={<Equipment kind="notebook" size={72} />}
 						action={
-							<LinkButton href="/today" variant="secondary">
-								Go to Today
+							<LinkButton href="/tracks" variant="secondary">
+								Go to your tracks
 							</LinkButton>
 						}
 					>

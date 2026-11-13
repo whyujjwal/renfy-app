@@ -30,11 +30,20 @@ describe("fuzzy", () => {
 describe("search or jump to", () => {
 	it("indexes pages, things to start, active tracks and sessions, newest first", () => {
 		const ids = index.map((i) => i.id);
-		assert.ok(ids.includes("go:/today"));
+		assert.ok(ids.includes("go:/tracks"));
+		assert.ok(ids.includes("go:/graph"));
+		assert.ok(ids.includes("go:/profile"));
 		assert.ok(ids.includes("go:/settings"));
 		assert.ok(ids.includes("track:t1"));
 		assert.ok(!ids.includes("track:t2"), "an archived track is not offered");
 		assert.deepEqual(ids.filter((i) => i.startsWith("session:")), ["session:c2", "session:c1"]);
+	});
+
+	it("offers no hidden page: Today, Recall, Cards, Notebook, Progress or the week in review", () => {
+		for (const href of ["/today", "/recall", "/cards", "/notebook", "/progress", "/week"]) {
+			assert.ok(!index.some((i) => i.href === href), `${href} is not offered`);
+		}
+		assert.equal(index.find((i) => i.action === "new-session")!.href, "/tracks");
 	});
 
 	it("opens a session at its chat page and a track at its track page", () => {

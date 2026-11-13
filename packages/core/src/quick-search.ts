@@ -33,12 +33,8 @@ export interface QuickTrack {
 export type QuickSession = Pick<ChatSummary, "id" | "title" | "agent" | "updatedAt">;
 
 const PAGES: Array<[string, string, string]> = [
-	["Today", "/today", "Your workout for today"],
 	["Tracks", "/tracks", "Everything you are learning"],
-	["Progress", "/progress", "Your week, calendar and pace"],
-	["Week in review", "/week", "What you did this week"],
-	["Notebook", "/notebook", "Every takeaway you wrote"],
-	["Recall", "/recall", "A few minutes with your takeaways"],
+	["Knowledge graph", "/graph", "The ideas you have learned and how they connect"],
 	["Profile", "/profile", "What you know and how well it has stuck"],
 	["Settings", "/settings", "Your account and how Renfy works"],
 	["Dictation settings", "/settings/dictation", "Your speech key and language"],
@@ -48,7 +44,7 @@ const PAGES: Array<[string, string, string]> = [
 ];
 
 const ACTIONS: Array<[string, string, string, QuickItem["action"]?]> = [
-	["New session", "/today", "Ask the tutor to teach you something, or set you problems", "new-session"],
+	["New session", "/tracks", "Ask the tutor to teach you something, or set you problems", "new-session"],
 	["Add a track", "/tracks/new", "Have a track designed for you"],
 	["Import a list", "/tracks/import", "Turn a list of problems or topics into a track"],
 ];

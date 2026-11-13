@@ -232,7 +232,7 @@ describe("Background agents", () => {
 	it("has an empty state with one action, and says what to do when loading fails", async () => {
 		mount([]);
 		expect(await screen.findByText("Nothing is running")).toBeTruthy();
-		expect(screen.getByRole("link", { name: "Go to Today" })).toBeTruthy();
+		expect(screen.getByRole("link", { name: "Go to your tracks" }).getAttribute("href")).toBe("/tracks");
 		cleanup();
 		mount(new Error("down"));
 		expect((await screen.findByRole("alert")).textContent).toContain("Reload the page");

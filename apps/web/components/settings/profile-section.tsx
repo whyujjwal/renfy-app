@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useEndpoint, useMutate } from "@renfy/client/react";
@@ -130,13 +129,7 @@ function ProfileForm({ page }: { page: ProfilePage }) {
 						<SwitchRow key={b.id} label={b.label} hint={b.hint} checked={!s.hide.includes(b.id)} disabled={update.isPending} onChange={(next) => toggleBlock(b.id, next)} />
 					))}
 				</div>
-				<p className="text-sm text-muted-foreground">
-					Choose which takeaways to share in the{" "}
-					<Link href="/notebook" className="font-medium text-primary underline-offset-4 hover:underline">
-						Notebook
-					</Link>
-					.
-				</p>
+				<p className="text-sm text-muted-foreground">The page shows only the takeaways you chose to share.</p>
 			</Panel>
 
 			<Panel title="Tracks" intro="A hidden track keeps its topics, dots and progress off the page.">

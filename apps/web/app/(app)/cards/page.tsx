@@ -1,8 +1,9 @@
-import type { Metadata } from "next";
-import { CardsPage } from "@/components/cards/cards-view";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Cards" };
-
-export default function Page() {
-	return <CardsPage />;
+/**
+ * Cards is hidden while the app centres on tracks and sessions. Its API, tables and data stay, and so do
+ * its components on disk; an old link or bookmark lands on Tracks instead.
+ */
+export default function Page(): never {
+	redirect("/tracks");
 }

@@ -1,8 +1,9 @@
-import type { Metadata } from "next";
-import { ProgressPage } from "@/components/progress/progress-view";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Progress" };
-
-export default function Page() {
-	return <ProgressPage />;
+/**
+ * Progress is hidden while the app centres on tracks and sessions. Its API, tables and data stay, and so do
+ * its components on disk; an old link or bookmark lands on Tracks instead.
+ */
+export default function Page(): never {
+	redirect("/tracks");
 }

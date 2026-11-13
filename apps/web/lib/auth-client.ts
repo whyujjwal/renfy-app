@@ -20,7 +20,7 @@ export const authClient = createAuthClient({
 export const { useSession, signIn, signUp, signOut } = authClient;
 
 /** Only follow same-site paths after signing in. */
-export function safeNext(next: string | null | undefined, fallback = "/today"): string {
+export function safeNext(next: string | null | undefined, fallback = "/tracks"): string {
 	if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return fallback;
 	return next;
 }

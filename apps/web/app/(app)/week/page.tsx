@@ -1,13 +1,9 @@
-import { Suspense } from "react";
-import type { Metadata } from "next";
-import { WeekPage } from "@/components/week/week-view";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "This week in review" };
-
-export default function Page() {
-	return (
-		<Suspense fallback={null}>
-			<WeekPage />
-		</Suspense>
-	);
+/**
+ * Week in review is hidden while the app centres on tracks and sessions. Its API, tables and data stay, and so do
+ * its components on disk; an old link or bookmark lands on Tracks instead.
+ */
+export default function Page(): never {
+	redirect("/tracks");
 }

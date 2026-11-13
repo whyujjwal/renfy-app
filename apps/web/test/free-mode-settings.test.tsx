@@ -64,6 +64,13 @@ describe("settings sections in free mode", () => {
 		await expect(Page({ params: Promise.resolve({ section: ["nope"] }) })).rejects.toThrow("NEXT_NOT_FOUND");
 	});
 
+	it("sends an old /settings/study link to Settings: Study is hidden, priced or free", async () => {
+		for (const pricing of [true, false]) {
+			vi.mocked(fetchPublicConfig).mockResolvedValue({ signups: "open", pricing, stripeEnabled: false, googleSignIn: false, sourceUrl: null, plans: [] });
+			await expect(Page({ params: Promise.resolve({ section: ["study"] }) })).rejects.toThrow("NEXT_REDIRECT /settings");
+		}
+	});
+
 	it("serves the billing page when pricing is on", async () => {
 		vi.mocked(fetchPublicConfig).mockResolvedValue({ signups: "open", pricing: true, stripeEnabled: false, googleSignIn: false, sourceUrl: null, plans: [] });
 		await expect(Page({ params: Promise.resolve({ section: ["billing"] }) })).resolves.toBeTruthy();

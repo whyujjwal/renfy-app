@@ -311,6 +311,6 @@ describe("the sidebar's sessions, with the server", () => {
 		await screen.findByRole("link", { name: /Bayes rule/ });
 		fireEvent.click(screen.getByRole("button", { name: "Delete Practice: Bayes rule" }));
 		fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete session" }));
-		await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/today"));
+		await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/tracks"));
 	});
 });
