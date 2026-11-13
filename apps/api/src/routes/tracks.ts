@@ -7,6 +7,7 @@ import {
 	addLibraryTrack,
 	deleteTrackRow,
 	importTrackFromText,
+	libraryContents,
 	libraryList,
 	patchTrackRow,
 	trackLists,
@@ -19,6 +20,11 @@ const router = new Hono<AppEnv>();
 const notFound = (c: Parameters<typeof jsonError>[0]) => jsonError(c, 404, "That track was not found");
 
 router.get("/library", (c) => c.json(libraryList()));
+
+router.get("/library/:id", (c) => {
+	const contents = libraryContents(c.req.param("id"));
+	return contents ? c.json(contents) : jsonError(c, 404, "That track is not in the library");
+});
 
 router.get("/tracks", async (c) => {
 	const deps = c.get("deps");

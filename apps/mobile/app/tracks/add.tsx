@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Linking, View } from "react-native";
+import { Linking, Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useMutation } from "@tanstack/react-query";
+import { ChevronRight } from "lucide-react-native";
 import { useEndpoint, useMutate } from "@renfy/client/react";
 import { Button, Card, Screen, Text } from "@/components/ui";
 import { QueryGate } from "@/components/tracks/QueryGate";
@@ -13,7 +14,7 @@ import { useTheme } from "@/lib/theme";
 
 export default function AddTrack() {
 	const router = useRouter();
-	const { scheme } = useTheme();
+	const { scheme, colors } = useTheme();
 	const library = useEndpoint("library");
 	const add = useMutation(useMutate("addTrack", { invalidates: ["tracks", "today", "progress"] }));
 	const [busyId, setBusyId] = useState<string | null>(null);
@@ -52,22 +53,31 @@ export default function AddTrack() {
 								const line = libraryCard(e);
 								return (
 									<Card key={e.id} style={{ gap: 10 }}>
-										<View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
-											<Equipment kind={e.unit === "problem" ? "cube" : trackLook(e.id, scheme).picture} size={48} />
-											<View style={{ flex: 1 }}>
-												<Text variant="body" style={{ fontWeight: "600" }}>
-													{e.title}
-												</Text>
-												{line.shelf ? (
-													<Text variant="small" tone="primary">
-														{line.shelf}
+										{/* The top of the card opens the track; Add is its own button below, not inside the press. */}
+										<Pressable
+											accessibilityRole="link"
+											accessibilityLabel={`${e.title}, see what is in it`}
+											onPress={() => router.push(`/tracks/curated/${e.id}`)}
+											style={{ gap: 10 }}
+										>
+											<View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
+												<Equipment kind={e.unit === "problem" ? "cube" : trackLook(e.id, scheme).picture} size={48} />
+												<View style={{ flex: 1 }}>
+													<Text variant="body" style={{ fontWeight: "600" }}>
+														{e.title}
 													</Text>
-												) : null}
-												<Text variant="muted">{line.scale}</Text>
+													{line.shelf ? (
+														<Text variant="small" tone="primary">
+															{line.shelf}
+														</Text>
+													) : null}
+													<Text variant="muted">{line.scale}</Text>
+												</View>
+												<ChevronRight size={18} color={colors.mutedForeground} />
 											</View>
-										</View>
-										<Text variant="muted">{e.summary}</Text>
-										{line.knowFirst ? <Text variant="small" tone="muted">Know first: {line.knowFirst}</Text> : null}
+											<Text variant="muted">{e.summary}</Text>
+											{line.knowFirst ? <Text variant="small" tone="muted">Know first: {line.knowFirst}</Text> : null}
+										</Pressable>
 										<Button title="Add this track" loading={busyId === e.id} disabled={busyId !== null} onPress={() => pick(e.id)} />
 									</Card>
 								);

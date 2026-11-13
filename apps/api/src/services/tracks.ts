@@ -13,7 +13,7 @@ import { randomBytes } from "node:crypto";
 import { and, desc, eq, gte } from "drizzle-orm";
 import { libraryEntries, libraryTrack } from "@renfy/content";
 import type { OnboardingBody, ImportTrackBody } from "@renfy/core/contract";
-import type { LibraryEntry } from "@renfy/core/course-library";
+import { libraryTrackViewOf, type LibraryEntry, type LibraryTrackView } from "@renfy/core/course-library";
 import { summarizeCourse, uniqueCourseCode, type CourseSummary, type CourseView } from "@renfy/core/course";
 import { buildNotebook } from "@renfy/core/notebook";
 import { flashcardRecallCards } from "@renfy/core/flashcards";
@@ -32,6 +32,12 @@ import { loadLearner, ensureLearnerRows, saveSectionUpdate, type LearnerState } 
 
 export function libraryList(): LibraryEntry[] {
 	return libraryEntries();
+}
+
+/** What is in one curated track, or null when the id is not in the library. */
+export function libraryContents(id: string): LibraryTrackView | null {
+	const track = libraryTrack(id);
+	return track ? libraryTrackViewOf(track) : null;
 }
 
 // ---------------------------------------------------------------- track lists

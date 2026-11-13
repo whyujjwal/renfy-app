@@ -87,14 +87,22 @@ function TrackTile({ track, urgent = false, busy, onRestore }: { track: CourseSu
 function ShelfCard({ entry, adding, onAdd }: { entry: LibraryEntry; adding: boolean; onAdd: () => void }) {
 	const shelfLine = entryShelfLine(entry);
 	return (
-		<TrackCardShell id={entry.id}>
-			<h3 className={cardTitle}>{entry.title}</h3>
+		// The whole card opens the track. The title's link stretches over it; Add sits above that link, not inside it.
+		<TrackCardShell id={entry.id} className="group/card relative transition-colors hover:bg-accent">
+			<h3 className={cardTitle}>
+				<Link
+					href={`/tracks/curated/${encodeURIComponent(entry.id)}`}
+					className="after:absolute after:inset-0 after:rounded-[14px] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-primary group-hover/card:underline"
+				>
+					{entry.title}
+				</Link>
+			</h3>
 			{shelfLine ? <p className="mt-0.5 text-sm font-medium text-primary">{shelfLine}</p> : null}
 			{entry.summary ? <p className="mt-2 line-clamp-3 text-sm text-muted-foreground">{entry.summary}</p> : null}
 			{entry.prerequisites ? <p className="mt-2 line-clamp-3 text-sm text-muted-foreground">Know first: {entry.prerequisites}</p> : null}
 			<div className="mt-auto">
 				<p className={cardMeta}>{entryScale(entry)}</p>
-				<Button size="sm" variant="secondary" className="mt-3" disabled={adding} onClick={onAdd} aria-label={`Add ${entry.title}`}>
+				<Button size="sm" variant="secondary" className="relative z-10 mt-3" disabled={adding} onClick={onAdd} aria-label={`Add ${entry.title}`}>
 					{adding ? "Adding" : "Add"}
 				</Button>
 			</div>
