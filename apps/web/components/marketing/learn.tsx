@@ -4,7 +4,8 @@ import { breadcrumbLd, courseLd, faqLd, itemListLd } from "@/lib/structured-data
 import { SiteFrame } from "./chrome";
 import { primaryCta } from "./config";
 import { TrackCover } from "@/components/ui/art";
-import { SETS } from "./data";
+import { TrackCard } from "./track-card";
+import { HOW_STEPS } from "./data";
 import { JsonLd } from "./json-ld";
 import { ClosingBand, PageBand } from "./page-band";
 import { LEARN_PAGES, learnQuestions, learnShelves, plural, type LearnPage } from "./learn-data";
@@ -48,8 +49,8 @@ export function LearnIndex({ config }: { config: PublicConfig }) {
 							<p className="eyebrow">Tracks</p>
 							<h1>Tracks built on the best free material.</h1>
 							<p className="sub">
-								Each track takes a well-loved free book, course or set of papers and turns it into a daily plan, with a patient tutor beside you and reviews that bring it back before it
-								fades.
+								Each track takes a well-loved free book, course or set of papers and splits it into sections, in order. A patient tutor teaches each one, starting from what you already
+								know.
 							</p>
 						</header>
 					</PageBand>
@@ -59,19 +60,7 @@ export function LearnIndex({ config }: { config: PublicConfig }) {
 							<ul className="lp-grid">
 								{shelf.pages.map((p) => (
 									<li key={p.slug}>
-										<Link className="lp-card" href={`/learn/${p.slug}`}>
-											<span className="lp-card-cover">
-												<TrackCover id={p.id} variant="shelf" />
-											</span>
-											<span className="lp-card-body">
-												<span className="on">{p.levelLabel ? `${p.subject}, ${p.levelLabel.toLowerCase()}` : p.subject}</span>
-												<b>{p.heading}</b>
-												<span className="sum">{p.summary}</span>
-												<span className="meta">
-													{plural(p.count, p.unit)}, about {plural(p.hours, "hour")}
-												</span>
-											</span>
-										</Link>
+										<TrackCard page={p} sub={p.heading} className="lp-card" />
 									</li>
 								))}
 							</ul>
@@ -82,8 +71,8 @@ export function LearnIndex({ config }: { config: PublicConfig }) {
 							<p className="eyebrow">Something else in mind?</p>
 							<h2 id="own-h">Have a track built for your goal.</h2>
 							<p className="sub">
-								Paste a reading list you already have, or tell the tutor what you want to be able to do. It designs a plan from the best free material on the web, and the same daily sets and
-								reviews apply.
+								Paste a reading list you already have, or tell the tutor what you want to be able to do. It designs a plan from the best free material on the web, and the tutor teaches it the
+								same way.
 							</p>
 						</div>
 					</section>
@@ -131,7 +120,7 @@ export function LearnTrack({ config, page }: { config: PublicConfig; page: Learn
 									{cta.label}
 								</a>
 								<a className="hero-link" href="/#try">
-									Try one set
+									Try a lesson
 								</a>
 							</div>
 						</header>
@@ -144,7 +133,7 @@ export function LearnTrack({ config, page }: { config: PublicConfig; page: Learn
 						<ul className="lp-facts">
 							<li>
 								<b>{page.count}</b>
-								<span>{units}, one a day</span>
+								<span>{units}, in order</span>
 							</li>
 							<li>
 								<b>About {page.hours}</b>
@@ -152,7 +141,7 @@ export function LearnTrack({ config, page }: { config: PublicConfig; page: Learn
 							</li>
 							<li>
 								<b>About {page.weeks}</b>
-								<span>{page.weeks === 1 ? "week" : "weeks"} at three days a week</span>
+								<span>{page.weeks === 1 ? "week" : "weeks"} at three {units} a week</span>
 							</li>
 							<li>
 								<b>{page.free ? "Free" : "Linked"}</b>
@@ -193,7 +182,7 @@ export function LearnTrack({ config, page }: { config: PublicConfig; page: Learn
 								{page.count} {units}, in order.
 							</h2>
 							<p className="sub">
-								One new {page.unit} a day is enough. At three days a week this track takes about {plural(page.weeks, "week")}; go faster or slower as you like.
+								Take them one at a time, as fast or as slowly as you like. At three a week this track takes about {plural(page.weeks, "week")}.
 							</p>
 						</div>
 						<div className="lp-plan">
@@ -214,21 +203,17 @@ export function LearnTrack({ config, page }: { config: PublicConfig; page: Learn
 						</div>
 					</section>
 
-					<section className="lp-sec" aria-labelledby="day-h">
+					<section className="lp-sec" aria-labelledby="how-h">
 						<div className="head">
-							<p className="eyebrow">How a day works</p>
-							<h2 id="day-h">Three sets. Then you&apos;re done.</h2>
-							<p className="sub">Renfy plans today&apos;s session for the time you have, and tells you when to stop.</p>
+							<p className="eyebrow">How it is taught</p>
+							<h2 id="how-h">One {page.unit} at a time, from what you know.</h2>
+							<p className="sub">There is no schedule to keep. Start a session when you have time, and the track keeps your place.</p>
 						</div>
-						<ul className="incl">
-							{SETS.map((s) => (
-								<li key={s.title}>
-									<b>
-										{s.foot}: {s.title.toLowerCase()}
-									</b>
-									<span>
-										{s.lines.join(". ")}. {s.chip.charAt(0).toUpperCase() + s.chip.slice(1)}.
-									</span>
+						<ul className="incl two">
+							{HOW_STEPS.map((s) => (
+								<li key={s.name}>
+									<b>{s.name}</b>
+									<span>{s.what}</span>
 								</li>
 							))}
 						</ul>

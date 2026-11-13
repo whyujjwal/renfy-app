@@ -50,7 +50,7 @@ describe("/learn", () => {
 		const { container } = render(<LearnIndex config={config()} />);
 		const end = container.querySelector<HTMLElement>(".cta-band");
 		expect(end?.classList.contains("rf-glass")).toBe(true);
-		expect(within(end!).getByRole("link", { name: "Try one set" }).getAttribute("href")).toBe("/#try");
+		expect(within(end!).getByRole("link", { name: "Try a lesson" }).getAttribute("href")).toBe("/#try");
 	});
 });
 
@@ -63,6 +63,16 @@ describe("/learn/<slug>", () => {
 		const cover = container.querySelector(".lp-cover");
 		expect(cover?.querySelector("svg")).toBeTruthy();
 		expect(cover?.nextElementSibling?.classList.contains("lp-facts")).toBe(true);
+	});
+
+	it("says how the track is taught in four steps, with no sets or reviews", () => {
+		const { container } = render(<LearnTrack config={config()} page={page} />);
+		const how = screen.getByRole("heading", { level: 2, name: /at a time, from what you know/ }).closest("section")!;
+		expect(how.querySelectorAll(".incl li")).toHaveLength(4);
+		expect(container.textContent).not.toMatch(/three sets|spaced|reviews that|streak|one a day/i);
+		cleanup();
+		const index = render(<LearnIndex config={config()} />).container.textContent ?? "";
+		expect(index).not.toMatch(/three sets|spaced|reviews that|streak|daily plan/i);
 	});
 
 	it("sets the plan as a table: a mono number and the title for each chapter", () => {

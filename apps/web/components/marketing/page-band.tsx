@@ -18,14 +18,14 @@ export function ClosingBand({ config }: { config: PublicConfig }) {
 	return (
 		<Glass field="band" className="cta-band">
 			<div className="cta-band-in">
-				<h2>Your first set is waiting.</h2>
-				<p>Try a sample set on the home page first, if you like. It takes a minute.</p>
+				<h2>Pick a track and start.</h2>
+				<p>Try a sample lesson on the home page first, if you like. It takes a few minutes.</p>
 				<div className="cta">
 					<a className="btn pill big" href={cta.href}>
 						{cta.label}
 					</a>
 					<a className="hero-link" href="/#try">
-						Try one set
+						Try a lesson
 					</a>
 				</div>
 			</div>

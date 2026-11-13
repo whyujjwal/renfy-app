@@ -1,37 +1,34 @@
 import type { Cta } from "./config";
 
 /**
- * "Try one set": a sample lesson, recall and finish a visitor can click through
- * with no sign-up and no script. The steps are :target panels, the answers are
- * radio inputs, the takeaway is a <details>. With styles off every step just
- * stacks in reading order. The words are written, not generated, and the page
- * says so: the real tutor adapts to the learner.
+ * "Try a lesson": one short idea, one question on it with the tutor's reply, and a finish, which a visitor can
+ * click through with no sign-up and no script. The steps are :target panels and the answers are radio inputs.
+ * With styles off every step just stacks in reading order. The words are written, not generated, and the page
+ * says so: the real tutor starts from what the learner already knows.
  */
 const OPTIONS: Array<{ key: string; short: string; text: string; reply: string }> = [
 	{
 		key: "a",
-		short: "Straight away",
-		text: "Straight away, while it is still fresh in your head.",
+		short: "It succeeds",
+		text: "It succeeds: 30 bytes are free in all.",
 		reply:
-			"Not quite, and it is a very natural guess. Going over it straight away feels good because it is still easy, and easy practice does little for memory. The better moment is a day or so later, when it takes a little effort to pull back.",
+			"Not quite, and it is the natural first thought. The total is 30 bytes, but a request needs one unbroken piece, and the largest here is 10. The gap between free in all and free in one place is what fragmentation means.",
 	},
 	{
 		key: "b",
-		short: "A day or so later",
-		text: "A day or so later, just as it starts to slip.",
+		short: "It fails",
+		text: "It fails: no single free piece is 20 bytes long.",
 		reply:
-			"Yes. A day later it has started to slip, so bringing it back takes some effort, and that effort is what makes it last. The next gap can then be longer: a few days, then a week.",
+			"Yes. There is enough free memory in total, but not in one place. Merging would not help either, because none of the three pieces sit next to each other.",
 	},
 	{
 		key: "c",
-		short: "The night before",
-		text: "The night before you need it.",
+		short: "The pieces are merged first",
+		text: "The allocator merges the pieces, and then it succeeds.",
 		reply:
-			"That gets many people through one exam, and most of us have done it. But it fades again within days. The same time spread out keeps it far longer, so a day or so after learning is a better moment.",
+			"Close. Merging only joins free pieces that sit next to each other in memory. These three are apart, so there is nothing to merge, and the request fails.",
 	},
 ];
-
-export const SAMPLE_TAKEAWAY = "Go over it just as it starts to slip, then wait a little longer each time.";
 
 export function SampleSet({ cta }: { cta: Cta }) {
 	return (
@@ -46,7 +43,7 @@ export function SampleSet({ cta }: { cta: Cta }) {
 					</span>
 					<span className="b2">
 						<i />
-						Recall
+						Check
 					</span>
 					<span className="b3">
 						<i />
@@ -54,14 +51,23 @@ export function SampleSet({ cta }: { cta: Cta }) {
 					</span>
 				</div>
 				<section className="ts-step" id="try-learn" aria-labelledby="try-learn-h">
-					<p className="ts-kicker">Sample set, step 1 of 3: learn</p>
-					<h3 id="try-learn-h">Why spacing beats cramming</h3>
+					<p className="ts-kicker">Sample lesson, step 1 of 3: learn</p>
+					<h3 id="try-learn-h">Why memory can run out while plenty is free</h3>
 					<p className="ts-lesson">
-						Right after you learn something, you forget it quickly. Then the forgetting slows down. Each time you bring it back just as it starts to slip, it fades more slowly than before. That is why the same hour of study,
-						spread over several days, sticks longer than the same hour in one sitting.
+						When a program frees memory, the allocator keeps the free pieces on a list. Over time those pieces end up scattered between pieces still in use. A request can then fail even though the free memory adds up
+						to more than enough, because it needs one unbroken piece and none is large enough. This is called external fragmentation. One remedy is to merge neighbouring free pieces as soon as memory is freed.
 					</p>
+					<div className="ts-next">
+						<a className="ts-btn" href="#try-check">
+							Next: check
+						</a>
+					</div>
+				</section>
+				<section className="ts-step" id="try-check" aria-labelledby="try-check-h">
+					<p className="ts-kicker">Sample lesson, step 2 of 3: check</p>
+					<h3 id="try-check-h">Reason it out</h3>
 					<p className="ts-q" id="try-q">
-						You learn a new idea on Monday. When is the best time to go over it again?
+						The free list holds three pieces of 10 bytes each, and no two of them are next to each other. A program asks for 20 bytes. What happens?
 					</p>
 					<div className="ts-opts" role="radiogroup" aria-labelledby="try-q">
 						{OPTIONS.map((o) => (
@@ -81,56 +87,20 @@ export function SampleSet({ cta }: { cta: Cta }) {
 						</p>
 					))}
 					<div className="ts-next n1">
-						<a className="ts-btn" href="#try-recall">
-							Next: recall
-						</a>
-					</div>
-				</section>
-				<section className="ts-step" id="try-recall" aria-labelledby="try-recall-h">
-					<p className="ts-kicker">Sample set, step 2 of 3: recall</p>
-					<h3 id="try-recall-h">What did you just take away?</h3>
-					<p className="ts-how">Say it to yourself in your own words first. Then check.</p>
-					<details className="ts-peek">
-						<summary>Show a takeaway</summary>
-						<p className="ts-take">
-							<small>One way to put it</small>
-							{SAMPLE_TAKEAWAY}
-						</p>
-						<p className="ts-how">How did yours compare?</p>
-						<div className="ts-rate" role="radiogroup" aria-label="How did yours compare?">
-							<label>
-								<input type="radio" name="rate" id="r-yes" value="yes" />
-								Had it
-							</label>
-							<label>
-								<input type="radio" name="rate" id="r-no" value="no" />
-								Not yet
-							</label>
-						</div>
-					</details>
-					<div className="ts-next after">
 						<a className="ts-btn" href="#try-done">
-							Finish the set
+							Finish the lesson
 						</a>
 					</div>
 				</section>
 				<section className="ts-step ts-done" id="try-done" aria-labelledby="try-done-h">
-					<p className="ts-kicker">Sample set, step 3 of 3: done</p>
-					<h3 id="try-done-h">Set complete</h3>
+					<p className="ts-kicker">Sample lesson, step 3 of 3: done</p>
+					<h3 id="try-done-h">Lesson done</h3>
 					<ul className="ts-did">
 						<li>Learned one idea</li>
-						<li>Answered one question</li>
-						<li>Recalled it in your own words</li>
+						<li>Reasoned through one question on it</li>
 					</ul>
 					<div className="ts-back">
-						<p className="ts-rateline ry">You had it, so the next gap can be longer.</p>
-						<p className="ts-rateline rn">Not yet is fine. That is exactly what the coming back is for.</p>
-						<p>In the real thing, this comes back tomorrow, then in 3 days, then 7.</p>
-						<div className="ts-days" aria-hidden="true">
-							<span>Tomorrow</span>
-							<span>In 3 days</span>
-							<span>In 7 days</span>
-						</div>
+						<p>In Renfy the tutor would ask about what you already know first, and the next step would build on your answer. What you learned would join your knowledge graph, so later sessions can use it.</p>
 					</div>
 					<div className="ts-end">
 						<a className="ts-btn" href={cta.href}>
@@ -142,7 +112,7 @@ export function SampleSet({ cta }: { cta: Cta }) {
 					</div>
 				</section>
 			</div>
-			<p className="ts-fine">This is a sample, so nothing here is saved. The real tutor adapts to you: your goal, your pace and your answers.</p>
+			<p className="ts-fine">This is a sample, so nothing here is saved. The real tutor adapts to you: your goal, what you already know and your answers.</p>
 		</div>
 	);
 }

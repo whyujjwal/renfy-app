@@ -37,10 +37,11 @@ function heroGlass(): HTMLElement {
 }
 
 describe("landing hero", () => {
-	it("sits on the hero glass, with the headline as two plain lines", () => {
+	it("sits on the hero glass, with the headline as two plain lines that say nothing of sets", () => {
 		render(<Landing config={config("open", { pricing: false })} />);
-		const h1 = screen.getByRole("heading", { level: 1, name: "Three sets a day. What you learn stays." });
-		expect(h1.textContent).toBe("Three sets a day. What you learn stays.");
+		const h1 = screen.getByRole("heading", { level: 1, name: "Learn hard subjects properly." });
+		expect(h1.textContent).toBe("Learn hard subjects properly.");
+		expect(h1.textContent).not.toMatch(/\bsets?\b/i);
 		expect(h1.querySelector("em")).toBeNull();
 		expect(heroGlass().getAttribute("data-field")).toBe("hero");
 		// The tag above the headline is read out; it is not decoration.
@@ -54,33 +55,35 @@ describe("landing hero", () => {
 		{ who: "open sign-ups, pricing on", cfg: config("open"), second: "Sign in", href: "/sign-in", note: "No sign-up to try. Start with a 7-day free trial." },
 		{ who: "invite only", cfg: config("invite"), second: "Ask for an invite", href: "#request", note: "No sign-up to try. Invite only for now. Ask for one." },
 		{ who: "closed", cfg: config("closed"), second: "Sign in", href: "/sign-in", note: "No sign-up to try. Sign in to carry on." },
-	])("$who: the two hero buttons and the note line keep their targets and words", ({ cfg, second, href, note }) => {
+	])("$who: the main button goes to the paths, the second keeps its target, the note keeps its words", ({ cfg, second, href, note }) => {
 		render(withApi(<Landing config={cfg} />));
 		const hero = within(heroGlass());
-		expect(hero.getByRole("link", { name: "Try one set" }).getAttribute("href")).toBe("#try");
+		expect(hero.getByRole("link", { name: "Pick a path" }).getAttribute("href")).toBe("#paths");
 		expect(hero.getByRole("link", { name: second }).getAttribute("href")).toBe(href);
 		expect(hero.getByText(/^No sign-up to try\./).textContent).toBe(note);
 		if (cfg.signups === "invite") expect(hero.getByRole("link", { name: "Ask for one." }).getAttribute("href")).toBe("#request");
 	});
 
-	it("shows Today and a review card as decoration, hidden from screen readers", () => {
+	it("shows a track and a moment from a teaching session as decoration, hidden from screen readers", () => {
 		const { container } = render(<Landing config={config("open")} />);
 		const hero = within(heroGlass());
-		const today = hero.getByText("Today").closest(".rf-frost") as HTMLElement;
-		const review = hero.getByText("Show answer").closest(".rf-frost") as HTMLElement;
-		for (const panel of [today, review]) {
+		const track = hero.getByText("Operating systems").closest(".rf-frost") as HTMLElement;
+		const session = hero.getByText("Teaching session").closest(".rf-frost") as HTMLElement;
+		for (const panel of [track, session]) {
 			expect(panel).toBeTruthy();
 			expect(panel.closest('[aria-hidden="true"]')).toBeTruthy();
+			expect(panel.querySelector("button, a")).toBeNull();
 		}
-		// Today: three sets, the one in progress marked Now with seven of ten ticks.
-		expect(within(today).getByText("Warm up")).toBeTruthy();
-		expect(within(today).getByText("Practise")).toBeTruthy();
-		expect(within(today).getByText("Now")).toBeTruthy();
-		const ticks = today.querySelector('[role="img"]') as HTMLElement;
-		expect(ticks.children).toHaveLength(10);
-		// The review card's button is a picture of one, not a control.
-		expect(within(review).getByText(/determinant of zero/)).toBeTruthy();
-		expect(review.querySelector("button, a")).toBeNull();
+		// The track: its cover (drawn, not a file), how far along it is, and the section in progress marked Now.
+		expect(track.querySelector("svg")).toBeTruthy();
+		expect(within(track).getByText("12 of 47 sections")).toBeTruthy();
+		expect(within(track).getByText("Now")).toBeTruthy();
+		// The session: a question from the tutor and the learner's reasoning.
+		expect(within(session).getByText("Tutor")).toBeTruthy();
+		expect(within(session).getByText(/Why might a request for 15 bytes still fail/)).toBeTruthy();
+		expect(within(session).getByText("Your reasoning")).toBeTruthy();
+		// Nothing from the old daily plan or the reviews.
+		expect(heroGlass().textContent).not.toMatch(/Today|Warm up|Review|Show answer|\bSet \d/);
 		// No pictures from files on the glass.
 		expect(heroGlass().querySelector("img")).toBeNull();
 		expect(container.querySelectorAll(".rf-glass[data-field='hero']")).toHaveLength(1);

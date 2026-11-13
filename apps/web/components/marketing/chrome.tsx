@@ -33,8 +33,8 @@ export function SiteFrame({ config, page, children }: { config: PublicConfig; pa
 				<div className="wrap nav">
 					<Brand onGlass={onGlass} />
 					<nav className="nav-l" aria-label="Main">
-						<a href={`${home}#try`}>Try one set</a>
-						<a href={`${home}#day`}>How it works</a>
+						<a href={`${home}#try`}>Try a lesson</a>
+						<a href={`${home}#how`}>How it works</a>
 						<Link href="/learn" aria-current={page === "learn" ? "page" : undefined}>
 							Tracks
 						</Link>
@@ -66,13 +66,13 @@ export function SiteFrame({ config, page, children }: { config: PublicConfig; pa
 					<div className="fg">
 						<div>
 							<Brand />
-							<p>A gym for thinking and learning. Three sets a day. What you learn stays.</p>
+							<p>A gym for thinking and learning. Hard subjects, taught from where you are.</p>
 						</div>
 						<div>
 							<p className="fh">Renfy</p>
 							<ul>
 								<li>
-									<a href="/#try">Try one set</a>
+									<a href="/#try">Try a lesson</a>
 								</li>
 								<li>
 									<Link href="/learn">Tracks</Link>
@@ -117,14 +117,5 @@ export function SiteFrame({ config, page, children }: { config: PublicConfig; pa
 				</div>
 			</footer>
 		</div>
-	);
-}
-
-export function AppShot({ name, alt }: { name: string; alt: string }) {
-	return (
-		<picture>
-			<img className="shot-light" src={`/site/app-${name}-light.webp`} width={1280} height={800} loading="lazy" alt={alt} />
-			<img className="shot-dark" src={`/site/app-${name}-dark.webp`} width={1280} height={800} loading="lazy" alt="" aria-hidden="true" />
-		</picture>
 	);
 }

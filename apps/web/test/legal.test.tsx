@@ -55,7 +55,7 @@ describe("the privacy page", () => {
 		expect(section.title).toBe("Sharing a track");
 		const text = textOf({ ...doc, lede: "", short: [], sections: [section] });
 		expect(text).toContain("When you share a track with the community, its title, description, sections and links, and your name, are visible to other learners once it is approved.");
-		expect(text).toMatch(/progress, takeaways and sessions are never shared/i);
+		expect(text).toMatch(/progress, notes and sessions are never shared/i);
 		expect(text).toMatch(/withdraw/i);
 	});
 

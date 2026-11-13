@@ -27,7 +27,7 @@ export const SITE_NAME = "Renfy";
 
 /** One sentence that says what Renfy is, used wherever a machine asks. */
 export const SITE_SUMMARY =
-	"Renfy is a study app that turns a subject into a short daily workout: a warm-up of reviews, one new lesson with a patient AI tutor, and practice. What you finish comes back for review after 1, 3, 7, 14, 30 and 60 days, so it stays.";
+	"Renfy is a study app with a patient AI tutor. You pick a track built on free books, lectures and papers, or have one built for your goal. The tutor finds out what you already know, teaches one step at a time and checks your reasoning, and a knowledge graph carries what you learned into later sessions.";
 
 /**
  * The metadata of one public page: its own title and description, the one address
@@ -47,4 +47,4 @@ export function pageMeta(p: { title: string; description: string; path: string; 
 	};
 }
 
-export const SITE_PICTURE_ALT = "Renfy: three sets a day, and what you learn stays";
+export const SITE_PICTURE_ALT = "Renfy: learn hard subjects properly, with a patient tutor";
