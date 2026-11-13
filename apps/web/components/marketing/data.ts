@@ -1,10 +1,14 @@
+import type { TrackArea } from "@renfy/core/course";
 import { LEARN_PAGES, learnShelves, listWords, plural, type LearnPage } from "./learn-data";
 
 /** The subject of every curated track, for the marquee. */
 export const SUBJECTS: string[] = LEARN_PAGES.map((p) => p.subject);
 
-/** How many cards the home page shows before "all tracks". */
-const HOME_TRACKS = 8;
+/** How many cards the home shelf shows under "Every shelf", before "all tracks". With the built-for-you card it fills two rows of four. */
+const HOME_TRACKS = 7;
+
+/** How many tracks each area's tab shows: with the built-for-you card, one row of four. */
+const PER_AREA = 3;
 
 /** A few tracks for the home page, taken one from each shelf in turn so the page shows the range. */
 export function homeTracks(pages: readonly LearnPage[] = LEARN_PAGES, max = HOME_TRACKS): LearnPage[] {
@@ -19,24 +23,73 @@ export function homeTracks(pages: readonly LearnPage[] = LEARN_PAGES, max = HOME
 	return out;
 }
 
-/** A curated track's card on the home page; each leads to /learn/<slug>. */
-export const TRACKS: Array<{ name: string; slug: string; chip: string; tint: string; book: string; pat: number }> = homeTracks().map((p, i) => ({
-	name: p.subject,
-	slug: p.slug,
-	chip: plural(p.count, p.unit),
-	tint: p.tint,
-	book: p.book,
-	pat: (i % 3) + 1,
-}));
+/** The home shelf's tabs after "Every shelf": one per area that has a track, in the shelves' order. */
+export const SHELF_TABS: ReadonlyArray<{ area: TrackArea | null; label: string }> = learnShelves().map((g) => ({ area: g.area, label: g.label }));
+
+/**
+ * A curated track's card on the home shelf; each leads to /learn/<slug>. The first few of each area, in the
+ * shelves' order: an area's tab shows its own, and "Every shelf" shows the `home` ones (one from each shelf in turn).
+ * `level` is the card's second line. (Not the book's title: the home page's copy never says "course", and one
+ * title does.)
+ */
+export const TRACKS: Array<{ id: string; name: string; slug: string; level: string; chip: string; hours: number; area: TrackArea | null; home: boolean; book: string }> = (() => {
+	const home = new Set(homeTracks().map((p) => p.slug));
+	return learnShelves().flatMap((g) =>
+		g.pages.slice(0, PER_AREA).map((p) => ({
+			id: p.id,
+			name: p.subject,
+			slug: p.slug,
+			level: p.levelLabel ?? p.areaLabel ?? "",
+			chip: plural(p.count, p.unit),
+			hours: p.hours,
+			area: p.area,
+			home: home.has(p.slug),
+			book: p.book,
+		})),
+	);
+})();
 
 /** The shelves the curated tracks sit on, in words: "computer systems, maths and machine learning". */
 export const SHELF_WORDS: string = listWords(learnShelves().flatMap((g) => (g.area ? [/^[A-Z][a-z]/.test(g.label) ? g.label.toLowerCase() : g.label] : [])));
 
-export const SETS: Array<{ tint: string; img: string; title: string; lines: string[]; chip: string; foot: string }> = [
-	{ tint: "rose", img: "cards", title: "Bring it back", lines: ["Reviews of what you finished earlier", "At most a third of your time", "Answers first, then the check"], chip: "about 5 min", foot: "Warm up" },
-	{ tint: "butter", img: "book", title: "Learn one thing well", lines: ["One new section, in order", "A tutor that explains and asks", "It waits for you to think"], chip: "about 15 min", foot: "Learn" },
-	{ tint: "sky", img: "dumbbell", title: "Try it yourself", lines: ["Three problems on the last section", "Hints when you are stuck", "Never the spoiler"], chip: "about 10 min", foot: "Practise" },
+/**
+ * The three sets of a day. `foot` is the set's name, `chip` its planned length in words and `minutes` in
+ * numbers, `what` the home page's one line on it, `kind` its piece of equipment. The track pages read
+ * `title` and `lines`.
+ */
+export const SETS: Array<{ kind: "cards" | "book" | "dumbbell"; title: string; lines: string[]; what: string; chip: string; minutes: number; foot: string }> = [
+	{
+		kind: "cards",
+		title: "Bring it back",
+		lines: ["Reviews of what you finished earlier", "At most a third of your time", "Answers first, then the check"],
+		what: "Reviews of what you finished earlier. Answer first, then check.",
+		chip: "about 5 min",
+		minutes: 5,
+		foot: "Warm up",
+	},
+	{
+		kind: "book",
+		title: "Learn one thing well",
+		lines: ["One new section, in order", "A tutor that explains and asks", "It waits for you to think"],
+		what: "One new section, in order, with a tutor that explains, asks, and waits for you to think.",
+		chip: "about 15 min",
+		minutes: 15,
+		foot: "Learn",
+	},
+	{
+		kind: "dumbbell",
+		title: "Try it yourself",
+		lines: ["Three problems on the last section", "Hints when you are stuck", "Never the spoiler"],
+		what: "Three problems on what you just learned. Hints when you are stuck, never the spoiler.",
+		chip: "about 10 min",
+		minutes: 10,
+		foot: "Practise",
+	},
 ];
+
+/** The planned minutes of a whole day, and how many ticks stand for it in the day table. */
+export const DAY_MINUTES = SETS.reduce((n, s) => n + s.minutes, 0);
+export const DAY_TICKS = 12;
 
 export const FEATS: Array<{ shot: string; alt: string; eyebrow: string; title: string; sub: string; ticks: string[]; flip?: boolean }> = [
 	{

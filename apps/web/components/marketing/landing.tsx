@@ -1,24 +1,106 @@
 import Link from "next/link";
 import type { PublicConfig } from "@renfy/core/contract";
 import { RedirectIfSignedIn } from "@/components/auth/redirect-if-signed-in";
+import { TrackCover } from "@/components/ui/art";
+import { Equipment } from "@/components/ui/equipment";
 import { Frost, Glass } from "@/components/ui/glass";
 import { Ticks } from "@/components/ui/ticks";
-import { AppShot, ARROW, SiteFrame } from "./chrome";
+import { cn } from "@/lib/cn";
+import { AppShot, SiteFrame } from "./chrome";
 import { appLd, faqLd, organizationLd, websiteLd } from "@/lib/structured-data";
 import { primaryCta, safeSourceUrl } from "./config";
-import { FEATS, SETS, SUBJECTS, TRACKS, landingQuestions } from "./data";
+import { DAY_MINUTES, DAY_TICKS, FEATS, SETS, SHELF_TABS, SUBJECTS, TRACKS, landingQuestions } from "./data";
 import { LEARN_PAGES } from "./learn-data";
 import { InviteForm } from "./invite-form";
 import { JsonLd } from "./json-ld";
 import { SampleSet } from "./sample-set";
 import { PricingTeaser } from "./pricing-teaser";
 
-const BOOK = (
-	<svg viewBox="0 0 24 24" aria-hidden="true">
-		<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-		<path d="M5 17a3 3 0 0 1 3-3h11" fill="none" stroke="currentColor" strokeWidth="1.8" />
-	</svg>
-);
+/** Where each review sits along the curve (x in the picture), and the label under it. */
+const REVIEWS: ReadonlyArray<{ x: number; label: string; wide?: boolean }> = [
+	{ x: 170, label: "1 day", wide: true },
+	{ x: 300, label: "3 days" },
+	{ x: 450, label: "7 days", wide: true },
+	{ x: 620, label: "14 days" },
+	{ x: 820, label: "30 days", wide: true },
+	{ x: 1040, label: "60 days" },
+];
+
+/** One segment per stretch between reviews: it starts high and fades a little less each time. */
+const FADES = [
+	"M60 64C73.2 152.2 115 190 170 190",
+	"M170 64C185.6 139.6 235 172 300 172",
+	"M300 64C318 127 375 154 450 154",
+	"M450 64C470.4 115.8 535 138 620 138",
+	"M620 64C644 104.6 720 122 820 122",
+	"M820 64C846.4 94.8 930 108 1040 108",
+	"M1040 64C1054.4 87.8 1100 98 1160 98",
+];
+
+/** Where a segment ends: the last point of its path. */
+const endOf = (d: string) => d.split(/[ C]/).slice(-2).map(Number) as [number, number];
+
+/**
+ * The forgetting curve, as a flat print: a navy line that fades and is lifted back at each review (the pink
+ * dots), sky halftone under it, and a dashed grey line for what happens with no reviews. Every colour is a
+ * class in marketing.css, set from the tokens, so it follows the theme. On a phone the labels grow and every
+ * other one is left out (`.mh`).
+ */
+function ForgettingCurve() {
+	return (
+		<svg viewBox="0 0 1200 292" role="img" aria-labelledby="curve-t" aria-describedby="curve-d">
+			<title id="curve-t">The forgetting curve, with and without reviews</title>
+			<desc id="curve-d">
+				Memory fades quickly after you learn something. Each review, after 1, 3, 7, 14, 30 and 60 days, lifts it back up, and it fades more slowly every time. Without
+				reviews it keeps falling.
+			</desc>
+			<defs>
+				<pattern id="curve-dots" width="7" height="7" patternUnits="userSpaceOnUse">
+					<circle className="c-dot" cx="3.5" cy="3.5" r="1.4" />
+				</pattern>
+			</defs>
+			<g className="c-tone" fill="url(#curve-dots)">
+				{FADES.map((d) => (
+					<path key={d} d={`${d}V250H${d.slice(1, d.indexOf(" "))}Z`} />
+				))}
+			</g>
+			<path className="c-without" d="M60 64C104 196 250 240 520 242H1160" />
+			<path
+				className="c-guide"
+				d={FADES.slice(0, REVIEWS.length)
+					.map((d) => {
+						const [x, y] = endOf(d);
+						return `M${x} ${y}V64`;
+					})
+					.join("")}
+			/>
+			<path className="c-line" d={FADES.join("")} />
+			<circle className="c-start" cx="60" cy="64" r="6.5" />
+			<g className="c-review">
+				{REVIEWS.map((r) => (
+					<circle key={r.x} cx={r.x} cy="64" r="7" />
+				))}
+			</g>
+			<path className="c-axis" d={`M60 250H1160${[60, ...REVIEWS.map((r) => r.x)].map((x) => `M${x} 250v7`).join("")}`} />
+			<g className="c-label" textAnchor="middle">
+				<text x="60" y="278">
+					Learned
+				</text>
+				{REVIEWS.map((r) => (
+					<text key={r.x} x={r.x} y="278" className={r.wide ? "mh" : undefined}>
+						{r.label}
+					</text>
+				))}
+			</g>
+			<text className="c-label halo" x="1150" y="232" textAnchor="end">
+				Without reviews
+			</text>
+			<text className="c-label c-with" x="1160" y="44" textAnchor="end">
+				With Renfy
+			</text>
+		</svg>
+	);
+}
 
 export function Landing({ config }: { config: PublicConfig }) {
 	const cta = primaryCta(config.signups, "landing", config.pricing);
@@ -30,7 +112,7 @@ export function Landing({ config }: { config: PublicConfig }) {
 		<SiteFrame config={config} page="landing">
 			<RedirectIfSignedIn />
 			<JsonLd data={[organizationLd(safeSourceUrl(config.sourceUrl)), websiteLd(), appLd(config.plans, config.pricing), faqLd(questions)]} />
-			<main>
+			<main className="lnd">
 				<Glass field="hero" className="hero">
 					<div className="wrap hero-in">
 						<div className="hero-copy">
@@ -112,78 +194,56 @@ export function Landing({ config }: { config: PublicConfig }) {
 						<SampleSet cta={cta} />
 					</section>
 
-					<section className="sec" id="day">
+					<section className="sec" id="day" aria-labelledby="day-h">
 						<div className="head">
 							<p className="eyebrow">How a day works</p>
-							<h2>Three sets. Then you&apos;re done.</h2>
+							<h2 id="day-h">
+								Three sets.{" "}
+								<br />
+								Then you&apos;re done.
+							</h2>
 							<p className="sub">No endless feed and no guilt. Renfy plans today&apos;s session for the time you have, and tells you when to stop.</p>
 						</div>
-						<div className="grid3">
-							{SETS.map((s) => (
-								<article className="cv" key={s.title} style={{ "--c": `var(--t-${s.tint})` } as React.CSSProperties}>
-									<div className="pic">
-										<img src={`/site/${s.img}.webp`} width={400} height={400} alt="" />
-									</div>
-									<h3>{s.title}</h3>
-									<ul>
-										{s.lines.map((l) => (
-											<li key={l}>{l}</li>
-										))}
-									</ul>
-									<span className="chip">{s.chip}</span>
-									<div className="foot">
-										<span>{s.foot}</span>
-										<span className="ar">{ARROW}</span>
-									</div>
-								</article>
-							))}
+						<div className="day">
+							<ol>
+								{SETS.map((s, i) => (
+									<li className="day-row" key={s.foot}>
+										<Equipment kind={s.kind} size={48} className="eq" />
+										<span className="name">
+											<span className="mono">Set {i + 1}</span> {s.foot}
+										</span>
+										<span className="what">{s.what}</span>
+										<Ticks total={DAY_TICKS} done={Math.round((s.minutes / DAY_MINUTES) * DAY_TICKS)} label={`About ${s.minutes} of the day's ${DAY_MINUTES} minutes`} className="reps" />
+										<span className="mono time">{s.chip}</span>
+									</li>
+								))}
+							</ol>
+							<div className="day-row total">
+								<span className="what">That is the whole day.</span>
+								<Ticks total={DAY_TICKS} done={DAY_TICKS} label={`About ${DAY_MINUTES} minutes in all`} className="reps" />
+								<span className="mono time">about {DAY_MINUTES} min</span>
+							</div>
 						</div>
 						<div className="shot big">
-							<div className="bar">
-								<i />
-								<i />
-								<i />
-								<span>Today</span>
-							</div>
 							<AppShot name="today" alt="Renfy's Today page: a three-set workout with a warm-up, a lesson and practice." />
 						</div>
 						<p className="cap">Screenshots on this page use sample data.</p>
 					</section>
 
-					<div className="band" id="stick">
-						<div className="glow" />
-						<img src="/site/stopwatch.webp" width={400} height={400} alt="" />
-						<p className="eyebrow">What makes it stick</p>
-						<h2>You forget on a curve. Renfy trains against it.</h2>
-						<p className="sub">Everything you finish comes back for a short review after 1, 3, 7, 14, 30 and 60 days: right when it is about to fade.</p>
-						<div className="curve">
-							<svg viewBox="0 0 1100 250" role="img" aria-label="Six reviews, spaced further apart each time, keep what you learned strong.">
-								<path
-									d="M20 40 C52 154 86 195 110 205 M110 40 C153 142 198 179 230 188 M230 40 C284 127 340 158 380 166 M380 40 C448 110 519 136 570 142 M570 40 C649 91 731 110 790 114 M790 40 C873 72 958 83 1020 86 M1020 40 C1046 51 1066 61 1085 62"
-									fill="none"
-									stroke="#4268f5"
-									strokeWidth="5"
-									strokeLinecap="round"
-								/>
-								<path d="M110 205V40 M230 188V40 M380 166V40 M570 142V40 M790 114V40 M1020 86V40" stroke="#4268f5" strokeWidth="2" strokeDasharray="3 7" opacity=".7" />
-								<g fill="#fff">
-									<circle cx="20" cy="40" r="9" fill="#ffc53d" />
-									{[110, 230, 380, 570, 790, 1020].map((x) => (
-										<circle key={x} cx={x} cy="40" r="9" />
-									))}
-								</g>
-								<g textAnchor="middle">
-									<text x="34" y="240">Learned</text>
-									<text x="110" y="240" className="mh">1 day</text>
-									<text x="230" y="240">3 days</text>
-									<text x="380" y="240" className="mh">7 days</text>
-									<text x="570" y="240">14 days</text>
-									<text x="790" y="240" className="mh">30 days</text>
-									<text x="1020" y="240">60 days</text>
-								</g>
-							</svg>
+					<section className="sec" id="stick" aria-labelledby="stick-h">
+						<div className="head">
+							<p className="eyebrow">What makes it stick</p>
+							<h2 id="stick-h">
+								You forget on a curve.{" "}
+								<br />
+								Renfy trains against it.
+							</h2>
+							<p className="sub">Everything you finish comes back for a short review after 1, 3, 7, 14, 30 and 60 days: right when it is about to fade.</p>
 						</div>
-					</div>
+						<div className="curve rf-grain">
+							<ForgettingCurve />
+						</div>
+					</section>
 
 					{FEATS.map((f) => (
 						<section className={`feat${f.flip ? " flip" : ""}`} aria-label={f.eyebrow} key={f.shot}>
@@ -198,69 +258,77 @@ export function Landing({ config }: { config: PublicConfig }) {
 								</ul>
 							</div>
 							<div className="shot">
-								<div className="bar">
-									<i />
-									<i />
-									<i />
-								</div>
 								<AppShot name={f.shot} alt={f.alt} />
 							</div>
 						</section>
 					))}
 
-					<section className="sec" id="tracks">
+					<section className="sec" id="tracks" aria-labelledby="tracks-h">
 						<div className="head">
 							<p className="eyebrow">Tracks for any subject</p>
-							<h2>Pick a track, or have one built.</h2>
+							<h2 id="tracks-h">Pick a track, or have one built.</h2>
 							<p className="sub">Start from a curated track, paste a reading list you already have, or tell the tutor your goal and it designs a plan from the best free material on the web.</p>
 						</div>
-						<div className="tracks">
-							{TRACKS.map((t) => (
-								<Link className={`tk p${t.pat}`} key={t.name} href={`/learn/${t.slug}`} style={{ "--c": `var(--t-${t.tint})` } as React.CSSProperties}>
-									<div className="folder">
-										<div className="face">
+						{/* The tabs are radios; marketing.css shows the cards of the checked one, so they work with no script. */}
+						<div className="shelf">
+							<fieldset className="tabs">
+								<legend className="vh">Show tracks from</legend>
+								{[{ label: "Every shelf" }, ...SHELF_TABS].map((t, i) => (
+									<label key={t.label}>
+										<input type="radio" name="shelf" id={`shelf-${i}`} defaultChecked={i === 0} />
+										{t.label}
+									</label>
+								))}
+							</fieldset>
+							<div className="tks">
+								{TRACKS.map((t) => (
+									<Link className={cn("tk", `in-${SHELF_TABS.findIndex((s) => s.area === t.area) + 1}`, t.home && "home")} key={t.slug} href={`/learn/${t.slug}`}>
+										<span className="cover">
+											<TrackCover id={t.id} variant="shelf" />
+										</span>
+										<span className="body">
 											<b>{t.name}</b>
-											<img src={`/site/book-closed-${t.book}.webp`} width={400} height={400} alt="" />
-										</div>
-									</div>
-									<span className="chip">{t.chip}</span>
-								</Link>
-							))}
-							<div className="tk own p3">
-								<div className="folder">
-									<div className="face">
+											<span className="on">{t.level}</span>
+											<span className="meta">
+												<span className="mono">{t.chip}</span>
+												<span className="mono">about {t.hours} h</span>
+											</span>
+										</span>
+									</Link>
+								))}
+								<div className="tk own">
+									<span className="cover">
+										<TrackCover id="built-for-your-goal" variant="shelf" />
+									</span>
+									<span className="body">
 										<b>Or have one built</b>
-										<div className="goal">&ldquo;Understand transformers well enough to build one&rdquo;</div>
-									</div>
+										<span className="on">&ldquo;Understand transformers well enough to build one&rdquo;</span>
+										<span className="meta">
+											<span>Your goal, your plan</span>
+										</span>
+									</span>
 								</div>
-								<span className="chip">your goal</span>
 							</div>
 						</div>
-						<div className="cta" style={{ marginTop: 28 }}>
-							<Link className="btn line" href="/learn">
+						<div className="cta more">
+							<Link className="btn" href="/learn">
 								See all {LEARN_PAGES.length} tracks
 							</Link>
 						</div>
 					</section>
 
 					<div className="marq-wrap">
-						<p className="mono">Curated tracks, or have one built for your goal</p>
+						<p className="marq-cap">Curated tracks, or have one built for your goal</p>
 						<div className="marq">
 							<div className="rail">
 								<ul className="track">
 									{SUBJECTS.map((s) => (
-										<li key={s}>
-											{BOOK}
-											{s}
-										</li>
+										<li key={s}>{s}</li>
 									))}
 								</ul>
 								<ul className="track dup" aria-hidden="true">
 									{SUBJECTS.map((s) => (
-										<li key={s}>
-											{BOOK}
-											{s}
-										</li>
+										<li key={s}>{s}</li>
 									))}
 								</ul>
 							</div>
@@ -270,8 +338,7 @@ export function Landing({ config }: { config: PublicConfig }) {
 					<section className="sec">
 						<div className="split">
 							<div className="board">
-								<span className="ex mono">Example profile</span>
-								<div className="sheet" />
+								<span className="ex">Example profile</span>
 								<div className="prof">
 									<div className="who">
 										<div className="av">M</div>
@@ -303,9 +370,17 @@ export function Landing({ config }: { config: PublicConfig }) {
 									</div>
 									<p className="honest">When Maya says she&apos;s very sure, she is right about 9 times in 10.</p>
 								</div>
-								<div className="stick s3"><small>Takeaway, Python</small>A dict is a shelf of labelled boxes.</div>
-								<div className="stick s1"><small>Takeaway, maths</small>A matrix is a machine that moves space.</div>
-								<div className="stick s2"><small>Takeaway, SQL</small>A join lines up rows that share a key.</div>
+								<ul className="notes">
+									<li>
+										<small>Takeaway, maths</small>A matrix is a machine that moves space.
+									</li>
+									<li className="soft">
+										<small>Takeaway, Python</small>A dict is a shelf of labelled boxes.
+									</li>
+									<li>
+										<small>Takeaway, SQL</small>A join lines up rows that share a key.
+									</li>
+								</ul>
 							</div>
 							<div>
 								<p className="eyebrow">A profile that can&apos;t be faked</p>
@@ -323,7 +398,7 @@ export function Landing({ config }: { config: PublicConfig }) {
 					{config.pricing ? <PricingTeaser plans={config.plans} /> : null}
 
 					<section className="sec" id="questions" aria-labelledby="qa-h">
-						<div className="head" style={{ textAlign: "center", marginInline: "auto" }}>
+						<div className="head c">
 							<p className="eyebrow">Questions</p>
 							<h2 id="qa-h">Plain answers.</h2>
 						</div>
@@ -348,21 +423,20 @@ export function Landing({ config }: { config: PublicConfig }) {
 						</section>
 					) : null}
 
-					<div className="final">
-						<div className="arc" />
-						<img className="a" src="/site/kettlebell-sun.webp" width={256} height={256} alt="" />
-						<img className="b" src="/site/dumbbell.webp" width={400} height={400} alt="" />
-						<h2>Your first set is waiting.</h2>
-						<p>Fifteen minutes today is enough to start.</p>
-						<div className="cta">
-							<a className="btn big" href={cta.href}>
-								{cta.label}
-							</a>
-							<a className="btn big line" href="#try">
-								Try one set
-							</a>
+					<Glass field="band" className="cta-band">
+						<div className="cta-band-in">
+							<h2>Your first set is waiting.</h2>
+							<p>Fifteen minutes today is enough to start.</p>
+							<div className="cta">
+								<a className="btn pill big" href={cta.href}>
+									{cta.label}
+								</a>
+								<a className="hero-link" href="#try">
+									Try one set
+								</a>
+							</div>
 						</div>
-					</div>
+					</Glass>
 				</div>
 			</main>
 		</SiteFrame>

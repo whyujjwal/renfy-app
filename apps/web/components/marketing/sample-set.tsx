@@ -36,14 +36,23 @@ export const SAMPLE_TAKEAWAY = "Go over it just as it starts to slip, then wait 
 export function SampleSet({ cta }: { cta: Cta }) {
 	return (
 		<div className="ts">
-			<div className="ts-bar" aria-hidden="true">
-				<span className="b1">Learn</span>
-				<span className="sep" />
-				<span className="b2">Recall</span>
-				<span className="sep" />
-				<span className="b3">Done</span>
-			</div>
 			<div className="ts-card">
+				{/* The three steps as tabs, each with a tick that fills once the step is reached. A picture of where
+				    you are, so it is not read out: each step names itself. */}
+				<div className="ts-bar" aria-hidden="true">
+					<span className="b1">
+						<i />
+						Learn
+					</span>
+					<span className="b2">
+						<i />
+						Recall
+					</span>
+					<span className="b3">
+						<i />
+						Done
+					</span>
+				</div>
 				<section className="ts-step" id="try-learn" aria-labelledby="try-learn-h">
 					<p className="ts-kicker">Sample set, step 1 of 3: learn</p>
 					<h3 id="try-learn-h">Why spacing beats cramming</h3>
