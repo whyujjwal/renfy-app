@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Suspense } from "react";
 import { useEndpoint } from "@renfy/client/react";
 import type { AdminOverview } from "@renfy/core/contract";
@@ -51,6 +52,14 @@ function Body() {
 								</StatList>
 							</Card>
 						</Grid>
+						<Card aria-label="Community tracks">
+							<CardTitle hint={<Link href="/community" className="text-primary hover:underline">Open the review page</Link>}>Community tracks</CardTitle>
+							<StatList>
+								<Stat label="Waiting for review" value={int(o.community.waiting)} />
+								<Stat label="Shared now" value={int(o.community.approved)} />
+								<Stat label="Shared and reported" value={int(o.community.reported)} />
+							</StatList>
+						</Card>
 						<Card>
 							<CardTitle hint="Which channels bring learners who stay and pay">Where sign-ups come from</CardTitle>
 							<DataTable

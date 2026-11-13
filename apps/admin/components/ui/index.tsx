@@ -33,8 +33,12 @@ export function Button({
 	);
 }
 
-export function Card({ className, children }: { className?: string; children: ReactNode }) {
-	return <section className={cn("rounded-2xl border border-border bg-card p-4 sm:p-5", className)}>{children}</section>;
+export function Card({ className, children, "aria-label": label }: { className?: string; children: ReactNode; "aria-label"?: string }) {
+	return (
+		<section aria-label={label} className={cn("rounded-2xl border border-border bg-card p-4 sm:p-5", className)}>
+			{children}
+		</section>
+	);
 }
 
 export function CardTitle({ children, hint }: { children: ReactNode; hint?: ReactNode }) {
