@@ -108,7 +108,7 @@ describe("Today as one plan", () => {
 		const ticks = within(band).getByRole("img", { name: "0 of 4 planned minutes done" });
 		expect(ticks.closest(".rf-frost")).toBeTruthy();
 		expect(ticks.children).toHaveLength(15);
-		expect([...ticks.children].filter((i) => i.classList.contains("bg-white"))).toHaveLength(0);
+		expect([...ticks.children].filter((i) => i.classList.contains("bg-[var(--rf-on-glass)]"))).toHaveLength(0);
 		unmount();
 
 		// The practice set done, the lesson still to go: practice minutes out of the whole day.
@@ -118,7 +118,7 @@ describe("Today as one plan", () => {
 		const doneMinutes = done.workout.cooldown.minutes;
 		render(<TodayBody view={{ ...done, sets: todaySets(done) }} {...handlers} />);
 		expect(within(stage()).getByText(`${doneMinutes} of ${planned} min`)).toBeTruthy();
-		const filled = [...within(stage()).getByRole("img", { name: `${doneMinutes} of ${planned} planned minutes done` }).children].filter((i) => i.classList.contains("bg-white"));
+		const filled = [...within(stage()).getByRole("img", { name: `${doneMinutes} of ${planned} planned minutes done` }).children].filter((i) => i.classList.contains("bg-[var(--rf-on-glass)]"));
 		expect(filled).toHaveLength(Math.round((15 * doneMinutes) / planned));
 	});
 

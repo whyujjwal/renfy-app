@@ -12,16 +12,16 @@ export function Ticks({
 	total: number;
 	done: number;
 	label: string;
-	/** "page" for brand on the page; "glass" for white on a glass surface. */
+	/** "page" for brand on the page; "glass" for the text colour of a glass surface. */
 	tone?: "page" | "glass";
 	className?: string;
 }) {
-	const filled = tone === "glass" ? "bg-white" : "bg-brand";
-	const empty = tone === "glass" ? "bg-white/30" : "bg-border";
+	const filled = tone === "glass" ? "bg-[var(--rf-on-glass)]" : "bg-brand";
+	const empty = tone === "glass" ? "bg-[color-mix(in_srgb,var(--rf-on-glass)_30%,transparent)]" : "bg-border";
 	return (
 		<span role="img" aria-label={label} className={cn("inline-flex items-center gap-[3px]", className)}>
 			{tickStates(total, done).map((on, i) => (
-				<i key={i} className={cn("block h-[14px] w-[3px] rounded-[1px]", on ? filled : empty)} />
+				<i key={i} className={cn("block h-[14px] w-[3px] shrink-0 rounded-[1px]", on ? filled : empty)} />
 			))}
 		</span>
 	);

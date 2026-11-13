@@ -63,7 +63,7 @@ export function Equipment({
 		<Art
 			scene={equipmentScene(kind)}
 			size={size}
-			grain
+			grain={size >= 48}
 			className={cn(
 				"pointer-events-none select-none rounded-[25%]",
 				float && "rf-float",

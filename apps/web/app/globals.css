@@ -117,19 +117,18 @@
 	}
 }
 
-/* Paper grain over a flat-print picture: fine still noise, multiplied in at 22%. */
-.rf-grain {
-	position: relative;
-	overflow: hidden;
-}
-.rf-grain::after {
-	content: "";
-	position: absolute;
-	inset: 0;
-	background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");
-	mix-blend-mode: multiply;
-	opacity: .22;
-	pointer-events: none;
+/* Paper grain over a flat-print picture: fine still noise, multiplied in at 22%. The picture's own
+   wrapper (Art) supplies position and overflow. */
+@layer components {
+	.rf-grain::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");
+		mix-blend-mode: multiply;
+		opacity: .22;
+		pointer-events: none;
+	}
 }
 
 /* Lesson and long-form text. */
@@ -231,100 +230,60 @@
 }
 
 /* ---- Ribbed glass ---- */
-.rf-glass {
-	position: relative;
-	overflow: hidden;
-	background: var(--rf-brand);
-	color: #fff;
+/* The base colour of each field, once per mode. */
+:root {
+	--rf-field-base: linear-gradient(160deg, #1aa6d8 0%, #0593c6 46%, #0479b4 100%);
 }
-.rf-ribs {
-	position: absolute;
-	inset: 0;
-	overflow: hidden;
-	pointer-events: none;
+.dark {
+	--rf-field-base: linear-gradient(160deg, #0479b4 0%, #035a8a 46%, #034a75 100%);
 }
-.rf-rib {
-	position: absolute;
-	top: 0;
-	bottom: 0;
-	background-image: var(--rf-field);
-	background-repeat: no-repeat;
-}
-.rf-ribs::after {
-	content: "";
-	position: absolute;
-	inset: 0;
-	background: linear-gradient(90deg, rgb(255 255 255 / .2) 0%, rgb(255 255 255 / 0) 42%, rgb(2 50 100 / .16) 100%) 0 0 / calc(100% / var(--rf-rib-count)) 100% repeat-x;
-}
-.rf-ribs[data-at="phone"] { display: none; }
-@media (max-width: 639.98px) {
-	.rf-ribs[data-at="wide"] { display: none; }
-	.rf-ribs[data-at="phone"] { display: block; }
-}
-.rf-glass[data-field="hero"] {
-	--rf-field:
-	radial-gradient(ellipse 13% 17% at 61% 20%, rgb(255 176 128 / .95) 0%, rgb(255 176 128 / 0) 100%),
-	radial-gradient(ellipse 20% 34% at 58% 30%, rgb(216 57 149 / .92) 0%, rgb(216 57 149 / 0) 100%),
-	radial-gradient(ellipse 22% 26% at 47% 50%, rgb(216 57 149 / .42) 0%, rgb(216 57 149 / 0) 100%),
-	radial-gradient(ellipse 12% 22% at 69% 15%, rgb(18 60 150 / .75) 0%, rgb(18 60 150 / 0) 100%),
-	linear-gradient(180deg, rgb(3 80 134 / .55) 0%, rgb(3 80 134 / 0) 24%),
-	radial-gradient(ellipse 26% 30% at 30% 30%, rgb(130 220 252 / .55) 0%, rgb(130 220 252 / 0) 100%),
-	radial-gradient(ellipse 74% 70% at 12% 100%, rgb(3 80 134 / .9) 0%, rgb(3 80 134 / 0) 100%),
-	radial-gradient(ellipse 50% 70% at 98% 84%, rgb(3 96 160 / .8) 0%, rgb(3 96 160 / 0) 100%),
-	linear-gradient(160deg, #1aa6d8 0%, #0593c6 46%, #0479b4 100%);
-}
-/*
- * The band behind each page's title. White text sits on its left (on a phone, across its top), so a
- * deep sky shade lies over those parts, and the glow (the bloom and a lighter sky highlight) keeps
- * clear of them.
- */
-.rf-glass[data-field="band"] {
-	--rf-band-shade: linear-gradient(90deg, rgb(3 80 134 / .64) 0%, rgb(3 80 134 / .62) 40%, rgb(3 80 134 / .56) 56%, rgb(3 80 134 / .26) 65%, rgb(3 80 134 / 0) 74%);
-	--rf-band-glow:
-	radial-gradient(ellipse 9% 46% at 80% 30%, rgb(255 176 128 / .9) 0%, rgb(255 176 128 / 0) 100%),
-	radial-gradient(ellipse 15% 80% at 78% 52%, rgb(216 57 149 / .9) 0%, rgb(216 57 149 / 0) 100%),
-	radial-gradient(ellipse 22% 90% at 52% 0%, rgb(130 220 252 / .55) 0%, rgb(130 220 252 / 0) 100%);
-	--rf-field:
-	var(--rf-band-shade),
-	var(--rf-band-glow),
-	radial-gradient(ellipse 60% 160% at 10% 80%, rgb(3 80 134 / .9) 0%, rgb(3 80 134 / 0) 100%),
-	linear-gradient(160deg, #1aa6d8 0%, #0593c6 46%, #0479b4 100%);
-}
-
-@media (max-width: 639.98px) {
-	/* On a phone the text runs almost the full width from the top, so the glow moves to the bottom. */
-	.rf-glass[data-field="band"] {
-		--rf-band-shade: linear-gradient(180deg, rgb(3 80 134 / .7) 0%, rgb(3 80 134 / .64) 60%, rgb(3 80 134 / 0) 92%);
-		--rf-band-glow:
-		radial-gradient(ellipse 10% 26% at 88% 94%, rgb(255 176 128 / .9) 0%, rgb(255 176 128 / 0) 100%),
-		radial-gradient(ellipse 18% 46% at 84% 100%, rgb(216 57 149 / .9) 0%, rgb(216 57 149 / 0) 100%),
-		radial-gradient(ellipse 24% 50% at 46% 100%, rgb(130 220 252 / .45) 0%, rgb(130 220 252 / 0) 100%);
+@media (prefers-color-scheme: dark) {
+	:root:not(.light) {
+		--rf-field-base: linear-gradient(160deg, #0479b4 0%, #035a8a 46%, #034a75 100%);
 	}
 }
 
-/* Dark: same colour lists over a darkened base. */
-.dark .rf-glass[data-field="hero"], .dark .rf-glass[data-field="band"] { color: #fff; }
-.dark .rf-glass[data-field="hero"] {
-	--rf-field:
-	radial-gradient(ellipse 13% 17% at 61% 20%, rgb(255 176 128 / .95) 0%, rgb(255 176 128 / 0) 100%),
-	radial-gradient(ellipse 20% 34% at 58% 30%, rgb(216 57 149 / .92) 0%, rgb(216 57 149 / 0) 100%),
-	radial-gradient(ellipse 22% 26% at 47% 50%, rgb(216 57 149 / .42) 0%, rgb(216 57 149 / 0) 100%),
-	radial-gradient(ellipse 12% 22% at 69% 15%, rgb(18 60 150 / .75) 0%, rgb(18 60 150 / 0) 100%),
-	linear-gradient(180deg, rgb(3 80 134 / .55) 0%, rgb(3 80 134 / 0) 24%),
-	radial-gradient(ellipse 26% 30% at 30% 30%, rgb(130 220 252 / .55) 0%, rgb(130 220 252 / 0) 100%),
-	radial-gradient(ellipse 74% 70% at 12% 100%, rgb(3 80 134 / .9) 0%, rgb(3 80 134 / 0) 100%),
-	radial-gradient(ellipse 50% 70% at 98% 84%, rgb(3 96 160 / .8) 0%, rgb(3 96 160 / 0) 100%),
-	linear-gradient(160deg, #0479b4 0%, #035a8a 46%, #034a75 100%);
-}
-.dark .rf-glass[data-field="band"] {
-	--rf-field:
-	var(--rf-band-shade),
-	var(--rf-band-glow),
-	radial-gradient(ellipse 60% 160% at 10% 80%, rgb(3 80 134 / .9) 0%, rgb(3 80 134 / 0) 100%),
-	linear-gradient(160deg, #0479b4 0%, #035a8a 46%, #034a75 100%);
-}
-@media (prefers-color-scheme: dark) {
-	:root:not(.light) .rf-glass[data-field="hero"] {
+@layer components {
+	/* Text on glass is one variable; the learner's own theme and high contrast set it too. */
+	.rf-glass {
+		position: relative;
+		overflow: hidden;
+		background: var(--rf-brand);
+		--rf-on-glass: #fff;
+		color: var(--rf-on-glass);
+	}
+	/* The global focus ring is the brand colour, which does not show on the field. */
+	.rf-glass :focus-visible {
+		outline-color: var(--rf-on-glass);
+	}
+	.rf-ribs {
+		position: absolute;
+		inset: 0;
+		overflow: hidden;
+		pointer-events: none;
+	}
+	.rf-rib {
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		background-image: var(--rf-field);
+		background-repeat: no-repeat;
+	}
+	/* The sheen: a soft light at each rib's left edge, a little shade at its right. It starts at
+	   .12 (not .2) so white text over it keeps 4.5:1. `round` fits whole tiles, so no part of one
+	   is left bright at the right edge. */
+	.rf-ribs::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(90deg, rgb(255 255 255 / .12) 0%, rgb(255 255 255 / 0) 42%, rgb(2 50 100 / .16) 100%) 0 0 / calc(100% / var(--rf-rib-count)) 100% round no-repeat;
+	}
+	.rf-ribs[data-at="phone"] { display: none; }
+	@media (max-width: 639.98px) {
+		.rf-ribs[data-at="wide"] { display: none; }
+		.rf-ribs[data-at="phone"] { display: block; }
+	}
+	.rf-glass[data-field="hero"] {
 		--rf-field:
 		radial-gradient(ellipse 13% 17% at 61% 20%, rgb(255 176 128 / .95) 0%, rgb(255 176 128 / 0) 100%),
 		radial-gradient(ellipse 20% 34% at 58% 30%, rgb(216 57 149 / .92) 0%, rgb(216 57 149 / 0) 100%),
@@ -334,32 +293,53 @@
 		radial-gradient(ellipse 26% 30% at 30% 30%, rgb(130 220 252 / .55) 0%, rgb(130 220 252 / 0) 100%),
 		radial-gradient(ellipse 74% 70% at 12% 100%, rgb(3 80 134 / .9) 0%, rgb(3 80 134 / 0) 100%),
 		radial-gradient(ellipse 50% 70% at 98% 84%, rgb(3 96 160 / .8) 0%, rgb(3 96 160 / 0) 100%),
-		linear-gradient(160deg, #0479b4 0%, #035a8a 46%, #034a75 100%);
+		var(--rf-field-base);
 	}
-	:root:not(.light) .rf-glass[data-field="band"] {
+	/*
+	 * The band behind each page's title. White text sits on its left (on a phone, across its top), so a
+	 * deep sky shade lies over those parts, and the glow (the bloom and a lighter sky highlight) keeps
+	 * clear of them.
+	 */
+	.rf-glass[data-field="band"] {
+		--rf-band-shade: linear-gradient(90deg, rgb(3 80 134 / .64) 0%, rgb(3 80 134 / .62) 40%, rgb(3 80 134 / .56) 56%, rgb(3 80 134 / .26) 65%, rgb(3 80 134 / 0) 74%);
+		--rf-band-glow:
+		radial-gradient(ellipse 9% 46% at 80% 30%, rgb(255 176 128 / .9) 0%, rgb(255 176 128 / 0) 100%),
+		radial-gradient(ellipse 15% 80% at 78% 52%, rgb(216 57 149 / .9) 0%, rgb(216 57 149 / 0) 100%),
+		radial-gradient(ellipse 22% 90% at 52% 0%, rgb(130 220 252 / .55) 0%, rgb(130 220 252 / 0) 100%);
 		--rf-field:
 		var(--rf-band-shade),
 		var(--rf-band-glow),
 		radial-gradient(ellipse 60% 160% at 10% 80%, rgb(3 80 134 / .9) 0%, rgb(3 80 134 / 0) 100%),
-		linear-gradient(160deg, #0479b4 0%, #035a8a 46%, #034a75 100%);
+		var(--rf-field-base);
 	}
-}
-.rf-frost {
-	background: rgb(3 46 77 / 0.5);
-	border: 1px solid rgb(255 255 255 / 0.3);
-	backdrop-filter: blur(22px) saturate(1.25);
-	-webkit-backdrop-filter: blur(22px) saturate(1.25);
-	border-radius: 22px;
-	color: #fff;
-}
-@media (prefers-contrast: more) {
-	.rf-rib {
-		display: none;
+	@media (max-width: 639.98px) {
+		/* On a phone the text runs almost the full width from the top, so the glow moves to the bottom. */
+		.rf-glass[data-field="band"] {
+			--rf-band-shade: linear-gradient(180deg, rgb(3 80 134 / .7) 0%, rgb(3 80 134 / .64) 60%, rgb(3 80 134 / 0) 92%);
+			--rf-band-glow:
+			radial-gradient(ellipse 10% 26% at 88% 94%, rgb(255 176 128 / .9) 0%, rgb(255 176 128 / 0) 100%),
+			radial-gradient(ellipse 18% 46% at 84% 100%, rgb(216 57 149 / .9) 0%, rgb(216 57 149 / 0) 100%),
+			radial-gradient(ellipse 24% 50% at 46% 100%, rgb(130 220 252 / .45) 0%, rgb(130 220 252 / 0) 100%);
+		}
 	}
-	.rf-ribs::after {
-		display: none;
+	.rf-frost {
+		background: rgb(3 46 77 / 0.5);
+		border: 1px solid rgb(255 255 255 / 0.3);
+		backdrop-filter: blur(22px) saturate(1.25);
+		-webkit-backdrop-filter: blur(22px) saturate(1.25);
+		border-radius: 22px;
+		color: #fff;
 	}
-	.rf-glass {
-		background: var(--rf-primary);
+	@media (prefers-contrast: more) {
+		.rf-rib {
+			display: none;
+		}
+		.rf-ribs::after {
+			display: none;
+		}
+		.rf-glass {
+			background: var(--rf-primary);
+			--rf-on-glass: var(--rf-primary-foreground);
+		}
 	}
 }
