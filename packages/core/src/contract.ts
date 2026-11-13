@@ -19,7 +19,7 @@ import type { CourseSummary, CourseView } from "./course.ts";
 import type { GraphSnapshot } from "./graph.ts";
 import type { GraphSettings } from "./graph-extract.ts";
 import type { RenderSettings } from "./graph-layout.ts";
-import type { LibraryEntry } from "./course-library.ts";
+import type { LibraryEntry, LibraryTrackView } from "./course-library.ts";
 import type { LogEntry } from "./learning-log.ts";
 import type { NotebookView } from "./notebook.ts";
 import type { FlashcardList, FlashcardView } from "./flashcards.ts";
@@ -607,6 +607,7 @@ export const endpoints = {
 
 	// tracks
 	library: e({ method: "GET", path: "/api/v1/library", res: res<LibraryEntry[]>(), auth: "learner" }),
+	libraryTrack: e({ method: "GET", path: "/api/v1/library/:id", res: res<LibraryTrackView>(), auth: "learner" }),
 	tracks: e({ method: "GET", path: "/api/v1/tracks", res: res<{ active: CourseSummary[]; archived: CourseSummary[] }>(), auth: "learner" }),
 	addTrack: e({ method: "POST", path: "/api/v1/tracks", body: AddTrackBody, res: res<{ trackId: string }>(), auth: "learner" }),
 	importTrack: e({ method: "POST", path: "/api/v1/tracks/import", body: ImportTrackBody, res: res<{ trackId: string }>(), auth: "learner" }),

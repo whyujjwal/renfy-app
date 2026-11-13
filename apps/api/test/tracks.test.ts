@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { CourseSummary, CourseView } from "@renfy/core/course";
+import type { LibraryTrackView } from "@renfy/core/course-library";
 import { chats, events, learnerSettings, sectionProgress, tracks } from "@renfy/db";
 import { LIBRARY } from "@renfy/content";
 import { makeTestApp, type TestApp } from "./helpers.ts";
@@ -29,6 +30,30 @@ describe("library and adding tracks", () => {
 		expect(list.map((l) => l.id).sort()).toEqual(LIBRARY.map((x) => x.id).sort());
 		expect(list.find((l) => l.id === LIBRARY_ID)?.sections).toBeGreaterThan(0);
 		for (const l of list) expect(l.level && l.area).toBeTruthy();
+	});
+
+	it("shows what is in a curated track, without local file paths", async () => {
+		const t = await makeTestApp();
+		const me = await t.signUp();
+		const res = await t.request(`${V1}/library/${LIBRARY_ID}`, { headers: me.headers });
+		expect(res.status).toBe(200);
+		const view = await t.json<LibraryTrackView>(res);
+		const track = LIBRARY.find((x) => x.id === LIBRARY_ID)!;
+		expect(view.entry.id).toBe(LIBRARY_ID);
+		expect(view.entry.title).toBe(track.title);
+		expect(view.materials.length).toBe(track.materials.length);
+		expect(view.chapters.flatMap((c) => c.sections)).toHaveLength(track.sections.length);
+		expect(view.chapters[0]!.sections[0]!.minutes).toBeGreaterThan(0);
+		expect(JSON.stringify(view)).not.toContain('"file"');
+	});
+
+	it("says so for an unknown curated track, and needs sign-in", async () => {
+		const t = await makeTestApp();
+		const me = await t.signUp();
+		const missing = await t.request(`${V1}/library/nope`, { headers: me.headers });
+		expect(missing.status).toBe(404);
+		expect(typeof (await t.json<{ error: string }>(missing)).error).toBe("string");
+		expect((await t.request(`${V1}/library/${LIBRARY_ID}`)).status).toBe(401);
 	});
 
 	it("starts with no tracks, then adds a copy of a library track", async () => {

@@ -2,7 +2,7 @@
  * Ready-made courses (Renfy): course definitions shipped with the app in
  * courses/library/*.json that anyone can add with one click.
  */
-import type { CourseDefinition, TrackArea, TrackLevel } from "./course.ts";
+import type { CourseDefinition, CourseSection, Difficulty, MaterialKind, SectionKind, TrackArea, TrackLevel } from "./course.ts";
 
 export interface LibraryEntry {
 	id: string;
@@ -20,8 +20,25 @@ export interface LibraryEntry {
 	prerequisites?: string;
 }
 
+/** A section's planned minutes: the file's own figure, else words at 200 a minute, at least 1. */
+export function sectionMinutes(s: Pick<CourseSection, "minutes" | "words">): number {
+	return s.minutes ?? Math.max(1, Math.round(s.words / 200));
+}
+
+/** What kind of material it is, in plain words. */
+export const MATERIAL_KIND_WORDS: Record<MaterialKind, string> = {
+	book: "book",
+	course: "course",
+	video: "video series",
+	article: "article",
+	docs: "official guide",
+	paper: "paper",
+	exercises: "exercises",
+	other: "material",
+};
+
 export function libraryEntryOf(course: CourseDefinition): LibraryEntry {
-	const minutes = course.sections.reduce((sum, s) => sum + (s.minutes ?? Math.max(1, Math.round(s.words / 200))), 0);
+	const minutes = course.sections.reduce((sum, s) => sum + sectionMinutes(s), 0);
 	return {
 		id: course.id,
 		title: course.title,
@@ -32,5 +49,77 @@ export function libraryEntryOf(course: CourseDefinition): LibraryEntry {
 		...(course.level ? { level: course.level } : {}),
 		...(course.area ? { area: course.area } : {}),
 		...(course.prerequisites ? { prerequisites: course.prerequisites } : {}),
+	};
+}
+
+export interface LibraryMaterialView {
+	id: string;
+	title: string;
+	author?: string;
+	kind: MaterialKind;
+	url: string;
+	why: string;
+	free: boolean;
+}
+
+export interface LibrarySectionView {
+	id: string;
+	title: string;
+	isIntro: boolean;
+	url?: string;
+	minutes: number;
+	where?: string;
+	kind?: SectionKind;
+	difficulty?: Difficulty;
+}
+
+export interface LibraryChapterView {
+	/** The unit number; 0 is front matter. */
+	chapter: number;
+	title: string;
+	sections: LibrarySectionView[];
+}
+
+/** What a learner can read about a curated track before adding it: no local file paths, no progress. */
+export interface LibraryTrackView {
+	entry: LibraryEntry;
+	/** Home page of the main material. */
+	url?: string;
+	materials: LibraryMaterialView[];
+	chapters: LibraryChapterView[];
+}
+
+export function libraryTrackViewOf(course: CourseDefinition): LibraryTrackView {
+	const chapters: LibraryChapterView[] = [];
+	for (const s of course.sections) {
+		let c = chapters.find((x) => x.chapter === s.chapter);
+		if (!c) {
+			c = { chapter: s.chapter, title: s.chapterTitle, sections: [] };
+			chapters.push(c);
+		}
+		c.sections.push({
+			id: s.id,
+			title: s.title,
+			isIntro: s.isIntro,
+			...(s.url ? { url: s.url } : {}),
+			minutes: sectionMinutes(s),
+			...(s.where ? { where: s.where } : {}),
+			...(s.kind ? { kind: s.kind } : {}),
+			...(s.difficulty ? { difficulty: s.difficulty } : {}),
+		});
+	}
+	return {
+		entry: libraryEntryOf(course),
+		...(course.url ? { url: course.url } : {}),
+		materials: course.materials.map((m) => ({
+			id: m.id,
+			title: m.title,
+			...(m.author ? { author: m.author } : {}),
+			kind: m.kind,
+			url: m.url,
+			why: m.why,
+			free: m.free,
+		})),
+		chapters,
 	};
 }

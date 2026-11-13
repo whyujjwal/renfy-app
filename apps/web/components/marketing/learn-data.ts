@@ -1,6 +1,6 @@
 import { LIBRARY } from "@renfy/content";
-import type { CourseDefinition, MaterialKind } from "@renfy/core/course";
-import { libraryEntryOf } from "@renfy/core/course-library";
+import type { CourseDefinition } from "@renfy/core/course";
+import { MATERIAL_KIND_WORDS, libraryEntryOf } from "@renfy/core/course-library";
 import { TRACK_AREAS, TRACK_AREA_LABEL, TRACK_LEVELS, TRACK_LEVEL_LABEL, type TrackArea, type TrackLevel } from "@renfy/core/course";
 import { trackColor, type TrackColorName } from "@renfy/tokens";
 
@@ -67,17 +67,6 @@ export interface LearnPage {
 	description: string;
 }
 
-const KIND_WORDS: Record<MaterialKind, string> = {
-	book: "book",
-	course: "course",
-	video: "video series",
-	article: "article",
-	docs: "official guide",
-	paper: "paper",
-	exercises: "exercises",
-	other: "material",
-};
-
 /** "A", "A and B", "A, B and C". */
 export function listWords(items: readonly string[]): string {
 	if (items.length <= 1) return items[0] ?? "";
@@ -137,7 +126,7 @@ function pageOf(track: CourseDefinition & { listing: NonNullable<CourseDefinitio
 	const materials: LearnMaterial[] = track.materials.map((m) => ({
 		title: m.title,
 		author: m.author ?? null,
-		kind: KIND_WORDS[m.kind] ?? "material",
+		kind: MATERIAL_KIND_WORDS[m.kind] ?? "material",
 		free: m.free,
 		url: m.url,
 		why: m.why,
