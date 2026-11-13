@@ -81,11 +81,19 @@ function ShelfCard({ entry, adding, onAdd }: { entry: LibraryEntry; adding: bool
 	const art = trackArt(entry.id, entry.unit);
 	const shelfLine = entryShelfLine(entry);
 	return (
-		<Card className="flex h-full flex-col">
+		// The whole card opens the track. The title's link stretches over it; Add sits above that link, not inside it.
+		<Card className="group/card relative flex h-full flex-col transition-colors hover:bg-accent">
 			<div className="flex items-start gap-4">
 				<Equipment kind={art.kind} size={56} className="shrink-0" />
 				<div className="min-w-0">
-					<h3 className="font-display line-clamp-2 text-lg font-bold leading-tight">{entry.title}</h3>
+					<h3 className="font-display line-clamp-2 text-lg font-bold leading-tight">
+						<Link
+							href={`/tracks/curated/${encodeURIComponent(entry.id)}`}
+							className="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-primary group-hover/card:underline"
+						>
+							{entry.title}
+						</Link>
+					</h3>
 					{shelfLine ? <p className="mt-1 text-sm font-medium text-primary">{shelfLine}</p> : null}
 					<p className="mt-1 text-sm text-muted-foreground">{entryScale(entry)}</p>
 				</div>
@@ -93,7 +101,7 @@ function ShelfCard({ entry, adding, onAdd }: { entry: LibraryEntry; adding: bool
 			{entry.summary ? <p className="mt-3 line-clamp-3 text-base text-muted-foreground">{entry.summary}</p> : null}
 			{entry.prerequisites ? <p className="mt-2 line-clamp-3 text-sm text-muted-foreground">Know first: {entry.prerequisites}</p> : null}
 			<div className="mt-auto pt-4">
-				<Button size="sm" variant="secondary" disabled={adding} onClick={onAdd} aria-label={`Add ${entry.title}`}>
+				<Button size="sm" variant="secondary" className="relative z-10" disabled={adding} onClick={onAdd} aria-label={`Add ${entry.title}`}>
 					{adding ? "Adding" : "Add"}
 				</Button>
 			</div>
