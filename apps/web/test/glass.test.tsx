@@ -30,6 +30,13 @@ describe("Glass", () => {
 		document.querySelectorAll(".rf-ribs").forEach((r) => expect(r.getAttribute("aria-hidden")).toBe("true"));
 		expect(screen.getByRole("heading", { name: "Three sets a day." })).toBeTruthy();
 	});
+	it("sizes the sheen from the real rib count", () => {
+		render(<Glass field="band" ribs={{ wide: 10, phone: 5 }} />);
+		const wide = document.querySelector('.rf-ribs[data-at="wide"]') as HTMLElement;
+		expect(wide.querySelectorAll(".rf-rib")).toHaveLength(10);
+		expect(document.querySelectorAll('.rf-ribs[data-at="phone"] .rf-rib')).toHaveLength(5);
+		expect(wide.style.getPropertyValue("--rf-rib-count")).toBe("10");
+	});
 	it("goes flat for people who ask for more contrast, and never animates", () => {
 		const css = readFileSync(resolve(__dirname, "../app/globals.css"), "utf8");
 		expect(css).toMatch(/@media \(prefers-contrast: more\)[\s\S]*?\.rf-rib\s*\{\s*display:\s*none/);

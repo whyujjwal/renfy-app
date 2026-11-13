@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { ribStrips } from "@/lib/glass";
 
@@ -25,13 +25,22 @@ export function Glass({
 	const counts = ribs ?? DEFAULT_RIBS[field];
 	return (
 		<div className={cn("rf-glass", className)} data-field={field}>
-			{(["wide", "phone"] as const).map((at) => (
-				<div key={at} className="rf-ribs" data-at={at} aria-hidden="true">
-					{ribStrips(counts[at]).map((style, i) => (
-						<i key={i} className="rf-rib" style={style} />
-					))}
-				</div>
-			))}
+			{(["wide", "phone"] as const).map((at) => {
+				const strips = ribStrips(counts[at]);
+				return (
+					<div
+						key={at}
+						className="rf-ribs"
+						data-at={at}
+						aria-hidden="true"
+						style={{ "--rf-rib-count": strips.length } as CSSProperties}
+					>
+						{strips.map((style, i) => (
+							<i key={i} className="rf-rib" style={style} />
+						))}
+					</div>
+				);
+			})}
 			<div className="relative">{children}</div>
 		</div>
 	);
