@@ -109,7 +109,8 @@ export function TrackSwitcher() {
 					role="dialog"
 					aria-labelledby={`${id}-h`}
 					onKeyDown={onPanelKey}
-					className="absolute left-0 top-[calc(100%+6px)] z-50 w-[min(20rem,calc(100vw-2rem))] rounded-[14px] border border-border bg-card p-1.5 shadow-lg"
+					// On a phone it spans the screen inside the 16px gutters; wider, it hangs under the button.
+					className="z-50 rounded-[14px] border border-border bg-card p-1.5 shadow-lg max-sm:fixed max-sm:inset-x-4 max-sm:top-[58px] sm:absolute sm:left-0 sm:top-[calc(100%+6px)] sm:w-80"
 				>
 					<h2 id={`${id}-h`} className="px-2.5 pb-1 pt-1.5 text-sm font-medium text-muted-foreground">
 						Your tracks

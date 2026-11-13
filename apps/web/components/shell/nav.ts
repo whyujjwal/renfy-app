@@ -16,7 +16,8 @@ export interface NavItem {
  * the top bar; the knowledge graph sits in the footer.
  */
 export function navFor(scope: Scope): NavItem[] {
-	if (scope.kind !== "track") return [{ href: "/tracks", label: "Browse tracks", icon: Library }];
+	// Active on the catalogue itself, not on a track's own pages under it.
+	if (scope.kind !== "track") return [{ href: "/tracks", label: "Browse tracks", icon: Library, exact: true }];
 	const base = `/tracks/${encodeURIComponent(scope.id)}`;
 	return [
 		{ href: base, label: "Overview", icon: LayoutDashboard, exact: true },
