@@ -1,5 +1,6 @@
 export * from "./button";
 export * from "./card";
+export * from "./art";
 export * from "./equipment";
 export * from "./stage";
 export * from "./row";

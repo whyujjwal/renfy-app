@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 const apiUrl = process.env.API_URL ?? "http://localhost:4000";
 
 const config: NextConfig = {
-	transpilePackages: ["@renfy/core", "@renfy/client", "@renfy/content", "@renfy/tokens"],
+	transpilePackages: ["@renfy/art", "@renfy/core", "@renfy/client", "@renfy/content", "@renfy/tokens"],
 	// The tutor streams server-sent events; compression would buffer them.
 	compress: false,
 	devIndicators: false,

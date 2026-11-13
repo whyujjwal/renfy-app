@@ -7,6 +7,7 @@ export type { Scene, Shape } from "./scene.ts";
 export { INK, INKS, PAPERS, type Ink, type Paper } from "./inks.ts";
 export { DESIGNED_COVERS } from "./covers.ts";
 export { generatedCover } from "./generated.ts";
+export { EQUIPMENT_SCENES, equipmentScene, type EquipmentName } from "./equipment.ts";
 
 /** The tracks that have a designed cover. */
 export const DESIGNED_COVER_IDS: readonly string[] = Object.keys(DESIGNED_COVERS);

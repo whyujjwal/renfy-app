@@ -11,6 +11,7 @@
 		"typecheck": "tsc -p tsconfig.json --noEmit"
 	},
 	"dependencies": {
+		"@renfy/art": "workspace:*",
 		"@renfy/client": "workspace:*",
 		"@renfy/content": "workspace:*",
 		"@renfy/core": "workspace:*",

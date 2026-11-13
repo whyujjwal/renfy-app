@@ -267,6 +267,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@renfy/art':
+        specifier: workspace:*
+        version: link:../../packages/art
       '@renfy/client':
         specifier: workspace:*
         version: link:../../packages/client
