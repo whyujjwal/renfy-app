@@ -192,4 +192,14 @@ describe("learner themes and the new buttons", () => {
 		assert.match(css, new RegExp(`--rf-now:${ivory.colors.accent}`));
 		assert.match(css, new RegExp(`--rf-now-deep:${ivory.colors.accent}`));
 	});
+
+	it("checks pink against the background the learner actually sees", () => {
+		const over = appearanceCss({ ...DEFAULT_APPEARANCE, customTheme: ivory, background: "#d0408f" });
+		assert.match(over, new RegExp(`--rf-now:${ivory.colors.accent}`));
+		assert.match(over, new RegExp(`--rf-now-deep:${ivory.colors.accent}`));
+		const plain = appearanceCss({ ...DEFAULT_APPEARANCE, background: "#d0408f" });
+		assert.match(plain, /--rf-now:var\(--rf-primary\)/);
+		assert.match(plain, /--rf-now-deep:var\(--rf-primary\)/);
+		assert.doesNotMatch(appearanceCss({ ...DEFAULT_APPEARANCE, background: "#ffffff" }), /--rf-now/);
+	});
 });

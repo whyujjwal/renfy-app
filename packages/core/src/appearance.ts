@@ -144,8 +144,9 @@ export function appearanceCss(input: Appearance): string {
 	if (t) {
 		const c = t.colors;
 		// Renfy's pink is kept only where it reads on the learner's background; otherwise it follows their accent.
-		const now = contrast("#d83995", c.background) >= 3 ? "#d83995" : c.accent;
-		const nowDeep = contrast("#b32478", c.background) >= 4.5 ? "#b32478" : c.accent;
+		const bg = a.background ?? c.background;
+		const now = contrast("#d83995", bg) >= 3 ? "#d83995" : c.accent;
+		const nowDeep = contrast("#b32478", bg) >= 4.5 ? "#b32478" : c.accent;
 		const pairs: Array<[string, string]> = [
 			["--rf-shell", c.background],
 			["--rf-background", c.background],
@@ -174,6 +175,14 @@ export function appearanceCss(input: Appearance): string {
 	if (a.background) {
 		set("--rf-background", a.background);
 		if (t) set("--rf-shell", a.background);
+	}
+	if (!t && a.background) {
+		// No learner theme, but their own background: pink only stays where it reads on it.
+		const nowFails = contrast("#d83995", a.background) < 3;
+		const deepFails = contrast("#b32478", a.background) < 4.5;
+		if (nowFails) set("--rf-now", "var(--rf-primary)");
+		if (deepFails) set("--rf-now-deep", "var(--rf-primary)");
+		if (nowFails) set("--rf-now-soft", "color-mix(in srgb, var(--rf-primary) 16%, transparent)");
 	}
 	if (vars.size) rules.push(`:root:root:root{${[...vars].map(([k, v]) => `${k}:${v}`).join(";")}}`);
 
