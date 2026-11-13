@@ -112,6 +112,14 @@ export function privacyDoc(facts: LegalFacts, config: Pick<PublicConfig, "pricin
 				body: ["Your profile is private unless you publish it. If you do, the page shows only what you chose in Settings, and anyone with the link can see it. You can unpublish it at any time."],
 			},
 			{
+				id: "sharing",
+				title: "Sharing a track",
+				body: [
+					"When you share a track with the community, its title, description, sections and links, and your name, are visible to other learners once it is approved. Your progress, takeaways and sessions are never shared.",
+					"You can withdraw a track at any time, and it is no longer shown. Learners who already added it keep their own copy.",
+				],
+			},
+			{
 				id: "how-long",
 				title: "How long Renfy keeps it",
 				body: [
