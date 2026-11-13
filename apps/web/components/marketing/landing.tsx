@@ -75,10 +75,14 @@ function ForgettingCurve() {
 					.join("")}
 			/>
 			<path className="c-line" d={FADES.join("")} />
-			<circle className="c-start" cx="60" cy="64" r="6.5" />
+			<circle className="c-start wd" cx="60" cy="64" r="6.5" />
+			<circle className="c-start ph" cx="60" cy="64" r="13" />
 			<g className="c-review">
 				{REVIEWS.map((r) => (
-					<circle key={r.x} cx={r.x} cy="64" r="7" />
+					<g key={r.x}>
+						<circle className="wd" cx={r.x} cy="64" r="7" />
+						<circle className="ph" cx={r.x} cy="64" r="15" />
+					</g>
 				))}
 			</g>
 			<path className="c-axis" d={`M60 250H1160${[60, ...REVIEWS.map((r) => r.x)].map((x) => `M${x} 250v7`).join("")}`} />

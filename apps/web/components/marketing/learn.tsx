@@ -3,11 +3,11 @@ import type { PublicConfig } from "@renfy/core/contract";
 import { breadcrumbLd, courseLd, faqLd, itemListLd } from "@/lib/structured-data";
 import { SiteFrame } from "./chrome";
 import { primaryCta } from "./config";
+import { TrackCover } from "@/components/ui/art";
 import { SETS } from "./data";
 import { JsonLd } from "./json-ld";
+import { ClosingBand, PageBand } from "./page-band";
 import { LEARN_PAGES, learnQuestions, learnShelves, plural, type LearnPage } from "./learn-data";
-
-const tintOf = (tint: string) => ({ "--c": `var(--t-${tint})` }) as React.CSSProperties;
 
 function Crumbs({ here }: { here?: string }) {
 	return (
@@ -27,25 +27,6 @@ function Crumbs({ here }: { here?: string }) {
 	);
 }
 
-function Final({ config }: { config: PublicConfig }) {
-	const cta = primaryCta(config.signups, "pricing", config.pricing);
-	return (
-		<div className="final">
-			<div className="arc" />
-			<h2>Your first set is waiting.</h2>
-			<p>Try a sample set on the home page first, if you like. It takes a minute.</p>
-			<div className="cta">
-				<a className="btn big" href={cta.href}>
-					{cta.label}
-				</a>
-				<a className="btn big line" href="/#try">
-					Try one set
-				</a>
-			</div>
-		</div>
-	);
-}
-
 /** /learn: every curated track by shelf, each linking to its own page. */
 export function LearnIndex({ config }: { config: PublicConfig }) {
 	return (
@@ -62,26 +43,33 @@ export function LearnIndex({ config }: { config: PublicConfig }) {
 			<main className="lp">
 				<div className="wrap">
 					<Crumbs />
-					<header className="lp-head">
-						<p className="eyebrow">Tracks</p>
-						<h1>Tracks built on the best free material.</h1>
-						<p className="sub">
-							Each track takes a well-loved free book, course or set of papers and turns it into a daily plan, with a patient tutor beside you and reviews that bring it back before it
-							fades.
-						</p>
-					</header>
+					<PageBand>
+						<header className="lp-head">
+							<p className="eyebrow">Tracks</p>
+							<h1>Tracks built on the best free material.</h1>
+							<p className="sub">
+								Each track takes a well-loved free book, course or set of papers and turns it into a daily plan, with a patient tutor beside you and reviews that bring it back before it
+								fades.
+							</p>
+						</header>
+					</PageBand>
 					{learnShelves().map((shelf) => (
 						<section key={shelf.area ?? "more"} className="lp-shelf" aria-labelledby={`shelf-${shelf.area ?? "more"}`}>
 							<h2 id={`shelf-${shelf.area ?? "more"}`}>{shelf.label}</h2>
 							<ul className="lp-grid">
 								{shelf.pages.map((p) => (
 									<li key={p.slug}>
-										<Link className="lp-card" href={`/learn/${p.slug}`} style={tintOf(p.tint)}>
-											<span className="mono">{p.levelLabel ? `${p.subject}, ${p.levelLabel.toLowerCase()}` : p.subject}</span>
-											<b>{p.heading}</b>
-											<span className="sum">{p.summary}</span>
-											<span className="chip">
-												{plural(p.count, p.unit)}, about {plural(p.hours, "hour")}
+										<Link className="lp-card" href={`/learn/${p.slug}`}>
+											<span className="lp-card-cover">
+												<TrackCover id={p.id} variant="shelf" />
+											</span>
+											<span className="lp-card-body">
+												<span className="on">{p.levelLabel ? `${p.subject}, ${p.levelLabel.toLowerCase()}` : p.subject}</span>
+												<b>{p.heading}</b>
+												<span className="sum">{p.summary}</span>
+												<span className="meta">
+													{plural(p.count, p.unit)}, about {plural(p.hours, "hour")}
+												</span>
 											</span>
 										</Link>
 									</li>
@@ -99,7 +87,7 @@ export function LearnIndex({ config }: { config: PublicConfig }) {
 							</p>
 						</div>
 					</section>
-					<Final config={config} />
+					<ClosingBand config={config} />
 				</div>
 			</main>
 		</SiteFrame>
@@ -128,43 +116,50 @@ export function LearnTrack({ config, page }: { config: PublicConfig; page: Learn
 			<main className="lp">
 				<div className="wrap">
 					<Crumbs here={page.subject} />
-					<header className="lp-head">
-						<p className="eyebrow">{page.levelLabel ? `${page.subject} track, ${page.levelLabel.toLowerCase()}` : `${page.subject} track`}</p>
-						<h1>{page.heading}</h1>
-						<p className="sub">{page.summary}</p>
-						{page.prerequisites ? (
-							<p className="lp-fine">
-								<b>Before you start.</b> {page.prerequisites}
-							</p>
-						) : null}
-						<div className="cta">
-							<a className="btn blue big" href={cta.href}>
-								{cta.label}
-							</a>
-							<a className="btn big" href="/#try">
-								Try one set
-							</a>
-						</div>
-					</header>
+					<PageBand>
+						<header className="lp-head">
+							<p className="eyebrow">{page.levelLabel ? `${page.subject} track, ${page.levelLabel.toLowerCase()}` : `${page.subject} track`}</p>
+							<h1>{page.heading}</h1>
+							<p className="sub">{page.summary}</p>
+							{page.prerequisites ? (
+								<p className="lp-fine">
+									<b>Before you start.</b> {page.prerequisites}
+								</p>
+							) : null}
+							<div className="cta">
+								<a className="btn pill big" href={cta.href}>
+									{cta.label}
+								</a>
+								<a className="hero-link" href="/#try">
+									Try one set
+								</a>
+							</div>
+						</header>
+					</PageBand>
 
-					<ul className="lp-facts" style={tintOf(page.tint)}>
-						<li>
-							<b>{page.count}</b>
-							<span>{units}, one a day</span>
-						</li>
-						<li>
-							<b>About {page.hours}</b>
-							<span>{page.hours === 1 ? "hour" : "hours"} of material</span>
-						</li>
-						<li>
-							<b>About {page.weeks}</b>
-							<span>{page.weeks === 1 ? "week" : "weeks"} at three days a week</span>
-						</li>
-						<li>
-							<b>{page.free ? "Free" : "Linked"}</b>
-							<span>material, read at the source</span>
-						</li>
-					</ul>
+					<div className="lp-top">
+						<div className="lp-cover">
+							<TrackCover id={page.id} variant="shelf" />
+						</div>
+						<ul className="lp-facts">
+							<li>
+								<b>{page.count}</b>
+								<span>{units}, one a day</span>
+							</li>
+							<li>
+								<b>About {page.hours}</b>
+								<span>{page.hours === 1 ? "hour" : "hours"} of material</span>
+							</li>
+							<li>
+								<b>About {page.weeks}</b>
+								<span>{page.weeks === 1 ? "week" : "weeks"} at three days a week</span>
+							</li>
+							<li>
+								<b>{page.free ? "Free" : "Linked"}</b>
+								<span>material, read at the source</span>
+							</li>
+						</ul>
+					</div>
 
 					<section className="lp-sec" aria-labelledby="mat-h">
 						<div className="head">
@@ -205,6 +200,7 @@ export function LearnTrack({ config, page }: { config: PublicConfig; page: Learn
 							{page.chapters.map((c, i) => (
 								<details key={`${c.n}-${c.title}`} open={i === 0}>
 									<summary>
+										<span className="mono">{String(c.n).padStart(2, "0")}</span>
 										<span>{c.title}</span>
 										<small>{plural(c.sections.length, page.unit)}</small>
 									</summary>
@@ -261,7 +257,7 @@ export function LearnTrack({ config, page }: { config: PublicConfig; page: Learn
 						<ul className="lp-more">
 							{others.map((o) => (
 								<li key={o.slug}>
-									<Link href={`/learn/${o.slug}`} style={tintOf(o.tint)}>
+									<Link href={`/learn/${o.slug}`}>
 										{o.heading}
 									</Link>
 								</li>
@@ -272,7 +268,7 @@ export function LearnTrack({ config, page }: { config: PublicConfig; page: Learn
 						</ul>
 					</section>
 
-					<Final config={config} />
+					<ClosingBand config={config} />
 				</div>
 			</main>
 		</SiteFrame>

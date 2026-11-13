@@ -47,14 +47,13 @@
 /*
  * One focus ring for the marketing pages. :where() keeps it at the weight of .mk alone, so a rule for a
  * filled part (the primary band on the track and pricing pages, the top bar on glass) can change its colour.
- * Glass is left out: there the ring follows the text on glass (white, or the high-contrast colour).
+ * On glass the ring is not primary but follows the text on glass: the next rule sets it (white, or the high-contrast colour).
  */
 .mk :where(a,button):focus-visible:where(:not(.rf-glass *)){outline:3px solid var(--blue);outline-offset:3px;border-radius:10px}
 .mk .rf-glass :where(a,button):focus-visible{outline:3px solid var(--rf-on-glass,#fff);outline-offset:3px}
 /* Inside the glass the shared .rf-glass focus rule decides. The landing top bar lies over the
    glass without being inside it, so it says the same here: a white ring. */
 .mk .top.on-glass a:focus-visible{outline-color:#fff}
-.mk .final a:focus-visible{outline-color:var(--rf-primary-foreground)}
 .mk .top{position:sticky;top:0;z-index:20;background:var(--page);border-bottom:1px solid var(--line)}
 .mk .nav{display:flex;align-items:center;gap:28px;height:64px}
 .mk .nav-l{display:flex;gap:24px;font-weight:500;font-size:15px;color:var(--muted)}
@@ -147,13 +146,6 @@
 .mk .ask button{width:100%;height:48px;margin-top:24px;border:0;border-radius:9px;background:var(--blue);color:var(--rf-primary-foreground);font:inherit;font-weight:600;font-size:16px;cursor:pointer}
 .mk .ask .hp{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
 .mk .ask .fine{margin-top:14px;font-size:13.5px;color:var(--muted)}
-.mk .final{position:relative;margin-top:150px;border-radius:20px;background:var(--blue);color:var(--rf-primary-foreground);padding:96px 40px;overflow:hidden;text-align:center}
-.mk .final .arc{position:absolute;left:50%;top:60%;width:1200px;height:1200px;margin-left:-600px;border-radius:50%;border:90px solid color-mix(in srgb,var(--rf-primary-foreground) 10%,transparent)}
-.mk .final h2{position:relative;margin:0 auto;font-size:clamp(40px,6.4vw,88px);max-width:12ch}
-.mk .final p{position:relative;margin:20px auto 0;max-width:30rem;font-size:20px;color:var(--rf-primary-foreground)}
-.mk .final .cta{position:relative;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:34px}
-.mk .final .btn{background:var(--rf-primary-foreground);color:var(--blue);border-color:var(--rf-primary-foreground)}
-.mk .final .btn.line{background:transparent;color:var(--rf-primary-foreground);border-color:color-mix(in srgb,var(--rf-primary-foreground) 55%,transparent)}
 .mk .foot-site{margin-top:120px;border-top:1px solid var(--line);padding:56px 0 48px}
 .mk .fg{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:40px}
 .mk .fg p{margin-top:14px;max-width:20rem;font-size:15px;color:var(--muted)}
@@ -180,7 +172,6 @@
 .mk .sec{margin-top:100px}
 .mk .split{grid-template-columns:1fr}
 .mk .split{gap:48px}
-.mk .final{margin-top:100px;padding:54px 22px;border-radius:16px}
 .mk .fg{grid-template-columns:1fr 1fr}
 .mk .fg>div:first-child{grid-column:1/-1}
 .mk .nav .brand{font-size:20px}}
@@ -201,9 +192,6 @@
 .mk .feat.flip .ft{order:0}}
 @media (max-width:760px){.mk .nav-l{display:none}}
 .mk .pp{padding-top:72px}
-.mk .pp-head{text-align:center;max-width:44rem;margin:0 auto}
-.mk .pp-head h1{font-size:clamp(40px,6.4vw,76px);margin-top:14px;text-wrap:balance}
-.mk .pp-head .sub{margin-inline:auto}
 .mk .sw{display:flex;width:max-content;max-width:100%;margin:34px auto 0;padding:4px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
 .mk .sw label{position:relative;display:flex;align-items:center;gap:8px;height:42px;padding:0 20px;border-radius:99px;font-weight:600;font-size:15.5px;cursor:pointer;white-space:nowrap}
 .mk .sw input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
@@ -211,11 +199,9 @@
 .mk .sw label:has(input:focus-visible){outline:3px solid var(--blue);outline-offset:3px}
 .mk .sw small{font:12px var(--nf-mono),ui-monospace,monospace;opacity:.8}
 .mk .pp:not(:has(#bill-y:checked)) .y,.mk .pp:has(#bill-y:checked) .m{display:none}
-.mk .plans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:44px;align-items:stretch}
-.mk .pl{position:relative;display:flex;flex-direction:column;padding:26px 24px 24px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
-.mk .pl.rec{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue),0 24px 50px -28px color-mix(in srgb,var(--blue) 50%,transparent)}
+.mk .plans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:36px;align-items:stretch;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.mk .pl{position:relative;display:flex;flex-direction:column;padding:26px 24px 24px;background:var(--card);box-shadow:-1px -1px 0 var(--line)}
 .mk .pl h2{font-size:26px;margin:0;letter-spacing:-.04em}
-.mk .pl .tag{position:absolute;left:22px;top:-13px;display:inline-flex;height:26px;align-items:center;padding:0 11px;border-radius:99px;background:var(--blue);color:var(--rf-primary-foreground);font:600 12.5px var(--nf-ui),sans-serif;white-space:nowrap}
 .mk .pl .for{margin-top:6px;min-height:3em;font-size:15px;color:var(--muted)}
 .mk .pl .price{margin-top:18px;font:500 56px/1 var(--nf-ui),sans-serif;letter-spacing:-.055em}
 .mk .pl .price small{font:500 15px var(--nf-ui),sans-serif;letter-spacing:0;color:var(--muted)}
@@ -223,18 +209,19 @@
 .mk .pl .ses{margin-top:16px;padding:10px 12px;border-radius:10px;background:var(--rf-accent);background:color-mix(in srgb,var(--blue) 8%,var(--card));font-size:15px;font-weight:600}
 .mk .pl ul.pts{margin-top:16px;display:grid;gap:8px;font-size:15px}
 .mk .pl ul.pts li{display:flex;gap:10px}
-.mk .pl ul.pts li::before{content:"";flex:none;width:18px;height:18px;margin-top:2px;border-radius:50%;background:var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M5 9.4l2.6 2.6L13 6.6' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.mk .pl ul.pts li{position:relative}
+.mk .pl ul.pts li::before{content:"";flex:none;width:18px;height:18px;margin-top:2px;border-radius:50%;background:var(--blue)}
+.mk .pl ul.pts li::after{content:"";position:absolute;left:0;top:2px;width:18px;height:18px;background:var(--rf-primary-foreground);-webkit-mask:var(--mk-check) center/contain no-repeat;mask:var(--mk-check) center/contain no-repeat}
 .mk .pl .go{margin-top:auto;padding-top:22px}
 .mk .pl .go .btn{width:100%;height:50px}
-.mk .pl .go .btn.blue{box-shadow:0 8px 22px -10px var(--blue)}
 .mk .pl .begin{margin-top:10px;font-size:13.5px;color:var(--muted);text-align:center}
 .mk .pp-note{margin-top:18px;text-align:center;font-size:15px;color:var(--muted)}
 .mk .pp-sec{margin-top:110px}
 .mk .incl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:36px}
-.mk .incl li{padding:20px 22px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:16px}
+.mk .incl li{padding:20px 22px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:16px}
 .mk .incl b{display:block;margin-bottom:4px;font:600 19px var(--nf-ui),sans-serif;letter-spacing:-.03em}
 .mk .incl span{color:var(--muted);font-size:15px}
-.mk .used{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:56px;align-items:center;padding:44px;border-radius:12px;background:var(--t-sand)}
+.mk .used{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:56px;align-items:center;padding:44px;border-radius:16px;border:1px solid var(--line);background:var(--rf-secondary)}
 .mk .used ol{display:grid;gap:12px;counter-reset:u}
 .mk .used li{display:flex;gap:14px;font-size:17px;counter-increment:u}
 .mk .used li::before{content:counter(u);flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--card);font:600 14px var(--nf-mono),ui-monospace,monospace}
@@ -251,7 +238,6 @@
 @media (max-width:900px){.mk .incl{grid-template-columns:repeat(2,minmax(0,1fr))}
 .mk .used{grid-template-columns:1fr;gap:28px;padding:30px 24px}
 .mk .pp-sec{margin-top:84px}}
-@media (max-width:1080px){.mk .plans{row-gap:30px}}
 @media (max-width:620px){.mk .plans,.mk .incl{grid-template-columns:1fr}
 .mk .pp{padding-top:44px}
 .mk .pl .for{min-height:0}
@@ -268,45 +254,32 @@
 .mk .crumbs{display:flex;flex-wrap:wrap;gap:8px;font:12.5px var(--nf-mono),ui-monospace,monospace;color:var(--muted)}
 .mk .crumbs a{text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--ink) 28%,transparent)}
 .mk .crumbs a:hover{color:var(--ink)}
-.mk .lp-head{max-width:52rem;margin-top:28px}
-.mk .lp-head h1{font-size:clamp(38px,5.6vw,70px);margin-top:14px;text-wrap:balance}
-.mk .lp-head .sub{max-width:42rem;font-size:19.5px}
-.mk .lp-head .cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px}
-.mk .lp-facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:48px}
-.mk .lp-facts li{padding:18px 20px;border-radius:12px;background:var(--c);border:1px solid var(--line);border:1px solid color-mix(in srgb,var(--ink) 6%,transparent)}
-.mk .lp-facts b{display:block;font:500 30px/1.1 var(--nf-ui),sans-serif;letter-spacing:-.045em}
-.mk .lp-facts span{display:block;margin-top:4px;font-size:15px;color:var(--ink);color:color-mix(in srgb,var(--ink) 72%,transparent)}
 .mk .lp-sec{margin-top:104px}
 .mk .lp-sec h2{font-size:clamp(30px,3.8vw,46px)}
 .mk .lp-mats{display:grid;gap:14px;max-width:52rem;margin-top:32px}
-.mk .lp-mats li{padding:22px 24px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.mk .lp-mats li{padding:22px 24px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
 .mk .lp-mats b{font:600 21px var(--nf-ui),sans-serif;letter-spacing:-.03em}
 .mk .lp-mats b a{text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--blue);text-decoration-color:color-mix(in srgb,var(--blue) 55%,transparent)}
 .mk .lp-mats .by{display:block;margin-top:4px;font:12.5px var(--nf-mono),ui-monospace,monospace;color:var(--muted)}
 .mk .lp-mats p{margin-top:10px;font-size:16.5px;color:var(--muted)}
 .mk .lp-fine{max-width:52rem;margin-top:16px;font-size:15px;color:var(--muted)}
-.mk .lp-plan{max-width:52rem;margin-top:32px;border-top:1px solid var(--line)}
-.mk .lp-plan details{border-bottom:1px solid var(--line)}
-.mk .lp-plan summary{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:16px 2px;font:600 18px var(--nf-ui),sans-serif;letter-spacing:-.03em;cursor:pointer;list-style:none}
+.mk .lp-plan{max-width:52rem;margin-top:32px;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.mk .lp-plan details+details{border-top:1px solid var(--line)}
+.mk .lp-plan summary{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:baseline;gap:12px;padding:15px 20px;font:500 18px var(--nf-ui),sans-serif;letter-spacing:-.03em;cursor:pointer;list-style:none}
 .mk .lp-plan summary::-webkit-details-marker{display:none}
+.mk .lp-plan summary .mono{font-size:12px;letter-spacing:0;color:var(--muted)}
 .mk .lp-plan summary small{flex:none;font:12.5px var(--nf-mono),ui-monospace,monospace;letter-spacing:0;color:var(--muted)}
 .mk .lp-plan summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:6px}
-.mk .lp-plan ol{margin:0;padding:0 2px 18px 26px;display:grid;gap:6px;font-size:16px;color:var(--muted)}
+.mk .lp-plan ol{margin:0;padding:0 20px 18px 66px;display:grid;gap:6px;font-size:16px;color:var(--muted)}
 .mk .lp-shelf{margin-top:56px}
 .mk .lp-shelf h2{font-size:clamp(24px,2.6vw,32px)}
 .mk .lp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:20px}
-.mk .lp-card{display:flex;flex-direction:column;gap:10px;height:100%;padding:22px 22px 20px;border-radius:12px;background:var(--c);border:1px solid var(--line);border:1px solid color-mix(in srgb,var(--ink) 6%,transparent);transition:transform .18s ease}
-.mk .lp-card:hover{transform:translateY(-2px)}
-.mk .lp-card b{font:600 24px/1.08 var(--nf-ui),sans-serif;letter-spacing:-.04em}
-.mk .lp-card .sum{font-size:15.5px;color:var(--ink);color:color-mix(in srgb,var(--ink) 78%,transparent)}
-.mk .lp-card .chip{margin-top:auto;align-self:flex-start;background:var(--card);background:color-mix(in srgb,var(--card) 55%,transparent);border-color:color-mix(in srgb,var(--ink) 10%,transparent)}
 .mk .lp-more{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
 .mk .lp-more a{display:inline-flex;align-items:center;min-height:40px;padding:8px 16px;border-radius:99px;background:var(--c,var(--card));border:1px solid var(--line);font-size:15.5px;font-weight:600}
 .mk .lp-more a:hover{filter:brightness(.97)}
-@media (max-width:900px){.mk .lp-facts,.mk .lp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:900px){.mk .lp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .mk .lp-sec{margin-top:80px}}
-@media (max-width:560px){.mk .lp-grid{grid-template-columns:1fr}
-.mk .lp-head .cta .btn.big{width:100%}}
+@media (max-width:560px){.mk .lp-grid{grid-template-columns:1fr}}
 
 /* Terms and privacy: long text, set for reading. */
 .mk .lg{max-width:44rem;margin-top:48px;font-size:17.5px;line-height:1.65}
@@ -319,7 +292,7 @@
 .mk .lg h2+p,.mk .lg h2+ul{margin-top:16px}
 .mk .lg a{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--blue);text-decoration-color:color-mix(in srgb,var(--blue) 55%,transparent)}
 .mk .lg a:hover{text-decoration-color:var(--blue)}
-.mk .lg-short{padding:22px 26px 24px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.mk .lg-short{padding:22px 26px 24px;border-radius:14px;background:var(--rf-secondary);border:1px solid var(--line)}
 .mk .lg-short .lg-k{margin-top:0;font:600 20px var(--nf-ui),sans-serif;letter-spacing:-.03em}
 .mk .lg-also{margin-top:52px;padding-top:22px;border-top:1px solid var(--line);color:var(--muted)}
 @media (max-width:560px){.mk .lg{font-size:16.5px;margin-top:36px}
@@ -433,7 +406,7 @@
 .mk .day .total .what{color:var(--ink)}
 
 /* What makes it stick: the forgetting curve, a flat print on a hairline panel with a faint paper grain. */
-.mk .curve{margin-top:36px;padding:18px 20px 12px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.mk .curve{position:relative;overflow:hidden;margin-top:36px;padding:18px 20px 12px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
 .mk .curve.rf-grain::after{opacity:.06}
 .mk .curve svg{width:100%;height:auto;overflow:visible}
 .mk .curve .c-dot{fill:var(--rf-brand)}
@@ -447,6 +420,8 @@
 .mk .curve .c-label{font:13px var(--nf-mono),ui-monospace,monospace;fill:var(--muted)}
 .mk .curve .halo{paint-order:stroke;stroke:var(--card);stroke-width:7px;stroke-linejoin:round}
 .mk .curve .c-with{fill:var(--ink)}
+/* Dots come in two sizes as SVG attributes (wide and phone); only one set shows. */
+.mk .curve .ph{display:none}
 
 /* Tracks: a shelf of covers four across. The tabs are radios; the checked one's cards show. */
 .mk .shelf{margin-top:32px}
@@ -514,30 +489,9 @@
 /* The closing call to action on a glass band: white headline, a white pill, the sample one link away. */
 .mk .cta-band{margin-top:112px;border-radius:22px}
 .mk .cta-band-in{max-width:640px;padding:72px 64px 76px}
-.mk .lnd .cta-band h2{margin:0;font-size:clamp(38px,4.6vw,56px);line-height:1.04;letter-spacing:-.045em}
+.mk .cta-band h2{margin:0;font-size:clamp(38px,4.6vw,56px);line-height:1.04;letter-spacing:-.045em}
 .mk .cta-band p{max-width:28rem;margin-top:16px;font-size:18px}
 .mk .cta-band .cta{display:flex;align-items:center;flex-wrap:wrap;gap:14px 24px;margin-top:30px}
-/*
- * The band's field as track B deepened it for text at the left (d4b91b95 on redesign/app, not merged here yet):
- * a deep sky shade over the left (on a phone, over the top), the glow kept clear of the text. The same values,
- * so once that change is merged these rules can go and the shared field does it.
- */
-:root .mk .cta-band.rf-glass[data-field="band"]{
-	--mk-band-base:linear-gradient(160deg, #1aa6d8 0%, #0593c6 46%, #0479b4 100%);
-	--mk-band-shade:linear-gradient(90deg, rgb(3 80 134 / .64) 0%, rgb(3 80 134 / .62) 40%, rgb(3 80 134 / .56) 56%, rgb(3 80 134 / .26) 65%, rgb(3 80 134 / 0) 74%);
-	--mk-band-glow:
-	radial-gradient(ellipse 9% 46% at 80% 30%, rgb(255 176 128 / .9) 0%, rgb(255 176 128 / 0) 100%),
-	radial-gradient(ellipse 15% 80% at 78% 52%, rgb(216 57 149 / .9) 0%, rgb(216 57 149 / 0) 100%),
-	radial-gradient(ellipse 22% 90% at 52% 0%, rgb(130 220 252 / .55) 0%, rgb(130 220 252 / 0) 100%);
-	--rf-field:var(--mk-band-shade),var(--mk-band-glow),radial-gradient(ellipse 60% 160% at 10% 80%, rgb(3 80 134 / .9) 0%, rgb(3 80 134 / 0) 100%),var(--mk-band-base)}
-.dark .mk .cta-band.rf-glass[data-field="band"]{--mk-band-base:linear-gradient(160deg, #0479b4 0%, #035a8a 46%, #034a75 100%)}
-@media (prefers-color-scheme:dark){:root:not(.light) .mk .cta-band.rf-glass[data-field="band"]{--mk-band-base:linear-gradient(160deg, #0479b4 0%, #035a8a 46%, #034a75 100%)}}
-@media (max-width:639.98px){:root .mk .cta-band.rf-glass[data-field="band"]{
-	--mk-band-shade:linear-gradient(180deg, rgb(3 80 134 / .7) 0%, rgb(3 80 134 / .64) 60%, rgb(3 80 134 / 0) 92%);
-	--mk-band-glow:
-	radial-gradient(ellipse 10% 26% at 88% 94%, rgb(255 176 128 / .9) 0%, rgb(255 176 128 / 0) 100%),
-	radial-gradient(ellipse 18% 46% at 84% 100%, rgb(216 57 149 / .9) 0%, rgb(216 57 149 / 0) 100%),
-	radial-gradient(ellipse 24% 50% at 46% 100%, rgb(130 220 252 / .45) 0%, rgb(130 220 252 / 0) 100%)}}
 
 @media (max-width:1000px){.mk .tks{grid-template-columns:repeat(2,minmax(0,1fr))}
 .mk .tz{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -548,7 +502,9 @@
 /* Phone: the day table's rows stack, the shelf goes to one across, the curve's labels grow and thin out. */
 @media (max-width:760px){.mk .day-row{grid-template-columns:48px minmax(0,1fr) auto;grid-template-areas:"eq name name" "what what what" "reps reps time";gap:12px 16px;padding:18px}
 .mk .day .total{grid-template-areas:"what what what" "reps reps time"}}
-@media (max-width:640px){.mk .lnd .sec.try{margin-top:56px}
+@media (max-width:640px){.mk .curve .ph{display:inline}
+.mk .curve .wd{display:none}
+.mk .lnd .sec.try{margin-top:56px}
 .mk .ts-bar{padding:10px 12px;gap:4px}
 .mk .ts-bar span{padding:0 11px}
 .mk .ts-step{padding:22px 18px 24px}
@@ -562,8 +518,6 @@
 .mk .curve .c-line{stroke-width:6}
 .mk .curve .c-without{stroke-width:4;stroke-dasharray:10 12}
 .mk .curve .c-guide{stroke-width:4;stroke-dasharray:4 10}
-.mk .curve .c-review circle{r:15px}
-.mk .curve .c-start{r:13px}
 .mk .curve .halo{stroke-width:14px}
 .mk .curve .c-with{transform:translateY(-12px)}
 .mk .cta-band-in{padding:44px 22px 72px}
@@ -576,3 +530,45 @@
 .mk .topic{grid-template-columns:96px 1fr 58px;gap:10px;font-size:14px}
 .mk .url{display:none}
 .mk .notes{grid-template-columns:minmax(0,1fr)}}
+
+/* The short glass band behind a page's title, the cover beside the facts, shelf cards, plans as columns. */
+.mk .page-band{margin-top:20px;border-radius:22px}
+.mk .page-band-in{max-width:640px;padding:60px 56px 64px}
+.mk .lp-head{max-width:34rem}
+.mk .lp-head h1{margin-top:12px;font-size:clamp(36px,4.6vw,56px);line-height:1.04;letter-spacing:-.045em;text-wrap:balance}
+.mk .lp-head .eyebrow,.mk .pp-head .eyebrow{color:inherit}
+.mk .lp-head .sub,.mk .pp-head .sub{margin-top:16px;font-size:18px;color:inherit}
+.mk .pp-head h1{margin-top:12px;font-size:clamp(36px,4.6vw,56px);line-height:1.04;letter-spacing:-.045em;text-wrap:balance}
+.mk .page-band .lp-fine{margin-top:14px;font-size:15px;color:inherit}
+.mk .page-band .cta{display:flex;align-items:center;flex-wrap:wrap;gap:14px 24px;margin-top:28px}
+.mk .lp{padding-top:28px}
+.mk .pp{padding-top:28px}
+.mk .lp-top{display:grid;grid-template-columns:minmax(0,26rem) minmax(0,1fr);gap:40px;align-items:stretch;margin-top:40px}
+.mk .lp-cover{min-height:260px;overflow:hidden;border:1px solid var(--line);border-radius:16px}
+.mk .lp-facts{display:grid;align-content:center;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.mk .lp-facts li{display:grid;grid-template-columns:minmax(0,12rem) minmax(0,1fr);align-items:baseline;gap:16px;padding:18px 24px}
+.mk .lp-facts li+li{border-top:1px solid var(--line)}
+.mk .lp-facts b{font:500 28px/1.1 var(--nf-ui),sans-serif;letter-spacing:-.04em}
+.mk .lp-facts span{font-size:15.5px;color:var(--muted)}
+.mk .lp-card{display:flex;flex-direction:column;height:100%;overflow:hidden;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.mk .lp-card:hover{border-color:var(--rf-input)}
+.mk .lp-card-cover{display:block;height:150px}
+.mk .lp-card-body{display:flex;flex:1;flex-direction:column;gap:6px;padding:16px 18px 16px}
+.mk .lp-card .on{font-size:13.5px;color:var(--muted)}
+.mk .lp-card b{font:500 22px/1.12 var(--nf-ui),sans-serif;letter-spacing:-.035em}
+.mk .lp-card .sum{font-size:15px;color:var(--muted)}
+.mk .lp-card .meta{margin-top:auto;padding-top:10px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.mk .lp-more a{background:var(--card)}
+.mk .pl-top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px}
+.mk .pl-top .tag{flex:none;height:26px;padding:0 10px;font-size:12.5px}
+.mk .pl.rec{box-shadow:-1px -1px 0 var(--line),inset 0 0 0 1.5px var(--rf-brand)}
+.mk .pl .go .btn{border-radius:9px}
+@media (max-width:1080px){.mk .plans{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:900px){.mk .lp-top{grid-template-columns:minmax(0,1fr);gap:20px}
+.mk .lp-cover{min-height:0;height:200px}
+.mk .page-band-in{padding:44px 32px 52px}
+.mk .cta-band{margin-top:88px}}
+@media (max-width:640px){.mk .page-band-in{padding:36px 22px 64px}
+.mk .page-band .cta{flex-direction:column;align-items:flex-start;gap:18px}
+.mk .lp-facts li{grid-template-columns:minmax(0,1fr);gap:2px;padding:14px 18px}
+.mk .lp-plan ol{padding-left:20px}}

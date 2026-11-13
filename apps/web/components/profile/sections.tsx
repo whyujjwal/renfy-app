@@ -7,8 +7,8 @@ const pct = (n: number): number => Math.round(Math.min(1, Math.max(0, n)) * 1000
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
 	return (
-		<section className="rounded-2xl border border-border bg-card p-5">
-			<h2 className="mb-3 text-xl">{title}</h2>
+		<section className="rounded-[16px] border border-border bg-card p-5">
+			<h2 className="mb-3 text-xl font-medium">{title}</h2>
 			{children}
 		</section>
 	);

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { PublicConfig } from "@renfy/core/contract";
 import type { LegalFacts } from "@/lib/legal";
 import { SiteFrame } from "./chrome";
+import { PageBand } from "./page-band";
 import type { LegalBlock, LegalDoc } from "./legal-data";
 
 /** The contact address, wherever it appears in the words, becomes a link that starts an email. */
@@ -35,11 +36,13 @@ export function LegalPage({ doc, facts, config }: { doc: LegalDoc; facts: LegalF
 						<span aria-hidden="true">/</span>
 						<span aria-current="page">{doc.title}</span>
 					</nav>
-					<header className="lp-head">
-						<p className="eyebrow">Last updated {doc.updated}</p>
-						<h1>{doc.title}</h1>
-						<p className="sub">{doc.lede}</p>
-					</header>
+					<PageBand>
+						<header className="lp-head">
+							<p className="eyebrow">Last updated {doc.updated}</p>
+							<h1>{doc.title}</h1>
+							<p className="sub">{doc.lede}</p>
+						</header>
+					</PageBand>
 					<article className="lg">
 						<section className="lg-short" aria-label="In short">
 							<p className="lg-k">In short</p>

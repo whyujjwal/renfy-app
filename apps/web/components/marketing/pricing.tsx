@@ -4,7 +4,9 @@ import { appLd, breadcrumbLd, faqLd } from "@/lib/structured-data";
 import { SiteFrame } from "./chrome";
 import { primaryCta, safeSourceUrl, type Cta } from "./config";
 import { INCLUDED } from "./data";
+import { Chip } from "@/components/ui/chip";
 import { JsonLd } from "./json-ld";
+import { ClosingBand, PageBand } from "./page-band";
 import { PlanButton } from "./plan-button";
 
 function PlanCard({ p, cta }: { p: PlanFact; cta: Cta }) {
@@ -13,8 +15,14 @@ function PlanCard({ p, cta }: { p: PlanFact; cta: Cta }) {
 	const sessions = p.sessions.charAt(0).toUpperCase() + p.sessions.slice(1);
 	return (
 		<li className={`pl${p.recommended ? " rec" : ""}`}>
-			{p.recommended ? <span className="tag">A good place to start</span> : null}
-			<h2>{p.name}</h2>
+			<div className="pl-top">
+				<h2>{p.name}</h2>
+				{p.recommended ? (
+					<Chip tone="brand" className="tag">
+						Most picked
+					</Chip>
+				) : null}
+			</div>
 			<p className="for">{p.for}</p>
 			{p.monthly === 0 || p.yearly === null ? (
 				<>
@@ -73,11 +81,13 @@ export function Pricing({ config }: { config: PublicConfig }) {
 			/>
 			<main className="pp">
 				<div className="wrap">
-					<header className="pp-head">
-						<p className="eyebrow">Pricing</p>
-						<h1>Try it free. Then pick your pace.</h1>
-						<p className="sub">Start with a 7-day trial, about four half-hour sessions. If it sticks, choose the plan that fits how often you want to learn.</p>
-					</header>
+					<PageBand>
+						<header className="pp-head">
+							<p className="eyebrow">Pricing</p>
+							<h1>Try it free. Then pick your pace.</h1>
+							<p className="sub">Start with a 7-day trial, about four half-hour sessions. If it sticks, choose the plan that fits how often you want to learn.</p>
+						</header>
+					</PageBand>
 					<div className="sw" role="radiogroup" aria-label="Billing">
 						<label>
 							<input type="radio" name="bill" id="bill-m" value="monthly" defaultChecked />
@@ -149,19 +159,7 @@ export function Pricing({ config }: { config: PublicConfig }) {
 						</div>
 					</section>
 
-					<div className="final">
-						<div className="arc" />
-						<h2>Your first set is waiting.</h2>
-						<p>Try a sample set on the home page first, if you like. It takes a minute.</p>
-						<div className="cta">
-							<a className="btn big" href={cta.href}>
-								{cta.label}
-							</a>
-							<a className="btn big line" href="/#try">
-								Try one set
-							</a>
-						</div>
-					</div>
+					<ClosingBand config={config} />
 				</div>
 			</main>
 		</SiteFrame>
