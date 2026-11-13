@@ -210,8 +210,12 @@ export interface CourseView {
 	url: string;
 	origin: CourseOrigin;
 	summary?: string;
+	/** What the learner wants to be able to do (designed courses). */
+	goal?: string;
 	/** What the learner already knows (designed courses), for the lesson prompts. */
 	background?: string;
+	/** What to know before starting (curated tracks). */
+	prerequisites?: string;
 	materials: CourseMaterial[];
 	archived?: boolean;
 	/** False when the section list could not be read; `error` says why. */
@@ -851,7 +855,9 @@ export function buildCourseView(
 		url: course.url ?? "",
 		origin: course.origin,
 		...(course.summary ? { summary: course.summary } : {}),
+		...(course.goal ? { goal: course.goal } : {}),
 		...(course.background ? { background: course.background } : {}),
+		...(course.prerequisites ? { prerequisites: course.prerequisites } : {}),
 		materials: course.materials,
 		...(course.archived ? { archived: true } : {}),
 		available: true,

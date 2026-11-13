@@ -202,6 +202,17 @@ describe("course: the view", () => {
 		assert.deepEqual(view.chapters[1]!.sections[0]!.sessions.map((c) => c.id), ["legacy"]);
 		assert.equal(view.chapters[0]!.sections[0]!.sessions.length, 0);
 	});
+
+	it("carries the goal, what to know first and the materials, for the track's overview and library", () => {
+		const material = { id: "m1", title: "The book", url: "https://example.org/b", kind: "book" as const, free: true, why: "It is clear." };
+		const view = buildCourseView({ ...d2lCourse(sections), goal: "Read papers", prerequisites: "You can program.", materials: [material] }, empty, []);
+		assert.equal(view.goal, "Read papers");
+		assert.equal(view.prerequisites, "You can program.");
+		assert.deepEqual(view.materials, [material]);
+		const bare = buildCourseView(d2lCourse(sections), empty, []);
+		assert.equal("goal" in bare, false);
+		assert.equal("prerequisites" in bare, false);
+	});
 });
 
 
