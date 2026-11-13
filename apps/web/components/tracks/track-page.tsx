@@ -2,8 +2,9 @@
 
 /**
  * One track: a stage with the next section and its buttons, the chapters with
- * their rows, what is due for review, about, materials, and the track's own
- * options. Ticks are the learner's call; nothing ticks itself.
+ * their rows (each with Learn and Practice), about, materials, and the track's
+ * own options. Ticks are the learner's call; nothing ticks itself. Reviews are
+ * hidden: no due list, review buttons or counts (ReviewList and SureDialog stay on disk).
  * TrackBody is props in, markup out.
  */
 import Link from "next/link";
@@ -91,7 +92,7 @@ export function TakeawayField({ initial, busy, onSave, onCancel }: { initial: st
 	);
 }
 
-/** Finished sections that are due for a review, most overdue first. */
+/** Finished sections that are due for a review, most overdue first. Not shown while reviews are hidden. */
 export function ReviewList({ sections, today, busyId, onReview }: { sections: readonly CourseSectionView[]; today: string; busyId: string | null; onReview: (s: CourseSectionView) => void }) {
 	return (
 		<ul className="divide-y divide-border overflow-hidden rounded-[14px] border border-border bg-card">
@@ -164,6 +165,9 @@ function MaterialsPanel({ view }: { view: CourseView }) {
 
 export type TrackEdit = { title?: string; archived?: boolean };
 
+/** The busy key while a practice session on a section starts, apart from its lesson. */
+const practiceKey = (s: Pick<CourseSectionView, "id">): string => `practice:${s.id}`;
+
 function TrackOptions({ view, busy, onEdit, onDelete }: { view: CourseView; busy: boolean; onEdit: (change: TrackEdit) => void; onDelete: () => void }) {
 	const [renaming, setRenaming] = useState(false);
 	const [title, setTitle] = useState(view.title);
@@ -208,7 +212,7 @@ function TrackOptions({ view, busy, onEdit, onDelete }: { view: CourseView; busy
 					</Button>
 				</div>
 			)}
-			<p className="mt-3 text-sm text-muted-foreground">Archiving hides the track from Today. Deleting removes its plan, ticks and takeaways.</p>
+			<p className="mt-3 text-sm text-muted-foreground">Archiving moves the track under Archived on Tracks. Deleting removes its plan, ticks and takeaways.</p>
 		</section>
 	);
 }
@@ -222,13 +226,13 @@ interface ChapterProps {
 	onToggle: (s: CourseSectionView) => void;
 	onStart: (s: CourseSectionView) => void;
 	onOpen: (s: CourseSectionView) => void;
-	onReview: (s: CourseSectionView) => void;
+	onPractice: (s: CourseSectionView) => void;
 	onTakeaway: (s: CourseSectionView, text: string) => void;
 	onTakeawayEdit: (s: CourseSectionView | null) => void;
 }
 
 /** One unit: a header that opens and closes it, and its sections in one card. */
-function Chapter({ chapter: ch, open: initiallyOpen, nextId, busyId, takeawayId, onToggle, onStart, onOpen, onReview, onTakeaway, onTakeawayEdit }: ChapterProps) {
+function Chapter({ chapter: ch, open: initiallyOpen, nextId, busyId, takeawayId, onToggle, onStart, onOpen, onPractice, onTakeaway, onTakeawayEdit }: ChapterProps) {
 	const [open, setOpen] = useState(initiallyOpen);
 	const [seen, setSeen] = useState(initiallyOpen);
 	// A unit the learner moves into (the next section changes unit) opens by itself.
@@ -263,12 +267,13 @@ function Chapter({ chapter: ch, open: initiallyOpen, nextId, busyId, takeawayId,
 						const isNext = s.id === nextId;
 						const problem = s.kind === "problem";
 						const busy = busyId === s.id;
-						const due = s.done && s.review?.due === true;
+						const practising = busyId === practiceKey(s);
+						const name = sectionLabel(s);
 						const href = safeUrl(s.url);
 						const host = href ? hostOf(href) : "";
 						return (
 							<li key={s.id} className={cn("px-1 py-1", isNext && "bg-accent")}>
-								<div className="flex items-center gap-1">
+								<div className="flex flex-wrap items-center gap-1 sm:flex-nowrap">
 									<DoneBox section={s} busy={busy} onToggle={() => onToggle(s)} />
 									<span className="min-w-0 flex-1 py-1">
 										<span className={cn("block text-base leading-snug", s.done ? "text-muted-foreground" : isNext ? "font-semibold" : "font-medium")}>
@@ -276,24 +281,24 @@ function Chapter({ chapter: ch, open: initiallyOpen, nextId, busyId, takeawayId,
 											{s.isIntro ? "Introduction" : s.title}
 										</span>
 										<span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-											<span className={cn("font-mono text-xs tabular-nums", due && "font-sans text-sm font-medium text-primary")}>
-												{due ? "Review due" : minutesText(s.minutes)}
-											</span>
+											<span className="font-mono text-xs tabular-nums">{minutesText(s.minutes)}</span>
 											{problem && s.difficulty ? <Chip className="px-2 py-0">{DIFFICULTY[s.difficulty]}</Chip> : null}
 										</span>
 									</span>
-									<span className="flex shrink-0 justify-end">
-										{due ? (
-											<Button variant="ghost" size="sm" disabled={busy} onClick={() => onReview(s)}>
-												{busy ? "Starting" : "Review"}
-											</Button>
-										) : s.sessions.length > 0 ? (
-											<Button variant={isNext ? "secondary" : "ghost"} size="sm" onClick={() => onOpen(s)}>
+									{/* Learn opens a teaching session (or carries on the latest); Practice starts a practice session on the section. On a phone they sit on their own line under the title. */}
+									<span className="flex shrink-0 items-center justify-end gap-0.5 max-sm:order-last max-sm:w-full max-sm:justify-start max-sm:pb-1 max-sm:pl-9">
+										{s.sessions.length > 0 ? (
+											<Button variant={isNext ? "secondary" : "ghost"} size="sm" aria-label={`Continue ${name}`} onClick={() => onOpen(s)}>
 												Continue
 											</Button>
-										) : s.done ? null : (
-											<Button variant={isNext ? "secondary" : "ghost"} size="sm" disabled={busy} onClick={() => onStart(s)}>
-												{busy ? "Starting" : problem ? "Solve" : "Start"}
+										) : (
+											<Button variant={isNext ? "secondary" : "ghost"} size="sm" aria-label={`${problem ? "Solve" : "Learn"} ${name}`} disabled={busy} onClick={() => onStart(s)}>
+												{busy ? "Starting" : problem ? "Solve" : "Learn"}
+											</Button>
+										)}
+										{problem ? null : (
+											<Button variant="ghost" size="sm" aria-label={`Practice ${name}`} disabled={practising} onClick={() => onPractice(s)}>
+												{practising ? "Starting" : "Practice"}
 											</Button>
 										)}
 									</span>
@@ -347,7 +352,8 @@ export interface TrackBodyProps {
 	onToggle: (s: CourseSectionView, from?: "stage") => void;
 	onStart: (s: CourseSectionView) => void;
 	onOpen: (s: CourseSectionView) => void;
-	onReview: (s: CourseSectionView) => void;
+	/** Start a practice session on a section. */
+	onPractice: (s: CourseSectionView) => void;
 	onEdit: (change: TrackEdit) => void;
 	onDelete: () => void;
 	onTakeaway: (s: CourseSectionView, text: string) => void;
@@ -356,7 +362,7 @@ export interface TrackBodyProps {
 	share?: React.ReactNode;
 }
 
-export function TrackBody({ view, today, busyId, error, notice, takeawayId, takeawayInStage, onToggle, onStart, onOpen, onReview, onEdit, onDelete, onTakeaway, onTakeawayEdit, share }: TrackBodyProps) {
+export function TrackBody({ view, busyId, error, notice, takeawayId, takeawayInStage, onToggle, onStart, onOpen, onPractice, onEdit, onDelete, onTakeaway, onTakeawayEdit, share }: TrackBodyProps) {
 	if (!view.available) {
 		return (
 			<EmptyState title="This track's contents are not available" action={<LinkButton href="/tracks">Back to tracks</LinkButton>}>
@@ -374,7 +380,7 @@ export function TrackBody({ view, today, busyId, error, notice, takeawayId, take
 	const asked = takeawayInStage && takeawayId ? view.chapters.flatMap((c) => c.sections).find((s) => s.id === takeawayId) ?? null : null;
 	const rowTakeawayId = asked ? null : takeawayId;
 	const about = view.summary ?? "";
-	const hasAside = view.dueReviews.length > 0 || about !== "" || view.materials.length > 0;
+	const hasAside = about !== "" || view.materials.length > 0;
 	const nextHref = safeUrl(next?.url);
 	return (
 		<div className="space-y-9">
@@ -462,15 +468,6 @@ export function TrackBody({ view, today, busyId, error, notice, takeawayId, take
 			<div className="grid gap-x-10 gap-y-9 xl:grid-cols-[minmax(0,1fr)_22rem] xl:grid-rows-[auto_1fr]">
 				{hasAside ? (
 					<div className="space-y-9 xl:col-start-2 xl:row-start-1">
-						{view.dueReviews.length > 0 ? (
-							<section aria-label="Due for review">
-								<h2 className={sectionTitle}>Due for review</h2>
-								<p className="mt-1.5 text-base text-muted-foreground">A short practice brings a finished section back before it fades.</p>
-								<div className="mt-3">
-									<ReviewList sections={view.dueReviews} today={today} busyId={busyId} onReview={onReview} />
-								</div>
-							</section>
-						) : null}
 						{about ? (
 							<section aria-label="About this track">
 								<h2 className={sectionTitle}>About this track</h2>
@@ -495,7 +492,7 @@ export function TrackBody({ view, today, busyId, error, notice, takeawayId, take
 								onToggle={onToggle}
 								onStart={onStart}
 								onOpen={onOpen}
-								onReview={onReview}
+								onPractice={onPractice}
 								onTakeaway={onTakeaway}
 								onTakeawayEdit={onTakeawayEdit}
 							/>
@@ -518,7 +515,7 @@ const SURE = [
 	{ sure: 3, label: "Very sure" },
 ] as const;
 
-/** Asked before a review starts, so the result can be judged against what the learner believed. */
+/** Asked before a review starts, so the result can be judged against what the learner believed. Not shown while reviews are hidden. */
 export function SureDialog({ open, title, onPick, onCancel }: { open: boolean; title: string; onPick: (sure: 1 | 2 | 3 | undefined) => void; onCancel: () => void }) {
 	return (
 		<Dialog open={open} onClose={onCancel} title="How sure are you that you still have this?" description={title}>
@@ -570,7 +567,6 @@ export function TrackPage({ id }: { id: string }) {
 	const [notice, setNotice] = useState<Notice | null>(null);
 	const [takeawayId, setTakeawayId] = useState<string | null>(null);
 	const [takeawayInStage, setTakeawayInStage] = useState(false);
-	const [sureFor, setSureFor] = useState<CourseSectionView | null>(null);
 	const [confirmDelete, setConfirmDelete] = useState(false);
 
 	const view = track.data;
@@ -627,11 +623,12 @@ export function TrackPage({ id }: { id: string }) {
 		}
 	};
 
-	const launch = async (s: CourseSectionView, purpose: "lesson" | "review", sure?: 1 | 2 | 3) => {
-		setBusyId(s.id);
+	/** A lesson teaches the section; a workout is a practice session on it. */
+	const launch = async (s: CourseSectionView, purpose: "lesson" | "workout") => {
+		setBusyId(purpose === "workout" ? practiceKey(s) : s.id);
 		clear();
 		try {
-			const { chatId } = await startChat.mutateAsync({ body: { purpose, trackId: id, sectionKey: s.id, ...(sure ? { sure } : {}) } });
+			const { chatId } = await startChat.mutateAsync({ body: { purpose, trackId: id, sectionKey: s.id } });
 			router.push(`/chat/${encodeURIComponent(chatId)}`);
 		} catch (err) {
 			const n = noticeOf(err);
@@ -685,7 +682,7 @@ export function TrackPage({ id }: { id: string }) {
 					const latest = s.sessions[0];
 					if (latest) router.push(`/chat/${encodeURIComponent(latest.id)}`);
 				}}
-				onReview={(s) => setSureFor(s)}
+				onPractice={(s) => void launch(s, "workout")}
 				onEdit={(c) => void edit(c)}
 				onDelete={() => setConfirmDelete(true)}
 				onTakeaway={(s, text) => void saveTakeaway(s, text)}
@@ -694,16 +691,6 @@ export function TrackPage({ id }: { id: string }) {
 					setTakeawayInStage(false);
 				}}
 				share={<SharePanel trackId={id} explain={view.origin === "designed" || view.origin === "imported"} />}
-			/>
-			<SureDialog
-				open={sureFor !== null}
-				title={sureFor ? sectionLabel(sureFor) : ""}
-				onCancel={() => setSureFor(null)}
-				onPick={(sure) => {
-					const s = sureFor;
-					setSureFor(null);
-					if (s) void launch(s, "review", sure);
-				}}
 			/>
 			<DeleteDialog open={confirmDelete} title={view.title} busy={busyId === "track"} onConfirm={() => void doDelete()} onCancel={() => setConfirmDelete(false)} />
 		</>

@@ -15,7 +15,7 @@ import type { CourseSummary } from "@renfy/core/course";
 import type { LibraryEntry } from "@renfy/core/course-library";
 import { areaGroups, entryShelfLine, type ShelfFilter } from "@renfy/core/track-shelf";
 import { trackColor } from "@renfy/tokens";
-import { Button, Chip, EmptyState, Equipment, LinkButton, PageLoading, ProgressBar, Stage, TrackCover } from "@/components/ui";
+import { Button, EmptyState, Equipment, LinkButton, PageLoading, ProgressBar, Stage, TrackCover } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { CardSize, TrackCardShell, aboveStretched, cardTitle, holdWhile, stretched } from "./track-card";
 import { CommunitySection } from "./community";
@@ -32,10 +32,10 @@ const stretchedRow =
 
 /**
  * One of the learner's tracks as a row: cover, title and where it came from, a thin bar with the
- * count, what is next, reviews due and Continue. The title's link covers the row, so the whole row
+ * count (sections done of total), what is next and Continue. No review counts: reviews are hidden. The title's link covers the row, so the whole row
  * opens the track; Continue (or Bring back, for an archived track) is its own control above it.
  */
-function TrackRow({ track, urgent = false, busy, onRestore }: { track: CourseSummary; urgent?: boolean; busy?: boolean; onRestore?: () => void }) {
+function TrackRow({ track, busy, onRestore }: { track: CourseSummary; busy?: boolean; onRestore?: () => void }) {
 	const titleId = useId();
 	const href = `/tracks/${encodeURIComponent(track.id)}`;
 	const archived = onRestore !== undefined;
@@ -61,11 +61,6 @@ function TrackRow({ track, urgent = false, busy, onRestore }: { track: CourseSum
 					<p className="mt-1.5 truncate text-sm text-muted-foreground">{finished ? "Finished" : track.nextTitle ? `Next: ${track.nextTitle}` : "Nothing planned yet"}</p>
 				</div>
 				<div className="flex flex-wrap items-center gap-3 sm:shrink-0 sm:justify-end">
-					{track.dueReviews > 0 ? (
-						<Chip tone={archived ? "neutral" : urgent ? "now" : "brand"} className={cn("px-2.5 py-0.5 text-[12px]", !archived && !urgent && "text-foreground")}>
-							{track.dueReviews} {track.dueReviews === 1 ? "review" : "reviews"} due
-						</Chip>
-					) : null}
 					{archived ? (
 						<Button size="sm" variant="secondary" className={aboveStretched} disabled={busy} onClick={onRestore}>
 							{busy ? "Bringing back" : "Bring back"}
@@ -150,7 +145,6 @@ export interface TracksBodyProps {
 
 export function TracksBody({ active, archived, library, busyId, error, onAdd, onRestore, community }: TracksBodyProps) {
 	const minutes = active.reduce((sum, t) => sum + t.minutesLeft, 0);
-	const urgentId = active.reduce<CourseSummary | null>((top, t) => (t.dueReviews > (top?.dueReviews ?? 0) ? t : top), null)?.id;
 	const shelf = library.filter((l) => ![...active, ...archived].some((t) => t.origin === "library" && isCopyOf(t.id, l.id)));
 	return (
 		<div className="space-y-10">
@@ -182,7 +176,7 @@ export function TracksBody({ active, archived, library, busyId, error, onAdd, on
 			{active.length > 0 ? (
 				<ul aria-label="Your tracks" className={rowsPanel}>
 					{active.map((t) => (
-						<TrackRow key={t.id} track={t} urgent={t.id === urgentId} />
+						<TrackRow key={t.id} track={t} />
 					))}
 				</ul>
 			) : (

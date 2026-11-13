@@ -40,7 +40,7 @@ function bodyProps(over: Partial<TrackBodyProps> = {}): TrackBodyProps {
 		onToggle: vi.fn(),
 		onStart: vi.fn(),
 		onOpen: vi.fn(),
-		onReview: vi.fn(),
+		onPractice: vi.fn(),
 		onEdit: vi.fn(),
 		onDelete: vi.fn(),
 		onTakeaway: vi.fn(),
@@ -151,23 +151,22 @@ describe("TracksBody", () => {
 		expect(screen.getByRole("button", { name: "Add JavaScript" })).toBeTruthy();
 	});
 
-	it("lists tracks with progress, due reviews and what is next", () => {
-		render(<TracksBody {...base} active={[summary({})]} archived={[]} library={[]} />);
+	it("lists tracks with progress and what is next, and no review count even when reviews are due", () => {
+		const { container } = render(<TracksBody {...base} active={[summary({})]} archived={[]} library={[]} />);
 		expect(screen.getByText("3 of 12")).toBeTruthy();
-		expect(screen.getByText("2 reviews due")).toBeTruthy();
+		expect(container.textContent).not.toMatch(/review|due/i);
 		expect(screen.getByText("Next: Matrices")).toBeTruthy();
 		expect(screen.getByRole("link", { name: /Linear algebra/ }).getAttribute("href")).toBe("/tracks/t1");
 		expect(screen.getByText("1 track, about 2 hours of study left.")).toBeTruthy();
 	});
 
-	it("puts one generated cover on each track card, and pink on only the most urgent due chip", () => {
-		render(<TracksBody {...base} active={[summary({ id: "a1", title: "Alpha", dueReviews: 1 }), summary({ id: "b2", title: "Beta", dueReviews: 4 }), summary({ id: "c3", title: "Gamma", dueReviews: 0 })]} archived={[]} library={[]} />);
+	it("puts one generated cover on each track card, and no due chips at all", () => {
+		render(<TracksBody {...base} active={[summary({ id: "a1", title: "Alpha", dueReviews: 1 }), summary({ id: "b2", title: "Beta", dueReviews: 4 }), summary({ id: "c3", title: "Gamma", dueReviews: 0 })]} archived={[summary({ id: "d4", title: "Delta", dueReviews: 3, archived: true })]} library={[]} />);
 		const cards = within(screen.getByRole("list", { name: "Your tracks" })).getAllByRole("listitem");
 		expect(cards).toHaveLength(3);
 		for (const card of cards) expect(card.querySelectorAll(".rf-grain svg")).toHaveLength(1);
-		expect(document.querySelectorAll(".bg-now-soft")).toHaveLength(1);
-		expect(screen.getByText("4 reviews due").className).toContain("bg-now-soft");
-		expect(screen.getByText("1 review due").className).not.toContain("bg-now-soft");
+		expect(document.querySelectorAll(".bg-now-soft")).toHaveLength(0);
+		expect(screen.queryByText(/reviews? due/)).toBeNull();
 	});
 
 	it("adds a ready-made track and hides one the learner already has", () => {
@@ -322,22 +321,34 @@ describe("TrackBody", () => {
 		expect(props.onTakeaway).toHaveBeenCalledWith(expect.objectContaining({ id: "1" }), "A vector has size and direction");
 	});
 
-	it("shows what is due for review and starts it", () => {
-		const view = buildCourseView(def, { version: 1, sections: { "1": { done: true, doneAt: "2026-10-01T08:00:00.000Z" } } }, [], TODAY);
-		const props = bodyProps({ view });
-		render(<TrackBody {...props} />);
-		const list = screen.getByRole("region", { name: "Due for review" });
-		fireEvent.click(within(list).getByRole("button", { name: "Start review" }));
-		expect(props.onReview).toHaveBeenCalledTimes(1);
+	it("shows no review list, due label, review button or pink chip, even when finished sections are due", () => {
+		const view = buildCourseView(def, { version: 1, sections: { "1": { done: true, doneAt: "2026-10-01T08:00:00.000Z" }, "1.1": { done: true, doneAt: "2026-10-02T08:00:00.000Z" } } }, [], TODAY);
+		expect(view.dueReviews.length).toBeGreaterThan(0);
+		const { container } = render(<TrackBody {...bodyProps({ view })} />);
+		expect(screen.queryByRole("region", { name: "Due for review" })).toBeNull();
+		expect(screen.queryByRole("button", { name: /review/i })).toBeNull();
+		expect(container.textContent).not.toMatch(/review|due/i);
+		expect(container.querySelector(".bg-now-soft")).toBeNull();
 	});
 
-	it("marks only the first due review with the now chip", () => {
-		const view = buildCourseView(def, { version: 1, sections: { "1": { done: true, doneAt: "2026-10-01T08:00:00.000Z" }, "1.1": { done: true, doneAt: "2026-10-02T08:00:00.000Z" } } }, [], TODAY);
-		render(<TrackBody {...bodyProps({ view })} />);
-		const rows = within(screen.getByRole("region", { name: "Due for review" })).getAllByRole("listitem");
-		expect(rows.length).toBeGreaterThan(1);
-		expect(rows[0]!.querySelector(".bg-now-soft")).toBeTruthy();
-		for (const row of rows.slice(1)) expect(row.querySelector(".bg-now-soft")).toBeNull();
+	it("offers Learn and Practice on each section: a teaching session and a practice session", () => {
+		const props = bodyProps();
+		render(<TrackBody {...props} />);
+		const units = screen.getByRole("region", { name: "Units" });
+		fireEvent.click(within(units).getByRole("button", { name: "Learn Section 1.1: Vectors" }));
+		expect(props.onStart).toHaveBeenCalledWith(expect.objectContaining({ id: "1.1" }));
+		fireEvent.click(within(units).getByRole("button", { name: "Practice Section 1.1: Vectors" }));
+		expect(props.onPractice).toHaveBeenCalledWith(expect.objectContaining({ id: "1.1" }));
+		expect(props.onStart).toHaveBeenCalledTimes(1);
+	});
+
+	it("keeps Learn and Practice on a finished section", () => {
+		const view = buildCourseView(def, { version: 1, sections: { "1.1": { done: true, doneAt: "2026-11-12T08:00:00.000Z" } } }, [], TODAY);
+		const props = bodyProps({ view });
+		render(<TrackBody {...props} />);
+		const units = screen.getByRole("region", { name: "Units" });
+		expect(within(units).getByRole("button", { name: "Learn Section 1.1: Vectors" })).toBeTruthy();
+		expect(within(units).getByRole("button", { name: "Practice Section 1.1: Vectors" })).toBeTruthy();
 	});
 
 	it("uses problem wording for a practice track", () => {

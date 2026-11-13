@@ -16,7 +16,8 @@ import type { QuestionItem } from "@/components/chat/state";
 vi.mock("@/components/workspace/dictate-button", () => ({ DictateButton: () => null }));
 vi.mock("@/components/workspace/side-question", () => ({ SideQuestions: () => null }));
 vi.mock("@/components/workspace/session-find", () => ({ FindBar: () => null }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/chat/c1" }));
+const router = vi.hoisted(() => ({ push: (() => {}) as (to: string) => void }));
+vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/chat/c1" }));
 
 afterEach(cleanup);
 const at = "2026-11-12T10:00:00.000Z";
@@ -151,13 +152,15 @@ function chatView(over: Partial<ChatView> = {}): ChatView {
 	};
 }
 
-function mount(opts: { today?: () => unknown; chat: () => ChatView; script?: (input: unknown, emit: (e: TutorStreamEvent) => void) => void }) {
+function mount(opts: { today?: () => unknown; chat: () => ChatView; script?: (input: unknown, emit: (e: TutorStreamEvent) => void) => void; other?: (name: string) => unknown }) {
 	const streamTurn = vi.fn(async (_id: string, input: unknown, onEvent: (e: TutorStreamEvent) => void) => {
 		opts.script?.(input, onEvent);
 	});
 	const call = vi.fn(async (name: string) => {
 		if (name === "chat") return opts.chat();
 		if (name === "today" && opts.today) return opts.today();
+		const answer = opts.other?.(name);
+		if (answer !== undefined) return answer;
 		throw new Error(`unexpected ${name}`);
 	});
 	const client = { call, streamTurn, options: {} } as unknown as ApiClient;
@@ -175,28 +178,53 @@ function mount(opts: { today?: () => unknown; chat: () => ChatView; script?: (in
 }
 
 describe("ChatView", () => {
-	it("counts the day's sets as ticks in the session header", async () => {
-		const piece = { courseId: "t1", section: { id: "s1" } };
-		mount({
+	it("shows the track's cover, the section and Finish section, with no set count or ticks", async () => {
+		const { call } = mount({
 			chat: () => chatView({ purpose: "lesson", section: { trackId: "t1", trackTitle: "Linear algebra", key: "s1", title: "Vectors", kind: "lesson", done: false } }),
-			today: () => ({
-				today: "2026-11-12",
-				workout: { warmup: { items: [], minutes: 0, done: true }, main: piece, cooldown: null },
-				sets: { current: "main", allDone: false, sets: [{ key: "warmup", state: "done" }, { key: "main", state: "now" }, { key: "cooldown", state: "next" }] },
-			}),
 			script: (_i, emit) => emit({ type: "done", agent: "teacher", pending: null }),
 		});
-		const label = await screen.findByText("Set 2 of 3");
-		expect(screen.queryByRole("img", { name: "Set 2 of 3" })).toBeNull();
-		const ticks = label.parentElement!.querySelector('span[aria-hidden="true"]') as HTMLElement;
-		expect(ticks.getAttribute("role")).toBeNull();
-		expect(ticks.querySelectorAll("i").length).toBe(3);
-		expect(ticks.querySelectorAll("i.bg-brand").length).toBe(1);
-		// Not `hidden` on a phone: screen readers still get the set count, and it shows from sm up.
-		expect(label.className).toContain("sr-only");
-		expect(label.className).toContain("sm:not-sr-only");
-		expect(label.className).not.toMatch(/(^|\s)hidden(\s|$)/);
-		expect(screen.getByRole("button", { name: /Finish/ })).toBeTruthy();
+		expect(await screen.findByRole("button", { name: /^Finish/ })).toBeTruthy();
+		expect(screen.getByRole("link", { name: "Linear algebra" }).getAttribute("href")).toBe("/tracks/t1");
+		expect(screen.getAllByText("Vectors").length).toBeGreaterThan(0);
+		expect(screen.queryByText(/Set \d of 3/)).toBeNull();
+		expect(screen.queryByRole("img", { name: /Set \d of 3/ })).toBeNull();
+		// The day's plan is not asked for.
+		expect(call.mock.calls.some(([name]) => name === "today")).toBe(false);
+	});
+
+	it("finishes a section in place: no Set complete, and a way back to the track", async () => {
+		let done = false;
+		const { call } = mount({
+			chat: () => chatView({ purpose: "lesson", section: { trackId: "t1", trackTitle: "Linear algebra", key: "s1", title: "Vectors", kind: "lesson", done } }),
+			script: (_i, emit) => emit({ type: "done", agent: "teacher", pending: null }),
+			other: (name) => {
+				if (name === "updateSection") {
+					done = true;
+					return {};
+				}
+				return undefined;
+			},
+		});
+		fireEvent.click(await screen.findByRole("button", { name: /^Finish/ }));
+		fireEvent.click(screen.getByRole("button", { name: "Skip" }));
+		expect(await screen.findByRole("link", { name: "Back to the track" })).toBeTruthy();
+		expect(screen.getByRole("link", { name: "Back to the track" }).getAttribute("href")).toBe("/tracks/t1");
+		expect(screen.getByText("Finished")).toBeTruthy();
+		expect(call).toHaveBeenCalledWith("updateSection", expect.objectContaining({ params: { id: "t1", key: "s1" }, body: { done: true } }));
+		expect(screen.queryByRole("dialog")).toBeNull();
+		expect(screen.queryByText(/Set complete|Workout complete|Next set/i)).toBeNull();
+	});
+
+	it("finishes practice back on the track's page, with no Set complete", async () => {
+		const pushed: string[] = [];
+		router.push = (to: string) => void pushed.push(to);
+		mount({
+			chat: () => chatView({ purpose: "workout", agent: "practitioner", section: { trackId: "t1", trackTitle: "Linear algebra", key: "s1", title: "Vectors", kind: "lesson", done: true } }),
+			script: (_i, emit) => emit({ type: "done", agent: "practitioner", pending: null }),
+		});
+		fireEvent.click(await screen.findByRole("button", { name: "Finish practice" }));
+		expect(pushed).toEqual(["/tracks/t1"]);
+		expect(screen.queryByRole("dialog")).toBeNull();
 	});
 
 	it("opens an empty chat by asking the tutor to start", async () => {
