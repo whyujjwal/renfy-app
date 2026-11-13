@@ -9,6 +9,7 @@
  */
 import { sql } from "drizzle-orm";
 import {
+	type AnyPgColumn,
 	bigserial,
 	boolean,
 	customType,
@@ -154,6 +155,8 @@ export const tracks = pgTable(
 		/** "library" | "designed" | "imported" */
 		origin: text("origin").notNull(),
 		libraryId: text("library_id"),
+		/** The community track this was added from. Null if the learner made it or the shared track is gone. */
+		sharedId: text("shared_id").references((): AnyPgColumn => sharedTracks.id, { onDelete: "set null" }),
 		definition: jsonb("definition").$type<Record<string, unknown>>().notNull(),
 		archivedAt: ts("archived_at"),
 		createdAt: created(),
@@ -162,7 +165,63 @@ export const tracks = pgTable(
 	(t) => [
 		uniqueIndex("tracks_user_code_idx").on(t.userId, t.code),
 		index("tracks_user_idx").on(t.userId),
+		index("tracks_shared_idx").on(t.sharedId),
 	],
+);
+
+/**
+ * A track a learner shared with the community. Each row is one version sent for review: the first has
+ * `lineage` = its own id, later ones carry the same `lineage`. `snapshot` is a CourseDefinition without
+ * anything personal and is never changed after it is stored. Deleted with the author; learners' copies stay
+ * (their `tracks.shared_id` is cleared).
+ */
+export const sharedTracks = pgTable(
+	"shared_tracks",
+	{
+		id: text("id").primaryKey(),
+		lineage: text("lineage").notNull(),
+		version: integer("version").notNull().default(1),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		/** The author's own track it was made from; a plain id, since the author may delete that track. */
+		sourceTrackId: text("source_track_id"),
+		title: text("title").notNull(),
+		description: text("description").notNull(),
+		snapshot: jsonb("snapshot").$type<Record<string, unknown>>().notNull(),
+		sections: integer("sections").notNull(),
+		hours: integer("hours").notNull(),
+		/** "pending" | "approved" | "rejected" | "withdrawn" | "taken_down" | "superseded" */
+		status: text("status").notNull().default("pending"),
+		/** The owner's reason for "rejected" and "taken_down". */
+		reason: text("reason"),
+		decidedBy: text("decided_by").references(() => user.id, { onDelete: "set null" }),
+		decidedAt: ts("decided_at"),
+		createdAt: created(),
+	},
+	(t) => [
+		uniqueIndex("shared_tracks_lineage_version_idx").on(t.lineage, t.version),
+		index("shared_tracks_user_idx").on(t.userId),
+		index("shared_tracks_status_created_idx").on(t.status, t.createdAt),
+	],
+);
+
+/** A learner's report of a community track: once per learner per share, whatever its version. */
+export const sharedTrackReports = pgTable(
+	"shared_track_reports",
+	{
+		id: text("id").primaryKey(),
+		sharedId: text("shared_id")
+			.notNull()
+			.references(() => sharedTracks.id, { onDelete: "cascade" }),
+		lineage: text("lineage").notNull(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		reason: text("reason").notNull(),
+		createdAt: created(),
+	},
+	(t) => [uniqueIndex("shared_track_reports_user_lineage_idx").on(t.userId, t.lineage), index("shared_track_reports_shared_idx").on(t.sharedId)],
 );
 
 /** Done state and takeaway of one section (a lesson or a problem). */
