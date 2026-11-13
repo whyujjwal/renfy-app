@@ -144,20 +144,17 @@ export interface TracksBodyProps {
 export function TracksBody({ active, archived, library, busyId, error, onAdd, onRestore, community }: TracksBodyProps) {
 	const minutes = active.reduce((sum, t) => sum + t.minutesLeft, 0);
 	const shelf = library.filter((l) => ![...active, ...archived].some((t) => t.origin === "library" && isCopyOf(t.id, l.id)));
-	const lead = active[0];
-	const art = lead ? trackArt(lead.id, lead.unit) : trackArt("book", "section", "cobalt");
 	return (
 		<div className="space-y-9">
 			<Stage
 				title="Your tracks"
-				equipment={<Equipment kind={art.kind} size={128} float className="max-sm:size-24!" />}
 				action={
 					<>
-						<LinkButton href="/tracks/new" size="xl">
+						<LinkButton href="/tracks/new" size="xl" variant="glass">
 							<Plus />
 							Plan a track
 						</LinkButton>
-						<LinkButton href="/tracks/import" size="xl" variant="ghost">
+						<LinkButton href="/tracks/import" size="xl" variant="glass">
 							Import a list
 						</LinkButton>
 					</>

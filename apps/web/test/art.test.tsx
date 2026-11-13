@@ -29,7 +29,7 @@ describe("Equipment", () => {
 	it("sits on a rounded tile of the size asked for, with paper grain, and still floats", () => {
 		const { container } = render(<Equipment kind="cube" size={48} float className="-ml-1" />);
 		const tile = container.firstElementChild as HTMLElement;
-		expect(tile.className).toContain("rounded-xl");
+		expect(tile.className).toContain("rounded-[25%]");
 		expect(tile.className).toContain("rf-grain");
 		expect(tile.className).toContain("rf-float");
 		expect(tile.className).toContain("-ml-1");

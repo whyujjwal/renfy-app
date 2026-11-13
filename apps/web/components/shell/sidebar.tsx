@@ -20,11 +20,11 @@ function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
 			href={item.href}
 			aria-current={active ? "page" : undefined}
 			className={cn(
-				"flex min-h-10 items-center gap-3 rounded-xl px-3 text-base font-medium transition-colors md:min-h-9",
-				active ? "bg-card text-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground",
+				"flex min-h-10 items-center gap-3 rounded-[10px] border px-3 text-base font-medium transition-colors md:min-h-9",
+				active ? "border-border bg-card text-foreground" : "border-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
 			)}
 		>
-			<Icon className={cn("size-[18px]", active && "text-primary")} aria-hidden="true" />
+			<Icon className={cn("size-[18px]", active && "text-brand")} aria-hidden="true" />
 			{item.label}
 		</Link>
 	);
@@ -101,14 +101,14 @@ export function Sidebar({ name, open, onClose }: { name: string; open: boolean; 
 	}, [open, onClose]);
 	return (
 		<>
-			<aside className="hidden w-68 shrink-0 md:block">
+			<aside className="hidden w-68 shrink-0 border-r border-border bg-shell md:block">
 				<SidebarBody name={name} />
 			</aside>
 			<div className={cn("fixed inset-0 z-40 md:hidden", open ? "" : "pointer-events-none")} aria-hidden={!open}>
 				<div className={cn("absolute inset-0 bg-black/45 transition-opacity", open ? "opacity-100" : "opacity-0")} onClick={onClose} />
 				<aside
 					className={cn(
-						"absolute inset-y-0 left-0 w-[17rem] max-w-[85vw] bg-shell transition-transform duration-200 motion-reduce:transition-none",
+						"absolute inset-y-0 left-0 w-[17rem] max-w-[85vw] border-r border-border bg-shell transition-transform duration-200 motion-reduce:transition-none",
 						open ? "translate-x-0" : "-translate-x-full",
 					)}
 					aria-label="Menu"

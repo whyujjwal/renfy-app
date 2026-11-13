@@ -12,7 +12,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import { useMutate } from "@renfy/client/react";
 import { parseTrackList, trackNameFrom, type ImportItem, type ImportKind } from "@renfy/core/track-import";
-import { Button, Card, Equipment, Field, Input, Stage, Textarea } from "@/components/ui";
+import { Button, Card, Field, Input, Stage, Textarea } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { hostOf, messageOf } from "./track-utils";
 
@@ -68,7 +68,7 @@ export function ImportBody({ text, name, kind, busy, error, onText, onName, onKi
 	const ready = items > 0 && name.trim() !== "" && !busy && !tooLong;
 	return (
 		<>
-			<Stage title="Import a list" equipment={<Equipment kind="cube" size={112} float className="max-sm:size-20!" />}>
+			<Stage title="Import a list">
 				Paste a list from a website, a Markdown file or your notes. Headings become units, and checked items start out done.
 			</Stage>
 			{error ? (

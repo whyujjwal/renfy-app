@@ -74,7 +74,7 @@ export function TopBar({ onMenu }: { onMenu: () => void }) {
 	const { title, setSlot } = useTopBar();
 	const crumbs = crumbsFor(pathname, title);
 	return (
-		<header className="flex h-15 shrink-0 items-center gap-2 border-b border-border/70 px-3 sm:px-6">
+		<header className="flex h-[52px] shrink-0 items-center gap-2 border-b border-border px-3 sm:px-6">
 			<button type="button" onClick={onMenu} aria-label="Open the menu" className="-ml-1 flex size-10 items-center justify-center rounded-xl text-foreground hover:bg-accent md:hidden">
 				<Menu className="size-5" />
 			</button>
@@ -86,7 +86,7 @@ export function TopBar({ onMenu }: { onMenu: () => void }) {
 							<li key={`${c.label}-${i}`} className="flex min-w-0 items-center gap-1">
 								{i > 0 ? <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /> : null}
 								{last ? (
-									<span className="truncate font-display text-lg font-bold tracking-tight" aria-current="page">
+									<span className="truncate font-display text-lg font-medium tracking-tight" aria-current="page">
 										{c.label}
 									</span>
 								) : c.href ? (

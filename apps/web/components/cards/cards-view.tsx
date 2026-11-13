@@ -291,7 +291,7 @@ export function CardsPage() {
 
 	if (cards.isLoading) {
 		return (
-			<PageLoading title="Cards" label="Loading your cards" equipment={<Equipment kind="cards" size={120} float />} />
+			<PageLoading title="Cards" label="Loading your cards" />
 		);
 	}
 	if (cards.isError || !cards.data) {
@@ -308,18 +308,17 @@ export function CardsPage() {
 		<div className="space-y-8">
 			<Stage
 				title="Cards"
-				equipment={<Equipment kind="cards" size={120} float />}
 				action={
 					<>
 						{data.dueCount > 0 ? (
-							<LinkButton href="/recall" size="lg">
+							<LinkButton href="/recall" size="lg" variant="glass">
 								{data.dueCount === 1 ? "Review 1 card" : `Review ${data.dueCount} cards`}
 							</LinkButton>
 						) : null}
-						<Button variant={data.dueCount > 0 ? "secondary" : "default"} size="lg" onClick={() => setPanel(panel === "write" ? "none" : "write")} aria-expanded={panel === "write"}>
+						<Button variant="glass" size="lg" onClick={() => setPanel(panel === "write" ? "none" : "write")} aria-expanded={panel === "write"}>
 							Write a card
 						</Button>
-						<Button variant="secondary" size="lg" onClick={() => setPanel(panel === "make" ? "none" : "make")} aria-expanded={panel === "make"}>
+						<Button variant="glass" size="lg" onClick={() => setPanel(panel === "make" ? "none" : "make")} aria-expanded={panel === "make"}>
 							Make cards from a lesson
 						</Button>
 					</>

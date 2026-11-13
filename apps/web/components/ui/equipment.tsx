@@ -65,7 +65,7 @@ export function Equipment({
 			size={size}
 			grain
 			className={cn(
-				"pointer-events-none select-none rounded-xl",
+				"pointer-events-none select-none rounded-[25%]",
 				float && "rf-float",
 				(dim || kind === "kettlebell-ghost") && "grayscale opacity-50",
 				className,

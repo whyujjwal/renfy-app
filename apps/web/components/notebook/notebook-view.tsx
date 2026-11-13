@@ -66,11 +66,10 @@ export function NotebookBody({
 	onDownload?: () => void;
 	downloadError?: boolean;
 }) {
-	const equipment = <Equipment kind="notebook" size={120} float />;
 	if (view.items.length === 0) {
 		return (
 			<div className="space-y-8">
-				<Stage title="Notebook" equipment={equipment}>
+				<Stage title="Notebook">
 					Every takeaway you write, newest first.
 				</Stage>
 				<div data-testid="notebook-empty">
@@ -95,10 +94,9 @@ export function NotebookBody({
 		<div className="space-y-8">
 			<Stage
 				title="Notebook"
-				equipment={equipment}
 				action={
 					onDownload ? (
-						<Button variant="secondary" size="lg" onClick={onDownload} data-testid="notebook-download">
+						<Button variant="glass" size="lg" onClick={onDownload} data-testid="notebook-download">
 							Download as Markdown
 						</Button>
 					) : null
@@ -180,7 +178,7 @@ export function NotebookPage() {
 
 	if (notebook.isPending) {
 		return (
-			<PageLoading title="Notebook" label="Loading your notebook" equipment={<Equipment kind="notebook" size={120} float />} />
+			<PageLoading title="Notebook" label="Loading your notebook" />
 		);
 	}
 	if (notebook.isError || !notebook.data) {

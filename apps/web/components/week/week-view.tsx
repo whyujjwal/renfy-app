@@ -9,7 +9,7 @@ import { useEndpoint, useMutate } from "@renfy/client/react";
 import { notebookDay } from "@renfy/core/notebook";
 import { aboutDuration } from "@renfy/core/progress";
 import { REFLECTION_MAX, weekMarkdown, type WeekReview } from "@renfy/core/week-review";
-import { Button, EmptyState, Equipment, PageLoading, Stage, Textarea, buttonClass } from "@/components/ui";
+import { Button, EmptyState, PageLoading, Stage, Textarea, buttonClass } from "@/components/ui";
 import { quietLink, sectionTitle } from "@/components/progress/gear";
 
 /** "40 min", "1 h 5 min": short enough for seven columns on a phone. */
@@ -23,7 +23,7 @@ function shortMinutes(m: number): string {
 export type SaveState = "idle" | "saving" | "saved" | "failed";
 export type CopyState = "idle" | "copied" | "failed";
 
-const navLink = buttonClass("secondary", "lg");
+const navLink = buttonClass("glass", "lg");
 
 export function WeekReviewBody({
 	review,
@@ -47,7 +47,6 @@ export function WeekReviewBody({
 		<div className="space-y-8">
 			<Stage
 				title="Week in review"
-				equipment={<Equipment kind="pencil" size={130} float />}
 				action={
 					<nav aria-label="Other weeks" className="flex flex-wrap gap-2">
 						<Link href={review.prevHref} data-testid="week-prev" className={navLink}>
@@ -67,7 +66,7 @@ export function WeekReviewBody({
 					</nav>
 				}
 			>
-				<span data-testid="week-range" className="block font-medium text-foreground">
+				<span data-testid="week-range" className="block font-medium text-white">
 					{review.range}
 					{review.isCurrent ? ", this week" : ""}
 				</span>
@@ -257,7 +256,7 @@ export function WeekPage() {
 	const week = useEndpoint("week", { query: of ? { of } : {} });
 	if (week.isPending) {
 		return (
-			<PageLoading title="Week in review" label="Loading the week" equipment={<Equipment kind="pencil" size={130} float />} />
+			<PageLoading title="Week in review" label="Loading the week" />
 		);
 	}
 	if (week.isError || !week.data) {

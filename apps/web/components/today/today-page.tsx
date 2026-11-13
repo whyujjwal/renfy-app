@@ -87,7 +87,7 @@ export function TodayPage() {
 				<Stage
 					title="Today could not load"
 					action={
-						<Button size="lg" onClick={() => void today.refetch()}>
+						<Button variant="glass" size="lg" onClick={() => void today.refetch()}>
 							Try again
 						</Button>
 					}

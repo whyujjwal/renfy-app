@@ -6,7 +6,7 @@ import { useApi, useEndpoint } from "@renfy/client/react";
 import type { RecallView } from "@renfy/core/contract";
 import { answerDrill, drillCurrent, drillDone, drillSummary, startDrill, type Drill, type RecallAnswer } from "@renfy/core/recall";
 import { localDay, relativeDay } from "@renfy/core/study";
-import { Button, EmptyState, Equipment, LinkButton, Markdown, ProgressBar, Spinner, Stage } from "@/components/ui";
+import { Button, EmptyState, LinkButton, Markdown, ProgressBar, Spinner, Stage } from "@/components/ui";
 import { TrackGear, trackFill } from "@/components/progress/gear";
 
 const keyCap = "inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-md border border-border bg-secondary px-1.5 text-sm font-medium text-muted-foreground";
@@ -15,7 +15,7 @@ const panelTitle = "font-display text-2xl font-bold leading-tight text-balance s
 
 function RecallStage({ line }: { line: string }) {
 	return (
-		<Stage title="Recall" equipment={<Equipment kind="cards" size={120} float />}>
+		<Stage title="Recall">
 			{line}
 		</Stage>
 	);

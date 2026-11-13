@@ -448,9 +448,8 @@ export function CommunityBody({ page, query, onQuery, loadingMore, onMore, busyI
 		<div className="space-y-6">
 			<Stage
 				title="Community tracks"
-				equipment={<Equipment kind="book" size={128} float className="max-sm:size-24!" />}
 				action={
-					<LinkButton href="/tracks" size="lg" variant="ghost">
+					<LinkButton href="/tracks" size="lg" variant="glass">
 						Back to your tracks
 					</LinkButton>
 				}

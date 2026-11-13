@@ -85,7 +85,7 @@ export function GraphPage() {
 
 	if (q.isPending) {
 		return (
-			<PageLoading title="Knowledge graph" label="Loading your knowledge graph" equipment={<Equipment kind="molecule" size={112} float />} blocks={1} className="space-y-6" />
+			<PageLoading title="Knowledge graph" label="Loading your knowledge graph" blocks={1} className="space-y-6" />
 		);
 	}
 	if (q.isError || !data) {
@@ -108,7 +108,7 @@ export function GraphPage() {
 
 	return (
 		<div className="space-y-6">
-			<Stage title="Knowledge graph" equipment={<Equipment kind="molecule" size={112} float />} action={<Button onClick={() => setImporting(true)}>Add notes</Button>}>
+			<Stage title="Knowledge graph" action={<Button variant="glass" onClick={() => setImporting(true)}>Add notes</Button>}>
 				The ideas from your sessions and notes, and the arguments that join them. Only you can see this.
 			</Stage>
 

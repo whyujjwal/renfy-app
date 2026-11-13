@@ -93,11 +93,10 @@ export function BackgroundPage() {
 			<Stage
 				title="Background agents"
 				action={
-					<LinkButton href="/tracks/new" size="lg">
+					<LinkButton href="/tracks/new" size="lg" variant="glass">
 						Plan a track
 					</LinkButton>
 				}
-				equipment={<Equipment kind="stopwatch" size={120} float />}
 			>
 				Research, figures and demonstrations the tutor makes while you learn, and tracks being planned for you.
 			</Stage>

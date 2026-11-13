@@ -205,9 +205,8 @@ export function ProgressBody({
 		<div className="space-y-8">
 			<Stage
 				title="Progress"
-				equipment={<Equipment kind="stopwatch" size={140} float />}
 				action={
-					<Button size="xl" onClick={onLog} data-testid="progress-log">
+					<Button variant="glass" size="xl" onClick={onLog} data-testid="progress-log">
 						<Plus />
 						Log learning
 					</Button>
@@ -339,7 +338,7 @@ export function ProgressPage() {
 
 	if (progress.isPending) {
 		return (
-			<PageLoading title="Progress" label="Loading your progress" equipment={<Equipment kind="stopwatch" size={140} float />} />
+			<PageLoading title="Progress" label="Loading your progress" />
 		);
 	}
 	if (progress.isError || !progress.data) {
