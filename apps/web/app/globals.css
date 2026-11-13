@@ -25,7 +25,6 @@
 	--color-success: var(--rf-success);
 	--color-warning: var(--rf-warning);
 	--color-input: var(--rf-input);
-	--color-stage-line: var(--rf-stage-line);
 	--color-track-cobalt: var(--rf-track-cobalt);
 	--color-track-coral: var(--rf-track-coral);
 	--color-track-mint: var(--rf-track-mint);
@@ -326,6 +325,12 @@
 		.rf-glass {
 			background: var(--rf-primary);
 			--rf-on-glass: var(--rf-primary-foreground);
+		}
+		.rf-frost {
+			background: transparent;
+			backdrop-filter: none;
+			-webkit-backdrop-filter: none;
+			border-color: color-mix(in srgb, var(--rf-on-glass) 40%, transparent);
 		}
 	}
 }

@@ -58,6 +58,13 @@ describe("Glass", () => {
 		expect(css).toMatch(/@media \(prefers-contrast: more\)[\s\S]*?\.rf-ribs::after\s*\{\s*display:\s*none/);
 		expect(css).not.toMatch(/\.rf-(glass|rib|frost)[^{]*\{[^}]*animation/);
 	});
+	it("flattens frosted panels with the glass under more contrast", () => {
+		const css = readFileSync(resolve(__dirname, "../app/globals.css"), "utf8");
+		const block = css.slice(css.indexOf("@media (prefers-contrast: more)"));
+		expect(block).toMatch(/\.rf-frost\s*\{[^}]*background:\s*transparent/);
+		expect(block).toMatch(/\.rf-frost\s*\{[^}]*backdrop-filter:\s*none/);
+		expect(block).toMatch(/\.rf-frost\s*\{[^}]*border-color:\s*color-mix\(in srgb, var\(--rf-on-glass\) 40%, transparent\)/);
+	});
 	describe("the stylesheet's contract", () => {
 		const css = readFileSync(resolve(__dirname, "../app/globals.css"), "utf8");
 		const count = (needle: string) => css.split(needle).length - 1;

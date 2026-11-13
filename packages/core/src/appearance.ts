@@ -191,7 +191,7 @@ export function appearanceCss(input: Appearance): string {
 	if (boldColor) rules.push(`.rf-prose strong,.rf-prose b{color:${boldColor}}`);
 	if (italicColor) rules.push(`.rf-prose em,.rf-prose i{color:${italicColor}}`);
 	if (t) rules.push(`.rf-prose code{color:${t.colors.code}}`);
-	if (t) rules.push(".rf-rib{display:none}.rf-ribs::after{display:none}.rf-glass{background:var(--rf-primary);--rf-on-glass:var(--rf-primary-foreground)}");
+	if (t) rules.push(".rf-rib{display:none}.rf-ribs::after{display:none}.rf-glass{background:var(--rf-primary);--rf-on-glass:var(--rf-primary-foreground)}.rf-frost{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;border-color:color-mix(in srgb,var(--rf-on-glass) 40%,transparent)}");
 
 	const font = READING_FONTS.find((f) => f.id === a.readingFont);
 	const prose: string[] = [];
