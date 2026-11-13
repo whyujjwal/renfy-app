@@ -5,11 +5,11 @@ import { useState, type Ref } from "react";
 import type { BudgetNotice } from "@renfy/core/budget";
 import type { LibraryEntry } from "@renfy/core/course-library";
 import { levelGroups, entryShelfLine, type ShelfFilter } from "@renfy/core/track-shelf";
-import { trackColor, TRACK_COLOR_NAMES, type TrackColorName } from "@renfy/tokens";
+import { TRACK_COLOR_NAMES, type TrackColorName } from "@renfy/tokens";
 import { ShelfFilters } from "@/components/tracks/shelf-filters";
 import { cn } from "@/lib/cn";
-import { Button, Equipment, Input, TrackCover } from "@/components/ui";
-import type { EquipmentKind } from "@/components/ui";
+import { Button, Dialog, Equipment, Input, TrackCover } from "@/components/ui";
+import { CuratedPreview } from "@/components/tracks/curated-contents";
 import { StartError } from "@/components/today/start-error";
 import { LENGTH_LINE, LEARNER_NAME_MAX, WORKOUT_MINUTES, shelfSizeParts, welcomeTitle } from "./words";
 
@@ -18,10 +18,6 @@ export type WelcomeStep = 1 | 2 | 3;
 /** The colour of the n-th card on the shelf. */
 export function shelfColor(index: number): TrackColorName {
 	return TRACK_COLOR_NAMES[index % TRACK_COLOR_NAMES.length]!;
-}
-
-function gearOf(entry: Pick<LibraryEntry, "unit">, color: TrackColorName): EquipmentKind {
-	return entry.unit === "problem" ? "cube" : `book-closed-${color}`;
 }
 
 /** "Step 2 of 3" with three marks: a place in a short path, not a number to look at. */
@@ -36,7 +32,7 @@ function StepMarks({ step }: { step: WelcomeStep }) {
 }
 
 /** The picture beside the words: it pictures the step and follows what the learner has chosen. */
-function Piece({ step, picked, pickedColor, minutes }: { step: WelcomeStep; picked: LibraryEntry | null; pickedColor?: TrackColorName; minutes: number }) {
+function Piece({ step, picked, minutes }: { step: WelcomeStep; picked: LibraryEntry | null; minutes: number }) {
 	if (step === 1) {
 		return (
 			<div data-testid="welcome-workout-pieces" className="flex items-end justify-center gap-2 sm:gap-4">
@@ -56,7 +52,12 @@ function Piece({ step, picked, pickedColor, minutes }: { step: WelcomeStep; pick
 				</div>
 			);
 		}
-		return <Equipment kind={gearOf(picked, pickedColor ?? "cobalt")} size={150} className="max-sm:!size-20" />;
+		// The chosen track stands as its cover, a paperback on its end.
+		return (
+			<span data-testid="welcome-picked-cover" className="block">
+				<TrackCover id={picked.id} variant="thumb" size={{ w: 114, h: 150 }} className="rounded-[8px] max-sm:!h-20 max-sm:!w-[61px] max-sm:rounded-[5px]" />
+			</span>
+		);
 	}
 	const scale = ({ 15: 0.55, 30: 0.7, 45: 0.85, 60: 1 } as Record<number, number>)[minutes] ?? 0.7;
 	return (
@@ -66,28 +67,35 @@ function Piece({ step, picked, pickedColor, minutes }: { step: WelcomeStep; pick
 	);
 }
 
-/** One curated track on the shelf: what it is, how hard, and what a learner needs first. */
-function ShelfCard({ entry, selected, onSelect }: { entry: LibraryEntry; selected: boolean; onSelect: () => void }) {
+/** One curated track on the shelf: what it is, how hard, and what a learner needs first. The card is a choice; "See what is in it" is its own control beside it. */
+function ShelfCard({ entry, selected, onSelect, onPreview }: { entry: LibraryEntry; selected: boolean; onSelect: () => void; onPreview: () => void }) {
 	const size = shelfSizeParts(entry);
 	return (
-		<button
-			type="button"
-			aria-pressed={selected}
-			data-testid={`shelf-${entry.id}`}
-			onClick={onSelect}
-			className={cn("flex h-full min-h-24 w-full items-start gap-3 rounded-[14px] border p-3.5 text-left transition-colors", selected ? "border-primary bg-brand-soft ring-2 ring-primary/30" : "border-border bg-card hover:bg-accent")}
-		>
-			<TrackCover id={entry.id} variant="thumb" className="shrink-0" />
-			<span className="min-w-0 flex-1">
-				<span className="block text-base font-medium leading-snug">{entry.title}</span>
-				{entryShelfLine(entry) ? <span className="mt-0.5 block text-sm font-medium text-primary">{entryShelfLine(entry)}</span> : null}
-				{entry.summary ? <span className="mt-0.5 line-clamp-3 text-sm text-muted-foreground">{entry.summary}</span> : null}
-				{entry.prerequisites ? <span className="mt-1 block text-sm text-muted-foreground">Know first: {entry.prerequisites}</span> : null}
-				<span className="mt-1 block text-sm text-muted-foreground">
-					{size.count}, <span className="whitespace-nowrap">{size.time}</span>
+		<div className={cn("flex h-full w-full flex-col rounded-[14px] border transition-colors", selected ? "border-primary bg-brand-soft ring-2 ring-primary/30" : "border-border bg-card")}>
+			<button
+				type="button"
+				aria-pressed={selected}
+				data-testid={`shelf-${entry.id}`}
+				onClick={onSelect}
+				className={cn("flex min-h-24 w-full flex-1 items-start gap-3 rounded-t-[14px] p-3.5 pb-2 text-left transition-colors", !selected && "hover:bg-accent")}
+			>
+				<TrackCover id={entry.id} variant="thumb" className="shrink-0" />
+				<span className="min-w-0 flex-1">
+					<span className="block text-base font-medium leading-snug">{entry.title}</span>
+					{entryShelfLine(entry) ? <span className="mt-0.5 block text-sm font-medium text-primary">{entryShelfLine(entry)}</span> : null}
+					{entry.summary ? <span className="mt-0.5 line-clamp-3 text-sm text-muted-foreground">{entry.summary}</span> : null}
+					{entry.prerequisites ? <span className="mt-1 block text-sm text-muted-foreground">Know first: {entry.prerequisites}</span> : null}
+					<span className="mt-1 block text-sm text-muted-foreground">
+						{size.count}, <span className="whitespace-nowrap">{size.time}</span>
+					</span>
 				</span>
-			</span>
-		</button>
+			</button>
+			<div className="px-2.5 pb-2">
+				<Button size="sm" variant="ghost" aria-label={`See what is in ${entry.title}`} onClick={onPreview}>
+					See what is in it
+				</Button>
+			</div>
+		</div>
 	);
 }
 
@@ -120,8 +128,9 @@ export interface WelcomePanelProps {
 export function WelcomePanel(p: WelcomePanelProps) {
 	const { step, shelf } = p;
 	const picked = shelf.find((e) => e.id === p.pickedId) ?? null;
-	const pickedColor = picked ? trackColor(picked.id) : undefined;
 	const [filter, setFilter] = useState<ShelfFilter>({});
+	const [seeing, setSeeing] = useState<string | null>(null);
+	const seen = shelf.find((e) => e.id === seeing) ?? null;
 	const groups = levelGroups(shelf, filter);
 	const title = step === 1 ? welcomeTitle(p.name) : step === 2 ? "Pick your first track" : "How long is a good workout?";
 	const back = p.canGoBack ? (
@@ -151,7 +160,7 @@ export function WelcomePanel(p: WelcomePanelProps) {
 						<div className="flex flex-col-reverse items-start gap-4 sm:flex-row sm:items-end sm:justify-between">
 							{lead}
 							<div className="flex shrink-0 items-end">
-								<Piece step={step} picked={picked} pickedColor={pickedColor} minutes={p.minutes} />
+								<Piece step={step} picked={picked} minutes={p.minutes} />
 							</div>
 						</div>
 						<div className="mt-8">
@@ -172,7 +181,7 @@ export function WelcomePanel(p: WelcomePanelProps) {
 												<ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
 													{g.entries.map((e) => (
 														<li key={e.id} className="min-w-0">
-															<ShelfCard entry={e} selected={e.id === p.pickedId} onSelect={() => p.onPick(e.id)} />
+															<ShelfCard entry={e} selected={e.id === p.pickedId} onSelect={() => p.onPick(e.id)} onPreview={() => setSeeing(e.id)} />
 														</li>
 													))}
 												</ul>
@@ -264,11 +273,23 @@ export function WelcomePanel(p: WelcomePanelProps) {
 							)}
 						</div>
 						<div className="order-1 flex h-36 items-end justify-center sm:h-60 xl:order-2 xl:h-full xl:min-h-[20rem] xl:pb-[8%]">
-							<Piece step={step} picked={picked} pickedColor={pickedColor} minutes={p.minutes} />
+							<Piece step={step} picked={picked} minutes={p.minutes} />
 						</div>
 					</div>
 				)}
 			</div>
+			<Dialog open={seen !== null} onClose={() => setSeeing(null)} title={seen?.title ?? ""} {...(seen?.summary ? { description: seen.summary } : {})} className="sm:max-w-2xl">
+				{seen ? (
+					<div className="space-y-6">
+						<CuratedPreview id={seen.id} />
+						<div className="flex justify-end">
+							<Button variant="secondary" onClick={() => setSeeing(null)}>
+								Close
+							</Button>
+						</div>
+					</div>
+				) : null}
+			</Dialog>
 		</section>
 	);
 }

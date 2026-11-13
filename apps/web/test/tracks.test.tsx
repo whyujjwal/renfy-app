@@ -178,7 +178,7 @@ describe("TracksBody", () => {
 		expect(onAdd).toHaveBeenCalledWith(OTHER_LIBRARY_ID);
 	});
 
-	it("groups the curated tracks by subject with level, size and what to know first, and narrows them", () => {
+	it("groups the curated tracks by subject with level and size, and narrows them", () => {
 		const lib: LibraryEntry[] = [
 			entry,
 			{ ...entry, id: "os", title: "Operating systems", area: "systems", level: "advanced", prerequisites: "You can write C." },
@@ -188,21 +188,112 @@ describe("TracksBody", () => {
 		const heads = screen.getAllByRole("heading", { level: 3 }).filter((h) => ["Computer systems", "Maths", "Programming"].includes(h.textContent ?? ""));
 		expect(heads.map((h) => h.textContent)).toEqual(["Computer systems", "Maths", "Programming"]);
 		expect(screen.getByText("Advanced, computer systems")).toBeTruthy();
-		expect(screen.getByText("Know first: You can write C.")).toBeTruthy();
 		expect(screen.getAllByText("20 sections, about 6 hours").length).toBe(3);
-		fireEvent.click(screen.getByRole("button", { name: "Advanced" }));
+		fireEvent.change(screen.getByRole("combobox", { name: "Narrow by level" }), { target: { value: "advanced" } });
 		expect(screen.queryByRole("button", { name: "Add Calculus" })).toBeNull();
 		expect(screen.getByRole("button", { name: "Add Operating systems" })).toBeTruthy();
 		fireEvent.click(screen.getByRole("button", { name: "Maths" }));
 		expect(screen.getByText(/No tracks match/)).toBeTruthy();
 	});
 
+	it("narrows by subject with one row of tabs and by level with one select beside them", () => {
+		const lib: LibraryEntry[] = [
+			entry,
+			{ ...entry, id: "os", title: "Operating systems", area: "systems", level: "advanced" },
+			{ ...entry, id: "calc", title: "Calculus", area: "maths", level: "foundations" },
+		];
+		render(<TracksBody {...base} active={[]} archived={[]} library={lib} />);
+		const subjects = screen.getByRole("group", { name: "Narrow by subject" });
+		const tabs = within(subjects).getAllByRole("button");
+		expect(tabs.map((t) => t.textContent)).toEqual(["All", "Computer systems", "Maths", "Programming"]);
+		expect(within(subjects).getByRole("button", { name: "All subjects" }).getAttribute("aria-pressed")).toBe("true");
+		const level = screen.getByRole("combobox", { name: "Narrow by level" }) as HTMLSelectElement;
+		expect(Array.from(level.options).map((o) => o.textContent)).toEqual(["All levels", "Foundations", "Intermediate", "Advanced"]);
+		expect(level.value).toBe("all");
+
+		fireEvent.click(within(subjects).getByRole("button", { name: "Maths" }));
+		expect(within(subjects).getByRole("button", { name: "Maths" }).getAttribute("aria-pressed")).toBe("true");
+		expect(within(subjects).getByRole("button", { name: "All subjects" }).getAttribute("aria-pressed")).toBe("false");
+		expect(screen.getByRole("button", { name: "Add Calculus" })).toBeTruthy();
+		expect(screen.queryByRole("button", { name: "Add Operating systems" })).toBeNull();
+		// One shelf is showing, and its tab already names it.
+		expect(screen.queryByRole("heading", { level: 3, name: "Maths" })).toBeNull();
+
+		fireEvent.click(within(subjects).getByRole("button", { name: "All subjects" }));
+		fireEvent.change(level, { target: { value: "foundations" } });
+		expect(screen.getByRole("button", { name: "Add Calculus" })).toBeTruthy();
+		expect(screen.queryByRole("button", { name: "Add JavaScript" })).toBeNull();
+	});
+
+	it("keeps each curated card calm: cover, title, level and subject, size; the card opens the track's preview", () => {
+		render(<TracksBody {...base} active={[]} archived={[]} library={[{ ...entry, sections: 30, hours: 28 }]} />);
+		const card = screen.getByRole("link", { name: "JavaScript" }).closest("li")!;
+		expect(screen.getByRole("link", { name: "JavaScript" }).getAttribute("href")).toBe(`/tracks/curated/${LIBRARY_ID}`);
+		expect(card.querySelectorAll(".rf-grain svg")).toHaveLength(1);
+		expect(within(card).getByText("Intermediate, programming")).toBeTruthy();
+		expect(within(card).getByText("30 sections")).toBeTruthy();
+		expect(within(card).getByText("about 28 h")).toBeTruthy();
+		expect(within(card).getByText("30 sections, about 28 hours").className).toContain("sr-only");
+		// The summary and what to know first live on the preview page, not on the card.
+		expect(within(card).queryByText("Write real programs.")).toBeNull();
+		expect(within(card).queryByText(/Know first/)).toBeNull();
+		const add = within(card).getByRole("button", { name: "Add JavaScript" });
+		expect(screen.getByRole("link", { name: "JavaScript" }).contains(add)).toBe(false);
+	});
+
+	it("lists the learner's tracks as rows that open the track, each with its own Continue", () => {
+		render(<TracksBody {...base} active={[summary({}), summary({ id: "t2", title: "Calculus", origin: "designed", done: 0, dueReviews: 0, nextTitle: "Limits" })]} archived={[]} library={[]} />);
+		const rows = within(screen.getByRole("list", { name: "Your tracks" })).getAllByRole("listitem");
+		expect(rows).toHaveLength(2);
+		const title = within(rows[0]!).getByRole("link", { name: "Linear algebra" });
+		const go = within(rows[0]!).getByRole("link", { name: "Continue" });
+		expect(title.getAttribute("href")).toBe("/tracks/t1");
+		expect(go.getAttribute("href")).toBe("/tracks/t1");
+		expect(title.contains(go) || go.contains(title)).toBe(false);
+		expect(within(rows[0]!).getByText("Curated track")).toBeTruthy();
+		expect(within(rows[0]!).getByRole("progressbar").getAttribute("aria-valuenow")).toBe("25");
+		expect(within(rows[1]!).getByText("Planned for you")).toBeTruthy();
+		expect(within(rows[1]!).getByText("0 of 12")).toBeTruthy();
+		expect(within(rows[1]!).getByText("Next: Limits")).toBeTruthy();
+		expect(within(rows[1]!).queryByText(/due/)).toBeNull();
+		expect(within(rows[1]!).getByRole("link", { name: "Continue" }).getAttribute("href")).toBe("/tracks/t2");
+	});
+
+	it("offers Open instead of Continue on a finished track", () => {
+		render(<TracksBody {...base} active={[summary({ done: 12, dueReviews: 0 })]} archived={[]} library={[]} />);
+		expect(screen.getByText("Finished")).toBeTruthy();
+		expect(screen.queryByRole("link", { name: "Continue" })).toBeNull();
+		expect(screen.getByRole("link", { name: "Open" }).getAttribute("href")).toBe("/tracks/t1");
+	});
+
+	it("calls the stage Tracks until the learner has one, then Your tracks", () => {
+		const { rerender } = render(<TracksBody {...base} active={[]} archived={[]} library={[entry]} />);
+		expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Tracks");
+		rerender(<TracksBody {...base} active={[summary({})]} archived={[]} library={[entry]} />);
+		expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Your tracks");
+	});
+
 	it("brings an archived track back", () => {
 		const onRestore = vi.fn();
 		render(<TracksBody {...base} onRestore={onRestore} active={[]} archived={[summary({ id: "old", title: "Old track", archived: true })]} library={[]} />);
 		fireEvent.click(screen.getByText(/Archived \(1\)/));
+		expect(screen.getByRole("link", { name: "Old track" }).getAttribute("href")).toBe("/tracks/old");
+		expect(screen.queryByRole("link", { name: "Continue" })).toBeNull();
 		fireEvent.click(screen.getByRole("button", { name: "Bring back" }));
 		expect(onRestore).toHaveBeenCalledWith("old");
+	});
+
+	it("keeps clicks on Bringing back from opening the track while it comes back", () => {
+		const onRestore = vi.fn();
+		render(<TracksBody {...base} busyId="old" onRestore={onRestore} active={[]} archived={[summary({ id: "old", title: "Old track", archived: true })]} library={[]} />);
+		fireEvent.click(screen.getByText(/Archived \(1\)/));
+		const back = screen.getByRole("button", { name: "Bringing back" }) as HTMLButtonElement;
+		expect(back.disabled).toBe(true);
+		expect(back.className).toContain("disabled:pointer-events-auto");
+		expect(back.className).not.toContain("disabled:pointer-events-none");
+		fireEvent.click(back);
+		expect(onRestore).not.toHaveBeenCalled();
+		expect(fireEvent.click(screen.getByRole("link", { name: "Old track" }))).toBe(false);
 	});
 });
 

@@ -16,7 +16,7 @@ import { COMMUNITY_PAGE_SIZE, COMMUNITY_PREVIEW_COUNT, authorLine, checkReason, 
 import { Button, Dialog, EmptyState, Equipment, Field, Input, LinkButton, PageLoading, Stage, Textarea } from "@/components/ui";
 import { ShareStateLine, WithdrawDialog } from "./share-panel";
 import { messageOf, safeUrl } from "./track-utils";
-import { TrackCardShell, cardMeta, cardTitle } from "./track-card";
+import { CardSize, TrackCardShell, aboveStretched, cardTitle, stretched } from "./track-card";
 
 const sectionTitle = "font-display text-xl font-medium leading-tight tracking-[-0.015em]";
 
@@ -24,28 +24,31 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 const sizeLine = (t: Pick<CommunityTrack, "sections" | "hours" | "unit">) => `${plural(t.sections, t.unit)}, about ${plural(t.hours, "hour")}`;
 const learnersLine = (n: number) => (n === 0 ? "Nobody has added it yet" : `${plural(n, "learner")} added it`);
 
-/** One community track in a list. */
+/**
+ * One community track in a list, drawn like a curated card: cover, title, who made it, two lines of
+ * what it is, and its size. Preview covers the card, so the whole card opens the preview; Add (or
+ * Open your copy) is its own control above it.
+ */
 export function CommunityCard({ item, adding, onPreview, onAdd }: { item: CommunityTrack; adding: boolean; onPreview: () => void; onAdd: () => void }) {
 	return (
 		<TrackCardShell id={item.id}>
 			<h3 className={cardTitle}>{item.title}</h3>
-			<p className="mt-0.5 text-sm text-muted-foreground">
+			<p className="mt-1 truncate text-sm text-muted-foreground">
 				<span className="break-words">{authorLine(item.by)}</span>, {learnersLine(item.learners).toLowerCase()}
 			</p>
-			<p className="mt-2 line-clamp-4 break-words text-sm text-muted-foreground">{item.description}</p>
-			{item.materials.length > 0 ? <p className="mt-2 line-clamp-2 break-words text-sm text-muted-foreground">Built on {item.materials.join(", ")}</p> : null}
+			<p className="mt-2 line-clamp-2 break-words text-sm text-muted-foreground">{item.description}</p>
 			<div className="mt-auto">
-				<p className={cardMeta}>{sizeLine(item)}</p>
+				<CardSize count={item.sections} unit={item.unit} hours={item.hours} />
 				<div className="mt-3 flex flex-wrap items-center gap-2">
-					<Button size="sm" variant="secondary" onClick={onPreview} aria-label={`Preview ${item.title}`}>
+					<Button size="sm" variant="secondary" className={stretched} onClick={() => (adding ? undefined : onPreview())} aria-label={`Preview ${item.title}`}>
 						Preview
 					</Button>
 					{item.added ? (
-						<LinkButton size="sm" variant="ghost" href={`/tracks/${encodeURIComponent(item.added)}`} aria-label={`Open your copy of ${item.title}`}>
+						<LinkButton size="sm" variant="ghost" className={aboveStretched} href={`/tracks/${encodeURIComponent(item.added)}`} aria-label={`Open your copy of ${item.title}`}>
 							Open your copy
 						</LinkButton>
 					) : (
-						<Button size="sm" disabled={adding} onClick={onAdd} aria-label={`Add ${item.title}`}>
+						<Button size="sm" className={aboveStretched} disabled={adding} onClick={onAdd} aria-label={`Add ${item.title}`}>
 							{adding ? "Adding" : "Add"}
 						</Button>
 					)}

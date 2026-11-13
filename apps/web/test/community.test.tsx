@@ -134,14 +134,18 @@ describe("withdrawing", () => {
 });
 
 describe("a community track card", () => {
-	it("shows the title, author, learners, size, description and the materials by name", () => {
-		render(<CommunityCard item={card()} adding={false} onPreview={() => {}} onAdd={() => {}} />);
+	it("shows the cover, title, author, learners, size and description, like a curated card", () => {
+		const { container } = render(<CommunityCard item={card()} adding={false} onPreview={() => {}} onAdd={() => {}} />);
+		expect(container.querySelectorAll(".rf-grain svg")).toHaveLength(1);
 		expect(screen.getByRole("heading", { name: "Data skills for nurses" })).toBeTruthy();
 		expect(screen.getByText(/by Maya/)).toBeTruthy();
 		expect(screen.getByText(/3 learners added it/)).toBeTruthy();
 		expect(screen.getByText("6 sections, about 2 hours")).toBeTruthy();
+		expect(screen.getByText("6 sections")).toBeTruthy();
+		expect(screen.getByText("about 2 h")).toBeTruthy();
 		expect(screen.getByText(DESC)).toBeTruthy();
-		expect(screen.getByText("Built on Seeing the data, Open stats")).toBeTruthy();
+		// What it is built on is in the preview, which lists every material with its link.
+		expect(screen.queryByText(/Built on/)).toBeNull();
 	});
 
 	it("adds, previews, and opens the copy the learner already has", () => {
@@ -157,6 +161,21 @@ describe("a community track card", () => {
 		rerender(<CommunityCard item={card({ added: "community-ab12" })} adding={false} onPreview={onPreview} onAdd={onAdd} />);
 		expect(screen.getByRole("link", { name: /Open your copy/ }).getAttribute("href")).toBe("/tracks/community-ab12");
 		expect(screen.queryByRole("button", { name: /^Add/ })).toBeNull();
+	});
+
+	it("does not open the preview from the card while the track is being added", () => {
+		const onAdd = vi.fn();
+		const onPreview = vi.fn();
+		render(<CommunityCard item={card()} adding onPreview={onPreview} onAdd={onAdd} />);
+		const add = screen.getByRole("button", { name: "Add Data skills for nurses" }) as HTMLButtonElement;
+		expect(add.disabled).toBe(true);
+		// A disabled button lets clicks through to the Preview that covers the card; this one keeps them.
+		expect(add.className).toContain("disabled:pointer-events-auto");
+		expect(add.className).not.toContain("disabled:pointer-events-none");
+		fireEvent.click(add);
+		fireEvent.click(screen.getByRole("button", { name: "Preview Data skills for nurses" }));
+		expect(onAdd).not.toHaveBeenCalled();
+		expect(onPreview).not.toHaveBeenCalled();
 	});
 
 	it("says a learner when the author has no name, and nobody yet when no one added it", () => {

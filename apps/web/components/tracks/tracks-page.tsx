@@ -1,100 +1,102 @@
 "use client";
 
 /**
- * The tracks page: a stage, one tile per track, the curated tracks by subject, and the
- * archived tracks. TracksBody is props in, markup out.
+ * The tracks page: a stage; the learner's tracks as rows in one hairline panel; the curated library
+ * with a tab per shelf and a level select, as calm cards that open each track's preview; community
+ * tracks; and the archived tracks. TracksBody is props in, markup out.
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { ChevronRight, Plus } from "lucide-react";
 import { useEndpoint, useMutate } from "@renfy/client/react";
 import type { CourseSummary } from "@renfy/core/course";
 import type { LibraryEntry } from "@renfy/core/course-library";
-import { areaGroups, entryScale, entryShelfLine, type ShelfFilter } from "@renfy/core/track-shelf";
+import { areaGroups, entryShelfLine, type ShelfFilter } from "@renfy/core/track-shelf";
 import { trackColor } from "@renfy/tokens";
-import { Button, Chip, EmptyState, Equipment, LinkButton, PageLoading, ProgressBar, Stage } from "@/components/ui";
+import { Button, Chip, EmptyState, Equipment, LinkButton, PageLoading, ProgressBar, Stage, TrackCover } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { TrackCardShell, cardMeta, cardTitle } from "./track-card";
+import { CardSize, TrackCardShell, aboveStretched, cardTitle, holdWhile, stretched } from "./track-card";
 import { CommunitySection } from "./community";
-import { ShelfFilters } from "./shelf-filters";
+import { LibraryFilter } from "./library-filter";
 import { isCopyOf, messageOf, timeLeft } from "./track-utils";
 
 const sectionTitle = "font-display text-xl font-medium leading-tight tracking-[-0.015em]";
 
 const SOURCE: Record<CourseSummary["origin"], string> = { book: "A book", designed: "Planned for you", library: "Curated track", imported: "Your list" };
 
-/** What a tile says under its title: the bar, the count, reviews due, and what is next. */
-function TileProgress({ track, urgent }: { track: CourseSummary; urgent: boolean }) {
+/** The row's title link covers the row; its focus ring sits just inside the row, which the panel clips. */
+const stretchedRow =
+	"after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary";
+
+/**
+ * One of the learner's tracks as a row: cover, title and where it came from, a thin bar with the
+ * count, what is next, reviews due and Continue. The title's link covers the row, so the whole row
+ * opens the track; Continue (or Bring back, for an archived track) is its own control above it.
+ */
+function TrackRow({ track, urgent = false, busy, onRestore }: { track: CourseSummary; urgent?: boolean; busy?: boolean; onRestore?: () => void }) {
+	const titleId = useId();
+	const href = `/tracks/${encodeURIComponent(track.id)}`;
+	const archived = onRestore !== undefined;
 	const pct = track.total === 0 ? 0 : (track.done / track.total) * 100;
 	const finished = track.total > 0 && track.done === track.total;
 	return (
-		<span className="mt-auto block pt-4">
-			<ProgressBar value={pct} label={`${track.done} of ${track.total} done`} />
-			<span className={cardMeta}>
-				<span>
-					{track.done} of {track.total}
-				</span>
-				{track.dueReviews > 0 ? (
-					<Chip tone={urgent ? "now" : "brand"} className="px-2 py-0 font-sans text-[12px]">
-						{track.dueReviews} {track.dueReviews === 1 ? "review" : "reviews"} due
-					</Chip>
-				) : null}
-			</span>
-			<span className="mt-2 block truncate text-sm font-medium">
-				{finished ? "Finished" : track.nextTitle ? `Next: ${track.nextTitle}` : "Nothing planned yet"}
-			</span>
-		</span>
-	);
-}
-
-function TrackTile({ track, urgent = false, busy, onRestore }: { track: CourseSummary; urgent?: boolean; busy?: boolean; onRestore?: () => void }) {
-	const href = `/tracks/${encodeURIComponent(track.id)}`;
-	const head = (
-		<>
-			<span className={cn(cardTitle, "block")}>{track.title}</span>
-			<span className="mt-0.5 block truncate text-sm text-muted-foreground">{SOURCE[track.origin]}</span>
-		</>
-	);
-	if (onRestore) {
-		return (
-			<li>
-				<TrackCardShell id={track.id} className="opacity-90">
-					<Link href={href} className="hover:underline">
-						{head}
-					</Link>
-					<TileProgress track={track} urgent={false} />
-					<Button size="sm" variant="secondary" className="mt-4 self-start" disabled={busy} onClick={onRestore}>
-						{busy ? "Bringing back" : "Bring back"}
-					</Button>
-				</TrackCardShell>
-			</li>
-		);
-	}
-	return (
-		<li>
-			<Link href={href} className="group/card block h-full rounded-[14px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-				<TrackCardShell id={track.id} className="transition-colors group-hover/card:bg-accent">
-					{head}
-					<TileProgress track={track} urgent={urgent} />
-				</TrackCardShell>
-			</Link>
+		<li className="relative flex items-start gap-4 px-4 py-4 transition-colors hover:bg-accent sm:items-center sm:px-5">
+			<TrackCover id={track.id} variant="thumb" size={{ w: 56, h: 72 }} className={cn(archived && "opacity-60")} />
+			<div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
+				<div className="min-w-0 flex-1">
+					<p className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+						<Link id={titleId} href={href} onClick={holdWhile(busy === true)} className={cn(stretchedRow, "font-display text-base font-medium leading-snug tracking-[-0.015em]", archived && "text-muted-foreground")}>
+							{track.title}
+						</Link>
+						<span className="text-sm text-muted-foreground">{SOURCE[track.origin]}</span>
+					</p>
+					<div className="mt-2 flex items-center gap-3">
+						<ProgressBar value={pct} label={`${track.done} of ${track.total} done`} className={cn("h-1 max-w-[220px] flex-1", archived && "opacity-60")} />
+						<span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
+							{track.done} of {track.total}
+						</span>
+					</div>
+					<p className="mt-1.5 truncate text-sm text-muted-foreground">{finished ? "Finished" : track.nextTitle ? `Next: ${track.nextTitle}` : "Nothing planned yet"}</p>
+				</div>
+				<div className="flex flex-wrap items-center gap-3 sm:shrink-0 sm:justify-end">
+					{track.dueReviews > 0 ? (
+						<Chip tone={archived ? "neutral" : urgent ? "now" : "brand"} className={cn("px-2.5 py-0.5 text-[12px]", !archived && !urgent && "text-foreground")}>
+							{track.dueReviews} {track.dueReviews === 1 ? "review" : "reviews"} due
+						</Chip>
+					) : null}
+					{archived ? (
+						<Button size="sm" variant="secondary" className={aboveStretched} disabled={busy} onClick={onRestore}>
+							{busy ? "Bringing back" : "Bring back"}
+						</Button>
+					) : (
+						<LinkButton href={href} size="sm" className={cn(aboveStretched, "min-w-[5.5rem]")} aria-describedby={titleId}>
+							{finished ? "Open" : "Continue"}
+						</LinkButton>
+					)}
+				</div>
+			</div>
 		</li>
 	);
 }
 
+const rowsPanel = "divide-y divide-border overflow-hidden rounded-[16px] border border-border bg-card";
+
+/** One curated track: its cover, title, level and shelf, and size. The card opens the track's preview; Add is its own button. */
 function ShelfCard({ entry, adding, onAdd }: { entry: LibraryEntry; adding: boolean; onAdd: () => void }) {
 	const shelfLine = entryShelfLine(entry);
 	return (
 		<TrackCardShell id={entry.id}>
-			<h3 className={cardTitle}>{entry.title}</h3>
-			{shelfLine ? <p className="mt-0.5 text-sm font-medium text-primary">{shelfLine}</p> : null}
-			{entry.summary ? <p className="mt-2 line-clamp-3 text-sm text-muted-foreground">{entry.summary}</p> : null}
-			{entry.prerequisites ? <p className="mt-2 line-clamp-3 text-sm text-muted-foreground">Know first: {entry.prerequisites}</p> : null}
+			<h3 className={cardTitle}>
+				<Link href={`/tracks/curated/${encodeURIComponent(entry.id)}`} onClick={holdWhile(adding)} className={stretched}>
+					{entry.title}
+				</Link>
+			</h3>
+			{shelfLine ? <p className="mt-1 truncate text-sm text-muted-foreground">{shelfLine}</p> : null}
 			<div className="mt-auto">
-				<p className={cardMeta}>{entryScale(entry)}</p>
-				<Button size="sm" variant="secondary" className="mt-3" disabled={adding} onClick={onAdd} aria-label={`Add ${entry.title}`}>
+				<CardSize count={entry.sections} unit={entry.unit} hours={entry.hours} />
+				<Button size="sm" variant="secondary" className={cn(aboveStretched, "mt-3")} disabled={adding} onClick={onAdd} aria-label={`Add ${entry.title}`}>
 					{adding ? "Adding" : "Add"}
 				</Button>
 			</div>
@@ -102,30 +104,34 @@ function ShelfCard({ entry, adding, onAdd }: { entry: LibraryEntry; adding: bool
 	);
 }
 
-/** The curated tracks the learner does not have yet, by subject, with filters to narrow them. */
+/** The curated tracks the learner does not have yet, by shelf, with one row of controls to narrow them. */
 function Shelf({ shelf, busyId, onAdd }: { shelf: readonly LibraryEntry[]; busyId: string | null; onAdd: (libraryId: string) => void }) {
 	const [filter, setFilter] = useState<ShelfFilter>({});
 	const groups = areaGroups(shelf, filter);
+	// With one shelf chosen, its tab already names it.
+	const named = (filter.area ?? "all") === "all";
 	return (
-		<section aria-label="Curated tracks" className="space-y-4">
+		<section aria-label="Curated tracks" className="space-y-5">
 			<div className="px-1">
 				<h2 className={sectionTitle}>Curated tracks</h2>
-				<p className="mt-1 text-base text-muted-foreground">Planned already, built on free material. Add one and start today.</p>
+				<p className="mt-1 text-base text-muted-foreground">Planned already, built on free material. Open one to see what is in it, or add it and start today.</p>
 			</div>
-			<ShelfFilters entries={shelf} value={filter} onChange={setFilter} />
-			{groups.length === 0 ? <p className="px-1 text-base text-muted-foreground">No tracks match. Choose All subjects or All levels to see more.</p> : null}
-			{groups.map((g) => (
-				<div key={g.area ?? "more"} role="group" aria-label={g.label} className="space-y-3">
-					{groups.length > 1 || g.area ? <h3 className="px-1 font-display text-lg font-medium">{g.label}</h3> : null}
-					<ul className="grid grid-cols-2 gap-4 max-sm:grid-cols-1 lg:grid-cols-3 xl:grid-cols-4">
-						{g.entries.map((entry) => (
-							<li key={entry.id}>
-								<ShelfCard entry={entry} adding={busyId === `library:${entry.id}`} onAdd={() => onAdd(entry.id)} />
-							</li>
-						))}
-					</ul>
-				</div>
-			))}
+			<LibraryFilter entries={shelf} value={filter} onChange={setFilter} />
+			{groups.length === 0 ? <p className="px-1 text-base text-muted-foreground">No tracks match. Choose All, or All levels, to see more.</p> : null}
+			<div className="space-y-8">
+				{groups.map((g) => (
+					<div key={g.area ?? "more"} role="group" aria-label={g.label} className="space-y-3">
+						{named && (groups.length > 1 || g.area) ? <h3 className="px-1 font-display text-base font-medium tracking-[-0.01em]">{g.label}</h3> : null}
+						<ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+							{g.entries.map((entry) => (
+								<li key={entry.id} className="min-w-0">
+									<ShelfCard entry={entry} adding={busyId === `library:${entry.id}`} onAdd={() => onAdd(entry.id)} />
+								</li>
+							))}
+						</ul>
+					</div>
+				))}
+			</div>
 		</section>
 	);
 }
@@ -147,9 +153,9 @@ export function TracksBody({ active, archived, library, busyId, error, onAdd, on
 	const urgentId = active.reduce<CourseSummary | null>((top, t) => (t.dueReviews > (top?.dueReviews ?? 0) ? t : top), null)?.id;
 	const shelf = library.filter((l) => ![...active, ...archived].some((t) => t.origin === "library" && isCopyOf(t.id, l.id)));
 	return (
-		<div className="space-y-9">
+		<div className="space-y-10">
 			<Stage
-				title="Your tracks"
+				title={active.length > 0 ? "Your tracks" : "Tracks"}
 				action={
 					<>
 						<LinkButton href="/tracks/new" size="xl" variant="glass">
@@ -174,9 +180,9 @@ export function TracksBody({ active, archived, library, busyId, error, onAdd, on
 			) : null}
 
 			{active.length > 0 ? (
-				<ul aria-label="Your tracks" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+				<ul aria-label="Your tracks" className={rowsPanel}>
 					{active.map((t) => (
-						<TrackTile key={t.id} track={t} urgent={t.id === urgentId} />
+						<TrackRow key={t.id} track={t} urgent={t.id === urgentId} />
 					))}
 				</ul>
 			) : (
@@ -195,9 +201,9 @@ export function TracksBody({ active, archived, library, busyId, error, onAdd, on
 						<ChevronRight className="size-4 transition-transform group-open:rotate-90" aria-hidden="true" />
 						Archived ({archived.length})
 					</summary>
-					<ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+					<ul aria-label="Archived tracks" className={cn(rowsPanel, "mt-4")}>
 						{archived.map((t) => (
-							<TrackTile key={t.id} track={t} busy={busyId === t.id} onRestore={() => onRestore(t.id)} />
+							<TrackRow key={t.id} track={t} busy={busyId === t.id} onRestore={() => onRestore(t.id)} />
 						))}
 					</ul>
 				</details>
