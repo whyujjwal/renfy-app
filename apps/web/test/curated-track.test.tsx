@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { ApiError } from "@renfy/client";
 import { libraryTrackViewOf, type LibraryEntry, type LibraryTrackView } from "@renfy/core/course-library";
 import { parseCourseDefinition } from "@renfy/core/course";
-import { CuratedBody, CuratedTrackPage } from "@/components/tracks/curated-page";
+import { CuratedBody, CuratedTrackPage, splitSummary } from "@/components/tracks/curated-page";
 import { TracksBody } from "@/components/tracks/tracks-page";
 import { WelcomePanel } from "@/components/welcome";
 import { crumbsFor } from "@/components/shell/nav";
@@ -58,15 +58,63 @@ function body(over: Partial<React.ComponentProps<typeof CuratedBody>> = {}) {
 	return <CuratedBody view={view} copyId={null} adding={false} error={null} notice={null} onAdd={() => {}} {...over} />;
 }
 
+/** The value beside a label in the facts table. */
+function fact(label: string): HTMLElement {
+	const term = screen.getAllByRole("term").find((t) => t.textContent === label);
+	if (!term?.nextElementSibling) throw new Error(`no fact called ${label}`);
+	return term.nextElementSibling as HTMLElement;
+}
+
+describe("splitSummary", () => {
+	it("puts the first sentence in the stage and the rest under the facts", () => {
+		expect(splitSummary("For people who code. You will be able to build things. And more.")).toEqual({ lead: "For people who code.", rest: "You will be able to build things. And more." });
+		expect(splitSummary("Write real programs.")).toEqual({ lead: "Write real programs.", rest: "" });
+		// A full stop inside a name or a number is not the end of a sentence.
+		expect(splitSummary("The open book from d2l.ai: ideas, maths and code. You will build models.")).toEqual({ lead: "The open book from d2l.ai: ideas, maths and code.", rest: "You will build models." });
+		expect(splitSummary("Read MIT 6.5840 papers.")).toEqual({ lead: "Read MIT 6.5840 papers.", rest: "" });
+		expect(splitSummary("")).toEqual({ lead: "", rest: "" });
+	});
+});
+
 describe("CuratedBody", () => {
-	it("heads the page with the track, its shelf, size and what to know first", () => {
-		render(body());
+	it("heads the page with the track and one sentence, then the cover beside a table of facts", () => {
+		const { container } = render(body());
 		expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("JavaScript from the ground up");
 		expect(screen.getByText("Write real programs.")).toBeTruthy();
-		expect(screen.getByText("Intermediate, programming")).toBeTruthy();
-		expect(screen.getByText("3 sections, about 2 hours")).toBeTruthy();
-		expect(screen.getByText("Know first: You have written a little code.")).toBeTruthy();
+		expect(container.querySelectorAll(".rf-grain svg")).toHaveLength(1);
+		expect(fact("Level").textContent).toBe("Intermediate");
+		expect(fact("Subject").textContent).toBe("Programming");
+		expect(fact("Sections").textContent).toBe("3");
+		expect(fact("Length").textContent).toBe("about 2 hours");
+		expect(fact("Know first").textContent).toBe("You have written a little code.");
 		expect(screen.getByRole("link", { name: "Back to tracks" }).getAttribute("href")).toBe("/tracks");
+	});
+
+	it("names the source with its link, and the rest of the summary under the facts", () => {
+		const two = { ...view, entry: { ...view.entry, summary: "For people who want to code. You will write real programs." } };
+		render(body({ view: two }));
+		expect(screen.getByText("For people who want to code.")).toBeTruthy();
+		expect(screen.getByText("You will write real programs.")).toBeTruthy();
+		const source = within(fact("Source")).getByRole("link", { name: /Eloquent JavaScript/ });
+		expect(source.getAttribute("href")).toBe("https://example.org/ejs");
+		expect(source.getAttribute("target")).toBe("_blank");
+		expect(source.getAttribute("rel")).toBe("noopener noreferrer");
+		expect(fact("Source").textContent).toContain("and 1 more, listed below");
+	});
+
+	it("puts a single source's details in the facts and leaves out the Built on list", () => {
+		const one = { ...view, materials: view.materials.slice(0, 1) };
+		render(body({ view: one }));
+		expect(fact("Source").textContent).toContain("Book, Marijn Haverbeke, free");
+		expect(fact("Source").textContent).not.toContain("more");
+		expect(screen.queryByRole("region", { name: "Built on" })).toBeNull();
+		expect(screen.getByRole("region", { name: "What you will study" })).toBeTruthy();
+	});
+
+	it("leaves out the facts a track does not have", () => {
+		const bare = { ...view, entry: { ...view.entry, level: undefined, area: undefined, prerequisites: undefined }, materials: [] };
+		render(body({ view: bare }));
+		expect(screen.getAllByRole("term").map((t) => t.textContent)).toEqual(["Sections", "Length"]);
 	});
 
 	it("adds the track, and says Adding while it works", () => {
@@ -138,7 +186,8 @@ describe("CuratedBody", () => {
 		);
 		render(body({ view: practice }));
 		expect(screen.getByText("Easy")).toBeTruthy();
-		expect(screen.getByText("1 problem, about 1 hour")).toBeTruthy();
+		expect(fact("Problems").textContent).toBe("1");
+		expect(fact("Length").textContent).toBe("about 1 hour");
 		expect(screen.getByRole("link", { name: /Open problem: Two Sum/ })).toBeTruthy();
 	});
 
