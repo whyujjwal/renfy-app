@@ -109,8 +109,9 @@ export function ShareBody({ info, explain, sent, onShare, onWithdraw }: ShareBod
 			{share ? (
 				<div className="mt-3 space-y-3">
 					<ShareStateLine share={share} />
+					{/* Right after sharing, the state line above already says "Sent for review": announce it, do not print it twice. */}
 					{sent ? (
-						<p role="status" className="text-base font-medium text-success">
+						<p role="status" className="sr-only">
 							Sent for review.
 						</p>
 					) : null}

@@ -33,7 +33,7 @@ export function llmsText(base: string, config: Pick<PublicConfig, "pricing" | "p
 		"- The tutor explains, asks and waits. It gives hints when you are stuck and does not hand over answers.",
 		"- Spaced reviews: everything you finish returns after 1, 3, 7, 14, 30 and 60 days.",
 		"- Takeaways: you end each section with one line in your own words, kept in a searchable notebook.",
-		`- Tracks: ${pages.length} curated tracks built on free books, courses and videos, on shelves such as ${listWords(shelfNames(pages))}. You can also paste a reading list, or describe a goal and have a track designed for it.`,
+		`- Tracks: ${pages.length} curated tracks built on free books, courses and papers, on shelves such as ${listWords(shelfNames(pages))}. You can also paste a reading list, or describe a goal and have a track designed for it.`,
 		"- Renfy does not copy the material a track follows. It links each section to the original page, and the tutor works from that page.",
 		`- Price: ${price}`,
 		"- Your notes, tracks and progress can be downloaded as a backup at any time.",

@@ -104,11 +104,7 @@ export function ShareItem({ share, children }: { share: AdminShare; children?: R
 				<div className="min-w-0 flex-1 basis-72">
 					<h3 className="break-words font-display text-base font-semibold">{share.title}</h3>
 					<p className="mt-0.5 text-sm text-muted-foreground">
-						<span className="font-medium text-foreground">{share.author.name}</span>
-						<span className="mx-1.5" aria-hidden="true">
-							,
-						</span>
-						<span className="break-all">{share.author.email}</span>
+						<span className="font-medium text-foreground">{share.author.name}</span>, <span className="break-all">{share.author.email}</span>
 					</p>
 					<p className="mt-0.5 text-sm text-muted-foreground">
 						Sent {dateTime(share.sentAt)}, version {share.version}, {plural(share.sections, "section")}, about {plural(share.hours, "hour")}

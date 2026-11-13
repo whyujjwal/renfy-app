@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { Pricing } from "@/components/marketing/pricing";
 import { fetchPublicConfig } from "@/components/marketing/config";
 import { pageMeta } from "@/lib/site";
@@ -10,5 +11,8 @@ export const metadata: Metadata = pageMeta({
 });
 
 export default async function Page() {
-	return <Pricing config={await fetchPublicConfig()} />;
+	const config = await fetchPublicConfig();
+	// While Renfy is free there are no plans to show. An old link to this page lands on the home page.
+	if (!config.pricing) redirect("/");
+	return <Pricing config={config} />;
 }

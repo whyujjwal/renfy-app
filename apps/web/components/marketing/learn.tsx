@@ -66,7 +66,7 @@ export function LearnIndex({ config }: { config: PublicConfig }) {
 						<p className="eyebrow">Tracks</p>
 						<h1>Tracks built on the best free material.</h1>
 						<p className="sub">
-							Each track takes a well-loved free book, course or video series and turns it into one section a day, with a patient tutor beside you and reviews that bring it back before it
+							Each track takes a well-loved free book, course or set of papers and turns it into a daily plan, with a patient tutor beside you and reviews that bring it back before it
 							fades.
 						</p>
 					</header>
