@@ -1,7 +1,7 @@
 {
 	"id": "analysis",
 	"code": "RA",
-	"title": "Real analysis with Basic Analysis",
+	"title": "Real analysis with Lebl's Basic Analysis",
 	"url": "https://www.jirka.org/ra/",
 	"summary": "For students who have met proofs and calculus and want the rigorous version: limits, continuity, derivatives, the Riemann integral and metric spaces. You will be able to read and write epsilon-delta and compactness arguments and prove the standard theorems of one-variable analysis.",
 	"origin": "library",

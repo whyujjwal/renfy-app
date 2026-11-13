@@ -1,7 +1,7 @@
 {
 	"id": "probability",
 	"code": "PROB",
-	"title": "Probability and stochastic processes with Random",
+	"title": "Probability and stochastic processes with Siegrist's Random",
 	"url": "https://www.randomservices.org/random/",
 	"summary": "For students with multivariable calculus and some proof experience who want probability built on measure theory. You will be able to work with distributions, expected value and limit theorems, and analyse Bernoulli trials, Poisson processes, Markov chains and Brownian motion.",
 	"origin": "library",
@@ -1042,7 +1042,7 @@
 			"id": "8.5",
 			"chapter": 8,
 			"chapterTitle": "The Poisson Process",
-			"title": "Thinning and Superpositon",
+			"title": "Thinning and Superposition",
 			"isIntro": false,
 			"url": "https://www.randomservices.org/random/poisson/Splitting.html",
 			"words": 2357,

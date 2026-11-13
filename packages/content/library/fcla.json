@@ -1,7 +1,7 @@
 {
 	"id": "fcla",
 	"code": "FCLA",
-	"title": "Linear algebra with Beezer",
+	"title": "Proof-based linear algebra with Beezer",
 	"url": "https://linear.pugetsound.edu/",
 	"summary": "For students ready for a proof-based first course in linear algebra. You will be able to solve linear systems, work with vector spaces, bases and dimension, and prove results on eigenvalues, linear transformations and diagonalization.",
 	"origin": "library",
@@ -11,7 +11,7 @@
 	"listing": {
 		"slug": "linear-algebra",
 		"subject": "Linear algebra",
-		"heading": "Study linear algebra with Beezer",
+		"heading": "Study proof-based linear algebra with Beezer's First Course",
 		"owner": "Robert A. Beezer"
 	},
 	"materials": [
