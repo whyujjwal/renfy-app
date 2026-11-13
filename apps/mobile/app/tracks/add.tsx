@@ -7,6 +7,7 @@ import { Button, Card, Screen, Text } from "@/components/ui";
 import { QueryGate } from "@/components/tracks/QueryGate";
 import { designUrl, libraryCard, trackLook } from "@/components/tracks/logic";
 import { Shelf } from "@/components/tracks/Shelf";
+import { CommunityBlock } from "@/components/tracks/Community";
 import { Equipment } from "@/components/ui";
 import { useTheme } from "@/lib/theme";
 
@@ -75,6 +76,7 @@ export default function AddTrack() {
 					)
 				}
 			</QueryGate>
+			<CommunityBlock onOpen={(trackId) => router.replace(`/track/${trackId}`)} />
 			<Card style={{ gap: 8 }}>
 				<Text variant="heading">Plan a track for your goal</Text>
 				<Text variant="muted">Planning your own track, or importing a list, is done on the web.</Text>

@@ -10,7 +10,7 @@ import type { CourseSectionView, CourseView } from "@renfy/core/course";
 import { BudgetNotice, Button, Card, EmptyState, Input, ProgressBar, Screen, Sheet, Stage, Text } from "@/components/ui";
 import { QueryGate } from "@/components/tracks/QueryGate";
 import { ChipRow, ConfirmSheet } from "@/components/settings/parts";
-import { chapterLine, defaultOpenChapter, minutesLine, progressLine, resumeChatId, sectionActions, trackLook } from "@/components/tracks/logic";
+import { SHARING_NOTE, chapterLine, defaultOpenChapter, minutesLine, progressLine, resumeChatId, sectionActions, trackLook } from "@/components/tracks/logic";
 import { useTheme } from "@/lib/theme";
 
 const REFRESH: ("tracks" | "track" | "today" | "notebook" | "progress" | "week" | "recall")[] = ["tracks", "track", "today", "notebook", "progress", "week", "recall"];
@@ -243,6 +243,7 @@ function TrackBody({ track }: { track: CourseView }) {
 				<Button title="Rename" variant="secondary" full onPress={() => { setMenu(false); setRename(track.title); }} />
 				<Button title={track.archived ? "Bring back" : "Archive"} variant="secondary" full loading={patch.isPending} onPress={() => changeTrack({ archived: !track.archived })} />
 				<Button title="Delete this track" variant="destructive" full onPress={() => { setMenu(false); setConfirmDelete(true); }} />
+				{track.origin === "designed" || track.origin === "imported" ? <Text variant="small" tone="muted">{SHARING_NOTE}</Text> : null}
 				{menuError ? <Text variant="small" tone="destructive">{menuError}</Text> : null}
 			</Sheet>
 			<ConfirmSheet visible={rename !== null} title="Rename track" confirmLabel="Save" busy={patch.isPending} error={menuError} disabled={!rename?.trim()} onClose={() => setRename(null)} onConfirm={() => changeTrack({ title: (rename ?? "").trim() })}>
