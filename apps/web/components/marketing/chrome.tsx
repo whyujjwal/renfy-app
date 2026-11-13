@@ -5,18 +5,23 @@ import type { PublicConfig } from "@renfy/core/contract";
 import { legalFacts } from "@/lib/legal";
 import { safeSourceUrl } from "./config";
 
-function Brand() {
+function Brand({ onGlass = false }: { onGlass?: boolean }) {
 	return (
 		<Link className="brand" href="/" aria-label="Renfy home">
-			<Logo size={34} />
+			<Logo size={34} color={onGlass ? "#fff" : undefined} />
 			Renfy
 		</Link>
 	);
 }
 
-/** The shared frame of the marketing pages: the .mk scope, the top bar and the footer. */
+/**
+ * The shared frame of the marketing pages: the .mk scope, the top bar and the footer.
+ * On the landing page the top bar lies over the hero's glass, in white; everywhere else
+ * it is white with a hairline under it.
+ */
 export function SiteFrame({ config, page, children }: { config: PublicConfig; page: "landing" | "pricing" | "learn" | "legal"; children: React.ReactNode }) {
 	const home = page === "landing" ? "" : "/";
+	const onGlass = page === "landing";
 	const open = config.signups === "open";
 	const invite = config.signups === "invite";
 	const src = safeSourceUrl(config.sourceUrl);
@@ -24,9 +29,9 @@ export function SiteFrame({ config, page, children }: { config: PublicConfig; pa
 	const legal = legalFacts() !== null;
 	return (
 		<div className="mk">
-			<header className="top">
+			<header className={onGlass ? "top on-glass" : "top"}>
 				<div className="wrap nav">
-					<Brand />
+					<Brand onGlass={onGlass} />
 					<nav className="nav-l" aria-label="Main">
 						<a href={`${home}#try`}>Try one set</a>
 						<a href={`${home}#day`}>How it works</a>
@@ -40,15 +45,15 @@ export function SiteFrame({ config, page, children }: { config: PublicConfig; pa
 						) : null}
 					</nav>
 					<div className="nav-r">
-						<Link className="btn pill-o" href="/sign-in">
+						<Link className="nav-in" href="/sign-in">
 							Sign in
 						</Link>
 						{open ? (
-							<Link className="btn pill-o blue" href="/sign-up">
-								Join
+							<Link className="btn pill" href="/sign-up">
+								Start free
 							</Link>
 						) : invite ? (
-							<a className="btn pill-o blue" href={`${home}#request`}>
+							<a className="btn pill" href={`${home}#request`}>
 								Ask for an invite
 							</a>
 						) : null}

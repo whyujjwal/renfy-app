@@ -101,7 +101,7 @@ describe("landing page", () => {
 		render(<Landing config={config("closed")} />);
 		expect(screen.queryByText("Start the free trial")).toBeNull();
 		expect(screen.getAllByRole("link", { name: "Sign in" }).length).toBeGreaterThan(1);
-		expect(screen.queryByRole("link", { name: "Join" })).toBeNull();
+		expect(screen.queryByRole("link", { name: "Start free" })).toBeNull();
 	});
 
 	it("the sample set works without script: radios, :target steps and a details", () => {

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { PublicConfig } from "@renfy/core/contract";
 import { RedirectIfSignedIn } from "@/components/auth/redirect-if-signed-in";
+import { Frost, Glass } from "@/components/ui/glass";
+import { Ticks } from "@/components/ui/ticks";
 import { AppShot, ARROW, SiteFrame } from "./chrome";
 import { appLd, faqLd, organizationLd, websiteLd } from "@/lib/structured-data";
 import { primaryCta, safeSourceUrl } from "./config";
@@ -29,93 +31,76 @@ export function Landing({ config }: { config: PublicConfig }) {
 			<RedirectIfSignedIn />
 			<JsonLd data={[organizationLd(safeSourceUrl(config.sourceUrl)), websiteLd(), appLd(config.plans, config.pricing), faqLd(questions)]} />
 			<main>
-				<section className="hero">
-					<div className="in">
-						<span className="pill">
-							<i />A gym for thinking and learning
-						</span>
-						<h1>
-							Three sets a day.
-							<br />
-							<em>What you learn stays.</em>
-						</h1>
-						<p className="lede">Renfy turns anything you want to learn into a short daily workout, with a patient tutor beside you and a memory that won&apos;t let it fade.</p>
-						<div className="cta">
-							<a className="btn blue big" href="#try">
-								Try one set
-							</a>
-							{open || config.signups === "closed" ? (
-								<Link className="btn text big" href="/sign-in">
-									<span>Sign in</span>
-								</Link>
-							) : (
-								<a className="btn text big" href={cta.href}>
-									<span>{cta.label}</span>
+				<Glass field="hero" className="hero">
+					<div className="wrap hero-in">
+						<div className="hero-copy">
+							<Frost className="hero-tag">A gym for thinking and learning</Frost>
+							<h1>
+								Three sets a day.{" "}
+								<br />
+								What you learn stays.
+							</h1>
+							<p className="lede">Renfy turns anything you want to learn into a short daily workout, with a patient tutor beside you and a memory that won&apos;t let it fade.</p>
+							<div className="cta">
+								<a className="btn pill big" href="#try">
+									Try one set
 								</a>
-							)}
-						</div>
-						<p className="note">
-							No sign-up to try. {noteEnd}
-							{invite ? (
-								<>
-									{" "}
-									<a href="#request" style={{ textDecoration: "underline" }}>
-										Ask for one.
+								{open || config.signups === "closed" ? (
+									<Link className="hero-link" href="/sign-in">
+										Sign in
+									</Link>
+								) : (
+									<a className="hero-link" href={cta.href}>
+										{cta.label}
 									</a>
-								</>
-							) : null}
-						</p>
-					</div>
-					<div className="cards" aria-hidden="true">
-						<div className="pc c-review">
-							<span className="mono">Review, linear algebra 2.3</span>
-							<p>Why does a determinant of zero mean the matrix flattens space?</p>
-							<div className="rrow">
-								<span className="chip">Show answer</span>
-								<span className="mono">due today</span>
+								)}
 							</div>
+							<p className="note">
+								No sign-up to try. {noteEnd}
+								{invite ? (
+									<>
+										{" "}
+										<a href="#request">Ask for one.</a>
+									</>
+								) : null}
+							</p>
 						</div>
-						<div className="pc c-note">
-							<span className="mono">Your takeaway, Python 1.4</span>
-							<p>A dict is a shelf of labelled boxes. I look things up by label, not by position.</p>
-						</div>
-						<div className="pc c-cover">
-							<div className="mini">
-								<b>SQL</b>
-								<img src="/site/book-closed-coral.webp" width={400} height={400} alt="" />
-							</div>
-						</div>
-						<div className="pc c-pill">
-							<span className="mono">Set 2 of 3</span>
-							<span className="seg">
-								{[1, 1, 1, 1, 1, 1, 1, 0, 0, 0].map((on, i) => (
-									<i key={i} className={on ? "on" : undefined} />
-								))}
-							</span>
-							<span className="mono">18 of 25 min</span>
-						</div>
-						<div className="pc c-str">
-							<span className="mono">Strength</span>
-							<div className="str">
-								<span>
-									<i className="dot" />
-									Linear algebra
-								</span>
-								<span>Solid</span>
-								<span>
-									<i className="dot b" />
-									Probability
-								</span>
-								<span>Building</span>
-								<span>
-									<i className="dot f" />
-									SQL joins
-								</span>
-								<span>Fading</span>
-							</div>
+						{/* A picture of the app, not part of it: nothing here is read out or can be pressed. */}
+						<div className="hero-art" aria-hidden="true">
+							<Frost className="hero-today">
+								<div className="hd">
+									<span>Today</span>
+									<span className="mono">about 30 min</span>
+								</div>
+								<div className="row">
+									<span className="mono">Set 1</span>
+									<span>Warm up</span>
+									<span className="end">Done</span>
+								</div>
+								<div className="row">
+									<span className="mono">Set 2</span>
+									<span>
+										Learn<span className="now">Now</span>
+									</span>
+									<Ticks total={10} done={7} label="7 of 10" tone="glass" />
+								</div>
+								<div className="row">
+									<span className="mono">Set 3</span>
+									<span>Practise</span>
+									<span className="mono">10 min</span>
+								</div>
+							</Frost>
+							<Frost className="hero-review">
+								<div className="hd">
+									<span>Review</span>
+									<span className="mono">due today</span>
+								</div>
+								<p className="q">Why does a determinant of zero mean the matrix flattens space?</p>
+								<span className="btn pill sm">Show answer</span>
+							</Frost>
 						</div>
 					</div>
-				</section>
+				</Glass>
 
 				<div className="wrap">
 					<section className="sec try" id="try" aria-labelledby="try-h">
