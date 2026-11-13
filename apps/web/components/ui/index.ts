@@ -4,6 +4,7 @@ export * from "./equipment";
 export * from "./stage";
 export * from "./row";
 export * from "./progress-bar";
+export * from "./ticks";
 export * from "./input";
 export * from "./chip";
 export * from "./spinner";
