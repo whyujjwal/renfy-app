@@ -1,0 +1,228 @@
+{
+	"id": "distsys",
+	"code": "DSYS",
+	"title": "Distributed systems with MIT 6.5840",
+	"url": "https://pdos.csail.mit.edu/6.824/schedule.html",
+	"summary": "For engineers who build or run services spread over many machines and want to know why they fail the way they do. You will be able to read the classic papers on replication, consensus, transactions and fault tolerance and judge the designs they describe.",
+	"origin": "library",
+	"level": "advanced",
+	"area": "systems",
+	"prerequisites": "You are comfortable with concurrent programming, RPC and basic networking, and you can read a systems paper without a glossary.",
+	"listing": {
+		"slug": "distributed-systems",
+		"subject": "Distributed systems",
+		"heading": "Study distributed systems with MIT 6.5840",
+		"owner": "MIT and the 6.5840 teaching staff"
+	},
+	"materials": [
+		{
+			"id": "course",
+			"title": "6.5840 Distributed Systems, schedule and readings",
+			"author": "MIT 6.5840 staff",
+			"url": "https://pdos.csail.mit.edu/6.824/schedule.html",
+			"kind": "course",
+			"free": true,
+			"why": "A graduate course whose reading list is the standard set of papers on replication, consensus, transactions and fault tolerance, hosted on the course site."
+		}
+	],
+	"sections": [
+		{
+			"id": "1.1",
+			"chapter": 1,
+			"chapterTitle": "Foundations and tools",
+			"title": "Introduction",
+			"isIntro": false,
+			"url": "https://pdos.csail.mit.edu/6.824/papers/mapreduce.pdf",
+			"materialId": "course",
+			"where": "Lecture 1, 13-page paper",
+			"minutes": 52
+		},
+		{
+			"id": "1.2",
+			"chapter": 1,
+			"chapterTitle": "Foundations and tools",
+			"title": "RPC and Threads",
+			"isIntro": false,
+			"url": "http://tour.golang.org/",
+			"materialId": "course",
+			"minutes": 90,
+			"where": "Lecture 2, the online Go tutorial"
+		},
+		{
+			"id": "1.3",
+			"chapter": 1,
+			"chapterTitle": "Foundations and tools",
+			"title": "GFS",
+			"isIntro": false,
+			"url": "https://pdos.csail.mit.edu/6.824/papers/gfs.pdf",
+			"materialId": "course",
+			"where": "Lecture 3, 15-page paper",
+			"minutes": 60
+		},
+		{
+			"id": "2.1",
+			"chapter": 2,
+			"chapterTitle": "Consensus and consistency",
+			"title": "Paxos",
+			"isIntro": false,
+			"url": "https://pdos.csail.mit.edu/6.824/papers/paxos-simple.pdf",
+			"materialId": "course",
+			"where": "Lecture 4, 14-page paper",
+			"minutes": 56
+		},
+		{
+			"id": "2.2",
+			"chapter": 2,
+			"chapterTitle": "Consensus and consistency",
+			"title": "Fault Tolerance: Raft (1)",
+			"isIntro": false,
+			"url": "https://pdos.csail.mit.edu/6.824/papers/raft-extended.pdf",
+			"materialId": "course",
+			"where": "Lecture 6, Raft, to end of Section 5 (paper is 18 pages)",
+			"minutes": 43
+		},
+		{
+			"id": "2.3",
+			"chapter": 2,
+			"chapterTitle": "Consensus and consistency",
+			"title": "Fault Tolerance: Raft (2)",
+			"isIntro": false,
+			"url": "https://pdos.csail.mit.edu/6.824/papers/raft-extended.pdf",
+			"materialId": "course",
+			"where": "Lecture 7, Raft, Section 7 to end (paper is 18 pages)",
+			"minutes": 29
+		},
+		{
+			"id": "2.4",
+			"chapter": 2,
+			"chapterTitle": "Consensus and consistency",
+			"title": "Consistency and Linearizability",
+			"isIntro": false,
+			"url": "https://pdos.csail.mit.edu/6.824/papers/p463-herlihy.pdf",
+			"materialId": "course",
+			"where": "Lecture 8, Linearizability, through Section 3.1 (paper is 30 pages)",
+			"minutes": 60
+		},
+		{
+			"id": "2.5",
+			"chapter": 2,
+			"chapterTitle": "Consensus and consistency",
+			"title": "Zookeeper",
+			"isIntro": false,
+			"url": "https://pdos.csail.mit.edu/6.824/papers/zookeeper.pdf",
+			"materialId": "course",
+			"where": "Lecture 9, 14-page paper",
+			"minutes": 56
+		},
+		{
+			"id": "3.1",
+			"chapter": 3,
+			"chapterTitle": "Transactions, storage and replication",
+			"title": "Spanner",
+			"isIntro": false,
+			"url": "https://pdos.csail.mit.edu/6.824/papers/spanner.pdf",
+			"materialId": "course",
+			"where": "Lecture 12, 14-page paper",
+			"minutes": 56
+		},
+		{
+			"id": "3.2",
+			"chapter": 3,
+			"chapterTitle": "Transactions, storage and replication",
+			"title": "Chain Replication",
+			"isIntro": false,
+			"url": "https://pdos.csail.mit.edu/6.824/papers/cr-osdi04.pdf",
+			"materialId": "course",
+			"where": "Lecture 13, 14-page paper",
+			"minutes": 56
+		},
+		{
+			"id": "3.3",
+			"chapter": 3,
+			"chapterTitle": "Transactions, storage and replication",
+			"title": "Optimistic Concurrency Control",
+			"isIntro": false,
+			"url": "https://pdos.csail.mit.edu/6.824/papers/farm-2015.pdf",
+			"materialId": "course",
+			"where": "Lecture 14, 17-page paper",
+			"minutes": 68
+		},
+		{
+			"id": "4.1",
+			"chapter": 4,
+			"chapterTitle": "Systems in production",
+			"title": "Verification of distributed systems",
+			"isIntro": false,
+			"url": "https://pdos.csail.mit.edu/6.824/papers/ironfleet.pdf",
+			"materialId": "course",
+			"where": "Lecture 15, 17-page paper",
+			"minutes": 68
+		},
+		{
+			"id": "4.2",
+			"chapter": 4,
+			"chapterTitle": "Systems in production",
+			"title": "Cache Consistency: Memcached at Facebook",
+			"isIntro": false,
+			"url": "https://pdos.csail.mit.edu/6.824/papers/memcache-fb.pdf",
+			"materialId": "course",
+			"where": "Lecture 16, 14-page paper",
+			"minutes": 56
+		},
+		{
+			"id": "4.3",
+			"chapter": 4,
+			"chapterTitle": "Systems in production",
+			"title": "AWS Lambda",
+			"isIntro": false,
+			"url": "https://pdos.csail.mit.edu/6.824/papers/atc23-brooker.pdf",
+			"materialId": "course",
+			"where": "Lecture 17, 15-page paper",
+			"minutes": 60
+		},
+		{
+			"id": "4.4",
+			"chapter": 4,
+			"chapterTitle": "Systems in production",
+			"title": "Ray",
+			"isIntro": false,
+			"url": "https://pdos.csail.mit.edu/6.824/papers/ray.pdf",
+			"materialId": "course",
+			"where": "Lecture 18, 16-page paper",
+			"minutes": 64
+		},
+		{
+			"id": "5.1",
+			"chapter": 5,
+			"chapterTitle": "Trust and adversaries",
+			"title": "Fork Consistency, SUNDR",
+			"isIntro": false,
+			"url": "https://pdos.csail.mit.edu/6.824/papers/li-sundr.pdf",
+			"materialId": "course",
+			"where": "Lecture 19, SUNDR, through Section 3.3.2 (paper is 16 pages)",
+			"minutes": 32
+		},
+		{
+			"id": "5.2",
+			"chapter": 5,
+			"chapterTitle": "Trust and adversaries",
+			"title": "Bitcoin",
+			"isIntro": false,
+			"url": "https://pdos.csail.mit.edu/6.824/papers/bitcoin.pdf",
+			"materialId": "course",
+			"where": "Lecture 20, 9-page paper (the course also links a summary)",
+			"minutes": 36
+		},
+		{
+			"id": "5.3",
+			"chapter": 5,
+			"chapterTitle": "Trust and adversaries",
+			"title": "Byzantine Fault Tolerance",
+			"isIntro": false,
+			"url": "https://pdos.csail.mit.edu/6.824/papers/castro-practicalbft.pdf",
+			"materialId": "course",
+			"where": "Lecture 21, 14-page paper",
+			"minutes": 56
+		}
+	]
+}
