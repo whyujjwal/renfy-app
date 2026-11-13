@@ -227,12 +227,13 @@ interface ChapterProps {
 	onStart: (s: CourseSectionView) => void;
 	onOpen: (s: CourseSectionView) => void;
 	onPractice: (s: CourseSectionView) => void;
+	onOpenPractice: (s: CourseSectionView) => void;
 	onTakeaway: (s: CourseSectionView, text: string) => void;
 	onTakeawayEdit: (s: CourseSectionView | null) => void;
 }
 
 /** One unit: a header that opens and closes it, and its sections in one card. */
-function Chapter({ chapter: ch, open: initiallyOpen, nextId, busyId, takeawayId, onToggle, onStart, onOpen, onPractice, onTakeaway, onTakeawayEdit }: ChapterProps) {
+function Chapter({ chapter: ch, open: initiallyOpen, nextId, busyId, takeawayId, onToggle, onStart, onOpen, onPractice, onOpenPractice, onTakeaway, onTakeawayEdit }: ChapterProps) {
 	const [open, setOpen] = useState(initiallyOpen);
 	const [seen, setSeen] = useState(initiallyOpen);
 	// A unit the learner moves into (the next section changes unit) opens by itself.
@@ -285,18 +286,22 @@ function Chapter({ chapter: ch, open: initiallyOpen, nextId, busyId, takeawayId,
 											{problem && s.difficulty ? <Chip className="px-2 py-0">{DIFFICULTY[s.difficulty]}</Chip> : null}
 										</span>
 									</span>
-									{/* Learn opens a teaching session (or carries on the latest); Practice starts a practice session on the section. On a phone they sit on their own line under the title. */}
+									{/* Two separate ways in. Learn carries on the latest lesson on this section (s.sessions holds lessons only) or starts one; Practice carries on the latest practice session (s.practiceSessions holds workouts only) or starts one. On a phone they sit on their own line under the title. */}
 									<span className="flex shrink-0 items-center justify-end gap-0.5 max-sm:order-last max-sm:w-full max-sm:justify-start max-sm:pb-1 max-sm:pl-9">
 										{s.sessions.length > 0 ? (
-											<Button variant={isNext ? "secondary" : "ghost"} size="sm" aria-label={`Continue ${name}`} onClick={() => onOpen(s)}>
-												Continue
+											<Button variant={isNext ? "secondary" : "ghost"} size="sm" aria-label={`${problem ? "Continue" : "Continue learning"} ${name}`} onClick={() => onOpen(s)}>
+												{problem ? "Continue" : "Continue learning"}
 											</Button>
 										) : (
 											<Button variant={isNext ? "secondary" : "ghost"} size="sm" aria-label={`${problem ? "Solve" : "Learn"} ${name}`} disabled={busy} onClick={() => onStart(s)}>
 												{busy ? "Starting" : problem ? "Solve" : "Learn"}
 											</Button>
 										)}
-										{problem ? null : (
+										{problem ? null : s.practiceSessions.length > 0 ? (
+											<Button variant="ghost" size="sm" aria-label={`Continue practice ${name}`} onClick={() => onOpenPractice(s)}>
+												Continue practice
+											</Button>
+										) : (
 											<Button variant="ghost" size="sm" aria-label={`Practice ${name}`} disabled={practising} onClick={() => onPractice(s)}>
 												{practising ? "Starting" : "Practice"}
 											</Button>
@@ -354,6 +359,8 @@ export interface TrackBodyProps {
 	onOpen: (s: CourseSectionView) => void;
 	/** Start a practice session on a section. */
 	onPractice: (s: CourseSectionView) => void;
+	/** Open the latest practice session on a section. */
+	onOpenPractice: (s: CourseSectionView) => void;
 	onEdit: (change: TrackEdit) => void;
 	onDelete: () => void;
 	onTakeaway: (s: CourseSectionView, text: string) => void;
@@ -362,7 +369,7 @@ export interface TrackBodyProps {
 	share?: React.ReactNode;
 }
 
-export function TrackBody({ view, busyId, error, notice, takeawayId, takeawayInStage, onToggle, onStart, onOpen, onPractice, onEdit, onDelete, onTakeaway, onTakeawayEdit, share }: TrackBodyProps) {
+export function TrackBody({ view, busyId, error, notice, takeawayId, takeawayInStage, onToggle, onStart, onOpen, onPractice, onOpenPractice, onEdit, onDelete, onTakeaway, onTakeawayEdit, share }: TrackBodyProps) {
 	if (!view.available) {
 		return (
 			<EmptyState title="This track's contents are not available" action={<LinkButton href="/tracks">Back to tracks</LinkButton>}>
@@ -493,6 +500,7 @@ export function TrackBody({ view, busyId, error, notice, takeawayId, takeawayInS
 								onStart={onStart}
 								onOpen={onOpen}
 								onPractice={onPractice}
+								onOpenPractice={onOpenPractice}
 								onTakeaway={onTakeaway}
 								onTakeawayEdit={onTakeawayEdit}
 							/>
@@ -683,6 +691,10 @@ export function TrackPage({ id }: { id: string }) {
 					if (latest) router.push(`/chat/${encodeURIComponent(latest.id)}`);
 				}}
 				onPractice={(s) => void launch(s, "workout")}
+				onOpenPractice={(s) => {
+					const latest = s.practiceSessions[0];
+					if (latest) router.push(`/chat/${encodeURIComponent(latest.id)}`);
+				}}
 				onEdit={(c) => void edit(c)}
 				onDelete={() => setConfirmDelete(true)}
 				onTakeaway={(s, text) => void saveTakeaway(s, text)}

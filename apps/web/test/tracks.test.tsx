@@ -41,6 +41,7 @@ function bodyProps(over: Partial<TrackBodyProps> = {}): TrackBodyProps {
 		onStart: vi.fn(),
 		onOpen: vi.fn(),
 		onPractice: vi.fn(),
+		onOpenPractice: vi.fn(),
 		onEdit: vi.fn(),
 		onDelete: vi.fn(),
 		onTakeaway: vi.fn(),
@@ -340,6 +341,33 @@ describe("TrackBody", () => {
 		fireEvent.click(within(units).getByRole("button", { name: "Practice Section 1.1: Vectors" }));
 		expect(props.onPractice).toHaveBeenCalledWith(expect.objectContaining({ id: "1.1" }));
 		expect(props.onStart).toHaveBeenCalledTimes(1);
+	});
+
+	it("keeps Learn and Practice apart when a section has both a lesson and a newer practice session", () => {
+		const chats = [
+			{ id: "lesson-1", title: "DM 1.1: Vectors", updatedAt: "2026-11-10T08:00:00.000Z", kind: "teach" },
+			{ id: "practice-1", title: "Practice: DM 1.1: Vectors", updatedAt: "2026-11-11T08:00:00.000Z", kind: "practice" },
+			// Only practice on 2.1: its lesson is still to start.
+			{ id: "practice-2", title: "Practice: DM 2.1: Matrices", updatedAt: "2026-11-12T08:00:00.000Z", kind: "practice" },
+		];
+		const view = buildCourseView({ ...def, code: "DM" }, noProgress, chats, TODAY);
+		const props = bodyProps({ view });
+		render(<TrackBody {...props} />);
+		const units = screen.getByRole("region", { name: "Units" });
+
+		fireEvent.click(within(units).getByRole("button", { name: "Continue learning Section 1.1: Vectors" }));
+		expect(props.onOpen).toHaveBeenCalledTimes(1);
+		expect(vi.mocked(props.onOpen).mock.calls[0]![0].sessions.map((c) => c.id)).toEqual(["lesson-1"]);
+
+		fireEvent.click(within(units).getByRole("button", { name: "Continue practice Section 1.1: Vectors" }));
+		expect(props.onOpenPractice).toHaveBeenCalledTimes(1);
+		expect(vi.mocked(props.onOpenPractice).mock.calls[0]![0].practiceSessions.map((c) => c.id)).toEqual(["practice-1"]);
+
+		fireEvent.click(units.querySelector('button[aria-controls="chapter-2"]')!);
+		fireEvent.click(within(units).getByRole("button", { name: "Learn Section 2.1: Matrices" }));
+		expect(props.onStart).toHaveBeenCalledWith(expect.objectContaining({ id: "2.1" }));
+		expect(within(units).getByRole("button", { name: "Continue practice Section 2.1: Matrices" })).toBeTruthy();
+		expect(props.onPractice).not.toHaveBeenCalled();
 	});
 
 	it("keeps Learn and Practice on a finished section", () => {
