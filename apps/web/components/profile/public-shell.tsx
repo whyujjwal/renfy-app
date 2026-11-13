@@ -22,8 +22,8 @@ export function PublicShell({ children }: { children: ReactNode }) {
 /** Who this is: a glass band with the name, handle and a line or two, white on the deep left of the field. */
 export function ProfileBand({ name, handle, bio, since, line }: { name: string; handle: string; bio: string; since: string; line: string }) {
 	return (
-		<Glass field="band" className="rounded-[22px]">
-			<div className="flex max-w-[26rem] items-start gap-4 px-5 pb-12 pt-6 sm:px-7 sm:pb-8 sm:pt-7">
+		<Glass field="band" className="rounded-[22px] max-sm:[--rf-band-shade:linear-gradient(180deg,rgb(3_80_134/.7)_0%,rgb(3_80_134/.68)_80%,rgb(3_80_134/0)_100%)]">
+			<div className="flex max-w-[22rem] sm:max-w-[26rem] items-start gap-4 px-5 pb-12 pt-6 sm:px-7 sm:pb-8 sm:pt-7">
 				<span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#fcffff] font-display text-2xl font-medium text-[#062c40]">
 					{Array.from(name)[0]?.toUpperCase() ?? "R"}
 				</span>

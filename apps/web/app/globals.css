@@ -270,6 +270,7 @@
 	}
 	.rf-glass[data-field="hero"] {
 		--rf-field:
+		radial-gradient(ellipse 52% 50% at 18% 74%, rgb(3 80 134 / .5) 0%, rgb(3 80 134 / .5) 45%, rgb(3 80 134 / 0) 100%),
 		radial-gradient(ellipse 13% 17% at 61% 20%, rgb(255 176 128 / .95) 0%, rgb(255 176 128 / 0) 100%),
 		radial-gradient(ellipse 20% 34% at 58% 30%, rgb(216 57 149 / .92) 0%, rgb(216 57 149 / 0) 100%),
 		radial-gradient(ellipse 22% 26% at 47% 50%, rgb(216 57 149 / .42) 0%, rgb(216 57 149 / 0) 100%),

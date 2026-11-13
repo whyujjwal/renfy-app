@@ -106,6 +106,7 @@
 .mk .hero-review .btn{margin-top:14px}
 @media (max-width:960px){.mk .hero .hero-in{grid-template-columns:minmax(0,1fr);min-height:0;padding-top:120px;padding-bottom:44px}
 .mk .hero-art{width:100%;max-width:344px}
+.mk .hero-today.rf-frost{background:rgb(3 46 77/.64)}
 .mk .hero-review{display:none}}
 /*
  * Stacked, the copy fills the top two thirds of the glass, where the wide field puts its

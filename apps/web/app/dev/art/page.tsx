@@ -84,9 +84,9 @@ export default function ArtSheet() {
 					{(["hero", "band"] as const).map((field) => (
 						<Glass key={field} field={field} className="rounded-2xl">
 							<div className="p-6 sm:p-8">
-								<h3 className="text-xl font-medium">{field === "hero" ? "Three sets a day." : "Today"}</h3>
-								<p className="mt-1 text-sm">White text on the {field} field.</p>
-								<Frost className="mt-4 max-w-md p-5">
+								<Frost className="max-w-md p-5">
+									<h3 className="text-xl font-medium">{field === "hero" ? "Three sets a day." : "Today"}</h3>
+									<p className="mb-4 mt-1 text-sm">White text on the {field} field.</p>
 									<p className="text-sm">Set 2 of 3</p>
 									<Ticks tone="glass" total={12} done={5} label="5 of 12 reps" className="mt-2" />
 									<div className="mt-4">
