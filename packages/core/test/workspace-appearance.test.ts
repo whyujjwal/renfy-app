@@ -179,7 +179,10 @@ describe("learner themes and the new buttons", () => {
 		const css = appearanceCss({ ...DEFAULT_APPEARANCE, customTheme: mocha });
 		assert.match(css, /--rf-primary-foreground:#041722/);
 		assert.match(css, /--rf-brand:#cba6f7/);
-		assert.match(css, /\.rf-rib\{display:none\}\.rf-glass\{background:var\(--rf-primary\)\}/);
+		assert.match(css, /\.rf-rib\{display:none\}/);
+		// The sheen over the ribs goes too, so the glass is one flat colour.
+		assert.match(css, /\.rf-ribs::after\{display:none\}/);
+		assert.match(css, /\.rf-glass\{background:var\(--rf-primary\)\}/);
 	});
 
 	it("pink stays pink on a theme where it reads, and follows the accent where it does not", () => {

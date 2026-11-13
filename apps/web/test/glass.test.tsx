@@ -40,6 +40,8 @@ describe("Glass", () => {
 	it("goes flat for people who ask for more contrast, and never animates", () => {
 		const css = readFileSync(resolve(__dirname, "../app/globals.css"), "utf8");
 		expect(css).toMatch(/@media \(prefers-contrast: more\)[\s\S]*?\.rf-rib\s*\{\s*display:\s*none/);
+		// The sheen over the ribs goes too, so the glass is one flat colour.
+		expect(css).toMatch(/@media \(prefers-contrast: more\)[\s\S]*?\.rf-ribs::after\s*\{\s*display:\s*none/);
 		expect(css).not.toMatch(/\.rf-(glass|rib|frost)[^{]*\{[^}]*animation/);
 	});
 });

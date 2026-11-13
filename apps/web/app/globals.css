@@ -323,6 +323,9 @@
 	.rf-rib {
 		display: none;
 	}
+	.rf-ribs::after {
+		display: none;
+	}
 	.rf-glass {
 		background: var(--rf-primary);
 	}
