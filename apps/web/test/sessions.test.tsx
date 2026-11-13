@@ -5,7 +5,7 @@ import { ApiProvider } from "@renfy/client/react";
 import { ApiError } from "@renfy/client";
 import type { ChatSummary } from "@renfy/core/contract";
 import { NewSession, SessionsList, SessionsPanel } from "@/components/sessions/sessions-view";
-import { NAV } from "@/components/shell/nav";
+import { navFor } from "@/components/shell/nav";
 
 const nav = vi.hoisted(() => ({ push: vi.fn(), pathname: "/today" }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: nav.push, replace: vi.fn() }), usePathname: () => nav.pathname }));
@@ -40,8 +40,10 @@ const rows = [
 ];
 
 describe("the menu", () => {
-	it("is Tracks and the knowledge graph: sessions are a block in the sidebar, not a page of their own", () => {
-		expect(NAV.map((n) => n.label)).toEqual(["Tracks", "Knowledge graph"]);
+	it("is the track's Overview, Curriculum and Library, or Browse tracks: sessions are a block in the sidebar, not a page of their own", () => {
+		expect(navFor({ kind: "track", id: "t1" }).map((n) => n.label)).toEqual(["Overview", "Curriculum", "Library"]);
+		expect(navFor({ kind: "free" }).map((n) => n.label)).toEqual(["Browse tracks"]);
+		expect(navFor({ kind: "none" }).map((n) => n.label)).toEqual(["Browse tracks"]);
 	});
 });
 

@@ -8,7 +8,7 @@ import type { BackgroundJob, FileView } from "@renfy/core/teaching";
 import { AttachComposer } from "@/components/chat/attachments";
 import { ImageCard, WorkCard } from "@/components/chat/teaching-cards";
 import { BackgroundPage } from "@/components/background/background-view";
-import { BACKGROUND_NAV, NAV, SETTINGS_NAV } from "@/components/shell/nav";
+import { BACKGROUND_NAV, navFor, SETTINGS_NAV } from "@/components/shell/nav";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/background" }));
 
@@ -200,7 +200,8 @@ describe("Background agents", () => {
 
 	it("is in the sidebar above Settings", () => {
 		expect(BACKGROUND_NAV).toMatchObject({ href: "/background", label: "Background agents" });
-		expect(NAV.some((n) => n.href === BACKGROUND_NAV.href)).toBe(false);
+		expect(navFor({ kind: "track", id: "t1" }).some((n) => n.href === BACKGROUND_NAV.href)).toBe(false);
+		expect(navFor({ kind: "none" }).some((n) => n.href === BACKGROUND_NAV.href)).toBe(false);
 		expect(SETTINGS_NAV.href).toBe("/settings");
 	});
 

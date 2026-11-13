@@ -11,21 +11,7 @@ import { cn } from "@/lib/cn";
 /** Other parts of the app open the box by sending this on window. */
 export const OPEN_QUICK_SEARCH = keyEventName("quick-search");
 
-/** The sidebar's "Search or jump to" row. */
-export function QuickSearchButton({ className }: { className?: string }) {
-	return (
-		<button
-			type="button"
-			onClick={() => window.dispatchEvent(new Event(OPEN_QUICK_SEARCH))}
-			className={cn("flex min-h-10 w-full items-center gap-2 rounded-full border border-input bg-card px-3.5 text-left text-base text-muted-foreground transition-colors hover:bg-accent", className)}
-		>
-			<Search className="size-4 shrink-0" aria-hidden="true" />
-			Search or jump to
-		</button>
-	);
-}
-
-/** Mounted once in the app. Renders nothing until it is opened. */
+/** Mounted once in the app. Renders nothing until its keyboard shortcut opens it. */
 export function QuickSearch() {
 	const router = useRouter();
 	const [open, setOpen] = useState(false);

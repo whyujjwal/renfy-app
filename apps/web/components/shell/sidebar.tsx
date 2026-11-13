@@ -9,12 +9,12 @@ import { signOut } from "@/lib/auth-client";
 import { cn } from "@/lib/cn";
 import { SessionsPanel } from "@/components/sessions/sessions-view";
 import { Button } from "@/components/ui";
-import { QuickSearchButton } from "@/components/workspace/quick-search";
 import { Wordmark } from "./logo";
-import { BACKGROUND_NAV, isActive, NAV, SETTINGS_NAV, type NavItem } from "./nav";
+import { BACKGROUND_NAV, GRAPH_NAV, isActive, navFor, SETTINGS_NAV, type NavItem } from "./nav";
+import { useScope } from "./scope";
 
 function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
-	const active = isActive(pathname, item.href);
+	const active = isActive(pathname, item.href, item.exact);
 	const Icon = item.icon;
 	return (
 		<Link
@@ -35,6 +35,7 @@ function SidebarBody({ name, onClose }: { name: string; onClose?: () => void }) 
 	const pathname = usePathname();
 	const router = useRouter();
 	const qc = useQueryClient();
+	const { scope, track } = useScope();
 	const openNew = useRef<(() => void) | null>(null);
 	async function leave() {
 		await signOut();
@@ -53,19 +54,20 @@ function SidebarBody({ name, onClose }: { name: string; onClose?: () => void }) 
 					</button>
 				) : null}
 			</div>
-			<QuickSearchButton className="mb-2" />
 			{/* The one primary action, as in LearnHarness: it opens the same form the sessions plus did. */}
 			<Button size="md" className="mb-3 w-full justify-start rounded-full px-3.5" onClick={() => openNew.current?.()}>
 				<Plus aria-hidden="true" />
 				New session
 			</Button>
+			{/* The menu belongs to the current track (the switcher in the top bar picks it). */}
 			<nav aria-label="Main" className="flex flex-col gap-0.5">
-				{NAV.map((item) => (
+				{navFor(scope).map((item) => (
 					<NavLink key={item.href} item={item} pathname={pathname} />
 				))}
 			</nav>
-			<SessionsPanel plus={false} opener={openNew} />
+			<SessionsPanel plus={false} opener={openNew} scope={scope} trackTitle={track?.title ?? null} />
 			<div className="mt-auto flex flex-col gap-0.5 pt-3">
+				<NavLink item={GRAPH_NAV} pathname={pathname} />
 				<NavLink item={BACKGROUND_NAV} pathname={pathname} />
 				<NavLink item={SETTINGS_NAV} pathname={pathname} />
 				<div className="mt-1 flex items-center gap-2 rounded-xl px-3 py-1.5">

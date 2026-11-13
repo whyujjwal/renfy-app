@@ -8,6 +8,7 @@ import { ChevronRight, Menu } from "lucide-react";
 import { SITE_NAME } from "@/lib/site";
 import { cn } from "@/lib/cn";
 import { crumbsFor, isActive } from "./nav";
+import { TrackSwitcher } from "./track-switcher";
 
 interface TopBarState {
 	title: string | null;
@@ -111,13 +112,15 @@ export function TopBar({ name = "", onMenu }: { name?: string; onMenu: () => voi
 			<button type="button" onClick={onMenu} aria-label="Open the menu" className="-ml-1 flex size-10 items-center justify-center rounded-xl text-foreground hover:bg-accent md:hidden">
 				<Menu className="size-5" />
 			</button>
+			<TrackSwitcher />
 			<nav aria-label="Breadcrumb" className="min-w-0 flex-1">
 				<ol className="flex min-w-0 items-center gap-1 text-lg">
 					{crumbs.map((c, i) => {
 						const last = i === crumbs.length - 1;
 						return (
-							<li key={`${c.label}-${i}`} className="flex min-w-0 items-center gap-1">
-								{i > 0 ? <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /> : null}
+							// On a phone only the page's own name fits beside the switcher.
+							<li key={`${c.label}-${i}`} className={cn("flex min-w-0 items-center gap-1", !last && "max-sm:hidden")}>
+								{i > 0 ? <ChevronRight className="size-4 shrink-0 text-muted-foreground max-sm:hidden" aria-hidden="true" /> : null}
 								{last ? (
 									<span className="truncate font-display text-lg font-medium tracking-tight" aria-current="page">
 										{c.label}
