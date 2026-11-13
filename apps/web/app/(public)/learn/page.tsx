@@ -12,7 +12,7 @@ function sampleNames(): string {
 
 export const metadata: Metadata = pageMeta({
 	title: "Study plans for hard subjects, built on free material | Renfy",
-	description: `${LEARN_PAGES.length} curated tracks built on free books, courses and videos, from ${sampleNames()} and more. One section a day, with a tutor and spaced reviews.`,
+	description: `${LEARN_PAGES.length} curated tracks built on free books, courses and videos, from ${sampleNames()} and more. Taught one step at a time by a patient tutor.`,
 	path: "/learn",
 });
 

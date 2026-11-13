@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 	metadataBase: new URL(siteUrl()),
 	applicationName: SITE_NAME,
 	title: { default: "Renfy", template: "%s - Renfy" },
-	description: "A patient tutor, a daily workout and spaced reviews, so what you learn stays.",
+	description: "Learn hard subjects properly, with a patient tutor that teaches the best free material from where you are.",
 	openGraph: { type: "website", siteName: SITE_NAME, locale: "en_US" },
 	twitter: { card: "summary_large_image" },
 };
