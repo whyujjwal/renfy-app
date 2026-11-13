@@ -12,7 +12,7 @@ import { GraphSettingsForm } from "@/components/graph/graph-settings";
 import { GraphContextCard } from "@/components/graph/graph-context-card";
 import { GraphEmpty } from "@/components/graph/graph-page";
 import { SessionsList } from "@/components/sessions/sessions-view";
-import { NAV } from "@/components/shell/nav";
+import { BACKGROUND_NAV, GRAPH_NAV, navFor } from "@/components/shell/nav";
 
 vi.mock("next/link", () => ({
 	default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
@@ -30,11 +30,12 @@ const nodes = [node("n_1", "Force", "c1"), node("n_2", "Mass", "c1"), node("n_3"
 const graph = graphSnapshot({ nodes, chains: [chain("arg_1", ["n_2"], "n_1")] }, { sessions: { c1: "How force works" }, fileSources: { src_1: "Physics notes" } });
 
 describe("the menu", () => {
-	it("puts the knowledge graph right after Tracks, last in the menu", () => {
-		const labels = NAV.map((n) => n.label);
-		expect(labels.at(-1)).toBe("Knowledge graph");
-		expect(labels.indexOf("Knowledge graph")).toBe(labels.indexOf("Tracks") + 1);
-		expect(NAV.at(-1)!.href).toBe("/graph");
+	it("keeps the knowledge graph in the footer, first, above Background agents, whatever the track", () => {
+		expect(GRAPH_NAV).toMatchObject({ href: "/graph", label: "Knowledge graph" });
+		expect(BACKGROUND_NAV.href).toBe("/background");
+		for (const scope of [{ kind: "track", id: "t1" }, { kind: "free" }, { kind: "none" }] as const) {
+			expect(navFor(scope).some((n) => n.href === "/graph")).toBe(false);
+		}
 	});
 });
 

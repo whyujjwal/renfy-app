@@ -14,11 +14,26 @@ import { Button, Dialog, Input, Spinner, Textarea } from "@/components/ui";
 import { describeStartError, StartError } from "@/components/today/start-error";
 import { StartFromGraphDialog } from "@/components/graph/start-from-graph";
 import { keyEventName } from "@renfy/core/keyboard";
+import type { CourseSectionView } from "@renfy/core/course";
+import type { Scope } from "@/lib/current-track";
 
 type StartFailure = { message: string; notice: BudgetNotice | null };
 
 /** Start a free session: teach me something, or practise it with problems. `bare` drops the card and heading, for use inside a dialog that has its own. */
-export function NewSession({ onStart, busy, error, bare = false }: { onStart: (kind: FreeSessionKind, topic: string) => void; busy: boolean; error: StartFailure | null; bare?: boolean }) {
+export function NewSession({
+	onStart,
+	busy,
+	error,
+	bare = false,
+	focus = bare,
+}: {
+	onStart: (kind: FreeSessionKind, topic: string) => void;
+	busy: boolean;
+	error: StartFailure | null;
+	bare?: boolean;
+	/** Put the cursor in the topic box when it appears (on by default inside a dialog). */
+	focus?: boolean;
+}) {
 	const [kind, setKind] = useState<FreeSessionKind>("teach");
 	const [topic, setTopic] = useState("");
 	const [ask, setAsk] = useState(false);
@@ -64,7 +79,7 @@ export function NewSession({ onStart, busy, error, bare = false }: { onStart: (k
 					maxLength={TOPIC_MAX}
 					value={topic}
 					placeholder="Why the sky is blue"
-					autoFocus={bare}
+					autoFocus={focus}
 					onChange={(e) => {
 						setTopic(e.target.value);
 						if (e.target.value.trim()) setAsk(false);
@@ -211,6 +226,7 @@ export function SessionsList({
 	onGraph,
 	onRename,
 	onDelete,
+	emptyLine,
 }: {
 	sessions: ChatSummary[];
 	filter: SessionFilter;
@@ -225,12 +241,14 @@ export function SessionsList({
 	onGraph?: () => void;
 	onRename: (id: string, title: string) => void;
 	onDelete: (id: string) => void;
+	/** Said instead of the usual line when there are no sessions at all and no search: it names the track or Free study. */
+	emptyLine?: string;
 }) {
 	const [doomed, setDoomed] = useState<ChatSummary | null>(null);
 	const id = useId();
 	const shown = filterSessions(sessions, filter);
 	const searching = query.trim() !== "";
-	const empty = sessionsEmptyLine(sessions.length, filter, searching);
+	const empty = emptyLine && sessions.length === 0 && !searching ? emptyLine : sessionsEmptyLine(sessions.length, filter, searching);
 	return (
 		<section aria-labelledby={`${id}-h`} className="flex flex-1 flex-col gap-2 pt-3">
 			<div className="flex items-center justify-between pl-3 pr-1">
@@ -300,6 +318,87 @@ export function SessionsList({
 	);
 }
 
+/** The sessions that belong to a scope: a track's own, the free ones (no track), or all of them. */
+export function inScope<T extends Pick<ChatSummary, "trackId">>(sessions: readonly T[], scope: Scope): T[] {
+	if (scope.kind === "track") return sessions.filter((c) => c.trackId === scope.id);
+	if (scope.kind === "free") return sessions.filter((c) => c.trackId === null);
+	return [...sessions];
+}
+
+/** The empty line for a scope with no sessions at all. */
+export function scopeEmptyLine(scope: Scope): string | undefined {
+	if (scope.kind === "track") return "No sessions in this track yet.";
+	if (scope.kind === "free") return "No free sessions yet.";
+	return undefined;
+}
+
+/**
+ * In a track, New session first offers the track's next section: Learn (or Continue learning) and
+ * Practice (or Continue practice), started the way the track's Curriculum starts them.
+ */
+function TrackNext({ trackId, trackTitle, open, onFailure }: { trackId: string; trackTitle: string | null; open: boolean; onFailure: (f: StartFailure | null) => void }) {
+	const api = useApi();
+	const router = useRouter();
+	const track = useEndpoint("track", { params: { id: trackId } }, { enabled: open });
+	const [busy, setBusy] = useState<string | null>(null);
+
+	if (track.isPending) {
+		return (
+			<div className="flex justify-center py-4">
+				<Spinner className="size-5" />
+			</div>
+		);
+	}
+	if (track.isError || !track.data) return <p className="text-base text-muted-foreground">The track did not load, so its next section is not shown.</p>;
+	const view = track.data;
+	const next = view.available ? view.next : null;
+	const name = trackTitle ?? view.title;
+	if (!next) return <p className="text-base text-muted-foreground">{view.available && view.total > 0 ? `You have finished ${name}.` : `${name} has nothing to study yet.`}</p>;
+
+	const problem = next.kind === "problem";
+	const go = (chatId: string) => router.push(`/chat/${encodeURIComponent(chatId)}`);
+	const launch = async (s: CourseSectionView, purpose: "lesson" | "workout") => {
+		const key = `${purpose}:${s.id}`;
+		setBusy(key);
+		onFailure(null);
+		try {
+			const { chatId } = await api.call("startChat", { body: { purpose, trackId, sectionKey: s.id } });
+			go(chatId);
+		} catch (e) {
+			onFailure(describeStartError(e));
+			setBusy(null);
+		}
+	};
+	const learnWord = problem ? "Solve" : "Learn";
+	return (
+		<section aria-label={`Next in ${name}`} className="space-y-3">
+			<p className="text-base text-muted-foreground">
+				Next in <span className="font-medium text-foreground">{name}</span>
+			</p>
+			<div className="flex flex-col gap-2">
+				{next.sessions.length > 0 ? (
+					<Button size="lg" className="justify-start" data-autofocus onClick={() => go(next.sessions[0]!.id)}>
+						{problem ? "Continue" : "Continue learning"} {next.title}
+					</Button>
+				) : (
+					<Button size="lg" className="justify-start" data-autofocus disabled={busy !== null} onClick={() => void launch(next, "lesson")}>
+						{busy === `lesson:${next.id}` ? "Starting" : `${learnWord} ${next.title}`}
+					</Button>
+				)}
+				{problem ? null : next.practiceSessions.length > 0 ? (
+					<Button size="lg" variant="secondary" className="justify-start" onClick={() => go(next.practiceSessions[0]!.id)}>
+						Continue practice {next.title}
+					</Button>
+				) : (
+					<Button size="lg" variant="secondary" className="justify-start" disabled={busy !== null} onClick={() => void launch(next, "workout")}>
+						{busy === `workout:${next.id}` ? "Starting" : `Practice ${next.title}`}
+					</Button>
+				)}
+			</div>
+		</section>
+	);
+}
+
 /** Waits a moment after typing before it asks the server, so a search is one request and not one per letter. */
 function useDebounced<T>(value: T, ms = 250): T {
 	const [v, setV] = useState(value);
@@ -314,7 +413,18 @@ function useDebounced<T>(value: T, ms = 250): T {
  * The sidebar's sessions, wired to the server. `plus` keeps the block's own plus; the sidebar turns it
  * off because its primary New session button, above the menu, opens the same form through `opener`.
  */
-export function SessionsPanel({ plus = true, opener }: { plus?: boolean; opener?: MutableRefObject<(() => void) | null> } = {}) {
+export function SessionsPanel({
+	plus = true,
+	opener,
+	scope = { kind: "none" },
+	trackTitle = null,
+}: {
+	plus?: boolean;
+	opener?: MutableRefObject<(() => void) | null>;
+	/** The workspace's current track: the list shows only its sessions, and New session offers its next section. */
+	scope?: Scope;
+	trackTitle?: string | null;
+} = {}) {
 	const api = useApi();
 	const router = useRouter();
 	const pathname = usePathname();
@@ -329,6 +439,7 @@ export function SessionsPanel({ plus = true, opener }: { plus?: boolean; opener?
 	const [fromGraph, setFromGraph] = useState(false);
 	const [starting, setStarting] = useState(false);
 	const [error, setError] = useState<StartFailure | null>(null);
+	const [trackError, setTrackError] = useState<StartFailure | null>(null);
 	const activeId = pathname.startsWith("/chat/") ? (pathname.slice("/chat/".length).split("/")[0] ?? null) : null;
 
 	// The open session was started somewhere else and is not listed yet: read the list again, once for that session.
@@ -343,6 +454,7 @@ export function SessionsPanel({ plus = true, opener }: { plus?: boolean; opener?
 
 	const openForm = () => {
 		setError(null);
+		setTrackError(null);
 		setCreating(true);
 	};
 	// The sidebar's own New session button opens this block's form, and only this one.
@@ -362,6 +474,7 @@ export function SessionsPanel({ plus = true, opener }: { plus?: boolean; opener?
 		const openNew = () => {
 			if (marker.current?.closest("[inert]")) return;
 			setError(null);
+			setTrackError(null);
 			setCreating(true);
 		};
 		const focusSearch = () => document.querySelector<HTMLInputElement>('input[type="search"][placeholder="Search sessions"]')?.focus();
@@ -393,9 +506,23 @@ export function SessionsPanel({ plus = true, opener }: { plus?: boolean; opener?
 			<span ref={marker} hidden />
 			<StartFromGraphDialog open={fromGraph} onClose={() => setFromGraph(false)} />
 			<Dialog open={creating} onClose={() => setCreating(false)} title="New session">
-				<div className="mt-4">
-					<NewSession bare onStart={start} busy={starting} error={error} />
-				</div>
+				{scope.kind === "track" ? (
+					<div className="mt-4 space-y-5">
+						<TrackNext trackId={scope.id} trackTitle={trackTitle} open={creating} onFailure={setTrackError} />
+						{trackError ? <StartError message={trackError.message} notice={trackError.notice} /> : null}
+						<div className="space-y-3 border-t border-border pt-4">
+							<div>
+								<h3 className="text-lg font-medium">Or study something else</h3>
+								<p className="text-sm text-muted-foreground">A free session goes under Free study, not in this track.</p>
+							</div>
+							<NewSession bare focus={false} onStart={start} busy={starting} error={error} />
+						</div>
+					</div>
+				) : (
+					<div className="mt-4">
+						<NewSession bare onStart={start} busy={starting} error={error} />
+					</div>
+				)}
 			</Dialog>
 		</>
 	);
@@ -424,7 +551,8 @@ export function SessionsPanel({ plus = true, opener }: { plus?: boolean; opener?
 	return (
 		<>
 			<SessionsList
-				sessions={list.data}
+				sessions={inScope(list.data, scope)}
+				emptyLine={scopeEmptyLine(scope)}
 				filter={filter}
 				onFilter={setFilter}
 				query={query}
