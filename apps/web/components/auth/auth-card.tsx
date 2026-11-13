@@ -1,19 +1,25 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Glass } from "@/components/ui";
 import { Wordmark } from "@/components/shell/logo";
 
 export function AuthCard({ title, intro, children, footer }: { title: string; intro?: string; children: ReactNode; footer?: ReactNode }) {
 	return (
-		<div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-4 py-10">
-			<Link href="/" className="mb-8 self-center" aria-label="Renfy home">
-				<Wordmark />
-			</Link>
-			<div className="rounded-3xl border border-border bg-card p-6 sm:p-8">
-				<h1 className="text-[28px] leading-tight">{title}</h1>
-				{intro ? <p className="mt-2 text-base text-muted-foreground">{intro}</p> : null}
-				<div className="mt-6">{children}</div>
+		<div className="mx-auto grid min-h-dvh w-full max-w-5xl content-center gap-4 px-4 py-10 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:items-stretch md:gap-6">
+			<Glass field="band" className="rounded-[22px] px-6 py-7 md:flex md:flex-col md:justify-between md:p-9">
+				<Link href="/" aria-label="Renfy home" className="inline-flex" style={{ color: "var(--rf-on-glass)" }}>
+					<Wordmark color="var(--rf-on-glass)" />
+				</Link>
+				<p className="mt-6 max-w-[16rem] font-display text-[22px] font-medium leading-snug md:mt-24">Three sets a day. What you learn stays.</p>
+			</Glass>
+			<div className="flex flex-col justify-center">
+				<div className="rounded-2xl border border-border bg-card p-6 sm:p-8">
+					<h1 className="text-[28px] leading-tight">{title}</h1>
+					{intro ? <p className="mt-2 text-base text-muted-foreground">{intro}</p> : null}
+					<div className="mt-6">{children}</div>
+				</div>
+				{footer ? <p className="mt-5 text-center text-base text-muted-foreground">{footer}</p> : null}
 			</div>
-			{footer ? <p className="mt-5 text-center text-base text-muted-foreground">{footer}</p> : null}
 		</div>
 	);
 }

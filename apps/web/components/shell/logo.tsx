@@ -10,10 +10,10 @@ export function Logo({ size = 28, className, color = "var(--rf-brand)" }: { size
 	);
 }
 
-export function Wordmark({ className }: { className?: string }) {
+export function Wordmark({ className, color }: { className?: string; color?: string }) {
 	return (
 		<span className={cn("inline-flex items-center gap-2", className)}>
-			<Logo />
+			<Logo color={color} />
 			<span className="font-display text-[22px] font-semibold tracking-[-0.02em]">Renfy</span>
 		</span>
 	);

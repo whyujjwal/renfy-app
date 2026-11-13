@@ -8,13 +8,13 @@ import { useEffect } from "react";
  */
 const CSS = `
 :root { color-scheme: light dark; }
-body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 24px; font: 17px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: #fbfbf9; color: #17181c; }
+body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 24px; font: 17px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: #fcffff; color: #062c40; }
 main { max-width: 26rem; text-align: center; }
 h1 { margin: 0 0 12px; font-size: 30px; line-height: 1.15; }
-p { margin: 0 0 24px; color: #5c6070; }
-button { font: inherit; font-weight: 600; min-height: 44px; padding: 0 20px; border: 0; border-radius: 12px; background: #2f5bff; color: #fff; cursor: pointer; }
-button:focus-visible { outline: 3px solid #2f5bff; outline-offset: 3px; }
-@media (prefers-color-scheme: dark) { body { background: #131419; color: #f2f3f5; } p { color: #a3a7b5; } }
+p { margin: 0 0 24px; color: #547080; }
+button { font: inherit; font-weight: 600; min-height: 44px; padding: 0 20px; border: 0; border-radius: 12px; background: #0477a2; color: #ffffff; cursor: pointer; }
+button:focus-visible { outline: 3px solid #0477a2; outline-offset: 3px; }
+@media (prefers-color-scheme: dark) { body { background: #062433; color: #eaf6fb; } p { color: #8fb3c4; } button { background: #2aaee0; color: #041722; } button:focus-visible { outline-color: #2aaee0; } }
 `;
 
 export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
