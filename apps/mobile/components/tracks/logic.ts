@@ -93,6 +93,15 @@ export function minutesLine(minutes: number): string {
 	return `about ${h} ${h === 1 ? "hour" : "hours"}`;
 }
 
+/** A section's time in a row: "about 35 min", or "1 hour 56 min, over several sittings" once it is more than a sitting. */
+export function sectionTimeLine(minutes: number): string {
+	if (minutes < 1) return "";
+	if (minutes < 60) return `about ${minutes} min`;
+	const h = Math.floor(minutes / 60);
+	const m = minutes % 60;
+	return `${h} ${h === 1 ? "hour" : "hours"}${m === 0 ? "" : ` ${m} min`}, over several sittings`;
+}
+
 /** Library entries as a line: "12 sections, about 6 hours". */
 export function libraryLine(e: { sections: number; hours: number; unit: "section" | "problem" }): string {
 	return `${e.sections} ${unitWord(e.unit, e.sections)}, about ${e.hours} ${e.hours === 1 ? "hour" : "hours"}`;

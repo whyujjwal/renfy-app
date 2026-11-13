@@ -1,5 +1,6 @@
 /** The words on Today and the welcome. Pure: no React Native, so Node can test it. */
 import type { StreakSummary } from "@renfy/core/study";
+import { longSectionLine } from "@renfy/core/workout";
 import type { SetKey, SetState } from "@renfy/core/today-sets";
 import { trackColor, type EquipmentName } from "@renfy/tokens";
 
@@ -83,3 +84,9 @@ export function timeAgo(iso: string, now: Date = new Date()): string {
 
 /** The reasons a start can fail, in plain words. */
 export const START_FAILURE = "That did not start. Check your connection and try again.";
+
+/** The Learn set's time: "About 29 minutes." or, for a long section, "About 29 minutes today. A long section: about 2 hours in all, over about 4 sittings." */
+export function learnTimeLine(main: { minutes: number; sittings: number; sectionMinutes: number }): string {
+	const long = longSectionLine({ count: main.sittings, minutes: main.minutes }, main.sectionMinutes);
+	return `About ${main.minutes} ${main.minutes === 1 ? "minute" : "minutes"}${long ? " today" : ""}.${long ? ` ${long}` : ""}`;
+}

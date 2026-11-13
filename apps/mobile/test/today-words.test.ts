@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { greetingFor, greetingLine, setNumber, shelfSize, timeAgo, trackPicture, weekLine, welcomeTitle, workoutLine } from "../components/today/words.ts";
+import { greetingFor, greetingLine, setNumber, shelfSize, timeAgo, trackPicture, weekLine, welcomeTitle, workoutLine, learnTimeLine } from "../components/today/words.ts";
 
 test("greeting follows the hour and drops without a name", () => {
 	assert.equal(greetingFor(8), "Good morning");
@@ -43,4 +43,10 @@ test("time ago", () => {
 	assert.equal(timeAgo("2026-11-12T09:00:00Z", now), "3 hours ago");
 	assert.equal(timeAgo("2026-11-11T09:00:00Z", now), "yesterday");
 	assert.equal(timeAgo("nonsense", now), "");
+});
+
+test("the Learn set's time says when a section is spread over several sittings", () => {
+	assert.equal(learnTimeLine({ minutes: 20, sittings: 1, sectionMinutes: 20 }), "About 20 minutes.");
+	assert.equal(learnTimeLine({ minutes: 1, sittings: 1, sectionMinutes: 1 }), "About 1 minute.");
+	assert.equal(learnTimeLine({ minutes: 29, sittings: 4, sectionMinutes: 116 }), "About 29 minutes today. A long section: about 2 hours in all, over about 4 sittings.");
 });

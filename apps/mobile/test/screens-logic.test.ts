@@ -224,3 +224,11 @@ test("settings logic in free mode has no plans, prices or trial", () => {
 	assert.deepEqual(settings.meterWords({ ...free, plan: "steady" }), { title: "Tutoring this month", sentence: "42% used. Comes back 12 December." });
 	assert.equal(settings.meterWords({ ...free, percentUsed: null }), null);
 });
+
+test("a section's time in a row reads in hours and says a long one takes several sittings", () => {
+	assert.equal(tracks.sectionTimeLine(35), "about 35 min");
+	assert.equal(tracks.sectionTimeLine(60), "1 hour, over several sittings");
+	assert.equal(tracks.sectionTimeLine(116), "1 hour 56 min, over several sittings");
+	assert.equal(tracks.sectionTimeLine(120), "2 hours, over several sittings");
+	assert.equal(tracks.sectionTimeLine(0), "");
+});

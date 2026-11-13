@@ -6,7 +6,7 @@ import type { SetKey, TodaySet } from "@renfy/core/today-sets";
 import type { ResOf } from "@renfy/core/contract";
 import { Button, Equipment, Text } from "@/components/ui";
 import { useTheme } from "@/lib/theme";
-import { setNumber, setStateLabel } from "./words";
+import { learnTimeLine, setNumber, setStateLabel } from "./words";
 import { TakeawayField } from "./Sheets";
 
 export type TodayData = ResOf<"today">;
@@ -166,7 +166,7 @@ export function MainPanel({
 	const isBusy = busy(main.section);
 	const details = [
 		main.courseTitle + ".",
-		`About ${minutesText(main.minutes)}.`,
+		learnTimeLine(main),
 		main.finishedToday ? `You finished "${main.finishedToday}" today, so this one is a bonus.` : open ? (problem ? "You have a session open on it." : "You have a lesson open on it.") : "",
 	]
 		.filter(Boolean)

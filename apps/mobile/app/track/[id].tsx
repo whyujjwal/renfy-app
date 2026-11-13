@@ -10,7 +10,7 @@ import type { CourseSectionView, CourseView } from "@renfy/core/course";
 import { BudgetNotice, Button, Card, EmptyState, Input, ProgressBar, Screen, Sheet, Stage, Text } from "@/components/ui";
 import { QueryGate } from "@/components/tracks/QueryGate";
 import { ChipRow, ConfirmSheet } from "@/components/settings/parts";
-import { chapterLine, defaultOpenChapter, minutesLine, progressLine, resumeChatId, sectionActions, trackLook } from "@/components/tracks/logic";
+import { chapterLine, defaultOpenChapter, minutesLine, progressLine, resumeChatId, sectionActions, sectionTimeLine, trackLook } from "@/components/tracks/logic";
 import { useTheme } from "@/lib/theme";
 
 const REFRESH: ("tracks" | "track" | "today" | "notebook" | "progress" | "week" | "recall")[] = ["tracks", "track", "today", "notebook", "progress", "week", "recall"];
@@ -221,7 +221,7 @@ function TrackBody({ track }: { track: CourseView }) {
 																{s.title}
 															</Text>
 															<Text variant="small" tone="muted">
-																{minutesLine(s.minutes)}
+																{sectionTimeLine(s.minutes)}
 															</Text>
 														</View>
 													</Pressable>
