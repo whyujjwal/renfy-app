@@ -24,7 +24,7 @@ export function PlanList({ plan }: { plan: PlanItem }) {
 								aria-hidden="true"
 								className={cn(
 									"flex size-6 shrink-0 items-center justify-center rounded-full border text-sm",
-									now ? "border-primary bg-primary text-white" : done ? "border-success text-success" : "border-input text-muted-foreground",
+									now ? "border-primary bg-primary text-primary-foreground" : done ? "border-success text-success" : "border-input text-muted-foreground",
 								)}
 							>
 								{done ? <Check className="size-3.5" /> : i + 1}

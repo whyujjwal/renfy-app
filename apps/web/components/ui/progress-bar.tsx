@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 export function ProgressBar({
 	value,
 	size = "sm",
-	color = "var(--rf-primary)",
+	color = "var(--rf-brand)",
 	label,
 	className,
 }: {
@@ -23,7 +23,7 @@ export function ProgressBar({
 			aria-valuemax={100}
 			aria-valuenow={pct}
 			aria-label={label}
-			className={cn("w-full overflow-hidden rounded-full bg-secondary", size === "sm" ? "h-1.5" : "h-2", className)}
+			className={cn("w-full overflow-hidden rounded-full bg-border", size === "sm" ? "h-1.5" : "h-2", className)}
 		>
 			<div className="h-full rounded-full transition-[width] duration-300" style={{ width: `${pct}%`, background: color }} />
 		</div>

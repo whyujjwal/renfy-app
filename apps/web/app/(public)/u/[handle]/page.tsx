@@ -53,7 +53,7 @@ export default async function Page({ params }: { params: Promise<{ handle: strin
 	return (
 		<PublicShell>
 			<section className="flex items-start gap-4 rounded-2xl border border-border bg-card p-5">
-				<span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary font-display text-2xl font-bold text-white">
+				<span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary font-display text-2xl font-bold text-primary-foreground">
 					{Array.from(name)[0]?.toUpperCase() ?? "R"}
 				</span>
 				<div className="min-w-0">

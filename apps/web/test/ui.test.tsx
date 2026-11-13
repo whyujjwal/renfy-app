@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { Button, BudgetNotice, Dialog, PageLoading, ProgressBar, TutoringMeter } from "@/components/ui";
+import { Button, BudgetNotice, Chip, Dialog, PageLoading, ProgressBar, TutoringMeter } from "@/components/ui";
 import { budgetNotice } from "@renfy/core/budget";
 
 afterEach(cleanup);
@@ -13,11 +13,13 @@ describe("Button", () => {
 		expect(onClick).toHaveBeenCalledTimes(1);
 	});
 
-	it("is a plain button by default and keeps the lip on the default variant", () => {
+	it("is a plain flat button on the primary colour", () => {
 		render(<Button>Save</Button>);
 		const b = screen.getByRole("button", { name: "Save" });
 		expect(b.getAttribute("type")).toBe("button");
-		expect(b.className).toContain("var(--rf-primary-edge)");
+		expect(b.className).toContain("text-primary-foreground");
+		expect(b.className).not.toContain("shadow-[");
+		expect(b.className).not.toContain("translate-y");
 	});
 
 	it("does not fire when disabled", () => {
@@ -75,6 +77,18 @@ describe("ProgressBar", () => {
 	it("clamps to 0 to 100", () => {
 		render(<ProgressBar value={140} />);
 		expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("100");
+	});
+	it("fills progress with the brand blue by default", () => {
+		render(<ProgressBar value={50} />);
+		const fill = screen.getByRole("progressbar").firstElementChild as HTMLElement;
+		expect(fill.style.background).toBe("var(--rf-brand)");
+	});
+});
+
+describe("Chip", () => {
+	it("marks what is due now with the now chip", () => {
+		render(<Chip tone="now">Now</Chip>);
+		expect(screen.getByText("Now").className).toContain("bg-now-soft");
 	});
 });
 

@@ -72,7 +72,7 @@ export function Dialog({
 				aria-labelledby={titleId}
 				aria-describedby={description ? descId : undefined}
 				tabIndex={-1}
-				className={cn("max-h-[90dvh] w-full overflow-y-auto rounded-t-3xl border border-border bg-card p-6 outline-none sm:max-w-md sm:rounded-3xl", className)}
+				className={cn("max-h-[90dvh] w-full overflow-y-auto rounded-t-2xl border border-border bg-card p-6 outline-none sm:max-w-md sm:rounded-2xl", className)}
 			>
 				<h2 id={titleId} className="text-xl">
 					{title}

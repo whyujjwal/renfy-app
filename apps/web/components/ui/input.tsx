@@ -2,7 +2,7 @@ import { useId, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttri
 import { cn } from "@/lib/cn";
 
 const fieldClass =
-	"w-full rounded-xl border border-input bg-card px-3.5 text-base text-foreground placeholder:text-muted-foreground/70 transition-colors focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:opacity-60 aria-[invalid=true]:border-destructive";
+	"w-full rounded-[9px] border border-input bg-card px-3.5 text-base text-foreground placeholder:text-muted-foreground/70 transition-colors focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:opacity-60 aria-[invalid=true]:border-destructive";
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
 	// 16px text on phones stops iOS from zooming into the field.

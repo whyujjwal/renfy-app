@@ -45,7 +45,7 @@ export function bodyOf(d: LogDraft, editing = false): LogBody {
 }
 
 const chip = (on: boolean) =>
-	cn("min-h-10 rounded-full border px-4 text-base font-medium transition-colors md:min-h-9", on ? "border-primary bg-primary text-white" : "border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground");
+	cn("min-h-10 rounded-full border px-4 text-base font-medium transition-colors md:min-h-9", on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground");
 
 /** The form, as pure markup (the render-test seam). */
 export function LogFormBody({

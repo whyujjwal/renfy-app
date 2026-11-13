@@ -14,7 +14,7 @@ export function Button({
 	...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: "sm" | "md" }) {
 	const styles: Record<Variant, string> = {
-		default: "bg-primary text-white shadow-[0_2px_0_var(--rf-primary-edge)] active:translate-y-[2px] active:shadow-none hover:brightness-105",
+		default: "bg-primary text-primary-foreground hover:bg-primary-edge",
 		secondary: "bg-secondary text-foreground hover:bg-accent",
 		ghost: "text-muted-foreground hover:bg-secondary hover:text-foreground",
 		destructive: "bg-destructive text-white hover:brightness-105",

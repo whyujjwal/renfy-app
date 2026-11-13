@@ -6,25 +6,22 @@ export type ButtonVariant = "default" | "secondary" | "ghost" | "destructive" | 
 export type ButtonSize = "sm" | "md" | "lg" | "xl";
 
 const base =
-	"inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap font-medium transition-[background-color,box-shadow,transform,color] duration-100 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0";
+	"inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap font-medium transition-[background-color,color,filter] duration-100 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0";
 
 const variants: Record<ButtonVariant, string> = {
-	// The 2px lip under the button flattens when it is pressed.
-	default:
-		"bg-primary text-white shadow-[0_2px_0_var(--rf-primary-edge)] hover:brightness-105 active:translate-y-[2px] active:shadow-none",
+	default: "bg-primary text-primary-foreground hover:bg-primary-edge",
 	secondary: "border border-input bg-card text-foreground hover:bg-accent active:bg-accent",
 	ghost: "text-foreground hover:bg-accent active:bg-accent",
-	destructive:
-		"bg-destructive text-white shadow-[0_2px_0_color-mix(in_srgb,var(--rf-destructive)_70%,black)] hover:brightness-105 active:translate-y-[2px] active:shadow-none",
+	destructive: "bg-destructive text-white hover:brightness-95",
 	link: "h-auto rounded-none p-0 text-primary underline-offset-4 hover:underline",
 };
 
 // Phones get 40px or more on every size.
 const sizes: Record<ButtonSize, string> = {
-	sm: "h-8 rounded-lg px-3 text-sm max-md:h-10",
-	md: "h-9 rounded-xl px-4 text-base max-md:h-10",
-	lg: "h-10 rounded-xl px-5 text-base max-md:h-11",
-	xl: "h-12 rounded-2xl px-6 text-lg",
+	sm: "h-8 rounded-[9px] px-3 text-sm max-md:h-10",
+	md: "h-9 rounded-[10px] px-4 text-base max-md:h-10",
+	lg: "h-10 rounded-[10px] px-5 text-base max-md:h-11",
+	xl: "h-12 rounded-xl px-6 text-lg",
 };
 
 export function buttonClass(variant: ButtonVariant = "default", size: ButtonSize = "md", className?: string): string {

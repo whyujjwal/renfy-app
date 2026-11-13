@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
-const rowClass = "flex min-h-12 w-full items-center gap-3 rounded-2xl px-2 py-1.5 text-left transition-colors";
+const rowClass = "flex min-h-12 w-full items-center gap-3 rounded-[10px] px-2 py-1.5 text-left transition-colors";
 
 /** A line in a list: a picture or icon tile, a title and sentence, something on the right. */
 export function Row({
@@ -24,7 +24,7 @@ export function Row({
 }) {
 	const inner = (
 		<>
-			{icon ? <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-secondary">{icon}</span> : null}
+			{icon ? <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-[9px] bg-brand-soft">{icon}</span> : null}
 			<span className="min-w-0 flex-1">
 				<span className="block truncate text-base font-medium text-foreground">{title}</span>
 				{sub ? <span className="block truncate text-sm text-muted-foreground">{sub}</span> : null}

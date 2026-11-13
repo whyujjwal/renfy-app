@@ -65,7 +65,7 @@ function NotOnPlan() {
 			title="Use your own AI"
 			equipment={<Equipment kind="cube" size={72} />}
 			action={
-				<Link href="/settings/billing" className="inline-flex h-10 items-center rounded-xl bg-primary px-5 text-base font-medium text-white">
+				<Link href="/settings/billing" className="inline-flex h-10 items-center rounded-xl bg-primary px-5 text-base font-medium text-primary-foreground">
 					See the plans
 				</Link>
 			}

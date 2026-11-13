@@ -227,7 +227,7 @@ export function WelcomePanel(p: WelcomePanelProps) {
 													aria-checked={active}
 													data-testid={`welcome-minutes-${m}`}
 													onClick={() => p.onMinutes(m)}
-													className={cn("h-12 whitespace-nowrap rounded-full border px-3 text-base font-medium", active ? "border-primary bg-primary text-white" : "border-border bg-card text-foreground hover:bg-accent")}
+													className={cn("h-12 whitespace-nowrap rounded-full border px-3 text-base font-medium", active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:bg-accent")}
 												>
 													{m} minutes
 												</button>
