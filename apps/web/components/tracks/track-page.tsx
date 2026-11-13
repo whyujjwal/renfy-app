@@ -15,14 +15,13 @@ import { endpointKey, useEndpoint, useMutate } from "@renfy/client/react";
 import type { BudgetNotice as Notice } from "@renfy/core/budget";
 import { TAKEAWAY_MAX, sectionLabel, type CourseChapterView, type CourseSectionView, type CourseView } from "@renfy/core/course";
 import { localDay } from "@renfy/core/study";
-import type { TrackColorName } from "@renfy/tokens";
 import { PageTitle } from "@/components/shell/top-bar";
-import { BudgetNotice, Button, Chip, Dialog, EmptyState, Equipment, Input, LinkButton, PageLoading, ProgressBar } from "@/components/ui";
+import { BudgetNotice, Button, Chip, Dialog, EmptyState, Input, LinkButton, PageLoading, ProgressBar, Stage, TrackCover } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { SharePanel } from "./share-panel";
-import { hostOf, isPracticeTrack, messageOf, noticeOf, reviewLine, safeUrl, sectionContext, sectionName, sectionSource, minutesText, timeLeft, trackArt, trackFill, trackInk } from "./track-utils";
+import { hostOf, isPracticeTrack, messageOf, noticeOf, reviewLine, safeUrl, sectionContext, sectionName, sectionSource, minutesText, timeLeft } from "./track-utils";
 
-const sectionTitle = "font-display text-xl font-bold leading-tight";
+const sectionTitle = "font-display text-xl font-medium leading-tight tracking-[-0.015em]";
 const DIFFICULTY = { easy: "Easy", medium: "Medium", hard: "Hard" } as const;
 
 const KIND_LABEL: Record<string, string> = {
@@ -38,7 +37,7 @@ const KIND_LABEL: Record<string, string> = {
 const KIND_ICON: Record<string, LucideIcon> = { book: BookOpen, course: GraduationCap, video: Play, article: FileText, docs: FileText, paper: FileText, exercises: Dumbbell };
 
 /** The ticked circle for one section. */
-function DoneBox({ section, color, busy, onToggle }: { section: CourseSectionView; color: TrackColorName; busy: boolean; onToggle: () => void }) {
+function DoneBox({ section, busy, onToggle }: { section: CourseSectionView; busy: boolean; onToggle: () => void }) {
 	const problem = section.kind === "problem";
 	const state = problem ? (section.done ? "solved" : "not solved yet") : section.done ? "done" : "not done yet";
 	return (
@@ -56,7 +55,7 @@ function DoneBox({ section, color, busy, onToggle }: { section: CourseSectionVie
 					"flex size-[22px] items-center justify-center rounded-full border-2 transition-colors",
 					section.done ? "text-white" : "border-input bg-card group-hover/tick:border-foreground",
 				)}
-				style={section.done ? { background: trackFill(color), borderColor: trackFill(color) } : undefined}
+				style={section.done ? { background: "var(--rf-brand)", borderColor: "var(--rf-brand)" } : undefined}
 			>
 				{section.done ? <Check className="size-3.5" strokeWidth={3.5} /> : null}
 			</span>
@@ -95,11 +94,22 @@ export function TakeawayField({ initial, busy, onSave, onCancel }: { initial: st
 /** Finished sections that are due for a review, most overdue first. */
 export function ReviewList({ sections, today, busyId, onReview }: { sections: readonly CourseSectionView[]; today: string; busyId: string | null; onReview: (s: CourseSectionView) => void }) {
 	return (
-		<ul className="space-y-2">
-			{sections.map((s) => (
-				<li key={s.id} className="flex items-center gap-3 rounded-2xl border border-border bg-card py-2 pl-4 pr-2">
+		<ul className="divide-y divide-border overflow-hidden rounded-[14px] border border-border bg-card">
+			{sections.map((s, i) => (
+				<li key={s.id} className="flex items-center gap-3 py-2 pl-4 pr-2">
 					<span className="min-w-0 flex-1">
-						<span className="line-clamp-2 text-base font-medium leading-snug">Review {sectionLabel(s)}</span>
+						<span className="flex items-center gap-2">
+							<span className="line-clamp-2 text-base font-medium leading-snug">Review {sectionLabel(s)}</span>
+							{i === 0 ? (
+								<Chip tone="now" className="shrink-0 px-2 py-0 text-[11.5px]">
+									Now
+								</Chip>
+							) : (
+								<Chip tone="brand" className="shrink-0 px-2 py-0 text-[11.5px]">
+									Due
+								</Chip>
+							)}
+						</span>
 						<span className="mt-0.5 block text-sm text-muted-foreground" suppressHydrationWarning>
 							{reviewLine(s, today)}
 						</span>
@@ -205,7 +215,6 @@ function TrackOptions({ view, busy, onEdit, onDelete }: { view: CourseView; busy
 
 interface ChapterProps {
 	chapter: CourseChapterView;
-	color: TrackColorName;
 	open: boolean;
 	nextId: string | null;
 	busyId: string | null;
@@ -219,7 +228,7 @@ interface ChapterProps {
 }
 
 /** One unit: a header that opens and closes it, and its sections in one card. */
-function Chapter({ chapter: ch, color, open: initiallyOpen, nextId, busyId, takeawayId, onToggle, onStart, onOpen, onReview, onTakeaway, onTakeawayEdit }: ChapterProps) {
+function Chapter({ chapter: ch, open: initiallyOpen, nextId, busyId, takeawayId, onToggle, onStart, onOpen, onReview, onTakeaway, onTakeawayEdit }: ChapterProps) {
 	const [open, setOpen] = useState(initiallyOpen);
 	const [seen, setSeen] = useState(initiallyOpen);
 	// A unit the learner moves into (the next section changes unit) opens by itself.
@@ -236,20 +245,20 @@ function Chapter({ chapter: ch, color, open: initiallyOpen, nextId, busyId, take
 				aria-expanded={open}
 				aria-controls={listId}
 				onClick={() => setOpen((o) => !o)}
-				className="flex min-h-12 w-full items-center gap-3 rounded-2xl px-2 py-2 text-left transition-colors hover:bg-accent"
+				className="flex min-h-12 w-full items-center gap-3 rounded-[10px] px-2 py-2 text-left transition-colors hover:bg-accent"
 			>
-				<span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-sm font-bold tabular-nums">{numbered ? ch.chapter : "-"}</span>
-				<span className="font-display min-w-0 flex-1 text-lg font-bold leading-tight">{ch.title}</span>
+				<span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary font-mono text-xs tabular-nums">{numbered ? ch.chapter : "-"}</span>
+				<span className="font-display min-w-0 flex-1 text-lg font-medium leading-tight tracking-[-0.015em]">{ch.title}</span>
 				<span className="hidden w-24 shrink-0 sm:block">
-					<ProgressBar value={ch.total === 0 ? 0 : (ch.done / ch.total) * 100} color={trackFill(color)} label={`${ch.title}: ${ch.done} of ${ch.total}`} />
+					<ProgressBar value={ch.total === 0 ? 0 : (ch.done / ch.total) * 100} label={`${ch.title}: ${ch.done} of ${ch.total}`} />
 				</span>
-				<span className="shrink-0 text-right text-sm tabular-nums text-muted-foreground">
+				<span className="shrink-0 text-right font-mono text-xs tabular-nums text-muted-foreground">
 					{ch.done} of {ch.total}
 				</span>
 				<ChevronRight className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-90")} aria-hidden="true" />
 			</button>
 			{open ? (
-				<ul id={listId} className="mx-1 mb-3 mt-1.5 space-y-0.5 rounded-2xl border border-border bg-card p-1.5">
+				<ul id={listId} className="mb-3 mt-1.5 divide-y divide-border overflow-hidden rounded-[14px] border border-border bg-card">
 					{ch.sections.map((s) => {
 						const isNext = s.id === nextId;
 						const problem = s.kind === "problem";
@@ -258,16 +267,16 @@ function Chapter({ chapter: ch, color, open: initiallyOpen, nextId, busyId, take
 						const href = safeUrl(s.url);
 						const host = href ? hostOf(href) : "";
 						return (
-							<li key={s.id} className={cn("rounded-xl px-1 py-1", isNext && "bg-accent")}>
+							<li key={s.id} className={cn("px-1 py-1", isNext && "bg-accent")}>
 								<div className="flex items-center gap-1">
-									<DoneBox section={s} color={color} busy={busy} onToggle={() => onToggle(s)} />
+									<DoneBox section={s} busy={busy} onToggle={() => onToggle(s)} />
 									<span className="min-w-0 flex-1 py-1">
 										<span className={cn("block text-base leading-snug", s.done ? "text-muted-foreground" : isNext ? "font-semibold" : "font-medium")}>
-											{numbered ? <span className="mr-1.5 font-normal tabular-nums text-muted-foreground">{s.id}</span> : null}
+											{numbered ? <span className="mr-2 font-mono text-xs font-normal tabular-nums text-muted-foreground">{s.id}</span> : null}
 											{s.isIntro ? "Introduction" : s.title}
 										</span>
 										<span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-											<span className={cn("tabular-nums", due && "font-medium")} style={due ? { color: trackInk(color) } : undefined}>
+											<span className={cn("font-mono text-xs tabular-nums", due && "font-sans text-sm font-medium text-primary")}>
 												{due ? "Review due" : minutesText(s.minutes)}
 											</span>
 											{problem && s.difficulty ? <Chip className="px-2 py-0">{DIFFICULTY[s.difficulty]}</Chip> : null}
@@ -310,8 +319,7 @@ function Chapter({ chapter: ch, color, open: initiallyOpen, nextId, busyId, take
 										<button
 											type="button"
 											aria-label={`Edit the takeaway for ${sectionLabel(s)}`}
-											className="min-h-10 shrink-0 rounded px-2 text-sm font-medium underline-offset-2 hover:underline"
-											style={{ color: trackInk(color) }}
+											className="min-h-10 shrink-0 rounded px-2 text-sm font-medium text-primary underline-offset-2 hover:underline"
 											onClick={() => onTakeawayEdit(s)}
 										>
 											Edit
@@ -358,7 +366,6 @@ export function TrackBody({ view, today, busyId, error, notice, takeawayId, take
 	}
 	const practice = isPracticeTrack(view);
 	const isBook = view.origin === "book";
-	const art = trackArt(view.id, practice ? "problem" : "section");
 	const next = view.next;
 	const nextIsProblem = next?.kind === "problem";
 	const progressLine = practice ? `${view.done} of ${view.total} problems solved` : `${view.done} of ${view.total} sections done`;
@@ -371,87 +378,85 @@ export function TrackBody({ view, today, busyId, error, notice, takeawayId, take
 	const nextHref = safeUrl(next?.url);
 	return (
 		<div className="space-y-9">
-			<section className="rf-stage px-5 py-7 sm:px-9 sm:py-10" aria-label="Where you are">
-				<div className="relative z-10 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-					<div className="min-w-0 max-w-2xl">
-						{view.archived ? (
-							<p className="mb-2">
-								<Chip>Archived</Chip>
-							</p>
-						) : null}
-						<h1 className="text-balance text-[34px] leading-[1.05] sm:text-[46px]">{view.title}</h1>
-						<p className="mt-3 text-lg text-muted-foreground">
-							{progressLine}. {toGo}.
+			<Stage title={view.title}>
+				{progressLine}. {toGo}.
+			</Stage>
+
+			<section aria-label="Where you are" className="grid gap-6 sm:grid-cols-[288px_minmax(0,1fr)] sm:items-start">
+				<div className="h-[150px] overflow-hidden rounded-[14px] border border-border sm:h-[200px]" aria-hidden="true">
+					<TrackCover id={view.id} variant="shelf" />
+				</div>
+				<div className="min-w-0 max-w-2xl">
+					{view.archived ? (
+						<p className="mb-2">
+							<Chip>Archived</Chip>
 						</p>
-						<div className="mt-7">
-							{asked ? (
-								<>
-									<p className="flex items-center gap-1.5 text-base font-medium text-success">
-										<Check className="size-4" strokeWidth={3} aria-hidden="true" />
-										{asked.kind === "problem" ? "Marked as solved" : "Marked as done"}
-									</p>
-									<h2 className="mt-1 text-2xl leading-tight">{sectionName(asked)}</h2>
-									<div className="mt-2 max-w-xl">
-										<TakeawayField key={asked.id} initial={asked.takeaway ?? ""} busy={busyId === asked.id} onSave={(text) => onTakeaway(asked, text)} onCancel={() => onTakeawayEdit(null)} />
-									</div>
-								</>
-							) : next ? (
-								<>
-									<p className="text-base font-medium text-muted-foreground">{nextHeading}</p>
-									<h2 className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-2xl leading-tight">
-										{sectionName(next)}
-										{nextIsProblem && next.difficulty ? <Chip className="bg-card font-sans">{DIFFICULTY[next.difficulty]}</Chip> : null}
-									</h2>
-									<p className="mt-2 max-w-xl text-base text-muted-foreground">
-										{sectionContext(next, isBook)}
-										{next.sessions.length > 0 ? (nextIsProblem ? " You have a session open on it." : " You have a lesson open on it.") : ""}
-									</p>
-									{!isBook && sectionSource(view, next) ? <p className="mt-1 max-w-xl text-base text-muted-foreground">From {sectionSource(view, next)}.</p> : null}
-									{next.objectives && next.objectives.length > 0 ? (
-										<ul className="mt-3 max-w-xl list-disc space-y-1 pl-5 text-base">
-											{next.objectives.map((o) => (
-												<li key={o}>{o}</li>
-											))}
-										</ul>
-									) : null}
-									<div className="mt-5 flex flex-wrap items-center gap-x-2 gap-y-2">
-										{next.sessions.length > 0 ? (
-											<Button size="xl" onClick={() => onOpen(next)}>
-												{nextIsProblem ? "Continue" : "Continue lesson"}
-												<ArrowRight />
-											</Button>
-										) : (
-											<Button size="xl" disabled={busyId === next.id} onClick={() => onStart(next)}>
-												{busyId === next.id ? "Starting" : nextIsProblem ? "Solve with the tutor" : "Start lesson"}
-												{busyId === next.id ? null : <ArrowRight />}
-											</Button>
-										)}
-										{next.sessions.length > 0 ? (
-											<Button size="xl" variant="ghost" disabled={busyId === next.id} onClick={() => onStart(next)}>
-												{nextIsProblem ? "Start a new session" : "Start a new lesson"}
-											</Button>
-										) : null}
-										{nextIsProblem && nextHref ? (
-											<a href={nextHref} target="_blank" rel="noreferrer noopener" className="inline-flex h-12 items-center gap-2 rounded-2xl px-4 text-lg font-medium hover:bg-accent">
-												Open problem
-												<ExternalLink className="size-3.5" aria-hidden="true" />
-											</a>
-										) : null}
-										<Button size="xl" variant="ghost" disabled={busyId === next.id} onClick={() => onToggle(next, "stage")}>
-											{nextIsProblem ? "Mark as solved" : "Mark as done"}
-										</Button>
-									</div>
-								</>
-							) : view.total === 0 ? (
-								<h2 className="text-2xl leading-tight">This track has nothing in it yet.</h2>
-							) : (
-								<h2 className="text-2xl leading-tight">{practice ? "You have solved every problem." : "You have finished the track."}</h2>
-							)}
-							{notice ? <BudgetNotice notice={notice} className="mt-4 max-w-xl" /> : error ? <p role="alert" className="mt-4 text-base text-destructive">{error}</p> : null}
-						</div>
-					</div>
-					<div className="flex shrink-0 justify-end max-sm:order-first" aria-hidden="true">
-						<Equipment kind={art.kind} size={128} float className="max-sm:size-20!" />
+					) : null}
+					<div>
+					{asked ? (
+						<>
+							<p className="flex items-center gap-1.5 text-base font-medium text-success">
+								<Check className="size-4" strokeWidth={3} aria-hidden="true" />
+								{asked.kind === "problem" ? "Marked as solved" : "Marked as done"}
+							</p>
+							<h2 className="mt-1 text-2xl font-medium leading-tight">{sectionName(asked)}</h2>
+							<div className="mt-2 max-w-xl">
+								<TakeawayField key={asked.id} initial={asked.takeaway ?? ""} busy={busyId === asked.id} onSave={(text) => onTakeaway(asked, text)} onCancel={() => onTakeawayEdit(null)} />
+							</div>
+						</>
+					) : next ? (
+						<>
+							<p className="text-base font-medium text-muted-foreground">{nextHeading}</p>
+							<h2 className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-2xl font-medium leading-tight">
+								{sectionName(next)}
+								{nextIsProblem && next.difficulty ? <Chip>{DIFFICULTY[next.difficulty]}</Chip> : null}
+							</h2>
+							<p className="mt-2 max-w-xl text-base text-muted-foreground">
+								{sectionContext(next, isBook)}
+								{next.sessions.length > 0 ? (nextIsProblem ? " You have a session open on it." : " You have a lesson open on it.") : ""}
+							</p>
+							{!isBook && sectionSource(view, next) ? <p className="mt-1 max-w-xl text-base text-muted-foreground">From {sectionSource(view, next)}.</p> : null}
+							{next.objectives && next.objectives.length > 0 ? (
+								<ul className="mt-3 max-w-xl list-disc space-y-1 pl-5 text-base">
+									{next.objectives.map((o) => (
+										<li key={o}>{o}</li>
+									))}
+								</ul>
+							) : null}
+							<div className="mt-5 flex flex-wrap items-center gap-x-2 gap-y-2">
+								{next.sessions.length > 0 ? (
+									<Button size="xl" onClick={() => onOpen(next)}>
+										{nextIsProblem ? "Continue" : "Continue lesson"}
+										<ArrowRight />
+									</Button>
+								) : (
+									<Button size="xl" disabled={busyId === next.id} onClick={() => onStart(next)}>
+										{busyId === next.id ? "Starting" : nextIsProblem ? "Solve with the tutor" : "Start lesson"}
+										{busyId === next.id ? null : <ArrowRight />}
+									</Button>
+								)}
+								{next.sessions.length > 0 ? (
+									<Button size="xl" variant="ghost" disabled={busyId === next.id} onClick={() => onStart(next)}>
+										{nextIsProblem ? "Start a new session" : "Start a new lesson"}
+									</Button>
+								) : null}
+								{nextIsProblem && nextHref ? (
+									<a href={nextHref} target="_blank" rel="noreferrer noopener" className="inline-flex h-12 items-center gap-2 rounded-2xl px-4 text-lg font-medium hover:bg-accent">
+										Open problem
+										<ExternalLink className="size-3.5" aria-hidden="true" />
+									</a>
+								) : null}
+								<Button size="xl" variant="ghost" disabled={busyId === next.id} onClick={() => onToggle(next, "stage")}>
+									{nextIsProblem ? "Mark as solved" : "Mark as done"}
+								</Button>
+							</div>
+						</>
+					) : view.total === 0 ? (
+						<h2 className="text-2xl leading-tight">This track has nothing in it yet.</h2>
+					) : (
+						<h2 className="text-2xl leading-tight">{practice ? "You have solved every problem." : "You have finished the track."}</h2>
+					)}
+				{notice ? <BudgetNotice notice={notice} className="mt-4 max-w-xl" /> : error ? <p role="alert" className="mt-4 text-base text-destructive">{error}</p> : null}
 					</div>
 				</div>
 			</section>
@@ -461,10 +466,7 @@ export function TrackBody({ view, today, busyId, error, notice, takeawayId, take
 					<div className="space-y-9 xl:col-start-2 xl:row-start-1">
 						{view.dueReviews.length > 0 ? (
 							<section aria-label="Due for review">
-								<div className="flex items-center gap-2">
-									<Equipment kind="cards" size={40} className="-my-2 -ml-1" />
-									<h2 className={sectionTitle}>Due for review</h2>
-								</div>
+								<h2 className={sectionTitle}>Due for review</h2>
 								<p className="mt-1.5 text-base text-muted-foreground">A short practice brings a finished section back before it fades.</p>
 								<div className="mt-3">
 									<ReviewList sections={view.dueReviews} today={today} busyId={busyId} onReview={onReview} />
@@ -488,7 +490,6 @@ export function TrackBody({ view, today, busyId, error, notice, takeawayId, take
 							<Chapter
 								key={ch.chapter}
 								chapter={ch}
-								color={art.color}
 								open={ch.chapter === next?.chapter || ch.sections.some((x) => x.id === rowTakeawayId)}
 								nextId={next?.id ?? null}
 								busyId={busyId}

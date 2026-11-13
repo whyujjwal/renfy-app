@@ -114,7 +114,7 @@ export function ImportBody({ text, name, kind, busy, error, onText, onName, onKi
 						<p className="text-base text-muted-foreground">Renfy found nothing to import. Paste one item per line.</p>
 					) : (
 						<>
-							<p className="font-display text-xl font-bold leading-tight">{summarizeList(parsed.units.length, items, done)}</p>
+							<p className="font-display text-xl font-medium leading-tight tracking-[-0.015em]">{summarizeList(parsed.units.length, items, done)}</p>
 							{parsed.skipped > 0 ? <p className="text-sm text-muted-foreground">Renfy left out {plural(parsed.skipped, "line", "lines")} it could not use.</p> : null}
 							<div className="space-y-4 pt-2">
 								{parsed.units.slice(0, SHOWN_UNITS).map((u, n) => (

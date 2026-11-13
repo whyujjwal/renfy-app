@@ -22,7 +22,7 @@ import { cn } from "@/lib/cn";
 import { HOURS, designBody, designUrl, formFromInput, formReady, messageOf, minutesText, noticeOf, phaseForDesign, safeUrl, timeLeft, type DesignForm, type DesignerPhase, EMPTY_FORM } from "./track-utils";
 
 const COLUMN = "mx-auto mt-9 max-w-2xl space-y-6";
-const sectionTitle = "font-display text-xl font-bold leading-tight";
+const sectionTitle = "font-display text-xl font-medium leading-tight tracking-[-0.015em]";
 
 function ErrorLine({ error }: { error: string | null }) {
 	return error ? (
@@ -203,7 +203,7 @@ function PlanView({ plan, minutes, weeks, hours }: { plan: CourseView; minutes: 
 				<h2 className={sectionTitle}>The plan</h2>
 				{plan.chapters.map((unit) => (
 					<Card key={unit.chapter} className="overflow-hidden p-0">
-						<h3 className="font-display border-b border-border px-5 py-3 text-lg font-bold">
+						<h3 className="font-display border-b border-border px-5 py-3 text-lg font-medium">
 							Unit {unit.chapter}: {unit.title}
 						</h3>
 						<ul className="divide-y divide-border">
