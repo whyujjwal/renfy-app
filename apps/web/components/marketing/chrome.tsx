@@ -8,7 +8,7 @@ import { safeSourceUrl } from "./config";
 function Brand({ onGlass = false }: { onGlass?: boolean }) {
 	return (
 		<Link className="brand" href="/" aria-label="Renfy home">
-			<Logo size={34} color={onGlass ? "#fff" : undefined} />
+			<Logo size={34} color={onGlass ? "currentColor" : undefined} />
 			Renfy
 		</Link>
 	);
@@ -29,7 +29,7 @@ export function SiteFrame({ config, page, children }: { config: PublicConfig; pa
 	const legal = legalFacts() !== null;
 	return (
 		<div className="mk">
-			<header className={onGlass ? "top on-glass" : "top"}>
+			<header className={onGlass ? "top on-glass" : "top"} data-on-glass={onGlass ? "" : undefined}>
 				<div className="wrap nav">
 					<Brand onGlass={onGlass} />
 					<nav className="nav-l" aria-label="Main">

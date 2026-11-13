@@ -16,9 +16,8 @@
 	--glass-pill: #fcffff;
 	--glass-ink: #062c40;
 	--glass-now: #b32478;
-	/* Card tints still named inline by the track pages and the pricing page (not redesigned yet); they go with those uses. */
-	--t-rose: var(--rf-secondary); --t-sage: var(--rf-secondary); --t-butter: var(--rf-secondary); --t-sky: var(--rf-secondary);
-	--t-lilac: var(--rf-secondary); --t-mint: var(--rf-secondary); --t-peach: var(--rf-secondary); --t-sand: var(--rf-secondary);
+	/* What sits on the landing top bar follows the glass text colour: white, or the flat glass's colour in high contrast. */
+	--mk-on-glass: #fff;
 	/* A check mark, drawn by masking a fill, so it takes the theme's primary colour. */
 	--mk-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M3.6 9.6l3.5 3.5 7.3-7.6' fill='none' stroke='%23000' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
@@ -53,7 +52,7 @@
 .mk .rf-glass :where(a,button):focus-visible{outline:3px solid var(--rf-on-glass,#fff);outline-offset:3px}
 /* Inside the glass the shared .rf-glass focus rule decides. The landing top bar lies over the
    glass without being inside it, so it says the same here: a white ring. */
-.mk .top.on-glass a:focus-visible{outline-color:#fff}
+.mk .top.on-glass a:focus-visible{outline-color:var(--mk-on-glass)}
 .mk .top{position:sticky;top:0;z-index:20;background:var(--page);border-bottom:1px solid var(--line)}
 .mk .nav{display:flex;align-items:center;gap:28px;height:64px}
 .mk .nav-l{display:flex;gap:24px;font-weight:500;font-size:15px;color:var(--muted)}
@@ -77,9 +76,9 @@
  * the copy sits lower left, where the field is deep; two frosted panels stand at the right.
  * On a phone the copy comes first, then only the Today panel.
  */
-.mk .top.on-glass{position:absolute;inset:0 0 auto;background:transparent;border-bottom:0;color:#fff}
+.mk .top.on-glass{position:absolute;inset:0 0 auto;background:transparent;border-bottom:0;color:var(--mk-on-glass)}
 .mk .top.on-glass .nav{height:76px}
-.mk .top.on-glass .nav-l{color:#fff}
+.mk .top.on-glass .nav-l{color:var(--mk-on-glass)}
 .mk .top.on-glass .nav-l a:hover{text-decoration:underline;text-underline-offset:5px}
 .mk .hero .hero-in{display:grid;grid-template-columns:minmax(0,1fr) 344px;gap:28px 48px;min-height:670px;padding-top:112px;padding-bottom:60px}
 .mk .hero-copy{align-self:end;max-width:700px}
@@ -112,26 +111,22 @@
  * Stacked, the copy fills the top two thirds of the glass, where the wide field puts its
  * highlight and bloom. So the stacked hero sets its own field (through the glass's --rf-field):
  * deep under the copy for white text at 4.5:1, the bloom and highlight lower, behind the Today panel.
- * Same colours as the wide field; the dark one only deepens the base (--mk-hero-base), as the glass does.
+ * Same colours as the wide field; the base is the glass's own (--rf-field-base), which deepens in the dark theme.
  */
 @media (max-width:960px){
-:root .mk .hero.rf-glass[data-field="hero"]{--mk-hero-base:linear-gradient(160deg, #1aa6d8 0%, #0593c6 46%, #0479b4 100%);--rf-field:
+:root .mk .hero.rf-glass[data-field="hero"]{--rf-field:
 	radial-gradient(ellipse 22% 7% at 72% 76%, rgb(255 176 128 / .95) 0%, rgb(255 176 128 / 0) 100%),
 	radial-gradient(ellipse 42% 13% at 64% 82%, rgb(216 57 149 / .92) 0%, rgb(216 57 149 / 0) 100%),
 	radial-gradient(ellipse 40% 9% at 26% 94%, rgb(216 57 149 / .42) 0%, rgb(216 57 149 / 0) 100%),
 	radial-gradient(ellipse 30% 8% at 10% 80%, rgb(130 220 252 / .55) 0%, rgb(130 220 252 / 0) 100%),
 	linear-gradient(180deg, rgb(3 76 128 / .85) 0%, rgb(3 76 128 / .8) 66%, rgb(3 76 128 / 0) 78%),
-	var(--mk-hero-base)}
-.dark .mk .hero.rf-glass[data-field="hero"]{--mk-hero-base:linear-gradient(160deg, #0479b4 0%, #035a8a 46%, #034a75 100%)}}
-@media (max-width:960px) and (prefers-color-scheme:dark){
-:root:not(.light) .mk .hero.rf-glass[data-field="hero"]{--mk-hero-base:linear-gradient(160deg, #0479b4 0%, #035a8a 46%, #034a75 100%)}}
+	var(--rf-field-base)}}
 @media (max-width:640px){.mk .top.on-glass .nav{height:64px}
 .mk .hero .hero-in{padding-top:96px;padding-bottom:28px}
 .mk .hero h1{margin-top:18px;font-size:44px}
 .mk .hero .lede{margin-top:18px;font-size:17px}
 .mk .hero .cta{margin-top:24px}
 .mk .hero-art{max-width:none}}
-.mk .chip{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:99px;border:1px solid var(--line);font:12px var(--nf-mono),ui-monospace,monospace;background:var(--rf-accent);background:color-mix(in srgb,var(--rf-accent) 60%,transparent)}
 .mk .sec{margin-top:150px}
 .mk .head{max-width:40rem}
 .mk .eyebrow{font:500 14px var(--nf-ui),ui-sans-serif,system-ui,sans-serif;letter-spacing:-.005em;color:var(--muted)}
@@ -270,7 +265,7 @@
 .mk .lp-plan summary::-webkit-details-marker{display:none}
 .mk .lp-plan summary .mono{font-size:12px;letter-spacing:0;color:var(--muted)}
 .mk .lp-plan summary small{flex:none;font:12.5px var(--nf-mono),ui-monospace,monospace;letter-spacing:0;color:var(--muted)}
-.mk .lp-plan summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:6px}
+.mk .lp-plan summary:focus-visible{outline:3px solid var(--blue);outline-offset:-3px;border-radius:6px}
 .mk .lp-plan ol{margin:0;padding:0 20px 18px 66px;display:grid;gap:6px;font-size:16px;color:var(--muted)}
 .mk .lp-shelf{margin-top:56px}
 .mk .lp-shelf h2{font-size:clamp(24px,2.6vw,32px)}
@@ -536,6 +531,7 @@
 .mk .page-band{margin-top:20px;border-radius:22px}
 .mk .page-band-in{max-width:640px;padding:60px 56px 64px}
 .mk .lp-head{max-width:34rem}
+@media (min-width:641px){.mk .lp-head{max-width:min(34rem,62%)}}
 .mk .lp-head h1{margin-top:12px;font-size:clamp(36px,4.6vw,56px);line-height:1.04;letter-spacing:-.045em;text-wrap:balance}
 .mk .lp-head .eyebrow,.mk .pp-head .eyebrow{color:inherit}
 .mk .lp-head .sub,.mk .pp-head .sub{margin-top:16px;font-size:18px;color:inherit}
@@ -573,3 +569,9 @@
 .mk .page-band .cta{flex-direction:column;align-items:flex-start;gap:18px}
 .mk .lp-facts li{grid-template-columns:minmax(0,1fr);gap:2px;padding:14px 18px}
 .mk .lp-plan ol{padding-left:20px}}
+
+/* High contrast: glass goes flat, so the landing's own panel fills and the top bar follow it. */
+@media (prefers-contrast:more){
+.mk{--mk-on-glass:var(--rf-primary-foreground)}
+.mk .hero-today.rf-frost{background:transparent}
+.mk .hero-today .row{background:transparent;border:1px solid color-mix(in srgb,var(--rf-on-glass) 40%,transparent)}}

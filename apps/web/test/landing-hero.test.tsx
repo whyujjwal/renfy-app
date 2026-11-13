@@ -95,7 +95,7 @@ describe("top bar", () => {
 	it("on the landing page: white logo, Sign in and a Start free pill to sign-up", () => {
 		render(<Landing config={config("open")} />);
 		const bar = within(topBar());
-		expect(logoFill()).toBe("#fff");
+		expect(logoFill()).toBe("currentColor");
 		expect(bar.getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe("/sign-in");
 		expect(bar.getByRole("link", { name: "Start free" }).getAttribute("href")).toBe("/sign-up");
 	});
