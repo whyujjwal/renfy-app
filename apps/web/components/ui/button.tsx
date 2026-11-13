@@ -13,7 +13,7 @@ const variants: Record<ButtonVariant, string> = {
 	secondary: "border border-input bg-card text-foreground hover:bg-accent active:bg-accent",
 	ghost: "text-foreground hover:bg-accent active:bg-accent",
 	destructive: "bg-destructive text-white hover:brightness-95",
-	glass: "bg-white text-[#062c40] hover:bg-white/90 focus-visible:outline-white",
+	glass: "bg-white text-[#062c40] hover:bg-white/90 focus-visible:outline-[var(--rf-on-glass)]",
 	link: "h-auto rounded-none p-0 text-primary underline-offset-4 hover:underline",
 };
 

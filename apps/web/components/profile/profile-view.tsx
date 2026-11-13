@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { Pencil } from "lucide-react";
 import { useEndpoint } from "@renfy/client/react";
-import { Chip, EmptyState, LinkButton, PageLoading, Stage } from "@/components/ui";
+import { Chip, EmptyState, LinkButton, buttonClass, PageLoading, Stage } from "@/components/ui";
 import { TopBarActions } from "@/components/shell/top-bar";
 import { dataFromView, headline, isEmptyProfile, sinceLine } from "./model";
 import { ProfileSections } from "./sections";
@@ -50,7 +50,7 @@ export function ProfileView() {
 					<>
 						<LinkButton href="/settings/profile" variant="glass">Edit profile</LinkButton>
 						{live ? (
-							<a href={page.data.url!} target="_blank" rel="noreferrer" className="text-base font-medium text-[var(--rf-on-glass)] underline underline-offset-4">
+							<a href={page.data.url!} target="_blank" rel="noreferrer" className={buttonClass("glass")}>
 								View your public page
 							</a>
 						) : null}
