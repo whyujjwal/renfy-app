@@ -7,6 +7,8 @@
  * theme changes.
  */
 
+import { contrast } from "@renfy/tokens";
+
 export const THEME_COLOR_KEYS = ["background", "surface", "border", "text", "textMuted", "accent", "bold", "italic", "code", "error", "success", "warning"] as const;
 export type ThemeColorKey = (typeof THEME_COLOR_KEYS)[number];
 
@@ -60,6 +62,11 @@ export function parseThemeFile(text: string): ParsedTheme {
 	return { ok: true, theme: { name, mode: r.mode, colors } };
 }
 
+/** Text on a button painted `background`: white or navy, whichever has the higher contrast. */
+export function readableOn(background: string): "#ffffff" | "#041722" {
+	return contrast("#ffffff", background) >= contrast("#041722", background) ? "#ffffff" : "#041722";
+}
+
 export type ColorOverrides = Pick<Appearance, "background" | "bold" | "italic">;
 
 /** The theme as a file, with the learner's colour overrides applied. Reading it back gives the same look. */
@@ -102,7 +109,7 @@ export const DEFAULT_APPEARANCE: Appearance = {
 	italic: null,
 	readingFont: "default",
 	readingSize: READING_SIZES.default,
-	headingWeight: 700,
+	headingWeight: 500,
 	customTheme: null,
 };
 
@@ -110,7 +117,7 @@ export const DEFAULT_APPEARANCE: Appearance = {
 export function cleanAppearance(raw: unknown): Appearance {
 	const r = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
 	const size = typeof r.readingSize === "number" && Number.isFinite(r.readingSize) ? Math.round(r.readingSize) : READING_SIZES.default;
-	const weight = (HEADING_WEIGHTS as readonly number[]).includes(r.headingWeight as number) ? (r.headingWeight as HeadingWeight) : 700;
+	const weight = (HEADING_WEIGHTS as readonly number[]).includes(r.headingWeight as number) ? (r.headingWeight as HeadingWeight) : 500;
 	let custom: ThemeFile | null = null;
 	if (r.customTheme && typeof r.customTheme === "object") {
 		const parsed = parseThemeFile(JSON.stringify(r.customTheme));
@@ -136,6 +143,9 @@ export function appearanceCss(input: Appearance): string {
 	const t = a.customTheme;
 	if (t) {
 		const c = t.colors;
+		// Renfy's pink is kept only where it reads on the learner's background; otherwise it follows their accent.
+		const now = contrast("#d83995", c.background) >= 3 ? "#d83995" : c.accent;
+		const nowDeep = contrast("#b32478", c.background) >= 4.5 ? "#b32478" : c.accent;
 		const pairs: Array<[string, string]> = [
 			["--rf-shell", c.background],
 			["--rf-background", c.background],
@@ -146,6 +156,11 @@ export function appearanceCss(input: Appearance): string {
 			["--rf-muted-foreground", c.textMuted],
 			["--rf-primary", c.accent],
 			["--rf-primary-edge", c.accent],
+			["--rf-primary-foreground", readableOn(c.accent)],
+			["--rf-brand", c.accent],
+			["--rf-now", now],
+			["--rf-now-deep", nowDeep],
+			["--rf-now-soft", `color-mix(in srgb, ${now} 16%, transparent)`],
 			["--rf-brand-soft", `color-mix(in srgb, ${c.accent} 18%, transparent)`],
 			["--rf-secondary", `color-mix(in srgb, ${c.surface} 70%, ${c.background})`],
 			["--rf-accent", `color-mix(in srgb, ${c.surface} 55%, ${c.background})`],
@@ -167,12 +182,13 @@ export function appearanceCss(input: Appearance): string {
 	if (boldColor) rules.push(`.rf-prose strong,.rf-prose b{color:${boldColor}}`);
 	if (italicColor) rules.push(`.rf-prose em,.rf-prose i{color:${italicColor}}`);
 	if (t) rules.push(`.rf-prose code{color:${t.colors.code}}`);
+	if (t) rules.push(".rf-rib{display:none}.rf-glass{background:var(--rf-primary)}");
 
 	const font = READING_FONTS.find((f) => f.id === a.readingFont);
 	const prose: string[] = [];
 	if (font?.stack) prose.push(`font-family:${font.stack}`);
 	if (a.readingSize !== READING_SIZES.default) prose.push(`font-size:${a.readingSize}px`);
 	if (prose.length) rules.push(`.rf-prose{${prose.join(";")}}`);
-	if (a.headingWeight !== 700) rules.push(`h1,h2,h3,.rf-prose h1,.rf-prose h2,.rf-prose h3,.rf-prose h4{font-weight:${a.headingWeight}}`);
+	if (a.headingWeight !== 500) rules.push(`h1,h2,h3,.rf-prose h1,.rf-prose h2,.rf-prose h3,.rf-prose h4{font-weight:${a.headingWeight}}`);
 	return rules.join("\n");
 }

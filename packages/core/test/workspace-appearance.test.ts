@@ -6,6 +6,7 @@ import {
 	DEFAULT_APPEARANCE,
 	exportTheme,
 	parseThemeFile,
+	readableOn,
 	READING_FONTS,
 	type Appearance,
 } from "../src/appearance.ts";
@@ -81,7 +82,7 @@ describe("theme files", () => {
 
 describe("appearance", () => {
 	it("starts as the Renfy look", () => {
-		assert.deepEqual(DEFAULT_APPEARANCE, { background: null, bold: null, italic: null, readingFont: "default", readingSize: 16, headingWeight: 700, customTheme: null });
+		assert.deepEqual(DEFAULT_APPEARANCE, { background: null, bold: null, italic: null, readingFont: "default", readingSize: 16, headingWeight: 500, customTheme: null });
 		assert.equal(appearanceCss(DEFAULT_APPEARANCE), "");
 	});
 
@@ -91,7 +92,7 @@ describe("appearance", () => {
 		assert.equal(a.bold, null);
 		assert.equal(a.readingFont, "default");
 		assert.equal(a.readingSize, 16);
-		assert.equal(a.headingWeight, 700);
+		assert.equal(a.headingWeight, 500);
 		assert.deepEqual(cleanAppearance(null), DEFAULT_APPEARANCE);
 		assert.equal(cleanAppearance({ readingSize: 18.4 }).readingSize, 18);
 	});
@@ -155,5 +156,40 @@ describe("theme presets", () => {
 			const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 			assert.ok(ratio >= 4.5, `${t.name} text contrast ${ratio.toFixed(1)}`);
 		}
+	});
+});
+
+describe("learner themes and the new buttons", () => {
+	const mocha = THEME_PRESETS.find((p) => p.name === "Catppuccin Mocha")!;
+	const ivory = THEME_PRESETS.find((p) => p.name === "Ivory")!;
+
+	it("headings default to 500 and only other weights write a rule", () => {
+		assert.equal(DEFAULT_APPEARANCE.headingWeight, 500);
+		assert.equal(cleanAppearance({ headingWeight: 650 }).headingWeight, 500);
+		assert.ok(!appearanceCss(DEFAULT_APPEARANCE).includes("font-weight"));
+		assert.ok(appearanceCss({ ...DEFAULT_APPEARANCE, headingWeight: 700 }).includes("font-weight:700"));
+	});
+
+	it("text on a themed button is whichever of white or navy reads better", () => {
+		assert.equal(readableOn("#1e66f5"), "#ffffff");
+		assert.equal(readableOn("#cba6f7"), "#041722");
+	});
+
+	it("a learner's theme drives the brand and the button text, and turns the glass flat", () => {
+		const css = appearanceCss({ ...DEFAULT_APPEARANCE, customTheme: mocha });
+		assert.match(css, /--rf-primary-foreground:#041722/);
+		assert.match(css, /--rf-brand:#cba6f7/);
+		assert.match(css, /\.rf-rib\{display:none\}\.rf-glass\{background:var\(--rf-primary\)\}/);
+	});
+
+	it("pink stays pink on a theme where it reads, and follows the accent where it does not", () => {
+		const light = appearanceCss({ ...DEFAULT_APPEARANCE, customTheme: ivory });
+		assert.match(light, /--rf-now:#d83995/);
+		assert.match(light, /--rf-now-deep:#b32478/);
+		assert.match(light, /--rf-now-soft:color-mix\(in srgb, #d83995 16%, transparent\)/);
+		const clash = { ...ivory, colors: { ...ivory.colors, background: "#d0408f" } };
+		const css = appearanceCss({ ...DEFAULT_APPEARANCE, customTheme: clash });
+		assert.match(css, new RegExp(`--rf-now:${ivory.colors.accent}`));
+		assert.match(css, new RegExp(`--rf-now-deep:${ivory.colors.accent}`));
 	});
 });

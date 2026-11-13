@@ -399,6 +399,9 @@ importers:
 
   packages/core:
     dependencies:
+      '@renfy/tokens':
+        specifier: workspace:*
+        version: link:../tokens
       typebox:
         specifier: 1.4.6
         version: 1.4.6

@@ -12,6 +12,7 @@
 		"typecheck": "tsc -p tsconfig.json"
 	},
 	"dependencies": {
+		"@renfy/tokens": "workspace:*",
 		"typebox": "1.4.6",
 		"zod": "4.6.7"
 	},
