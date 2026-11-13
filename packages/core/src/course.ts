@@ -77,6 +77,35 @@ export interface CourseSection {
 
 export type CourseOrigin = "book" | "designed" | "library" | "imported";
 
+/** How hard a curated track is. */
+export const TRACK_LEVELS = ["foundations", "intermediate", "advanced"] as const;
+export type TrackLevel = (typeof TRACK_LEVELS)[number];
+export const TRACK_LEVEL_LABEL: Record<TrackLevel, string> = { foundations: "Foundations", intermediate: "Intermediate", advanced: "Advanced" };
+
+/** The shelf a curated track sits on. */
+export const TRACK_AREAS = ["systems", "maths", "ml", "theory", "programming", "economics"] as const;
+export type TrackArea = (typeof TRACK_AREAS)[number];
+export const TRACK_AREA_LABEL: Record<TrackArea, string> = {
+	systems: "Computer systems",
+	maths: "Maths",
+	ml: "Machine learning",
+	theory: "CS theory and languages",
+	programming: "Programming",
+	economics: "Economics",
+};
+
+/** A curated track's public page (/learn/<slug>). */
+export interface TrackListing {
+	/** The last part of the page's address: lower-case letters, digits and hyphens. */
+	slug: string;
+	/** The subject in a word or two: "Operating systems". */
+	subject: string;
+	/** The page's heading: "Study operating systems with OSTEP". */
+	heading: string;
+	/** Who the material belongs to, as it reads after "connected to". */
+	owner: string;
+}
+
 /** A whole course: the plan, its materials and who it was made for. */
 export interface CourseDefinition {
 	/** "d2l" or a generated id; also the file name of a saved course. */
@@ -97,6 +126,11 @@ export interface CourseDefinition {
 	origin: CourseOrigin;
 	createdAt?: string;
 	archived?: boolean;
+	/** Curated tracks only: how hard it is, its shelf, what to know first, and its public page. */
+	level?: TrackLevel;
+	area?: TrackArea;
+	prerequisites?: string;
+	listing?: TrackListing;
 }
 
 export interface SectionProgress {
@@ -524,6 +558,21 @@ function parseSection(raw: unknown, i: number, materials: ReadonlySet<string>, s
 	};
 }
 
+const LISTING_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+function parseListing(raw: unknown, id: string): TrackListing {
+	if (!isRecord(raw)) throw new Error(`course ${id}'s listing is not an object`);
+	const slug = typeof raw.slug === "string" ? raw.slug : "";
+	if (!LISTING_SLUG.test(slug) || slug.length > 60) throw new Error(`course ${id}'s listing has no valid slug`);
+	const subject = text(raw.subject, 60);
+	if (!subject) throw new Error(`course ${id}'s listing has no subject`);
+	const heading = text(raw.heading, 120);
+	if (!heading) throw new Error(`course ${id}'s listing has no heading`);
+	const owner = text(raw.owner, 160);
+	if (!owner) throw new Error(`course ${id}'s listing has no owner`);
+	return { slug, subject, heading, owner };
+}
+
 /** Validate a saved course. Throws with a plain message when it is not one. */
 export function parseCourseDefinition(raw: unknown): CourseDefinition {
 	if (!isRecord(raw)) throw new Error("the course is not an object");
@@ -547,6 +596,10 @@ export function parseCourseDefinition(raw: unknown): CourseDefinition {
 	const background = text(raw.background, 1000);
 	const createdAt = text(raw.createdAt, 40);
 	const hours = typeof raw.hoursPerWeek === "number" && raw.hoursPerWeek > 0 && raw.hoursPerWeek <= 80 ? raw.hoursPerWeek : undefined;
+	if (raw.level !== undefined && !(TRACK_LEVELS as readonly unknown[]).includes(raw.level)) throw new Error(`course ${id} has a level that is not one of ${TRACK_LEVELS.join(", ")}`);
+	if (raw.area !== undefined && !(TRACK_AREAS as readonly unknown[]).includes(raw.area)) throw new Error(`course ${id} has an area that is not one of ${TRACK_AREAS.join(", ")}`);
+	const prerequisites = text(raw.prerequisites, 400);
+	const listing = raw.listing !== undefined ? parseListing(raw.listing, id) : undefined;
 	return {
 		id,
 		code: raw.code,
@@ -561,6 +614,10 @@ export function parseCourseDefinition(raw: unknown): CourseDefinition {
 		origin,
 		...(createdAt ? { createdAt } : {}),
 		...(raw.archived === true ? { archived: true } : {}),
+		...(raw.level !== undefined ? { level: raw.level as TrackLevel } : {}),
+		...(raw.area !== undefined ? { area: raw.area as TrackArea } : {}),
+		...(prerequisites ? { prerequisites } : {}),
+		...(listing ? { listing } : {}),
 	};
 }
 
