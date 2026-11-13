@@ -6,8 +6,8 @@ import { useMutation } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import { useApi, useEndpoint, useMutate } from "@renfy/client/react";
 import { filterNotebook, notebookDay, notebookMonths, type NotebookItem, type NotebookView } from "@renfy/core/notebook";
-import { Button, ChipButton, EmptyState, Equipment, Input, LinkButton, PageLoading, Stage } from "@/components/ui";
-import { TrackGear, sectionTitle } from "@/components/progress/gear";
+import { Button, ChipButton, EmptyState, Input, LinkButton, PageLoading, Stage } from "@/components/ui";
+import { sectionTitle } from "@/components/progress/gear";
 
 /** One takeaway, with where it came from and the day it was written under it. */
 function TakeawayRow({ item, shared, onShare }: { item: NotebookItem; shared?: boolean; onShare?: (id: string, on: boolean) => void }) {
@@ -16,7 +16,6 @@ function TakeawayRow({ item, shared, onShare }: { item: NotebookItem; shared?: b
 		<li data-testid="notebook-item" className="py-4 first:pt-0 last:pb-0">
 			<p className="break-words text-lg leading-relaxed text-foreground">{item.text}</p>
 			<div className="mt-2 flex items-start gap-2 text-sm leading-[18px] text-muted-foreground">
-				{item.trackId ? <TrackGear id={item.trackId} unit={item.unit} size={24} /> : <Equipment kind="pencil" size={24} />}
 				<span className="min-w-0 flex-1 break-words py-[3px]">
 					{item.href ? (
 						<Link href={item.href} className="underline-offset-2 hover:text-foreground hover:underline">
@@ -28,7 +27,7 @@ function TakeawayRow({ item, shared, onShare }: { item: NotebookItem; shared?: b
 					{item.trackTitle ? `, ${item.trackTitle}` : ""}
 				</span>
 				{day ? (
-					<span className="shrink-0 py-[3px] tabular-nums" suppressHydrationWarning>
+					<span className="shrink-0 py-[3px] font-mono text-xs" suppressHydrationWarning>
 						{day}
 					</span>
 				) : null}
@@ -117,7 +116,7 @@ export function NotebookBody({
 				</div>
 				<div role="group" aria-label="Show takeaways from" className="flex min-w-0 flex-wrap gap-2">
 					<ChipButton selected={chosen === null} data-testid="notebook-all" aria-label={`All, ${view.items.length} ${view.items.length === 1 ? "takeaway" : "takeaways"}`} onClick={() => onTrack(null)}>
-						All <span className="tabular-nums">{view.items.length}</span>
+						All <span className="font-mono text-xs">{view.items.length}</span>
 					</ChipButton>
 					{view.tracks.map((t) => (
 						<ChipButton
@@ -129,7 +128,7 @@ export function NotebookBody({
 							onClick={() => onTrack(chosen === t.id ? null : t.id)}
 						>
 							<span className="truncate">{t.title}</span>
-							<span className="tabular-nums">{t.count}</span>
+							<span className="font-mono text-xs">{t.count}</span>
 						</ChipButton>
 					))}
 				</div>

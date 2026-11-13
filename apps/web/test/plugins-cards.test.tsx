@@ -45,6 +45,22 @@ describe("the Cards page", () => {
 		expect(screen.getByText("Due now")).toBeTruthy();
 	});
 
+	it("marks only the most overdue card pink; the other due cards say Due on a pale chip", async () => {
+		const data: FlashcardList = {
+			cards: [card("1", "Newer?", "a", "2000-03-01"), card("2", "Oldest?", "b", "2000-01-01"), card("3", "Middle?", "c", "2000-02-01"), card("4", "Later?", "d", "2999-01-01")],
+			dueCount: 3,
+		};
+		setup({ flashcards: () => data, chats: () => [] });
+		await screen.findByText("Oldest?");
+		const urgent = screen.getAllByText("Due now");
+		expect(urgent).toHaveLength(1);
+		expect(urgent[0]!.className).toContain("now");
+		expect(urgent[0]!.closest("li")!.textContent).toContain("Oldest?");
+		const calm = screen.getAllByText("Due");
+		expect(calm).toHaveLength(2);
+		for (const c of calm) expect(c.className).not.toContain("now");
+	});
+
 	it("adds a card with the words the learner wrote, and says Adding while it works", async () => {
 		let release: () => void = () => {};
 		const call = setup({

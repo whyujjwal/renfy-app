@@ -7,11 +7,10 @@ import type { RecallView } from "@renfy/core/contract";
 import { answerDrill, drillCurrent, drillDone, drillSummary, startDrill, type Drill, type RecallAnswer } from "@renfy/core/recall";
 import { localDay, relativeDay } from "@renfy/core/study";
 import { Button, EmptyState, LinkButton, Markdown, ProgressBar, Spinner, Stage } from "@/components/ui";
-import { TrackGear, trackFill } from "@/components/progress/gear";
 
-const keyCap = "inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-md border border-border bg-secondary px-1.5 text-sm font-medium text-muted-foreground";
+const keyCap = "inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-md border border-border bg-secondary px-1.5 font-mono text-xs text-muted-foreground";
 const panel = "mx-auto w-full max-w-2xl rounded-2xl border border-border bg-card";
-const panelTitle = "font-display text-2xl font-bold leading-tight text-balance sm:text-[30px]";
+const panelTitle = "font-display text-2xl font-medium leading-tight tracking-[-0.015em] text-balance sm:text-[30px]";
 
 function RecallStage({ line }: { line: string }) {
 	return (
@@ -40,16 +39,15 @@ function DrillCard({
 	const pct = drill.queue.length === 0 ? 0 : (drill.pos / drill.queue.length) * 100;
 	return (
 		<section aria-label="Recall card" data-testid="recall-card" className={panel}>
-			<ProgressBar value={pct} label="Progress through this set" color={trackFill(card.trackId)} className="rounded-none rounded-t-2xl" />
+			<ProgressBar value={pct} label="Progress through this set" className="rounded-none rounded-t-2xl" />
 			<div className="p-6 sm:p-9">
 				<div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
 					<span className="flex min-w-0 items-center gap-2">
-						<TrackGear id={card.trackId} size={24} />
 						<span className="truncate" data-testid="recall-track">
 							{card.trackTitle}
 						</span>
 					</span>
-					<span className="shrink-0 tabular-nums" data-testid="recall-count">
+					<span className="shrink-0 font-mono text-xs" data-testid="recall-count">
 						{Math.min(drill.pos + 1, total)} of {total}
 					</span>
 				</div>
@@ -69,7 +67,7 @@ function DrillCard({
 								ref={takeawayRef as React.Ref<HTMLDivElement>}
 								tabIndex={-1}
 								data-testid="recall-takeaway"
-								className="break-words rounded-xl bg-secondary px-5 py-4 text-xl leading-relaxed outline-none"
+								className="break-words rounded-[10px] bg-secondary px-5 py-4 text-xl leading-relaxed outline-none"
 							>
 								<Markdown>{card.answer ?? ""}</Markdown>
 							</div>
@@ -78,7 +76,7 @@ function DrillCard({
 								ref={takeawayRef}
 								tabIndex={-1}
 								data-testid="recall-takeaway"
-								className="break-words rounded-xl bg-secondary px-5 py-4 text-xl leading-relaxed outline-none"
+								className="break-words rounded-[10px] bg-secondary px-5 py-4 text-xl leading-relaxed outline-none"
 							>
 								{card.text}
 							</p>
@@ -93,7 +91,7 @@ function DrillCard({
 							</Button>
 							<Button size="xl" data-testid="recall-had" onClick={() => onAnswer("had")} className="sm:flex-1">
 								Had it
-								<span className="inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-md bg-white/20 px-1.5 text-sm font-medium" aria-hidden="true">
+								<span className="inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-md bg-white/20 font-mono px-1.5 text-sm font-medium" aria-hidden="true">
 									2
 								</span>
 							</Button>
@@ -107,7 +105,7 @@ function DrillCard({
 						<p className="text-lg text-muted-foreground">Think about it first, then check.</p>
 						<Button size="xl" className="mt-5 max-sm:w-full" data-testid="recall-show" onClick={onReveal} autoFocus>
 							{isCard ? "Show the answer" : "Show my takeaway"}
-							<span className="inline-flex h-[22px] items-center justify-center rounded-md bg-white/20 px-1.5 text-sm font-medium max-sm:hidden" aria-hidden="true">
+							<span className="inline-flex h-[22px] items-center justify-center rounded-md bg-white/20 font-mono px-1.5 text-sm font-medium max-sm:hidden" aria-hidden="true">
 								Space
 							</span>
 						</Button>

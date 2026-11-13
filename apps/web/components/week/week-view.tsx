@@ -86,9 +86,9 @@ export function WeekReviewBody({
 								aria-label={`${d.label}: ${d.future ? "not yet" : d.studied ? (d.minutes ? aboutDuration(d.minutes) : "studied") : "no study"}`}
 								className="flex min-w-0 flex-col items-center gap-1.5"
 							>
-								<span className={`text-sm ${d.isToday ? "font-bold text-foreground" : "text-muted-foreground"}`}>{d.letter}</span>
-								<span aria-hidden="true" className={`h-12 w-full max-w-14 rounded-xl ${d.studied ? "bg-primary" : d.future ? "border border-dashed border-border" : "bg-secondary"}`} />
-								<span aria-hidden="true" className="min-h-[2.4em] text-center text-xs leading-tight text-muted-foreground">
+								<span className={`font-mono text-xs ${d.isToday ? "text-foreground" : "text-muted-foreground"}`}>{d.letter}</span>
+								<span aria-hidden="true" className={`h-12 w-full max-w-14 rounded-[9px] ${d.studied ? "bg-brand" : d.isToday ? "border-[1.5px] border-dashed border-now" : d.future ? "border border-dashed border-border" : "bg-border"}`} />
+								<span aria-hidden="true" className="min-h-[2.4em] text-center font-mono text-xs leading-tight text-muted-foreground">
 									{d.studied ? shortMinutes(d.minutes) || "Studied" : ""}
 								</span>
 							</li>
