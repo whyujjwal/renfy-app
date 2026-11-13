@@ -41,6 +41,8 @@ export function sectionContext(s: Pick<CourseSectionView, "chapter" | "chapterTi
 			: s.isIntro
 				? `The opening of ${unit} ${s.chapter}.`
 				: `Part of ${unit} ${s.chapter}, ${s.chapterTitle}.`;
+	// An hour or more is more than a day's sitting: say so, in hours.
+	if (s.minutes >= 60) return `${where} ${timeLeft(s.minutes).replace(/^a/, "A")} of ${isBook ? "reading" : "material"}, studied over several sittings.`;
 	return `${where} About ${s.minutes} ${s.minutes === 1 ? "minute" : "minutes"}${isBook ? " of reading" : ""}.`;
 }
 

@@ -19,7 +19,7 @@ import type { TrackColorName } from "@renfy/tokens";
 import { PageTitle } from "@/components/shell/top-bar";
 import { BudgetNotice, Button, Chip, Dialog, EmptyState, Equipment, Input, LinkButton, PageLoading, ProgressBar } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { hostOf, isPracticeTrack, messageOf, noticeOf, reviewLine, safeUrl, sectionContext, sectionName, sectionSource, timeLeft, trackArt, trackFill, trackInk } from "./track-utils";
+import { hostOf, isPracticeTrack, messageOf, noticeOf, reviewLine, safeUrl, sectionContext, sectionName, sectionSource, minutesText, timeLeft, trackArt, trackFill, trackInk } from "./track-utils";
 
 const sectionTitle = "font-display text-xl font-bold leading-tight";
 const DIFFICULTY = { easy: "Easy", medium: "Medium", hard: "Hard" } as const;
@@ -267,7 +267,7 @@ function Chapter({ chapter: ch, color, open: initiallyOpen, nextId, busyId, take
 										</span>
 										<span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
 											<span className={cn("tabular-nums", due && "font-medium")} style={due ? { color: trackInk(color) } : undefined}>
-												{due ? "Review due" : `${s.minutes} min`}
+												{due ? "Review due" : minutesText(s.minutes)}
 											</span>
 											{problem && s.difficulty ? <Chip className="px-2 py-0">{DIFFICULTY[s.difficulty]}</Chip> : null}
 										</span>

@@ -7,7 +7,7 @@ import { TracksBody } from "@/components/tracks/tracks-page";
 import { SureDialog, TrackBody, type TrackBodyProps } from "@/components/tracks/track-page";
 import { DesignerBody, type DesignerBodyProps } from "@/components/tracks/designer";
 import { ImportBody, summarizeList } from "@/components/tracks/import";
-import { EMPTY_FORM, designBody, designUrl, formReady, isCopyOf, phaseForDesign, reviewLine, safeUrl, sectionContext, sectionName, shelfColor, timeLeft, trackArt } from "@/components/tracks/track-utils";
+import { EMPTY_FORM, designBody, minutesText, designUrl, formReady, isCopyOf, phaseForDesign, reviewLine, safeUrl, sectionContext, sectionName, shelfColor, timeLeft, trackArt } from "@/components/tracks/track-utils";
 
 afterEach(cleanup);
 
@@ -59,6 +59,22 @@ describe("track helpers", () => {
 		expect(sectionName({ id: "1", chapter: 1, title: "Basics", isIntro: true })).toBe("Chapter 1, Basics");
 		expect(sectionName({ id: "2.1", chapter: 2, title: "Matrices", isIntro: false })).toBe("2.1 Matrices");
 		expect(sectionContext({ chapter: 2, chapterTitle: "Next", isIntro: false, minutes: 25 }, false)).toBe("Part of unit 2, Next. About 25 minutes.");
+	});
+
+	it("says a long section is studied over several sittings", () => {
+		const long = { chapter: 2, chapterTitle: "Next", isIntro: false, minutes: 116 };
+		expect(sectionContext(long, false)).toBe("Part of unit 2, Next. About 2 hours of material, studied over several sittings.");
+		expect(sectionContext(long, true)).toBe("Part of chapter 2, Next. About 2 hours of reading, studied over several sittings.");
+		expect(sectionContext({ ...long, minutes: 60 }, false)).toBe("Part of unit 2, Next. About 1 hour of material, studied over several sittings.");
+		expect(sectionContext({ ...long, minutes: 59 }, true)).toBe("Part of chapter 2, Next. About 59 minutes of reading.");
+	});
+
+	it("writes a long section's row time in hours", () => {
+		expect(minutesText(116)).toBe("1 hour 56 min");
+		const long: CourseDefinition = { ...def, sections: [{ ...def.sections[0]!, minutes: 116 }, ...def.sections.slice(1)] };
+		render(<TrackBody {...bodyProps({ view: buildCourseView(long, noProgress, [], TODAY) })} />);
+		expect(screen.getAllByText("1 hour 56 min").length).toBeGreaterThan(0);
+		expect(screen.queryByText("116 min")).toBeNull();
 	});
 
 	it("only opens web links", () => {
