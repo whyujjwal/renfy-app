@@ -6,7 +6,8 @@ import { PLAN_FACTS } from "@renfy/core/pricing";
 import { LANDING_QUESTIONS, TRACKS, landingQuestions } from "@/components/marketing/data";
 import { Landing } from "@/components/marketing/landing";
 import { LearnIndex, LearnTrack } from "@/components/marketing/learn";
-import { LEARN_PAGES, learnPage, learnPath, learnQuestions, listWords } from "@/components/marketing/learn-data";
+import { LEARN_PAGES, RETIRED_SLUGS, isRetiredSlug, learnPage, learnPath, learnQuestions, learnShelves, listWords } from "@/components/marketing/learn-data";
+import { trackColor } from "@renfy/tokens";
 import { llmsText } from "@/lib/llms";
 import { PRIVATE_PATHS, sitemapPaths } from "@/lib/public-paths";
 import { absoluteUrl, pageMeta, siteUrl } from "@/lib/site";
@@ -65,15 +66,53 @@ describe("public track pages", () => {
 		for (const p of LEARN_PAGES) expect(p.slug).toMatch(/^[a-z][a-z-]*[a-z]$/);
 	});
 
+	it("takes each page's address, heading and owner from the track's own listing, and its colours from its id", () => {
+		for (const t of LIBRARY) {
+			const p = LEARN_PAGES.find((x) => x.id === t.id)!;
+			expect(p.slug).toBe(t.listing!.slug);
+			expect(p.heading).toBe(t.listing!.heading);
+			expect(p.subject).toBe(t.listing!.subject);
+			expect(p.book).toBe(trackColor(t.id));
+			expect(p.tint.length).toBeGreaterThan(0);
+			expect(p.level).toBe(t.level);
+			expect(p.prerequisites ?? null).toBe(t.prerequisites ?? null);
+		}
+	});
+
+	it("groups the index by shelf with the level shown", () => {
+		const shelves = learnShelves();
+		expect(shelves.flatMap((g) => g.pages)).toHaveLength(LEARN_PAGES.length);
+		const { container } = render(<LearnIndex config={config()} />);
+		const heads = [...container.querySelectorAll(".lp-shelf h2")].map((h) => h.textContent);
+		expect(heads).toEqual(shelves.map((g) => g.label));
+		for (const p of LEARN_PAGES) expect(container.textContent).toContain(`${p.subject}, ${p.levelLabel!.toLowerCase()}`);
+	});
+
+	it("sends a retired track's address to /learn, unless a current track uses it", () => {
+		expect(RETIRED_SLUGS).toEqual(["python", "sql", "git", "machine-learning", "statistics", "calculus", "linear-algebra"]);
+		for (const slug of RETIRED_SLUGS) expect(isRetiredSlug(slug)).toBe(!learnPage(slug));
+		expect(isRetiredSlug("python")).toBe(true);
+		expect(isRetiredSlug("nope")).toBe(false);
+		for (const p of LEARN_PAGES) expect(isRetiredSlug(p.slug)).toBe(false);
+	});
+
+	it("names none of the retired tracks and no fixed number on the public pages", () => {
+		const names = LEARN_PAGES.map((p) => p.subject).join(" ");
+		expect(names).not.toMatch(/Python|SQL|Git\b|Calculus|Statistics/);
+		const { container } = render(<Landing config={config()} />);
+		expect(container.textContent).not.toMatch(/\b(eleven|ready-made)\b/i);
+		expect(llmsText(BASE, config(), LEARN_PAGES)).not.toMatch(/ready-made|eleven/i);
+	});
+
 	it("is built from the track itself, so the numbers match the app", () => {
-		const python = learnPage("python")!;
-		const track = LIBRARY.find((t) => t.id === "python")!;
-		expect(python.count).toBe(track.sections.length);
-		expect(python.chapters.reduce((n, c) => n + c.sections.length, 0)).toBe(track.sections.length);
-		expect(python.weeks).toBe(Math.ceil(track.sections.length / 3));
-		expect(python.materials[0]).toMatchObject({ title: "The Python Tutorial", free: true, url: "https://docs.python.org/3/tutorial/" });
-		expect(python.unit).toBe("section");
-		expect(learnPage("algorithms")!.unit).toBe("problem");
+		const first = LEARN_PAGES[0]!;
+		const track = LIBRARY.find((t) => t.id === first.id)!;
+		expect(first.count).toBe(track.sections.length);
+		expect(first.chapters.reduce((n, c) => n + c.sections.length, 0)).toBe(track.sections.length);
+		expect(first.weeks).toBe(Math.ceil(track.sections.length / 3));
+		expect(first.materials[0]).toMatchObject({ title: track.materials[0]!.title, free: true, url: track.materials[0]!.url });
+		expect(learnPage(first.slug)).toBe(first);
+		expect(LEARN_PAGES.find((p) => p.id === "algos")!.unit).toBe("problem");
 		expect(learnPage("nope")).toBeUndefined();
 		expect(learnPath("d2l")).toBe("/learn/deep-learning");
 		expect(learnPath("nope")).toBeNull();
@@ -99,41 +138,45 @@ describe("public track pages", () => {
 		const { container } = render(<Landing config={config()} />);
 		const hrefs = [...container.querySelectorAll("a.tk")].map((a) => a.getAttribute("href"));
 		expect(hrefs).toHaveLength(TRACKS.length);
-		expect(hrefs).toContain("/learn/linear-algebra");
+		expect(hrefs).toEqual(TRACKS.map((t) => `/learn/${t.slug}`));
+		expect(TRACKS.length).toBeLessThanOrEqual(LEARN_PAGES.length);
 	});
 
 	it("shows one track: the plan, the material at its source, questions and structured data", () => {
-		const page = learnPage("python")!;
+		const page = LEARN_PAGES.find((p) => p.id === "js")!;
 		const { container } = render(<LearnTrack config={config()} page={page} />);
-		expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Learn Python with the official tutorial");
-		expect(screen.getByRole("link", { name: "The Python Tutorial" }).getAttribute("href")).toBe("https://docs.python.org/3/tutorial/");
+		expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(page.heading);
+		expect(screen.getByText(/Before you start/)).toBeTruthy();
+		expect(screen.getByText(page.prerequisites!)).toBeTruthy();
+		const m = page.materials[0]!;
+		expect(screen.getAllByRole("link", { name: m.title })[0]!.getAttribute("href")).toBe(m.url);
 		expect(screen.getByText("How long does it take?")).toBeTruthy();
 		expect(screen.getByText(/Renfy does not copy this material/)).toBeTruthy();
 		expect(screen.getAllByRole("link", { name: "Start the free trial" })[0]!.getAttribute("href")).toBe("/sign-up");
-		// Every other track is one click away.
-		expect(container.querySelectorAll(".lp-more a")).toHaveLength(LEARN_PAGES.length);
+		// A handful of other tracks, the same shelf first, and the whole list one click away.
+		expect(container.querySelectorAll(".lp-more a")).toHaveLength(Math.min(8, LEARN_PAGES.length - 1) + 1);
 
 		const types = ldBlocks(container).map((b) => b["@type"]);
 		expect(types).toEqual(["BreadcrumbList", "Course", "FAQPage"]);
 		const course = ldBlocks(container)[1]!;
-		expect(course.isBasedOn).toEqual([{ "@type": "CreativeWork", name: "The Python Tutorial", url: "https://docs.python.org/3/tutorial/", author: "Python Software Foundation" }]);
+		expect(course.isBasedOn).toHaveLength(page.materials.length);
 		expect(JSON.stringify(ldBlocks(container))).not.toMatch(/aggregateRating|reviewCount|ratingValue/);
 	});
 
 	it("follows how people can join, and lists every track on the index", () => {
-		render(<LearnTrack config={config({ signups: "invite" })} page={learnPage("sql")!} />);
+		render(<LearnTrack config={config({ signups: "invite" })} page={LEARN_PAGES[0]!} />);
 		expect(screen.getAllByRole("link", { name: "Ask for an invite" })[0]!.getAttribute("href")).toBe("/#request");
 		cleanup();
 		const { container } = render(<LearnIndex config={config()} />);
 		expect(container.querySelectorAll("a.lp-card")).toHaveLength(LEARN_PAGES.length);
-		expect(screen.getByRole("link", { name: /Learn Git with Pro Git/ }).getAttribute("href")).toBe("/learn/git");
+		for (const p of LEARN_PAGES) expect(screen.getByRole("link", { name: new RegExp(p.heading.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) }).getAttribute("href")).toBe(`/learn/${p.slug}`);
 	});
 });
 
 describe("what search engines and AI assistants read", () => {
 	it("lists the public pages in the sitemap and none of the private ones", () => {
 		const paths = sitemapPaths(true).map((p) => p.path);
-		expect(paths).toEqual(expect.arrayContaining(["/", "/learn", "/learn/python", "/learn/deep-learning", "/pricing"]));
+		expect(paths).toEqual(expect.arrayContaining(["/", "/learn", ...LEARN_PAGES.map((p) => `/learn/${p.slug}`), "/pricing"]));
 		expect(paths).toHaveLength(LEARN_PAGES.length + 3);
 		expect(sitemapPaths(false).map((p) => p.path)).not.toContain("/pricing");
 		for (const path of paths) expect(PRIVATE_PATHS.some((p) => path === p || path.startsWith(p.endsWith("/") ? p : `${p}/`))).toBe(false);
@@ -196,7 +239,7 @@ describe("free mode copy", () => {
 	});
 
 	it("renders a track page with no trial in free mode", () => {
-		const { container } = render(<LearnTrack config={config({ pricing: false })} page={learnPage("sql")!} />);
+		const { container } = render(<LearnTrack config={config({ pricing: false })} page={LEARN_PAGES[0]!} />);
 		expect(container.textContent).not.toMatch(/trial/i);
 		expect(container.textContent).toContain("Start learning, free");
 		expect(JSON.stringify(ldBlocks(container))).not.toMatch(/trial/i);

@@ -1,7 +1,12 @@
 import type { PublicConfig } from "@renfy/core/contract";
 import type { LearnPage } from "@/components/marketing/learn-data";
-import { plural } from "@/components/marketing/learn-data";
+import { listWords, plural } from "@/components/marketing/learn-data";
 import { SITE_NAME, SITE_SUMMARY, absoluteUrl } from "./site";
+
+/** The names of the shelves that have a track, in order. */
+function shelfNames(pages: readonly LearnPage[]): string[] {
+	return [...new Set(pages.flatMap((p) => (p.areaLabel ? [/^[A-Z][a-z]/.test(p.areaLabel) ? p.areaLabel.toLowerCase() : p.areaLabel] : [])))];
+}
 
 /**
  * /llms.txt: a short, plain description of Renfy for AI assistants that answer
@@ -28,7 +33,7 @@ export function llmsText(base: string, config: Pick<PublicConfig, "pricing" | "p
 		"- The tutor explains, asks and waits. It gives hints when you are stuck and does not hand over answers.",
 		"- Spaced reviews: everything you finish returns after 1, 3, 7, 14, 30 and 60 days.",
 		"- Takeaways: you end each section with one line in your own words, kept in a searchable notebook.",
-		`- Tracks: ${pages.length} ready-made tracks built on free books, courses and videos. You can also paste a reading list, or describe a goal and have a track designed for it.`,
+		`- Tracks: ${pages.length} curated tracks built on free books, courses and videos, on shelves such as ${listWords(shelfNames(pages))}. You can also paste a reading list, or describe a goal and have a track designed for it.`,
 		"- Renfy does not copy the material a track follows. It links each section to the original page, and the tutor works from that page.",
 		`- Price: ${price}`,
 		"- Your notes, tracks and progress can be downloaded as a backup at any time.",
@@ -37,7 +42,7 @@ export function llmsText(base: string, config: Pick<PublicConfig, "pricing" | "p
 		"## Pages",
 		"",
 		`- [Home](${absoluteUrl("/", base)}): what Renfy is, with one sample set you can try without signing up`,
-		`- [Tracks](${absoluteUrl("/learn", base)}): every ready-made track`,
+		`- [Tracks](${absoluteUrl("/learn", base)}): every curated track, by shelf`,
 		...(config.pricing ? [`- [Pricing](${absoluteUrl("/pricing", base)}): plans, what a session is, and what happens when a month's tutoring is used up`] : []),
 		"",
 		"## Tracks",

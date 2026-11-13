@@ -1,19 +1,36 @@
-export const SUBJECTS = ["Python", "SQL", "Linear algebra", "Calculus", "Statistics", "Machine learning", "Git", "Algorithms", "Economics", "JavaScript", "Deep learning"];
+import { LEARN_PAGES, learnShelves, listWords, plural, type LearnPage } from "./learn-data";
 
-/** The eleven ready-made tracks; the counts are the section counts in the content library, and each card leads to /learn/<slug>. */
-export const TRACKS: Array<{ name: string; slug: string; chip: string; tint: string; book: string; pat: number }> = [
-	{ name: "Python", slug: "python", chip: "24 sections", tint: "sky", book: "cobalt", pat: 1 },
-	{ name: "JavaScript", slug: "javascript", chip: "22 sections", tint: "butter", book: "sun", pat: 2 },
-	{ name: "SQL", slug: "sql", chip: "22 sections", tint: "rose", book: "coral", pat: 3 },
-	{ name: "Git", slug: "git", chip: "22 sections", tint: "sage", book: "mint", pat: 1 },
-	{ name: "Classic algorithm problems", slug: "algorithms", chip: "33 problems", tint: "lilac", book: "violet", pat: 2 },
-	{ name: "Linear algebra", slug: "linear-algebra", chip: "17 sections", tint: "mint", book: "mint", pat: 3 },
-	{ name: "Calculus", slug: "calculus", chip: "11 sections", tint: "peach", book: "coral", pat: 1 },
-	{ name: "Statistics", slug: "statistics", chip: "18 sections", tint: "sand", book: "sun", pat: 2 },
-	{ name: "Machine learning", slug: "machine-learning", chip: "85 sections", tint: "sky", book: "violet", pat: 3 },
-	{ name: "Dive into Deep Learning", slug: "deep-learning", chip: "189 sections", tint: "rose", book: "cobalt", pat: 1 },
-	{ name: "Economics", slug: "economics", chip: "124 sections", tint: "butter", book: "mint", pat: 2 },
-];
+/** The subject of every curated track, for the marquee. */
+export const SUBJECTS: string[] = LEARN_PAGES.map((p) => p.subject);
+
+/** How many cards the home page shows before "all tracks". */
+const HOME_TRACKS = 8;
+
+/** A few tracks for the home page, taken one from each shelf in turn so the page shows the range. */
+export function homeTracks(pages: readonly LearnPage[] = LEARN_PAGES, max = HOME_TRACKS): LearnPage[] {
+	const shelves = learnShelves(pages).map((g) => [...g.pages]);
+	const out: LearnPage[] = [];
+	while (out.length < max && shelves.some((g) => g.length > 0)) {
+		for (const g of shelves) {
+			const next = g.shift();
+			if (next && out.length < max) out.push(next);
+		}
+	}
+	return out;
+}
+
+/** A curated track's card on the home page; each leads to /learn/<slug>. */
+export const TRACKS: Array<{ name: string; slug: string; chip: string; tint: string; book: string; pat: number }> = homeTracks().map((p, i) => ({
+	name: p.subject,
+	slug: p.slug,
+	chip: plural(p.count, p.unit),
+	tint: p.tint,
+	book: p.book,
+	pat: (i % 3) + 1,
+}));
+
+/** The shelves the curated tracks sit on, in words: "computer systems, maths and machine learning". */
+export const SHELF_WORDS: string = listWords(learnShelves().flatMap((g) => (g.area ? [/^[A-Z][a-z]/.test(g.label) ? g.label.toLowerCase() : g.label] : [])));
 
 export const SETS: Array<{ tint: string; img: string; title: string; lines: string[]; chip: string; foot: string }> = [
 	{ tint: "rose", img: "cards", title: "Bring it back", lines: ["Reviews of what you finished earlier", "At most a third of your time", "Answers first, then the check"], chip: "about 5 min", foot: "Warm up" },
@@ -51,7 +68,7 @@ export const FEATS: Array<{ shot: string; alt: string; eyebrow: string; title: s
 
 export const INCLUDED: Array<[string, string]> = [
 	["Three sets a day", "A warm-up of reviews, one lesson, and practice, sized to the time you have."],
-	["Tracks for any subject", "Eleven ready-made tracks, or one designed around your goal."],
+	["Tracks for any subject", "Curated tracks from foundations to advanced, or one designed around your goal."],
 	["Reviews that come back", "Short checks after 1, 3, 7, 14, 30 and 60 days."],
 	["Takeaways and recall", "Your own words, kept in a searchable notebook."],
 	["Your week in review", "A weekly goal, a calendar and each track's pace."],
@@ -74,7 +91,7 @@ export const LANDING_QUESTIONS: ReadonlyArray<{ q: string; a: string }> = [
 	},
 	{
 		q: "What can I learn?",
-		a: "Eleven ready-made tracks cover Python, JavaScript, SQL, Git, classic algorithm problems, linear algebra, calculus, statistics, machine learning, deep learning and economics. You can also paste a reading list, or describe a goal and have a track designed for it.",
+		a: `${plural(LEARN_PAGES.length, "curated track")} cover ${SHELF_WORDS}, from foundations to advanced. You can also paste a reading list, or describe a goal and have a track designed for it.`,
 	},
 	{
 		q: "Does Renfy give me the answers?",

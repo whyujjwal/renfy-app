@@ -5,7 +5,7 @@ import { SiteFrame } from "./chrome";
 import { primaryCta } from "./config";
 import { SETS } from "./data";
 import { JsonLd } from "./json-ld";
-import { LEARN_PAGES, learnQuestions, plural, type LearnPage } from "./learn-data";
+import { LEARN_PAGES, learnQuestions, learnShelves, plural, type LearnPage } from "./learn-data";
 
 const tintOf = (tint: string) => ({ "--c": `var(--t-${tint})` }) as React.CSSProperties;
 
@@ -46,7 +46,7 @@ function Final({ config }: { config: PublicConfig }) {
 	);
 }
 
-/** /learn: every ready-made track, each linking to its own page. */
+/** /learn: every curated track by shelf, each linking to its own page. */
 export function LearnIndex({ config }: { config: PublicConfig }) {
 	return (
 		<SiteFrame config={config} page="learn">
@@ -64,26 +64,31 @@ export function LearnIndex({ config }: { config: PublicConfig }) {
 					<Crumbs />
 					<header className="lp-head">
 						<p className="eyebrow">Tracks</p>
-						<h1>{LEARN_PAGES.length} tracks, built on the best free material.</h1>
+						<h1>Tracks built on the best free material.</h1>
 						<p className="sub">
 							Each track takes a well-loved free book, course or video series and turns it into one section a day, with a patient tutor beside you and reviews that bring it back before it
 							fades.
 						</p>
 					</header>
-					<ul className="lp-grid">
-						{LEARN_PAGES.map((p) => (
-							<li key={p.slug}>
-								<Link className="lp-card" href={`/learn/${p.slug}`} style={tintOf(p.tint)}>
-									<span className="mono">{p.subject}</span>
-									<b>{p.heading}</b>
-									<span className="sum">{p.summary}</span>
-									<span className="chip">
-										{plural(p.count, p.unit)}, about {plural(p.hours, "hour")}
-									</span>
-								</Link>
-							</li>
-						))}
-					</ul>
+					{learnShelves().map((shelf) => (
+						<section key={shelf.area ?? "more"} className="lp-shelf" aria-labelledby={`shelf-${shelf.area ?? "more"}`}>
+							<h2 id={`shelf-${shelf.area ?? "more"}`}>{shelf.label}</h2>
+							<ul className="lp-grid">
+								{shelf.pages.map((p) => (
+									<li key={p.slug}>
+										<Link className="lp-card" href={`/learn/${p.slug}`} style={tintOf(p.tint)}>
+											<span className="mono">{p.levelLabel ? `${p.subject}, ${p.levelLabel.toLowerCase()}` : p.subject}</span>
+											<b>{p.heading}</b>
+											<span className="sum">{p.summary}</span>
+											<span className="chip">
+												{plural(p.count, p.unit)}, about {plural(p.hours, "hour")}
+											</span>
+										</Link>
+									</li>
+								))}
+							</ul>
+						</section>
+					))}
 					<section className="lp-sec" aria-labelledby="own-h">
 						<div className="head">
 							<p className="eyebrow">Something else in mind?</p>
@@ -105,7 +110,8 @@ export function LearnIndex({ config }: { config: PublicConfig }) {
 export function LearnTrack({ config, page }: { config: PublicConfig; page: LearnPage }) {
 	const cta = primaryCta(config.signups, "pricing", config.pricing);
 	const units = page.unit === "problem" ? "problems" : "sections";
-	const others = LEARN_PAGES.filter((p) => p.slug !== page.slug);
+	// Tracks on the same shelf first, then the rest, a handful in all: the full list is one click away.
+	const others = [...LEARN_PAGES.filter((p) => p.slug !== page.slug && p.area === page.area), ...LEARN_PAGES.filter((p) => p.slug !== page.slug && p.area !== page.area)].slice(0, 8);
 	return (
 		<SiteFrame config={config} page="learn">
 			<JsonLd
@@ -123,9 +129,14 @@ export function LearnTrack({ config, page }: { config: PublicConfig; page: Learn
 				<div className="wrap">
 					<Crumbs here={page.subject} />
 					<header className="lp-head">
-						<p className="eyebrow">{page.subject} track</p>
+						<p className="eyebrow">{page.levelLabel ? `${page.subject} track, ${page.levelLabel.toLowerCase()}` : `${page.subject} track`}</p>
 						<h1>{page.heading}</h1>
 						<p className="sub">{page.summary}</p>
+						{page.prerequisites ? (
+							<p className="lp-fine">
+								<b>Before you start.</b> {page.prerequisites}
+							</p>
+						) : null}
 						<div className="cta">
 							<a className="btn blue big" href={cta.href}>
 								{cta.label}

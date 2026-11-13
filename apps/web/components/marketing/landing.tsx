@@ -5,6 +5,7 @@ import { AppShot, ARROW, SiteFrame } from "./chrome";
 import { appLd, faqLd, organizationLd, websiteLd } from "@/lib/structured-data";
 import { primaryCta, safeSourceUrl } from "./config";
 import { FEATS, SETS, SUBJECTS, TRACKS, landingQuestions } from "./data";
+import { LEARN_PAGES } from "./learn-data";
 import { InviteForm } from "./invite-form";
 import { JsonLd } from "./json-ld";
 import { SampleSet } from "./sample-set";
@@ -226,7 +227,7 @@ export function Landing({ config }: { config: PublicConfig }) {
 						<div className="head">
 							<p className="eyebrow">Tracks for any subject</p>
 							<h2>Pick a track, or have one built.</h2>
-							<p className="sub">Start from one of eleven ready-made tracks, paste a reading list you already have, or tell the tutor your goal and it designs a plan from the best free material on the web.</p>
+							<p className="sub">Start from a curated track, paste a reading list you already have, or tell the tutor your goal and it designs a plan from the best free material on the web.</p>
 						</div>
 						<div className="tracks">
 							{TRACKS.map((t) => (
@@ -250,10 +251,15 @@ export function Landing({ config }: { config: PublicConfig }) {
 								<span className="chip">your goal</span>
 							</div>
 						</div>
+						<div className="cta" style={{ marginTop: 28 }}>
+							<Link className="btn line" href="/learn">
+								See all {LEARN_PAGES.length} tracks
+							</Link>
+						</div>
 					</section>
 
 					<div className="marq-wrap">
-						<p className="mono">Ready-made tracks, or have one built for your goal</p>
+						<p className="mono">Curated tracks, or have one built for your goal</p>
 						<div className="marq">
 							<div className="rail">
 								<ul className="track">
