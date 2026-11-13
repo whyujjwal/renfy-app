@@ -1,3 +1,4 @@
+import { LIBRARY_ID, OTHER_LIBRARY_ID } from "./ids";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { buildCourseView, type CourseDefinition, type CourseProgress, type CourseSummary } from "@renfy/core/course";
@@ -67,11 +68,11 @@ describe("track helpers", () => {
 		expect(safeUrl(undefined)).toBeNull();
 	});
 
-	it("tells a copy of a ready-made track from another track", () => {
-		expect(isCopyOf("python-4k2x", "python")).toBe(true);
-		expect(isCopyOf("python", "python")).toBe(true);
-		expect(isCopyOf("python-advanced", "python")).toBe(false);
-		expect(isCopyOf("pythonic", "python")).toBe(false);
+	it("tells a copy of a curated track from another track", () => {
+		expect(isCopyOf(`${LIBRARY_ID}-4k2x`, LIBRARY_ID)).toBe(true);
+		expect(isCopyOf(LIBRARY_ID, LIBRARY_ID)).toBe(true);
+		expect(isCopyOf(`${LIBRARY_ID}-advanced`, LIBRARY_ID)).toBe(false);
+		expect(isCopyOf(`${LIBRARY_ID}ic`, LIBRARY_ID)).toBe(false);
 	});
 
 	it("gives problem tracks a cube and reading tracks a closed book, in the track's colour", () => {
@@ -115,7 +116,7 @@ describe("designer helpers", () => {
 function summary(over: Partial<CourseSummary>): CourseSummary {
 	return { id: "t1", code: "T", title: "Linear algebra", origin: "library", done: 3, total: 12, nextId: "1.4", nextTitle: "Matrices", minutesLeft: 90, dueReviews: 2, lastActive: null, archived: false, unit: "section", ...over };
 }
-const entry: LibraryEntry = { id: "sql", title: "SQL", summary: "Query data.", sections: 20, hours: 6, unit: "section" };
+const entry: LibraryEntry = { id: LIBRARY_ID, title: "JavaScript", summary: "Write real programs.", sections: 20, hours: 6, unit: "section", level: "intermediate", area: "programming", prerequisites: "You have written a little code." };
 
 describe("TracksBody", () => {
 	const base = { busyId: null, error: null, onAdd: vi.fn(), onRestore: vi.fn() };
@@ -125,7 +126,7 @@ describe("TracksBody", () => {
 		expect(screen.getByText("Start with one track")).toBeTruthy();
 		expect(screen.getByRole("link", { name: /Plan a track/ })).toBeTruthy();
 		expect(screen.getByRole("link", { name: "Import a list" })).toBeTruthy();
-		expect(screen.getByRole("button", { name: "Add SQL" })).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Add JavaScript" })).toBeTruthy();
 	});
 
 	it("lists tracks with progress, due reviews and what is next", () => {
@@ -139,10 +140,29 @@ describe("TracksBody", () => {
 
 	it("adds a ready-made track and hides one the learner already has", () => {
 		const onAdd = vi.fn();
-		render(<TracksBody {...base} onAdd={onAdd} active={[summary({ id: "sql-9x2z" })]} archived={[]} library={[entry, { ...entry, id: "git", title: "Git" }]} />);
-		expect(screen.queryByRole("button", { name: "Add SQL" })).toBeNull();
-		fireEvent.click(screen.getByRole("button", { name: "Add Git" }));
-		expect(onAdd).toHaveBeenCalledWith("git");
+		render(<TracksBody {...base} onAdd={onAdd} active={[summary({ id: `${LIBRARY_ID}-9x2z` })]} archived={[]} library={[entry, { ...entry, id: OTHER_LIBRARY_ID, title: "Algorithms" }]} />);
+		expect(screen.queryByRole("button", { name: "Add JavaScript" })).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: "Add Algorithms" }));
+		expect(onAdd).toHaveBeenCalledWith(OTHER_LIBRARY_ID);
+	});
+
+	it("groups the curated tracks by subject with level, size and what to know first, and narrows them", () => {
+		const lib: LibraryEntry[] = [
+			entry,
+			{ ...entry, id: "os", title: "Operating systems", area: "systems", level: "advanced", prerequisites: "You can write C." },
+			{ ...entry, id: "calc", title: "Calculus", area: "maths", level: "foundations", prerequisites: undefined },
+		];
+		render(<TracksBody {...base} active={[]} archived={[]} library={lib} />);
+		const heads = screen.getAllByRole("heading", { level: 3 }).filter((h) => ["Computer systems", "Maths", "Programming"].includes(h.textContent ?? ""));
+		expect(heads.map((h) => h.textContent)).toEqual(["Computer systems", "Maths", "Programming"]);
+		expect(screen.getByText("Advanced, computer systems")).toBeTruthy();
+		expect(screen.getByText("Know first: You can write C.")).toBeTruthy();
+		expect(screen.getAllByText("20 sections, about 6 hours").length).toBe(3);
+		fireEvent.click(screen.getByRole("button", { name: "Advanced" }));
+		expect(screen.queryByRole("button", { name: "Add Calculus" })).toBeNull();
+		expect(screen.getByRole("button", { name: "Add Operating systems" })).toBeTruthy();
+		fireEvent.click(screen.getByRole("button", { name: "Maths" }));
+		expect(screen.getByText(/No tracks match/)).toBeTruthy();
 	});
 
 	it("brings an archived track back", () => {

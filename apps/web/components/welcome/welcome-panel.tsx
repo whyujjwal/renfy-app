@@ -1,10 +1,12 @@
 "use client";
 
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import type { Ref } from "react";
+import { useState, type Ref } from "react";
 import type { BudgetNotice } from "@renfy/core/budget";
 import type { LibraryEntry } from "@renfy/core/course-library";
-import { TRACK_COLOR_NAMES, type TrackColorName } from "@renfy/tokens";
+import { levelGroups, entryShelfLine, type ShelfFilter } from "@renfy/core/track-shelf";
+import { trackColor, TRACK_COLOR_NAMES, type TrackColorName } from "@renfy/tokens";
+import { ShelfFilters } from "@/components/tracks/shelf-filters";
 import { cn } from "@/lib/cn";
 import { Button, Equipment, Input } from "@/components/ui";
 import type { EquipmentKind } from "@/components/ui";
@@ -64,7 +66,7 @@ function Piece({ step, picked, pickedColor, minutes }: { step: WelcomeStep; pick
 	);
 }
 
-/** One ready-made track on the shelf. */
+/** One curated track on the shelf: what it is, how hard, and what a learner needs first. */
 function ShelfCard({ entry, color, selected, onSelect }: { entry: LibraryEntry; color: TrackColorName; selected: boolean; onSelect: () => void }) {
 	const size = shelfSizeParts(entry);
 	return (
@@ -78,7 +80,9 @@ function ShelfCard({ entry, color, selected, onSelect }: { entry: LibraryEntry; 
 			<Equipment kind={gearOf(entry, color)} size={52} />
 			<span className="min-w-0 flex-1">
 				<span className="block text-base font-medium leading-snug">{entry.title}</span>
+				{entryShelfLine(entry) ? <span className="mt-0.5 block text-sm font-medium text-primary">{entryShelfLine(entry)}</span> : null}
 				{entry.summary ? <span className="mt-0.5 line-clamp-3 text-sm text-muted-foreground">{entry.summary}</span> : null}
+				{entry.prerequisites ? <span className="mt-1 block text-sm text-muted-foreground">Know first: {entry.prerequisites}</span> : null}
 				<span className="mt-1 block text-sm text-muted-foreground">
 					{size.count}, <span className="whitespace-nowrap">{size.time}</span>
 				</span>
@@ -116,7 +120,9 @@ export interface WelcomePanelProps {
 export function WelcomePanel(p: WelcomePanelProps) {
 	const { step, shelf } = p;
 	const picked = shelf.find((e) => e.id === p.pickedId) ?? null;
-	const pickedColor = picked ? shelfColor(shelf.indexOf(picked)) : undefined;
+	const pickedColor = picked ? trackColor(picked.id) : undefined;
+	const [filter, setFilter] = useState<ShelfFilter>({});
+	const groups = levelGroups(shelf, filter);
 	const title = step === 1 ? welcomeTitle(p.name) : step === 2 ? "Pick your first track" : "How long is a good workout?";
 	const back = p.canGoBack ? (
 		<Button size="xl" variant="ghost" disabled={p.busy} onClick={p.onBack}>
@@ -157,15 +163,26 @@ export function WelcomePanel(p: WelcomePanelProps) {
 									</Button>
 								</div>
 							) : shelf.length > 0 ? (
-								<ul aria-label="Ready-made tracks" data-testid="welcome-shelf" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-									{shelf.map((e, i) => (
-										<li key={e.id} className="min-w-0">
-											<ShelfCard entry={e} color={shelfColor(i)} selected={e.id === p.pickedId} onSelect={() => p.onPick(e.id)} />
-										</li>
-									))}
-								</ul>
+								<div className="space-y-6">
+									<ShelfFilters entries={shelf} value={filter} onChange={setFilter} />
+									<div data-testid="welcome-shelf" aria-label="Curated tracks" role="group" className="space-y-6">
+										{groups.map((g) => (
+											<section key={g.level ?? "more"} aria-label={g.label}>
+												{groups.length > 1 || g.level ? <h2 className="mb-3 text-lg font-bold">{g.label}</h2> : null}
+												<ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+													{g.entries.map((e) => (
+														<li key={e.id} className="min-w-0">
+															<ShelfCard entry={e} color={trackColor(e.id)} selected={e.id === p.pickedId} onSelect={() => p.onPick(e.id)} />
+														</li>
+													))}
+												</ul>
+											</section>
+										))}
+										{groups.length === 0 ? <p className="text-base text-muted-foreground">No tracks match. Choose All subjects or All levels to see more.</p> : null}
+									</div>
+								</div>
 							) : (
-								<p className="text-base text-muted-foreground">Loading the ready-made tracks.</p>
+								<p className="text-base text-muted-foreground">Loading the curated tracks.</p>
 							)}
 							<div className="mt-6 flex flex-wrap items-center gap-2">
 								<Button size="xl" data-testid="welcome-continue" disabled={!picked} onClick={p.onNext}>

@@ -46,7 +46,7 @@ function FormView({ form, onForm, onStart, busy, error, notice }: { form: Design
 					</Link>
 					. Or{" "}
 					<Link href="/tracks" className="font-medium text-primary underline-offset-4 hover:underline">
-						start from a ready-made track
+						start from a curated track
 					</Link>
 					.
 				</p>

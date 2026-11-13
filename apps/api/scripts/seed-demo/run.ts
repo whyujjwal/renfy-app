@@ -100,7 +100,8 @@ export const FAKE_API_KEY = "sk-demo-not-a-real-key-0000";
 /** How far the saved layout is spread, so that the sessions' regions do not overlap when the map is first fitted. */
 const SPREAD = 1.9;
 
-const JS_LIBRARY_ID = "js";
+/** The curated track the demo learner already has. */
+export const JS_LIBRARY_ID = "js";
 const DEMO_CHAT_PREFIX = "demo-";
 
 type Slot = { key: string; when: { daysAgo: number; at: [number, number] } | "now"; chat: LessonChat | FreeChat };

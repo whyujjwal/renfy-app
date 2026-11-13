@@ -34,6 +34,7 @@ import {
 	tracks,
 } from "@renfy/db";
 import { main, SeedRefusal, type SeedResult } from "../scripts/seed-demo.ts";
+import { JS_LIBRARY_ID } from "../scripts/seed-demo/run.ts";
 import { decryptKey } from "../src/services/own-key.ts";
 import { loadMessages } from "../src/services/tutor/store.ts";
 import { toTranscript } from "../src/services/tutor/transcript.ts";
@@ -604,7 +605,7 @@ describe("seed-demo: the learner's own track", () => {
 	it("uses the JavaScript track the learner already has, and starts it fresh on reset", async () => {
 		const t = await makeTestApp({ now: NOW });
 		const me = await t.signUp();
-		const onboard = await t.request("/api/v1/me/onboarding", { method: "POST", headers: me.headers, json: { libraryId: "js", workoutMinutes: 30, name: "Maya Okafor" } });
+		const onboard = await t.request("/api/v1/me/onboarding", { method: "POST", headers: me.headers, json: { libraryId: JS_LIBRARY_ID, workoutMinutes: 30, name: "Maya Okafor" } });
 		expect(onboard.status).toBe(200);
 		const { trackId } = (await onboard.json()) as { trackId: string };
 		await main(t.db, opts(t, me));

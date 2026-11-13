@@ -64,7 +64,7 @@ export default function TracksScreen() {
 							<EmptyState
 								picture="book"
 								title="No tracks yet"
-								body="Add a ready-made track to start. You can plan one for your own goal on the web."
+								body="Add a curated track to start. You can plan one for your own goal on the web."
 								action="Add a track"
 								onAction={() => router.push("/tracks/add")}
 							/>
