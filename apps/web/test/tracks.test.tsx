@@ -75,6 +75,12 @@ describe("track helpers", () => {
 		expect(isCopyOf(`${LIBRARY_ID}ic`, LIBRARY_ID)).toBe(false);
 	});
 
+	it("still draws a learner's copy of a retired track, from its own id", () => {
+		const art = trackArt("python-3k9x", "section");
+		expect(art.kind).toBe(`book-closed-${art.color}`);
+		expect(trackArt("python-3k9x", "section")).toEqual(art);
+	});
+
 	it("gives problem tracks a cube and reading tracks a closed book, in the track's colour", () => {
 		expect(trackArt("x", "problem").kind).toBe("cube");
 		const a = trackArt("d2l", "section");
