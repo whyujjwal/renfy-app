@@ -26,6 +26,7 @@ import { PLAN_FACTS } from "@renfy/core/pricing";
 import { aiUsage, events, inviteRequests, publicProfiles, sectionProgress, session, subscriptions, tracks, user, type Db } from "@renfy/db";
 import type { Env } from "../env.ts";
 import { track } from "../lib/events.ts";
+import { communityCounts } from "./community.ts";
 import { entitlement } from "./budget.ts";
 
 const DAY_MS = 86_400_000;
@@ -78,7 +79,7 @@ const iso = (d: Date) => d.toISOString();
 
 /** Distinct (learner, day) pairs of activity at or after `since`. */
 /** Events that are not the learner doing something (they sign up, pay, or an admin acts). */
-const NOT_ACTIVITY = ["signed_up", "email_confirmed", "plan_changed", "checkout_completed", "budget_paused", "account_deleted"];
+const NOT_ACTIVITY = ["signed_up", "email_confirmed", "plan_changed", "checkout_completed", "budget_paused", "account_deleted", "community_track_approved", "community_track_rejected", "community_track_taken_down"];
 
 function activitySql(since: Date, until?: Date): SQL {
 	const s = iso(since);
@@ -127,7 +128,7 @@ export async function overview(db: Db, stripeOn: boolean, days: number, now: Dat
 	const today = range.to;
 	const weekStart = new Date(dayMs(addDay(today, -6)));
 
-	const [[learnerRow], [newRow], signupRows, activeRows, [todayRow], [weekRow], costRows, planRows, platformRows, subs, activation, setsCompleted, sources] = await Promise.all([
+	const [[learnerRow], [newRow], signupRows, activeRows, [todayRow], [weekRow], costRows, planRows, platformRows, subs, activation, setsCompleted, sources, community] = await Promise.all([
 		db.select({ n: count() }).from(user),
 		db.select({ n: count() }).from(user).where(and(sql`${user.createdAt} >= ${startIso}::timestamptz`, sql`${user.createdAt} < ${endIso}::timestamptz`)),
 		rows<{ day: string; n: number }>(db, sql`select ${DAY_SQL(sql`created_at`)} as day, count(*)::int as n from "user" where created_at >= ${startIso}::timestamptz and created_at < ${endIso}::timestamptz group by 1`),
@@ -147,6 +148,7 @@ export async function overview(db: Db, stripeOn: boolean, days: number, now: Dat
 		activationRate(db, range),
 		eventSeries(db, range, ["section_finished", "review_answered", "practice_solved"]),
 		signupSources(db, range),
+		communityCounts(db),
 	]);
 	const costByDay = new Map(costRows.map((x) => [x.day, Number(x.usd)]));
 	const aiCostTotal = costRows.reduce((sum, x) => sum + Number(x.usd), 0);
@@ -171,6 +173,7 @@ export async function overview(db: Db, stripeOn: boolean, days: number, now: Dat
 		planMix: sumByPlan(planRows.map((x) => [x.plan, Number(x.n)]), freeMode),
 		platforms: Object.fromEntries(platformRows.map((x) => [x.platform, Number(x.n)])),
 		signupSources: sources,
+		community,
 	};
 }
 
@@ -348,7 +351,7 @@ async function lastActive(db: Db, ids: string[]): Promise<Map<string, Date>> {
 	const r = await rows<{ user_id: string; at: string | Date }>(
 		db,
 		sql`select user_id, max(at) as at from (
-				select user_id, created_at as at from events where user_id in (${list})
+				select user_id, created_at as at from events where user_id in (${list}) and name not in (${sql.join(NOT_ACTIVITY.map((n) => sql`${n}`), sql`, `)})
 				union all select c.user_id, m.created_at from chat_messages m join chats c on c.id = m.chat_id where c.user_id in (${list})
 				union all select user_id, updated_at from section_progress where user_id in (${list})
 			) a group by user_id`,
