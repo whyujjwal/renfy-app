@@ -1,0 +1,316 @@
+{
+	"id": "dbsys",
+	"code": "DBS",
+	"title": "Database systems with CMU 15-445/645",
+	"url": "https://15445.courses.cs.cmu.edu/spring2026/schedule.html",
+	"summary": "For programmers who use databases daily and want to know how one is built inside. You will be able to explain storage, indexing, query execution and optimization, concurrency control and recovery, and reason about the cost of a design.",
+	"origin": "library",
+	"level": "advanced",
+	"area": "systems",
+	"prerequisites": "You can write SQL queries, know basic data structures and algorithms such as trees and hash tables, and can read C++ code.",
+	"listing": {
+		"slug": "database-systems",
+		"subject": "Database systems",
+		"heading": "Study database systems with CMU 15-445/645",
+		"owner": "Carnegie Mellon University and Andy Pavlo"
+	},
+	"materials": [
+		{
+			"id": "course",
+			"title": "CMU 15-445/645 Database Systems, Spring 2026 lecture notes",
+			"author": "Andy Pavlo and the CMU Database Group",
+			"url": "https://15445.courses.cs.cmu.edu/spring2026/schedule.html",
+			"kind": "course",
+			"free": true,
+			"why": "A graduate course taught by one of the main researchers in the field, with written notes for nearly every lecture, covering a database engine from disk pages to distributed queries."
+		}
+	],
+	"sections": [
+		{
+			"id": "1.1",
+			"chapter": 1,
+			"chapterTitle": "Relational model and SQL",
+			"title": "Relational Model & Algebra",
+			"isIntro": false,
+			"url": "https://15445.courses.cs.cmu.edu/spring2026/notes/01-relationalmodel.pdf",
+			"minutes": 24,
+			"where": "Lecture 1, notes, 6 pages",
+			"materialId": "course"
+		},
+		{
+			"id": "1.2",
+			"chapter": 1,
+			"chapterTitle": "Relational model and SQL",
+			"title": "Modern SQL",
+			"isIntro": false,
+			"url": "https://15445.courses.cs.cmu.edu/spring2026/notes/02-modernsql.pdf",
+			"minutes": 36,
+			"where": "Lecture 2, notes, 9 pages",
+			"materialId": "course"
+		},
+		{
+			"id": "2.1",
+			"chapter": 2,
+			"chapterTitle": "Storage and buffer management",
+			"title": "Database Storage I",
+			"isIntro": false,
+			"url": "https://15445.courses.cs.cmu.edu/spring2026/notes/03-storage1.pdf",
+			"minutes": 24,
+			"where": "Lecture 3, notes, 6 pages",
+			"materialId": "course"
+		},
+		{
+			"id": "2.2",
+			"chapter": 2,
+			"chapterTitle": "Storage and buffer management",
+			"title": "Memory Management",
+			"isIntro": false,
+			"url": "https://15445.courses.cs.cmu.edu/spring2026/notes/04-bufferpool.pdf",
+			"minutes": 24,
+			"where": "Lecture 4, notes, 6 pages",
+			"materialId": "course"
+		},
+		{
+			"id": "2.3",
+			"chapter": 2,
+			"chapterTitle": "Storage and buffer management",
+			"title": "Database Storage II",
+			"isIntro": false,
+			"url": "https://15445.courses.cs.cmu.edu/spring2026/notes/05-storage2.pdf",
+			"minutes": 12,
+			"where": "Lecture 5, notes, 3 pages",
+			"materialId": "course"
+		},
+		{
+			"id": "2.4",
+			"chapter": 2,
+			"chapterTitle": "Storage and buffer management",
+			"title": "Storage Models & Compression",
+			"isIntro": false,
+			"url": "https://15445.courses.cs.cmu.edu/spring2026/notes/06-storage3.pdf",
+			"minutes": 20,
+			"where": "Lecture 6, notes, 5 pages",
+			"materialId": "course"
+		},
+		{
+			"id": "3.1",
+			"chapter": 3,
+			"chapterTitle": "Hash tables and indexes",
+			"title": "Hash Tables",
+			"isIntro": false,
+			"url": "https://15445.courses.cs.cmu.edu/spring2026/notes/07-hashtables.pdf",
+			"minutes": 16,
+			"where": "Lecture 7, notes, 4 pages",
+			"materialId": "course"
+		},
+		{
+			"id": "3.2",
+			"chapter": 3,
+			"chapterTitle": "Hash tables and indexes",
+			"title": "Indexes & Filters I",
+			"isIntro": false,
+			"url": "https://15445.courses.cs.cmu.edu/spring2026/notes/08-indexes1.pdf",
+			"minutes": 28,
+			"where": "Lecture 8, notes, 7 pages",
+			"materialId": "course"
+		},
+		{
+			"id": "3.3",
+			"chapter": 3,
+			"chapterTitle": "Hash tables and indexes",
+			"title": "Indexes & Filters II",
+			"isIntro": false,
+			"url": "https://15445.courses.cs.cmu.edu/spring2026/notes/09-indexes2.pdf",
+			"minutes": 28,
+			"where": "Lecture 9, notes, 7 pages",
+			"materialId": "course"
+		},
+		{
+			"id": "3.4",
+			"chapter": 3,
+			"chapterTitle": "Hash tables and indexes",
+			"title": "Index Concurrency Control",
+			"isIntro": false,
+			"url": "https://15445.courses.cs.cmu.edu/spring2026/notes/10-indexconcurrency.pdf",
+			"minutes": 20,
+			"where": "Lecture 10, notes, 5 pages",
+			"materialId": "course"
+		},
+		{
+			"id": "4.1",
+			"chapter": 4,
+			"chapterTitle": "Query processing and optimization",
+			"title": "Sorting & Aggregations Algorithms",
+			"isIntro": false,
+			"url": "https://15445.courses.cs.cmu.edu/spring2026/notes/11-queryI.pdf",
+			"minutes": 16,
+			"where": "Lecture 11, notes, 4 pages",
+			"materialId": "course"
+		},
+		{
+			"id": "4.2",
+			"chapter": 4,
+			"chapterTitle": "Query processing and optimization",
+			"title": "Joins Algorithms",
+			"isIntro": false,
+			"url": "https://15445.courses.cs.cmu.edu/spring2026/notes/12-joins.pdf",
+			"minutes": 20,
+			"where": "Lecture 12, notes, 5 pages",
+			"materialId": "course"
+		},
+		{
+			"id": "4.3",
+			"chapter": 4,
+			"chapterTitle": "Query processing and optimization",
+			"title": "Query Execution I",
+			"isIntro": false,
+			"url": "https://15445.courses.cs.cmu.edu/spring2026/notes/13-queryexecution1.pdf",
+			"minutes": 28,
+			"where": "Lecture 13, notes, 7 pages",
+			"materialId": "course"
+		},
+		{
+			"id": "4.4",
+			"chapter": 4,
+			"chapterTitle": "Query processing and optimization",
+			"title": "Query Execution II",
+			"isIntro": false,
+			"url": "https://15445.courses.cs.cmu.edu/spring2026/notes/14-queryexecution2.pdf",
+			"minutes": 24,
+			"where": "Lecture 14, notes, 6 pages",
+			"materialId": "course"
+		},
+		{
+			"id": "4.5",
+			"chapter": 4,
+			"chapterTitle": "Query processing and optimization",
+			"title": "Query Planning & Optimization I",
+			"isIntro": false,
+			"url": "https://15445.courses.cs.cmu.edu/spring2026/notes/15-optimization1.pdf",
+			"minutes": 28,
+			"where": "Lecture 15, notes, 7 pages",
+			"materialId": "course"
+		},
+		{
+			"id": "4.6",
+			"chapter": 4,
+			"chapterTitle": "Query processing and optimization",
+			"title": "Query Planning & Optimization II",
+			"isIntro": false,
+			"url": "https://15445.courses.cs.cmu.edu/spring2026/notes/16-optimization2.pdf",
+			"minutes": 20,
+			"where": "Lecture 16, notes, 5 pages",
+			"materialId": "course"
+		},
+		{
+			"id": "5.1",
+			"chapter": 5,
+			"chapterTitle": "Concurrency control",
+			"title": "Concurrency Control Theory",
+			"isIntro": false,
+			"url": "https://15445.courses.cs.cmu.edu/spring2026/notes/17-concurrencycontrol.pdf",
+			"minutes": 20,
+			"where": "Lecture 17, notes, 5 pages",
+			"materialId": "course"
+		},
+		{
+			"id": "5.2",
+			"chapter": 5,
+			"chapterTitle": "Concurrency control",
+			"title": "Two-Phase Locking Concurrency Control",
+			"isIntro": false,
+			"url": "https://15445.courses.cs.cmu.edu/spring2026/notes/18-twophaselocking.pdf",
+			"minutes": 20,
+			"where": "Lecture 18, notes, 5 pages",
+			"materialId": "course"
+		},
+		{
+			"id": "5.3",
+			"chapter": 5,
+			"chapterTitle": "Concurrency control",
+			"title": "Timestamp Ordering Concurrency Control",
+			"isIntro": false,
+			"url": "https://15445.courses.cs.cmu.edu/spring2026/notes/19-timestampordering.pdf",
+			"minutes": 16,
+			"where": "Lecture 19, notes, 4 pages",
+			"materialId": "course"
+		},
+		{
+			"id": "5.4",
+			"chapter": 5,
+			"chapterTitle": "Concurrency control",
+			"title": "Multi-Version Concurrency Control I",
+			"isIntro": false,
+			"url": "https://15445.courses.cs.cmu.edu/spring2026/notes/20-multiversioning1.pdf",
+			"minutes": 8,
+			"where": "Lecture 20, notes, 2 pages",
+			"materialId": "course"
+		},
+		{
+			"id": "5.5",
+			"chapter": 5,
+			"chapterTitle": "Concurrency control",
+			"title": "Multi-Version Concurrency Control II",
+			"isIntro": false,
+			"url": "https://15445.courses.cs.cmu.edu/spring2026/notes/21-multiversioning2.pdf",
+			"minutes": 16,
+			"where": "Lecture 21, notes, 4 pages",
+			"materialId": "course"
+		},
+		{
+			"id": "6.1",
+			"chapter": 6,
+			"chapterTitle": "Logging and recovery",
+			"title": "Database Logging",
+			"isIntro": false,
+			"url": "https://15445.courses.cs.cmu.edu/spring2026/notes/22-logging.pdf",
+			"minutes": 28,
+			"where": "Lecture 22, notes, 7 pages",
+			"materialId": "course"
+		},
+		{
+			"id": "6.2",
+			"chapter": 6,
+			"chapterTitle": "Logging and recovery",
+			"title": "Database Recovery",
+			"isIntro": false,
+			"url": "https://15445.courses.cs.cmu.edu/spring2026/notes/23-recovery.pdf",
+			"minutes": 24,
+			"where": "Lecture 23, notes, 6 pages",
+			"materialId": "course"
+		},
+		{
+			"id": "7.1",
+			"chapter": 7,
+			"chapterTitle": "Distributed databases",
+			"title": "Distributed Databases I",
+			"isIntro": false,
+			"url": "https://15445.courses.cs.cmu.edu/spring2026/notes/24-distributed1.pdf",
+			"minutes": 20,
+			"where": "Lecture 24, notes, 5 pages",
+			"materialId": "course"
+		},
+		{
+			"id": "7.2",
+			"chapter": 7,
+			"chapterTitle": "Distributed databases",
+			"title": "Distributed Databases II",
+			"isIntro": false,
+			"url": "https://15445.courses.cs.cmu.edu/spring2026/notes/25-distributed2.pdf",
+			"minutes": 20,
+			"where": "Lecture 25, notes, 5 pages",
+			"materialId": "course"
+		},
+		{
+			"id": "7.3",
+			"chapter": 7,
+			"chapterTitle": "Distributed databases",
+			"title": "Final Review + Systems Potpourri",
+			"isIntro": false,
+			"url": "https://15445.courses.cs.cmu.edu/spring2026/slides/26-potpourri.pdf",
+			"minutes": 34,
+			"where": "Lecture 26, slides, 17 slides (no notes for this lecture)",
+			"materialId": "course"
+		}
+	]
+}
