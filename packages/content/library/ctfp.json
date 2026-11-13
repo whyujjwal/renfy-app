@@ -1,7 +1,7 @@
 {
 	"id": "ctfp",
 	"code": "CTFP",
-	"title": "Category theory with Category Theory for Programmers",
+	"title": "Category theory for programmers",
 	"url": "https://bartoszmilewski.com/2014/10/28/category-theory-for-programmers-the-preface/",
 	"summary": "For working programmers who know a typed language and want the mathematics behind types, functors and monads. You will be able to read categorical definitions, use them to explain familiar code, and follow the path from basic categories to adjunctions, Yoneda and monads.",
 	"origin": "library",
@@ -11,7 +11,7 @@
 	"listing": {
 		"slug": "category-theory",
 		"subject": "Category theory",
-		"heading": "Study category theory with Category Theory for Programmers",
+		"heading": "Study category theory for programmers with Bartosz Milewski's posts",
 		"owner": "Bartosz Milewski"
 	},
 	"materials": [

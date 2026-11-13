@@ -11,7 +11,7 @@
 	"listing": {
 		"slug": "sicp",
 		"subject": "SICP",
-		"heading": "Study computer programs with SICP",
+		"heading": "Study how programs are built, with SICP",
 		"owner": "Harold Abelson, Gerald Jay Sussman and Julie Sussman"
 	},
 	"materials": [

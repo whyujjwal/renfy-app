@@ -28,7 +28,7 @@
 	"sections": [
 		{
 			"chapter": 1,
-			"chapterTitle": "Introduction",
+			"chapterTitle": "Recursion and its relatives",
 			"isIntro": false,
 			"materialId": "book",
 			"id": "1.1",
@@ -39,11 +39,11 @@
 			"words": 0
 		},
 		{
-			"chapter": 2,
-			"chapterTitle": "Recursion",
+			"chapter": 1,
+			"chapterTitle": "Recursion and its relatives",
 			"isIntro": false,
 			"materialId": "book",
-			"id": "2.1",
+			"id": "1.2",
 			"title": "Recursion",
 			"url": "https://jeffe.cs.illinois.edu/teaching/algorithms/book/01-recursion.pdf",
 			"minutes": 200,
@@ -51,11 +51,11 @@
 			"words": 0
 		},
 		{
-			"chapter": 3,
-			"chapterTitle": "Backtracking",
+			"chapter": 1,
+			"chapterTitle": "Recursion and its relatives",
 			"isIntro": false,
 			"materialId": "book",
-			"id": "3.1",
+			"id": "1.3",
 			"title": "Backtracking",
 			"url": "https://jeffe.cs.illinois.edu/teaching/algorithms/book/02-backtracking.pdf",
 			"minutes": 104,
@@ -63,11 +63,11 @@
 			"words": 0
 		},
 		{
-			"chapter": 4,
-			"chapterTitle": "Dynamic Programming",
+			"chapter": 1,
+			"chapterTitle": "Recursion and its relatives",
 			"isIntro": false,
 			"materialId": "book",
-			"id": "4.1",
+			"id": "1.4",
 			"title": "Dynamic Programming, part 1",
 			"url": "https://jeffe.cs.illinois.edu/teaching/algorithms/book/03-dynprog.pdf#page=1",
 			"minutes": 80,
@@ -75,11 +75,11 @@
 			"words": 0
 		},
 		{
-			"chapter": 4,
-			"chapterTitle": "Dynamic Programming",
+			"chapter": 1,
+			"chapterTitle": "Recursion and its relatives",
 			"isIntro": false,
 			"materialId": "book",
-			"id": "4.2",
+			"id": "1.5",
 			"title": "Dynamic Programming, part 2",
 			"url": "https://jeffe.cs.illinois.edu/teaching/algorithms/book/03-dynprog.pdf#page=21",
 			"minutes": 168,
@@ -87,11 +87,11 @@
 			"words": 0
 		},
 		{
-			"chapter": 5,
-			"chapterTitle": "Greedy Algorithms",
+			"chapter": 1,
+			"chapterTitle": "Recursion and its relatives",
 			"isIntro": false,
 			"materialId": "book",
-			"id": "5.1",
+			"id": "1.6",
 			"title": "Greedy Algorithms",
 			"url": "https://jeffe.cs.illinois.edu/teaching/algorithms/book/04-greedy.pdf",
 			"minutes": 112,
@@ -99,11 +99,11 @@
 			"words": 0
 		},
 		{
-			"chapter": 6,
-			"chapterTitle": "Basic Graph Algorithms",
+			"chapter": 2,
+			"chapterTitle": "Graphs",
 			"isIntro": false,
 			"materialId": "book",
-			"id": "6.1",
+			"id": "2.1",
 			"title": "Basic Graph Algorithms",
 			"url": "https://jeffe.cs.illinois.edu/teaching/algorithms/book/05-graphs.pdf",
 			"minutes": 152,
@@ -111,11 +111,11 @@
 			"words": 0
 		},
 		{
-			"chapter": 7,
-			"chapterTitle": "Depth-First Search",
+			"chapter": 2,
+			"chapterTitle": "Graphs",
 			"isIntro": false,
 			"materialId": "book",
-			"id": "7.1",
+			"id": "2.2",
 			"title": "Depth-First Search",
 			"url": "https://jeffe.cs.illinois.edu/teaching/algorithms/book/06-dfs.pdf",
 			"minutes": 128,
@@ -123,11 +123,11 @@
 			"words": 0
 		},
 		{
-			"chapter": 8,
-			"chapterTitle": "Minimum Spanning Trees",
+			"chapter": 2,
+			"chapterTitle": "Graphs",
 			"isIntro": false,
 			"materialId": "book",
-			"id": "8.1",
+			"id": "2.3",
 			"title": "Minimum Spanning Trees",
 			"url": "https://jeffe.cs.illinois.edu/teaching/algorithms/book/07-mst.pdf",
 			"minutes": 64,
@@ -135,11 +135,11 @@
 			"words": 0
 		},
 		{
-			"chapter": 9,
-			"chapterTitle": "Shortest Paths",
+			"chapter": 2,
+			"chapterTitle": "Graphs",
 			"isIntro": false,
 			"materialId": "book",
-			"id": "9.1",
+			"id": "2.4",
 			"title": "Shortest Paths",
 			"url": "https://jeffe.cs.illinois.edu/teaching/algorithms/book/08-sssp.pdf",
 			"minutes": 144,
@@ -147,11 +147,11 @@
 			"words": 0
 		},
 		{
-			"chapter": 10,
-			"chapterTitle": "All-Pairs Shortest Paths",
+			"chapter": 2,
+			"chapterTitle": "Graphs",
 			"isIntro": false,
 			"materialId": "book",
-			"id": "10.1",
+			"id": "2.5",
 			"title": "All-Pairs Shortest Paths",
 			"url": "https://jeffe.cs.illinois.edu/teaching/algorithms/book/09-apsp.pdf",
 			"minutes": 72,
@@ -159,11 +159,11 @@
 			"words": 0
 		},
 		{
-			"chapter": 11,
-			"chapterTitle": "Maximum Flows & Minimum Cuts",
+			"chapter": 3,
+			"chapterTitle": "Flows and hardness",
 			"isIntro": false,
 			"materialId": "book",
-			"id": "11.1",
+			"id": "3.1",
 			"title": "Maximum Flows & Minimum Cuts",
 			"url": "https://jeffe.cs.illinois.edu/teaching/algorithms/book/10-maxflow.pdf",
 			"minutes": 104,
@@ -171,11 +171,11 @@
 			"words": 0
 		},
 		{
-			"chapter": 12,
-			"chapterTitle": "Applications of Flows and Cuts",
+			"chapter": 3,
+			"chapterTitle": "Flows and hardness",
 			"isIntro": false,
 			"materialId": "book",
-			"id": "12.1",
+			"id": "3.2",
 			"title": "Applications of Flows and Cuts",
 			"url": "https://jeffe.cs.illinois.edu/teaching/algorithms/book/11-maxflowapps.pdf",
 			"minutes": 104,
@@ -183,11 +183,11 @@
 			"words": 0
 		},
 		{
-			"chapter": 13,
-			"chapterTitle": "NP-Hardness",
+			"chapter": 3,
+			"chapterTitle": "Flows and hardness",
 			"isIntro": false,
 			"materialId": "book",
-			"id": "13.1",
+			"id": "3.3",
 			"title": "NP-Hardness",
 			"url": "https://jeffe.cs.illinois.edu/teaching/algorithms/book/12-nphard.pdf",
 			"minutes": 200,
