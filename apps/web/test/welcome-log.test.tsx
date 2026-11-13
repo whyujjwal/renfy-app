@@ -47,10 +47,12 @@ describe("WelcomePanel", () => {
 	it("step 2 stands the chosen track's cover beside the title, not a closed book", () => {
 		for (const id of [LIBRARY_ID, "dsa"]) {
 			const { unmount } = render(<WelcomePanel {...panel({ step: 2, pickedId: id })} />);
-			const cover = screen.getByTestId("welcome-picked-cover");
-			expect(cover.querySelector("svg")?.getAttribute("preserveAspectRatio")).toBe("xMidYMid slice");
-			// Equipment sits on a rounded tile; a cover is a paperback.
-			expect(cover.className).not.toContain("rounded-[25%]");
+			const picture = screen.getByTestId("welcome-picked-cover").firstElementChild as HTMLElement;
+			expect(picture.querySelector("svg")?.getAttribute("preserveAspectRatio")).toBe("xMidYMid slice");
+			// Equipment sits on a rounded square tile; a cover stands as a portrait paperback.
+			expect(picture.className).not.toContain("rounded-[25%]");
+			expect(picture.style.width).toBe("114px");
+			expect(picture.style.height).toBe("150px");
 			expect(screen.queryByTestId("welcome-books")).toBeNull();
 			unmount();
 		}

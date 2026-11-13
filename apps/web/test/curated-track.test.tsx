@@ -100,12 +100,17 @@ describe("CuratedBody", () => {
 		expect(source.getAttribute("target")).toBe("_blank");
 		expect(source.getAttribute("rel")).toBe("noopener noreferrer");
 		expect(fact("Source").textContent).toContain("and 1 more, listed below");
+		// With several sources, why each one is in the Built on list.
+		expect(within(fact("Source")).queryByText("Clear and free.")).toBeNull();
+		expect(within(screen.getByRole("region", { name: "Built on" })).getByText("Clear and free.")).toBeTruthy();
 	});
 
 	it("puts a single source's details in the facts and leaves out the Built on list", () => {
 		const one = { ...view, materials: view.materials.slice(0, 1) };
 		render(body({ view: one }));
 		expect(fact("Source").textContent).toContain("Book, Marijn Haverbeke, free");
+		// Why this source, which the Built on list showed before.
+		expect(within(fact("Source")).getByText("Clear and free.")).toBeTruthy();
 		expect(fact("Source").textContent).not.toContain("more");
 		expect(screen.queryByRole("region", { name: "Built on" })).toBeNull();
 		expect(screen.getByRole("region", { name: "What you will study" })).toBeTruthy();

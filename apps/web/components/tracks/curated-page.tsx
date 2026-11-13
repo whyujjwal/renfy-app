@@ -41,7 +41,7 @@ function Fact({ label, mono, children }: { label: string; mono?: boolean; childr
 	);
 }
 
-/** The main material, linked; with more than one, a note that the rest are listed below. */
+/** The main material, linked; alone, what it is and why it was chosen; with more, a note that the rest are listed below. */
 function Source({ view }: { view: LibraryTrackView }) {
 	const [main, ...more] = view.materials;
 	if (!main) return null;
@@ -61,6 +61,8 @@ function Source({ view }: { view: LibraryTrackView }) {
 				<span className="font-medium">{main.title}</span>
 			)}
 			<span className="block text-muted-foreground">{more.length > 0 ? `and ${more.length} more, listed below` : materialLine(main)}</span>
+			{/* With one source there is no Built on list, so why this source is said here. */}
+			{more.length === 0 && main.why ? <span className="mt-1 block text-muted-foreground">{main.why}</span> : null}
 		</>
 	);
 }
