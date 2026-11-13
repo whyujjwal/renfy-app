@@ -18,7 +18,7 @@ export function siteUrl(raw: string | undefined = process.env.SITE_URL): string 
 	return "http://localhost:3000";
 }
 
-/** A full address for a path on this site ("/learn/python"). */
+/** A full address for a path on this site ("/learn/javascript"). */
 export function absoluteUrl(path: string, base: string = siteUrl()): string {
 	return `${base}${path.startsWith("/") ? path : `/${path}`}`;
 }

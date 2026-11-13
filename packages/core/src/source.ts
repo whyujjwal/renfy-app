@@ -19,7 +19,7 @@ export interface SignupSource {
 	medium: SourceMedium;
 	/** utm_campaign from the link, or "". */
 	campaign: string;
-	/** The first page the visitor saw, as a path ("/learn/python"). */
+	/** The first page the visitor saw, as a path ("/learn/javascript"). */
 	landing: string;
 }
 

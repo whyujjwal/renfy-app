@@ -93,7 +93,7 @@ export function trackInk(color: TrackColorName): string {
 	return `var(--rf-track-${color}-text)`;
 }
 
-/** The colour on a ready-made card: the five in order. */
+/** The n-th of the five track colours, in order. */
 export function shelfColor(index: number): TrackColorName {
 	return TRACK_COLOR_NAMES[index % TRACK_COLOR_NAMES.length]!;
 }
@@ -179,7 +179,7 @@ export function formReady(form: DesignForm): boolean {
 	return form.goal.trim().length >= 3;
 }
 
-/** True when a learner's track id was made from a ready-made track ("python" or "python-4k2x"). */
+/** True when a learner's track id was made from a curated track ("js" or "js-4k2x"). */
 export function isCopyOf(trackId: string, libraryId: string): boolean {
 	return trackId === libraryId || (trackId.startsWith(`${libraryId}-`) && /^[0-9a-z]{4}$/.test(trackId.slice(libraryId.length + 1)));
 }

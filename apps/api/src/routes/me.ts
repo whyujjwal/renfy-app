@@ -25,6 +25,8 @@ import {
 	searchKeys,
 	sectionProgress,
 	sectionReviews,
+	sharedTrackReports,
+	sharedTracks,
 	sideQuestions,
 	subscriptions,
 	trackDesigns,
@@ -178,7 +180,9 @@ async function exportOf(db: Db, userId: string): Promise<Record<string, unknown>
 		db.select().from(recallCards).where(eq(recallCards.userId, userId)),
 		db.select().from(weekReflections).where(eq(weekReflections.userId, userId)),
 	]);
-	const [cards, asides, ideas, chains, sources, positions, graphPrefs, files, work, prefs, wording, ownAi] = await Promise.all([
+	const [shared, reported, cards, asides, ideas, chains, sources, positions, graphPrefs, files, work, prefs, wording, ownAi] = await Promise.all([
+		db.select().from(sharedTracks).where(eq(sharedTracks.userId, userId)),
+		db.select().from(sharedTrackReports).where(eq(sharedTrackReports.userId, userId)),
 		db.select().from(flashcards).where(eq(flashcards.userId, userId)),
 		db.select().from(sideQuestions).where(eq(sideQuestions.userId, userId)),
 		db.select().from(graphNodes).where(eq(graphNodes.userId, userId)),
@@ -205,6 +209,8 @@ async function exportOf(db: Db, userId: string): Promise<Record<string, unknown>
 		profile: profile[0] ?? null,
 		plan: p ? { plan: p.plan, interval: p.interval, status: p.status, startedAt: p.startedAt } : null,
 		tracks: trackRows,
+		sharedTracks: shared,
+		sharedTrackReports: reported,
 		sectionProgress: progress,
 		sectionReviews: reviews,
 		trackDesigns: designs,

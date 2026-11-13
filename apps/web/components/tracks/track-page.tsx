@@ -19,6 +19,7 @@ import type { TrackColorName } from "@renfy/tokens";
 import { PageTitle } from "@/components/shell/top-bar";
 import { BudgetNotice, Button, Chip, Dialog, EmptyState, Equipment, Input, LinkButton, PageLoading, ProgressBar } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { SharePanel } from "./share-panel";
 import { hostOf, isPracticeTrack, messageOf, noticeOf, reviewLine, safeUrl, sectionContext, sectionName, sectionSource, minutesText, timeLeft, trackArt, trackFill, trackInk } from "./track-utils";
 
 const sectionTitle = "font-display text-xl font-bold leading-tight";
@@ -343,9 +344,11 @@ export interface TrackBodyProps {
 	onDelete: () => void;
 	onTakeaway: (s: CourseSectionView, text: string) => void;
 	onTakeawayEdit: (s: CourseSectionView | null) => void;
+	/** Sharing with the community, under the track's own options. */
+	share?: React.ReactNode;
 }
 
-export function TrackBody({ view, today, busyId, error, notice, takeawayId, takeawayInStage, onToggle, onStart, onOpen, onReview, onEdit, onDelete, onTakeaway, onTakeawayEdit }: TrackBodyProps) {
+export function TrackBody({ view, today, busyId, error, notice, takeawayId, takeawayInStage, onToggle, onStart, onOpen, onReview, onEdit, onDelete, onTakeaway, onTakeawayEdit, share }: TrackBodyProps) {
 	if (!view.available) {
 		return (
 			<EmptyState title="This track's contents are not available" action={<LinkButton href="/tracks">Back to tracks</LinkButton>}>
@@ -503,6 +506,7 @@ export function TrackBody({ view, today, busyId, error, notice, takeawayId, take
 
 				<div className={cn("min-w-0 xl:col-start-2", hasAside ? "xl:row-start-2" : "xl:row-start-1")}>
 					<TrackOptions view={view} busy={busyId === "track"} onEdit={onEdit} onDelete={onDelete} />
+					{share ? <div className="mt-9">{share}</div> : null}
 				</div>
 			</div>
 		</div>
@@ -690,6 +694,7 @@ export function TrackPage({ id }: { id: string }) {
 					setTakeawayId(s?.id ?? null);
 					setTakeawayInStage(false);
 				}}
+				share={<SharePanel trackId={id} explain={view.origin === "designed" || view.origin === "imported"} />}
 			/>
 			<SureDialog
 				open={sureFor !== null}

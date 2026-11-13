@@ -2,15 +2,17 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { CourseSummary, CourseView } from "@renfy/core/course";
 import { chats, events, learnerSettings, sectionProgress, tracks } from "@renfy/db";
+import { LIBRARY } from "@renfy/content";
 import { makeTestApp, type TestApp } from "./helpers.ts";
+import { LIBRARY_CODE, LIBRARY_ID, OTHER_LIBRARY_ID, SECOND_SECTION } from "./ids.ts";
 
 const V1 = "/api/v1";
 
 async function post(t: TestApp, path: string, headers: Record<string, string>, json: unknown, method = "POST") {
 	return t.request(`${V1}${path}`, { method, headers, json });
 }
-async function addPython(t: TestApp, headers: Record<string, string>) {
-	const res = await post(t, "/tracks", headers, { libraryId: "python" });
+async function addLibraryTrack(t: TestApp, headers: Record<string, string>) {
+	const res = await post(t, "/tracks", headers, { libraryId: LIBRARY_ID });
 	expect(res.status).toBeLessThan(300);
 	return (await t.json<{ trackId: string }>(res)).trackId;
 }
@@ -18,14 +20,15 @@ const eventNames = async (t: TestApp, userId: string) =>
 	(await t.db.select().from(events).where(eq(events.userId, userId))).map((e) => e.name);
 
 describe("library and adding tracks", () => {
-	it("lists the eleven ready-made tracks", async () => {
+	it("lists every curated track with its level and shelf", async () => {
 		const t = await makeTestApp();
 		const me = await t.signUp();
 		const res = await t.request(`${V1}/library`, { headers: me.headers });
 		expect(res.status).toBe(200);
-		const list = await t.json<Array<{ id: string; title: string; sections: number }>>(res);
-		expect(list).toHaveLength(11);
-		expect(list.find((l) => l.id === "python")?.sections).toBeGreaterThan(0);
+		const list = await t.json<Array<{ id: string; title: string; sections: number; level?: string; area?: string }>>(res);
+		expect(list.map((l) => l.id).sort()).toEqual(LIBRARY.map((x) => x.id).sort());
+		expect(list.find((l) => l.id === LIBRARY_ID)?.sections).toBeGreaterThan(0);
+		for (const l of list) expect(l.level && l.area).toBeTruthy();
 	});
 
 	it("starts with no tracks, then adds a copy of a library track", async () => {
@@ -34,12 +37,12 @@ describe("library and adding tracks", () => {
 		const empty = await t.json<{ active: CourseSummary[]; archived: CourseSummary[] }>(await t.request(`${V1}/tracks`, { headers: me.headers }));
 		expect(empty).toEqual({ active: [], archived: [] });
 
-		const id = await addPython(t, me.headers);
-		expect(id).toMatch(/^python-[0-9a-z]{4}$/);
+		const id = await addLibraryTrack(t, me.headers);
+		expect(id).toMatch(new RegExp(`^${LIBRARY_ID}-[0-9a-z]{4}$`));
 		const [row] = await t.db.select().from(tracks).where(eq(tracks.id, id));
 		expect(row?.origin).toBe("library");
-		expect(row?.libraryId).toBe("python");
-		expect(row?.code).toBe("PY");
+		expect(row?.libraryId).toBe(LIBRARY_ID);
+		expect(row?.code).toBe(LIBRARY_CODE);
 		expect((row?.definition as { id: string }).id).toBe(id);
 
 		const list = await t.json<{ active: CourseSummary[] }>(await t.request(`${V1}/tracks`, { headers: me.headers }));
@@ -51,8 +54,8 @@ describe("library and adding tracks", () => {
 	it("gives a second copy of the same track its own code", async () => {
 		const t = await makeTestApp();
 		const me = await t.signUp();
-		const a = await addPython(t, me.headers);
-		const b = await addPython(t, me.headers);
+		const a = await addLibraryTrack(t, me.headers);
+		const b = await addLibraryTrack(t, me.headers);
 		expect(a).not.toBe(b);
 		const rows = await t.db.select().from(tracks).where(eq(tracks.userId, me.userId));
 		expect(new Set(rows.map((r) => r.code)).size).toBe(2);
@@ -115,7 +118,7 @@ describe("one track", () => {
 	it("returns the view, renames, archives and unarchives", async () => {
 		const t = await makeTestApp();
 		const me = await t.signUp();
-		const id = await addPython(t, me.headers);
+		const id = await addLibraryTrack(t, me.headers);
 		const view = await t.json<CourseView>(await t.request(`${V1}/tracks/${id}`, { headers: me.headers }));
 		expect(view.id).toBe(id);
 		expect(view.next).not.toBeNull();
@@ -137,7 +140,7 @@ describe("one track", () => {
 	it("deletes a track with its progress and conversations, and clears the focus", async () => {
 		const t = await makeTestApp();
 		const me = await t.signUp();
-		const id = await addPython(t, me.headers);
+		const id = await addLibraryTrack(t, me.headers);
 		await post(t, `/tracks/${id}/sections/1.1`, me.headers, { done: true }, "PUT");
 		await t.db.insert(chats).values({ id: "c1", userId: me.userId, trackId: id, sectionKey: "1.1", purpose: "lesson", agent: "prober", title: "PY 1.1" });
 		await t.db.insert(learnerSettings).values({ userId: me.userId }).onConflictDoNothing();
@@ -156,7 +159,7 @@ describe("one track", () => {
 		const t = await makeTestApp();
 		const a = await t.signUp();
 		const b = await t.signUp();
-		const id = await addPython(t, a.headers);
+		const id = await addLibraryTrack(t, a.headers);
 		await post(t, `/tracks/${id}/sections/1.1`, a.headers, { done: true }, "PUT");
 
 		expect((await t.request(`${V1}/tracks/${id}`, { headers: b.headers })).status).toBe(404);
@@ -176,14 +179,14 @@ describe("updating a section", () => {
 	it("ticks, writes a takeaway, unticks, and records events", async () => {
 		const t = await makeTestApp();
 		const me = await t.signUp();
-		const id = await addPython(t, me.headers);
+		const id = await addLibraryTrack(t, me.headers);
 
 		const ticked = await t.json<CourseView>(await post(t, `/tracks/${id}/sections/1.1`, me.headers, { done: true, takeaway: "  Variables hold values  " }, "PUT"));
 		const s = ticked.chapters.flatMap((c) => c.sections).find((x) => x.id === "1.1")!;
 		expect(s.done).toBe(true);
 		expect(s.takeaway).toBe("Variables hold values");
 		expect(ticked.done).toBe(1);
-		expect(ticked.next?.id).toBe("2.1");
+		expect(ticked.next?.id).toBe(SECOND_SECTION);
 		let names = await eventNames(t, me.userId);
 		expect(names.filter((n) => n === "section_finished")).toHaveLength(1);
 		expect(names.filter((n) => n === "takeaway_written")).toHaveLength(1);
@@ -204,7 +207,7 @@ describe("updating a section", () => {
 	it("refuses a takeaway over 500 characters and a bad done value", async () => {
 		const t = await makeTestApp();
 		const me = await t.signUp();
-		const id = await addPython(t, me.headers);
+		const id = await addLibraryTrack(t, me.headers);
 		expect((await post(t, `/tracks/${id}/sections/1.1`, me.headers, { takeaway: "x".repeat(501) }, "PUT")).status).toBe(400);
 		expect((await post(t, `/tracks/${id}/sections/1.1`, me.headers, { done: "yes" }, "PUT")).status).toBe(400);
 	});
@@ -212,7 +215,7 @@ describe("updating a section", () => {
 	it("answers 404 for a section the track does not have", async () => {
 		const t = await makeTestApp();
 		const me = await t.signUp();
-		const id = await addPython(t, me.headers);
+		const id = await addLibraryTrack(t, me.headers);
 		expect((await post(t, `/tracks/${id}/sections/99.99`, me.headers, { done: true }, "PUT")).status).toBe(404);
 	});
 });
@@ -221,10 +224,10 @@ describe("onboarding", () => {
 	it("sets the name, zone and workout length, adds the track and marks the learner onboarded", async () => {
 		const t = await makeTestApp();
 		const me = await t.signUp();
-		const res = await post(t, "/me/onboarding", me.headers, { name: "Asha", libraryId: "linalg", workoutMinutes: 45, timeZone: "Asia/Kolkata" });
+		const res = await post(t, "/me/onboarding", me.headers, { name: "Asha", libraryId: OTHER_LIBRARY_ID, workoutMinutes: 45, timeZone: "Asia/Kolkata" });
 		expect(res.status).toBe(200);
 		const { trackId } = await t.json<{ trackId: string }>(res);
-		expect(trackId).toMatch(/^linalg-/);
+		expect(trackId).toMatch(new RegExp(`^${OTHER_LIBRARY_ID}-`));
 
 		const profile = await t.json<{ user: { name: string; timeZone: string }; settings: { workoutMinutes: number }; onboarded: boolean }>(
 			await t.request(`${V1}/me`, { headers: me.headers }),
@@ -239,7 +242,7 @@ describe("onboarding", () => {
 	it("does not add the track twice when sent twice", async () => {
 		const t = await makeTestApp();
 		const me = await t.signUp();
-		const body = { libraryId: "python", workoutMinutes: 30 };
+		const body = { libraryId: LIBRARY_ID, workoutMinutes: 30 };
 		const a = await t.json<{ trackId: string }>(await post(t, "/me/onboarding", me.headers, body));
 		const b = await t.json<{ trackId: string }>(await post(t, "/me/onboarding", me.headers, body));
 		expect(b.trackId).toBe(a.trackId);
@@ -250,9 +253,9 @@ describe("onboarding", () => {
 	it("refuses a bad zone, an unknown track and a bad length", async () => {
 		const t = await makeTestApp();
 		const me = await t.signUp();
-		expect((await post(t, "/me/onboarding", me.headers, { libraryId: "python", workoutMinutes: 30, timeZone: "Mars/Base" })).status).toBe(400);
+		expect((await post(t, "/me/onboarding", me.headers, { libraryId: LIBRARY_ID, workoutMinutes: 30, timeZone: "Mars/Base" })).status).toBe(400);
 		expect((await post(t, "/me/onboarding", me.headers, { libraryId: "nope", workoutMinutes: 30 })).status).toBe(404);
-		expect((await post(t, "/me/onboarding", me.headers, { libraryId: "python", workoutMinutes: 20 })).status).toBe(400);
+		expect((await post(t, "/me/onboarding", me.headers, { libraryId: LIBRARY_ID, workoutMinutes: 20 })).status).toBe(400);
 		expect(await t.db.select().from(tracks).where(eq(tracks.userId, me.userId))).toHaveLength(0);
 	});
 });

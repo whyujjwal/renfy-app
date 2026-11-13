@@ -18,7 +18,7 @@ Do not spend money on ads before step 2. Every free trial can use up to $3 of tu
 
 Why this group:
 
-- Every one of the eleven tracks is already built for them (Python, JavaScript, SQL, Git, algorithm problems, linear algebra, calculus, statistics, machine learning, deep learning). Economics is the one outlier.
+- The curated tracks are built for them: they are harder, source-led and free. Python, SQL, Git and the other beginner tracks were retired in November 2026.
 - Their problem is specific and they say it out loud: "I started Eloquent JavaScript three times", "I watched 3Blue1Brown and remember nothing".
 - They gather in places you can reach for free: r/learnprogramming, r/learnmachinelearning, Hacker News, Discord study servers, YouTube comments under the material itself.
 - A free chatbot does not solve their problem. They do not lack explanations; they lack a plan, a daily habit and a way to remember.
@@ -74,7 +74,7 @@ Not measured yet: visits, and how many people finish the sample set. The cheapes
 
 Each track page already answers these. Check Search Console after four weeks for the searches each page actually appears for, and adjust that page's heading and questions to match the words people use.
 
-**More tracks are more pages.** Every new ready-made track becomes a public page with no extra work. Ranked by how many people search for the material: CS50, The Odin Project, freeCodeCamp's curriculum, Automate the Boring Stuff, fast.ai's Practical Deep Learning, Andrej Karpathy's Zero to Hero, MIT 18.06 linear algebra, The Rust Book, The Missing Semester, Nand2Tetris. Only add material that is free and that Renfy can link to section by section.
+**More tracks are more pages.** Every new curated track becomes a public page with no extra work. Ranked by how many people search for the material: CS50, The Odin Project, freeCodeCamp's curriculum, Automate the Boring Stuff, fast.ai's Practical Deep Learning, Andrej Karpathy's Zero to Hero, MIT 18.06 linear algebra, The Rust Book, The Missing Semester, Nand2Tetris. Only add material that is free and that Renfy can link to section by section.
 
 **Then honest comparison pages**, because people search for them and AI assistants quote them: Renfy and Anki, Renfy and ChatGPT's study mode, Renfy and Brilliant, Renfy and Math Academy. Say plainly when the other tool is the better choice. A fair comparison gets quoted; a sales page does not.
 

@@ -33,7 +33,7 @@ test("sets are numbered one to three", () => {
 test("a track picture is the cube for problems, a coloured closed book otherwise", () => {
 	assert.equal(trackPicture({ id: "x", unit: "problem" }), "cube");
 	assert.equal(trackPicture({ id: "d2l" }), "book-closed-cobalt");
-	assert.match(trackPicture({ id: "python" }), /^book-closed-(cobalt|coral|mint|violet|sun)$/);
+	assert.match(trackPicture({ id: "js-4k2x" }), /^book-closed-(cobalt|coral|mint|violet|sun)$/);
 });
 
 test("time ago", () => {

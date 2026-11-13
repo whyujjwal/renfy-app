@@ -5,6 +5,15 @@
 	"url": "https://d2l.ai",
 	"summary": "The open deep learning book from d2l.ai: the ideas, the maths and runnable PyTorch code, from linear regression to transformers and beyond.",
 	"origin": "library",
+	"level": "advanced",
+	"area": "ml",
+	"prerequisites": "You are comfortable with linear algebra, calculus and probability at first-year university level, and can write Python.",
+	"listing": {
+		"slug": "deep-learning",
+		"subject": "Deep learning",
+		"heading": "Study Dive into Deep Learning, a section a day",
+		"owner": "the authors of Dive into Deep Learning"
+	},
 	"materials": [
 		{
 			"id": "book",

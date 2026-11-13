@@ -49,6 +49,16 @@ describe("who runs Renfy", () => {
 });
 
 describe("the privacy page", () => {
+	it("says that sharing a track shows its title, description, sections, links and the learner's name to other learners", () => {
+		const doc = privacyDoc(facts, config());
+		const section = doc.sections.find((x) => x.id === "sharing")!;
+		expect(section.title).toBe("Sharing a track");
+		const text = textOf({ ...doc, lede: "", short: [], sections: [section] });
+		expect(text).toContain("When you share a track with the community, its title, description, sections and links, and your name, are visible to other learners once it is approved.");
+		expect(text).toMatch(/progress, takeaways and sessions are never shared/i);
+		expect(text).toMatch(/withdraw/i);
+	});
+
 	it("names who runs Renfy, where sessions go, and how to download or delete everything", () => {
 		const text = textOf(privacyDoc(facts, config()));
 		expect(text).toContain("Example Learning Ltd");

@@ -64,6 +64,7 @@ const emptyOverview = {
 	planMix: {},
 	platforms: {},
 	signupSources: [],
+	community: { waiting: 2, approved: 5, reported: 1 },
 };
 
 const user = {
@@ -143,6 +144,15 @@ describe("where sign-ups come from", () => {
 		expect(within(row).getByText("2 (25%)")).toBeTruthy();
 		expect(screen.getByText("AI assistant")).toBeTruthy();
 		expect(screen.getByText("Not recorded")).toBeTruthy();
+	});
+});
+
+describe("community tracks on the overview", () => {
+	it("shows how many wait for review, with a link to the review page", async () => {
+		renderWith({ adminOverview: () => emptyOverview }, <OverviewPage />);
+		const card = await screen.findByRole("region", { name: "Community tracks" });
+		expect(within(card).getByText("Waiting for review")).toBeTruthy();
+		expect(within(card).getByRole("link", { name: "Open the review page" }).getAttribute("href")).toBe("/community");
 	});
 });
 

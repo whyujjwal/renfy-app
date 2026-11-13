@@ -5,6 +5,15 @@
 	"url": "https://eloquentjavascript.net/",
 	"summary": "For people who want to learn JavaScript properly, whether or not they have programmed before. You will be able to write real programs: functions, data, objects, bug-hunting, then web pages and a small server, with several projects along the way.",
 	"origin": "library",
+	"level": "intermediate",
+	"area": "programming",
+	"prerequisites": "You have written a little code in any language: variables, loops and functions.",
+	"listing": {
+		"slug": "javascript",
+		"subject": "JavaScript",
+		"heading": "Learn JavaScript with Eloquent JavaScript",
+		"owner": "Marijn Haverbeke, who wrote Eloquent JavaScript"
+	},
 	"materials": [
 		{
 			"id": "ejs",

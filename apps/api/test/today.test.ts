@@ -5,6 +5,7 @@ import type { TodayView } from "@renfy/core/today";
 import type { TodaySets } from "@renfy/core/today-sets";
 import { chatMessages, chats, events, learningLog } from "@renfy/db";
 import { makeTestApp, type TestApp } from "./helpers.ts";
+import { LIBRARY_ID } from "./ids.ts";
 
 const V1 = "/api/v1";
 type Today = TodayView & { sets: TodaySets; recallDue: number };
@@ -18,7 +19,7 @@ const tick = (t: TestApp, headers: Record<string, string>, trackId: string, key:
 	t.request(`${V1}/tracks/${trackId}/sections/${key}`, { method: "PUT", headers, json: body });
 
 async function onboard(t: TestApp, headers: Record<string, string>, extra: Record<string, unknown> = {}) {
-	const res = await t.request(`${V1}/me/onboarding`, { method: "POST", headers, json: { libraryId: "python", workoutMinutes: 30, ...extra } });
+	const res = await t.request(`${V1}/me/onboarding`, { method: "POST", headers, json: { libraryId: LIBRARY_ID, workoutMinutes: 30, ...extra } });
 	return (await t.json<{ trackId: string }>(res)).trackId;
 }
 

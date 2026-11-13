@@ -12,6 +12,7 @@ import admin from "./admin.ts";
 import background from "./background.ts";
 import billing from "./billing.ts";
 import chats from "./chats.ts";
+import community from "./community.ts";
 import connections from "./connections.ts";
 import connect from "./connect.ts";
 import designs from "./designs.ts";
@@ -44,6 +45,7 @@ export function createApiRoutes(): Hono<AppEnv> {
 	api.route("/", me);
 	api.route("/", onboarding);
 	api.route("/", tracks);
+	api.route("/", community);
 	api.route("/", today);
 	api.route("/", designs);
 	api.route("/", chats);

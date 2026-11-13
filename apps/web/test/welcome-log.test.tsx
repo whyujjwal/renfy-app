@@ -1,3 +1,4 @@
+import { LIBRARY_ID } from "./ids";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { LibraryEntry } from "@renfy/core/course-library";
@@ -7,7 +8,7 @@ import { LogFormBody, bodyOf, draftOf, EMPTY_LOG_DRAFT } from "@/components/log-
 afterEach(cleanup);
 
 const shelf: LibraryEntry[] = [
-	{ id: "python", title: "Python", summary: "Learn Python.", sections: 16, hours: 6, unit: "section" },
+	{ id: LIBRARY_ID, title: "JavaScript", summary: "Learn JavaScript.", sections: 16, hours: 6, unit: "section" },
 	{ id: "dsa", title: "Problems", summary: "Solve things.", sections: 30, hours: 15, unit: "problem" },
 ];
 
@@ -49,6 +50,21 @@ describe("WelcomePanel", () => {
 		expect(screen.getByTestId("shelf-dsa").getAttribute("aria-pressed")).toBe("true");
 	});
 
+	it("step 2 shows foundations before advanced, with the level and what to know first", () => {
+		const mixed: LibraryEntry[] = [
+			{ id: "hard", title: "Hard one", summary: "s", sections: 40, hours: 20, unit: "section", level: "advanced", area: "systems", prerequisites: "You know C." },
+			{ id: "easy", title: "Easy one", summary: "s", sections: 10, hours: 4, unit: "section", level: "foundations", area: "maths" },
+		];
+		render(<WelcomePanel {...panel({ step: 2, shelf: mixed })} />);
+		const titles = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+		expect(titles.indexOf("Foundations")).toBeLessThan(titles.indexOf("Advanced"));
+		expect(screen.getByText("Advanced, computer systems")).toBeTruthy();
+		expect(screen.getByText("Know first: You know C.")).toBeTruthy();
+		fireEvent.click(screen.getByRole("button", { name: "Advanced" }));
+		expect(screen.queryByTestId("shelf-easy")).toBeNull();
+		expect(screen.getByTestId("shelf-hard")).toBeTruthy();
+	});
+
 	it("step 2 says so when the shelf fails to load", () => {
 		const onRetryShelf = vi.fn();
 		render(<WelcomePanel {...panel({ step: 2, shelf: [], shelfFailed: true, onRetryShelf })} />);
@@ -59,7 +75,7 @@ describe("WelcomePanel", () => {
 	it("step 3 picks a length and starts the first lesson", () => {
 		const onMinutes = vi.fn();
 		const onFinish = vi.fn();
-		render(<WelcomePanel {...panel({ step: 3, pickedId: "python", onMinutes, onFinish, canGoBack: true })} />);
+		render(<WelcomePanel {...panel({ step: 3, pickedId: LIBRARY_ID, onMinutes, onFinish, canGoBack: true })} />);
 		expect(screen.getByTestId("welcome-length-line").textContent).toBe(LENGTH_LINE[30]);
 		expect(screen.getByTestId("welcome-minutes-30").getAttribute("aria-checked")).toBe("true");
 		fireEvent.click(screen.getByTestId("welcome-minutes-45"));
@@ -70,7 +86,7 @@ describe("WelcomePanel", () => {
 
 	it("step 3 offers a way on when the track was added but the lesson did not start", () => {
 		const onToday = vi.fn();
-		render(<WelcomePanel {...panel({ step: 3, pickedId: "python", added: true, error: "That did not start. Try again in a moment.", onToday })} />);
+		render(<WelcomePanel {...panel({ step: 3, pickedId: LIBRARY_ID, added: true, error: "That did not start. Try again in a moment.", onToday })} />);
 		expect(screen.getByRole("alert")).toBeTruthy();
 		expect(screen.getByRole("button", { name: /Try the lesson again/ })).toBeTruthy();
 		fireEvent.click(screen.getByRole("button", { name: "Go to Today" }));

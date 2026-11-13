@@ -9,6 +9,8 @@ import { timeZone } from "@/lib/session";
 import { useTheme } from "@/lib/theme";
 import { COLUMN } from "./layout";
 import { Chips } from "./Sheets";
+import { Shelf } from "@/components/tracks/Shelf";
+import { libraryCard } from "@/components/tracks/logic";
 import { holdChatForToday, problemFrom, type StartProblem } from "./start";
 import { LENGTH_LINE, shelfSize, trackPicture, welcomeTitle } from "./words";
 
@@ -116,38 +118,55 @@ export function Welcome() {
 					{library.isLoading ? <ActivityIndicator color={colors.primary} /> : null}
 					{library.isError ? (
 						<View style={{ gap: 8 }}>
-							<Text variant="muted">The ready-made tracks did not load.</Text>
+							<Text variant="muted">The curated tracks did not load.</Text>
 							<Button title="Try again" variant="secondary" onPress={() => void library.refetch()} />
 						</View>
 					) : null}
-					{shelf.map((e) => {
-						const on = e.id === pickedId;
-						return (
-							<Pressable
-								key={e.id}
-								accessibilityRole="radio"
-								accessibilityState={{ selected: on }}
-								onPress={() => setPickedId(e.id)}
-								style={{ flexDirection: "row", gap: 12, alignItems: "center", minHeight: 80, padding: 12, borderRadius: radii[3], borderWidth: on ? 2 : 1, borderColor: on ? colors.primary : colors.border, backgroundColor: colors.card }}
-							>
-								<Equipment kind={trackPicture(e)} size={56} />
-								<View style={{ flex: 1, gap: 2 }}>
-									<Text variant="body" style={{ fontWeight: "700" }}>
-										{e.title}
-									</Text>
-									{e.summary ? (
-										<Text variant="muted" numberOfLines={2}>
-											{e.summary}
-										</Text>
-									) : null}
-									<Text variant="small" tone="muted">
-										{shelfSize(e)}
-									</Text>
-								</View>
-							</Pressable>
-						);
-					})}
-					{library.data && shelf.length === 0 ? <Text variant="muted">There are no ready-made tracks right now. Try again in a little while.</Text> : null}
+					{shelf.length > 0 ? (
+						<Shelf
+							entries={shelf}
+							by="level"
+							card={(e) => {
+								const on = e.id === pickedId;
+								const line = libraryCard(e);
+								return (
+									<Pressable
+										key={e.id}
+										accessibilityRole="radio"
+										accessibilityState={{ selected: on }}
+										onPress={() => setPickedId(e.id)}
+										style={{ flexDirection: "row", gap: 12, alignItems: "center", minHeight: 80, padding: 12, borderRadius: radii[3], borderWidth: on ? 2 : 1, borderColor: on ? colors.primary : colors.border, backgroundColor: colors.card }}
+									>
+										<Equipment kind={trackPicture(e)} size={56} />
+										<View style={{ flex: 1, gap: 2 }}>
+											<Text variant="body" style={{ fontWeight: "700" }}>
+												{e.title}
+											</Text>
+											{line.shelf ? (
+												<Text variant="small" tone="primary">
+													{line.shelf}
+												</Text>
+											) : null}
+											{e.summary ? (
+												<Text variant="muted" numberOfLines={2}>
+													{e.summary}
+												</Text>
+											) : null}
+											{line.knowFirst ? (
+												<Text variant="small" tone="muted" numberOfLines={2}>
+													Know first: {line.knowFirst}
+												</Text>
+											) : null}
+											<Text variant="small" tone="muted">
+												{shelfSize(e)}
+											</Text>
+										</View>
+									</Pressable>
+								);
+							}}
+						/>
+					) : null}
+					{library.data && shelf.length === 0 ? <Text variant="muted">There are no curated tracks right now. Try again in a little while.</Text> : null}
 					<Text variant="muted">Want something else? You can plan a track for your goal on renfy.app once you are in.</Text>
 					<View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
 						<Button title="Continue" size="lg" disabled={!picked} onPress={() => setStep(3)} />

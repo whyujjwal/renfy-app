@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The tracks page: a stage, one tile per track, the ready-made shelf, and the
+ * The tracks page: a stage, one tile per track, the curated tracks by subject, and the
  * archived tracks. TracksBody is props in, markup out.
  */
 import Link from "next/link";
@@ -12,10 +12,13 @@ import { ChevronRight, Plus } from "lucide-react";
 import { useEndpoint, useMutate } from "@renfy/client/react";
 import type { CourseSummary } from "@renfy/core/course";
 import type { LibraryEntry } from "@renfy/core/course-library";
+import { areaGroups, entryScale, entryShelfLine, type ShelfFilter } from "@renfy/core/track-shelf";
 import type { TrackColorName } from "@renfy/tokens";
 import { trackColor } from "@renfy/tokens";
 import { Button, Card, EmptyState, Equipment, LinkButton, PageLoading, ProgressBar, Stage } from "@/components/ui";
-import { isCopyOf, messageOf, shelfColor, timeLeft, trackArt, trackFill, trackInk } from "./track-utils";
+import { CommunitySection } from "./community";
+import { ShelfFilters } from "./shelf-filters";
+import { isCopyOf, messageOf, timeLeft, trackArt, trackFill, trackInk } from "./track-utils";
 
 const sectionTitle = "font-display text-xl font-bold leading-tight";
 
@@ -74,21 +77,21 @@ function TrackTile({ track, busy, onRestore }: { track: CourseSummary; busy?: bo
 	);
 }
 
-function ShelfCard({ entry, color, adding, onAdd }: { entry: LibraryEntry; color: TrackColorName; adding: boolean; onAdd: () => void }) {
-	const art = trackArt(entry.id, entry.unit, color);
-	const size = entry.unit === "problem" ? `${entry.sections} problems` : `${entry.sections} sections`;
+function ShelfCard({ entry, adding, onAdd }: { entry: LibraryEntry; adding: boolean; onAdd: () => void }) {
+	const art = trackArt(entry.id, entry.unit);
+	const shelfLine = entryShelfLine(entry);
 	return (
 		<Card className="flex h-full flex-col">
 			<div className="flex items-start gap-4">
 				<Equipment kind={art.kind} size={56} className="shrink-0" />
 				<div className="min-w-0">
 					<h3 className="font-display line-clamp-2 text-lg font-bold leading-tight">{entry.title}</h3>
-					<p className="mt-1 text-sm text-muted-foreground">
-						{size}, about {entry.hours} {entry.hours === 1 ? "hour" : "hours"}
-					</p>
+					{shelfLine ? <p className="mt-1 text-sm font-medium text-primary">{shelfLine}</p> : null}
+					<p className="mt-1 text-sm text-muted-foreground">{entryScale(entry)}</p>
 				</div>
 			</div>
 			{entry.summary ? <p className="mt-3 line-clamp-3 text-base text-muted-foreground">{entry.summary}</p> : null}
+			{entry.prerequisites ? <p className="mt-2 line-clamp-3 text-sm text-muted-foreground">Know first: {entry.prerequisites}</p> : null}
 			<div className="mt-auto pt-4">
 				<Button size="sm" variant="secondary" disabled={adding} onClick={onAdd} aria-label={`Add ${entry.title}`}>
 					{adding ? "Adding" : "Add"}
@@ -98,7 +101,37 @@ function ShelfCard({ entry, color, adding, onAdd }: { entry: LibraryEntry; color
 	);
 }
 
+/** The curated tracks the learner does not have yet, by subject, with filters to narrow them. */
+function Shelf({ shelf, busyId, onAdd }: { shelf: readonly LibraryEntry[]; busyId: string | null; onAdd: (libraryId: string) => void }) {
+	const [filter, setFilter] = useState<ShelfFilter>({});
+	const groups = areaGroups(shelf, filter);
+	return (
+		<section aria-label="Curated tracks" className="space-y-4">
+			<div className="px-1">
+				<h2 className={sectionTitle}>Curated tracks</h2>
+				<p className="mt-1 text-base text-muted-foreground">Planned already, built on free material. Add one and start today.</p>
+			</div>
+			<ShelfFilters entries={shelf} value={filter} onChange={setFilter} />
+			{groups.length === 0 ? <p className="px-1 text-base text-muted-foreground">No tracks match. Choose All subjects or All levels to see more.</p> : null}
+			{groups.map((g) => (
+				<div key={g.area ?? "more"} role="group" aria-label={g.label} className="space-y-3">
+					{groups.length > 1 || g.area ? <h3 className="px-1 text-lg font-bold">{g.label}</h3> : null}
+					<ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+						{g.entries.map((entry) => (
+							<li key={entry.id}>
+								<ShelfCard entry={entry} adding={busyId === `library:${entry.id}`} onAdd={() => onAdd(entry.id)} />
+							</li>
+						))}
+					</ul>
+				</div>
+			))}
+		</section>
+	);
+}
+
 export interface TracksBodyProps {
+	/** Shown between the curated tracks and the archive: the learner's shared tracks and the community's. */
+	community?: React.ReactNode;
 	active: readonly CourseSummary[];
 	archived: readonly CourseSummary[];
 	library: readonly LibraryEntry[];
@@ -108,11 +141,11 @@ export interface TracksBodyProps {
 	onRestore: (trackId: string) => void;
 }
 
-export function TracksBody({ active, archived, library, busyId, error, onAdd, onRestore }: TracksBodyProps) {
+export function TracksBody({ active, archived, library, busyId, error, onAdd, onRestore, community }: TracksBodyProps) {
 	const minutes = active.reduce((sum, t) => sum + t.minutesLeft, 0);
 	const shelf = library.filter((l) => ![...active, ...archived].some((t) => t.origin === "library" && isCopyOf(t.id, l.id)));
 	const lead = active[0];
-	const art = lead ? trackArt(lead.id, lead.unit) : trackArt("python", "section", "cobalt");
+	const art = lead ? trackArt(lead.id, lead.unit) : trackArt("book", "section", "cobalt");
 	return (
 		<div className="space-y-9">
 			<Stage
@@ -131,7 +164,7 @@ export function TracksBody({ active, archived, library, busyId, error, onAdd, on
 				}
 			>
 				{active.length === 0
-					? "No tracks yet. Tell Renfy what you want to learn, add a ready-made track, or bring in a list you already have."
+					? "No tracks yet. Tell Renfy what you want to learn, add a curated track, or bring in a list you already have."
 					: `${active.length} ${active.length === 1 ? "track" : "tracks"}, ${timeLeft(minutes)} of study left.`}
 			</Stage>
 
@@ -149,25 +182,13 @@ export function TracksBody({ active, archived, library, busyId, error, onAdd, on
 				</ul>
 			) : (
 				<EmptyState title="Start with one track" equipment={<Equipment kind="book" size={72} />}>
-					{library.length > 0 ? "Plan one with Renfy, import a list, or pick a ready-made track below. Those are planned already." : "Renfy looks for the best material and plans the track around your time."}
+					{library.length > 0 ? "Plan one with Renfy, import a list, or pick a curated track below. Those are planned already." : "Renfy looks for the best material and plans the track around your time."}
 				</EmptyState>
 			)}
 
-			{shelf.length > 0 ? (
-				<section aria-label="Ready-made tracks">
-					<div className="px-1">
-						<h2 className={sectionTitle}>Ready-made tracks</h2>
-						<p className="mt-1 text-base text-muted-foreground">Planned already. Add one and start today.</p>
-					</div>
-					<ul className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-						{shelf.map((entry, i) => (
-							<li key={entry.id}>
-								<ShelfCard entry={entry} color={shelfColor(i)} adding={busyId === `library:${entry.id}`} onAdd={() => onAdd(entry.id)} />
-							</li>
-						))}
-					</ul>
-				</section>
-			) : null}
+			{shelf.length > 0 ? <Shelf shelf={shelf} busyId={busyId} onAdd={onAdd} /> : null}
+
+			{community}
 
 			{archived.length > 0 ? (
 				<details className="group">
@@ -241,6 +262,7 @@ export function TracksPage() {
 			error={error}
 			onAdd={(id) => void onAdd(id)}
 			onRestore={(id) => void onRestore(id)}
+			community={<CommunitySection onOpen={(trackId) => router.push(`/tracks/${encodeURIComponent(trackId)}`)} />}
 		/>
 	);
 }

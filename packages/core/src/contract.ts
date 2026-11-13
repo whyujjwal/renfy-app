@@ -13,6 +13,8 @@ import type { PublicBudget, BudgetNotice } from "./budget.ts";
 import { ChatModelBody, ConnectionBody, ConnectionPatchBody, SearchKeyBody, SlotsBody } from "./connections.ts";
 import type { ChatModelView, ChatUsageView, ConnectionsView, ConnectionView, TestConnectionResult } from "./connections.ts";
 import { CreateConnectDeviceBody, type ConnectDeviceView, type CreatedConnectDevice } from "./connect.ts";
+import type { AdminCommunity, CommunityPage, CommunityTrackDetail, OwnShare, TrackShareInfo } from "./community.ts";
+import { DESCRIPTION_MAX, DESCRIPTION_MIN, REASON_MAX, REASON_MIN, REPORT_MAX, REPORT_MIN } from "./community.ts";
 import type { CourseSummary, CourseView } from "./course.ts";
 import type { GraphSnapshot } from "./graph.ts";
 import type { GraphSettings } from "./graph-extract.ts";
@@ -418,6 +420,22 @@ export interface PublicConfig {
 	plans: PlanFact[];
 }
 
+// ------------------------------------------------------------------ community tracks
+
+/** The description a learner writes when sharing a track. The server trims it and checks it again. */
+export const ShareTrackBody = z.object({ description: z.string().min(1).max(DESCRIPTION_MAX * 2) });
+export type ShareTrackBody = z.infer<typeof ShareTrackBody>;
+
+export const ReportTrackBody = z.object({ reason: z.string().min(1).max(REPORT_MAX * 2) });
+export type ReportTrackBody = z.infer<typeof ReportTrackBody>;
+
+/** The owner's reason for not approving a track, or for taking it down. The learner reads it. */
+export const DecisionBody = z.object({ reason: z.string().min(1).max(REASON_MAX * 2) });
+export type DecisionBody = z.infer<typeof DecisionBody>;
+
+/** The length limits, for forms that show a counter. */
+export const COMMUNITY_LIMITS = { descriptionMin: DESCRIPTION_MIN, descriptionMax: DESCRIPTION_MAX, reportMin: REPORT_MIN, reportMax: REPORT_MAX, reasonMin: REASON_MIN, reasonMax: REASON_MAX } as const;
+
 // ------------------------------------------------------------------ admin
 
 export interface SeriesPoint {
@@ -442,6 +460,8 @@ export interface AdminOverview {
 	 * with no source noted (the phone app, or a browser that blocks cookies).
 	 */
 	signupSources: Array<{ source: string; medium: string; signups: number; activated: number; paying: number }>;
+	/** Community tracks as they stand now (not for the range): waiting for review, approved, and approved with reports. */
+	community: { waiting: number; approved: number; reported: number };
 }
 
 export interface AdminRetention {
@@ -595,6 +615,16 @@ export const endpoints = {
 	deleteTrack: e({ method: "DELETE", path: "/api/v1/tracks/:id", res: res<{ ok: true }>(), auth: "learner" }),
 	updateSection: e({ method: "PUT", path: "/api/v1/tracks/:id/sections/:key", body: SectionUpdateBody, res: res<CourseView>(), auth: "learner" }),
 
+	// community tracks
+	trackShare: e({ method: "GET", path: "/api/v1/tracks/:id/share", res: res<TrackShareInfo>(), auth: "learner" }),
+	shareTrack: e({ method: "POST", path: "/api/v1/tracks/:id/share", body: ShareTrackBody, res: res<TrackShareInfo>(), auth: "learner" }),
+	mySharedTracks: e({ method: "GET", path: "/api/v1/me/shared", res: res<OwnShare[]>(), auth: "learner" }),
+	withdrawShare: e({ method: "DELETE", path: "/api/v1/me/shared/:id", res: res<{ ok: true }>(), auth: "learner" }),
+	community: e({ method: "GET", path: "/api/v1/community", res: res<CommunityPage>(), auth: "learner" }),
+	communityTrack: e({ method: "GET", path: "/api/v1/community/:id", res: res<CommunityTrackDetail>(), auth: "learner" }),
+	addCommunityTrack: e({ method: "POST", path: "/api/v1/community/:id/add", res: res<{ trackId: string; existing: boolean }>(), auth: "learner" }),
+	reportCommunityTrack: e({ method: "POST", path: "/api/v1/community/:id/report", body: ReportTrackBody, res: res<{ ok: true }>(), auth: "learner" }),
+
 	// designs
 	startDesign: e({ method: "POST", path: "/api/v1/designs", body: DesignBody, res: res<DesignView>(), auth: "learner" }),
 	design: e({ method: "GET", path: "/api/v1/designs/:id", res: res<DesignView>(), auth: "learner" }),
@@ -706,6 +736,11 @@ export const endpoints = {
 		auth: "admin",
 	}),
 
+	adminCommunity: e({ method: "GET", path: "/api/v1/admin/community", res: res<AdminCommunity>(), auth: "admin" }),
+	adminApproveShare: e({ method: "POST", path: "/api/v1/admin/community/:id/approve", res: res<{ ok: true }>(), auth: "admin" }),
+	adminRejectShare: e({ method: "POST", path: "/api/v1/admin/community/:id/reject", body: DecisionBody, res: res<{ ok: true }>(), auth: "admin" }),
+	adminTakeDownShare: e({ method: "POST", path: "/api/v1/admin/community/:id/take-down", body: DecisionBody, res: res<{ ok: true }>(), auth: "admin" }),
+
 	// knowledge graph
 	graph: e({ method: "GET", path: "/api/v1/graph", res: res<GraphPage>(), auth: "learner" }),
 	updateGraphSettings: e({ method: "PATCH", path: "/api/v1/graph/settings", body: GraphSettingsBody, res: res<GraphSettings>(), auth: "learner" }),
@@ -729,6 +764,7 @@ export type ResOf<N extends EndpointName> = Endpoints[N]["res"];
  *   chats         ?limit=20&purpose=free&q=word-in-title
  *   admin*        ?days=30 (7..365)
  *   adminUsers    ?q=email-or-name&plan=steady&cursor=<opaque>
+ *   community     ?q=words-in-title-or-description&limit=24&offset=0
  */
 export type QueryOf<N extends EndpointName> = N extends "week"
 	? { of?: string }
@@ -736,11 +772,13 @@ export type QueryOf<N extends EndpointName> = N extends "week"
 		? { q?: string; track?: string }
 		: N extends "chats"
 			? { limit?: number; purpose?: ChatPurpose; q?: string }
-			: N extends "adminUsers"
-				? { q?: string; plan?: string; cursor?: string }
-				: N extends "adminOverview" | "adminRetention" | "adminLearning" | "adminCosts"
-					? { days?: number }
-					: Record<string, never>;
+			: N extends "community"
+				? { q?: string; limit?: number; offset?: number }
+				: N extends "adminUsers"
+					? { q?: string; plan?: string; cursor?: string }
+					: N extends "adminOverview" | "adminRetention" | "adminLearning" | "adminCosts"
+						? { days?: number }
+						: Record<string, never>;
 
 /** Fill `:params` in a path. */
 export function fillPath(path: string, params: Record<string, string> = {}): string {

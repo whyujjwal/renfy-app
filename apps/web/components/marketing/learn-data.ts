@@ -1,39 +1,20 @@
 import { LIBRARY } from "@renfy/content";
 import type { CourseDefinition, MaterialKind } from "@renfy/core/course";
 import { libraryEntryOf } from "@renfy/core/course-library";
+import { TRACK_AREAS, TRACK_AREA_LABEL, TRACK_LEVELS, TRACK_LEVEL_LABEL, type TrackArea, type TrackLevel } from "@renfy/core/course";
+import { trackColor, type TrackColorName } from "@renfy/tokens";
 
 /**
- * The public page of each ready-made track (/learn/<slug>). Everything a visitor
- * reads comes from the same track files the app teaches from, so a page cannot
- * drift from the product. Only the address, the heading, the colours and who
- * owns the material are set by hand here.
+ * The public page of each curated track (/learn/<slug>). Everything a visitor reads comes from the same track
+ * files the app teaches from, so a page cannot drift from the product, and a new track file gets its page with no
+ * other edit: its address, subject, heading and owner are in the file's `listing`, its colours come from its id.
  */
-interface LearnMeta {
-	/** The track's id in the content library. */
-	id: string;
-	/** The last part of the page's address. */
-	slug: string;
-	subject: string;
-	heading: string;
-	/** Who the material belongs to, as it reads after "connected to". */
-	owner: string;
-	tint: string;
-	book: string;
-}
 
-const META: readonly LearnMeta[] = [
-	{ id: "python", slug: "python", subject: "Python", heading: "Learn Python with the official tutorial", owner: "the Python Software Foundation", tint: "sky", book: "cobalt" },
-	{ id: "js", slug: "javascript", subject: "JavaScript", heading: "Learn JavaScript with Eloquent JavaScript", owner: "Marijn Haverbeke, who wrote Eloquent JavaScript", tint: "butter", book: "sun" },
-	{ id: "sql", slug: "sql", subject: "SQL", heading: "Learn SQL with SQLBolt", owner: "SQLBolt", tint: "rose", book: "coral" },
-	{ id: "git", slug: "git", subject: "Git", heading: "Learn Git with Pro Git", owner: "the Git project or the authors of Pro Git", tint: "sage", book: "mint" },
-	{ id: "algos", slug: "algorithms", subject: "Algorithms", heading: "Practise classic algorithm problems", owner: "LeetCode", tint: "lilac", book: "violet" },
-	{ id: "linalg", slug: "linear-algebra", subject: "Linear algebra", heading: "Learn linear algebra with 3Blue1Brown", owner: "3Blue1Brown", tint: "mint", book: "mint" },
-	{ id: "calculus", slug: "calculus", subject: "Calculus", heading: "Learn calculus with 3Blue1Brown", owner: "3Blue1Brown", tint: "peach", book: "coral" },
-	{ id: "stats", slug: "statistics", subject: "Statistics", heading: "Learn probability and statistics with Seeing Theory", owner: "Seeing Theory or Brown University", tint: "sand", book: "sun" },
-	{ id: "ml", slug: "machine-learning", subject: "Machine learning", heading: "Learn machine learning with Google's crash course", owner: "Google", tint: "sky", book: "violet" },
-	{ id: "d2l", slug: "deep-learning", subject: "Deep learning", heading: "Study Dive into Deep Learning, a section a day", owner: "the authors of Dive into Deep Learning", tint: "rose", book: "cobalt" },
-	{ id: "econ", slug: "economics", subject: "Economics", heading: "Learn economics with CORE's The Economy", owner: "CORE Econ", tint: "butter", book: "mint" },
-];
+/** The page tint that sits with each book colour. */
+const TINT_OF_BOOK: Record<TrackColorName, string> = { cobalt: "sky", coral: "peach", mint: "mint", violet: "lilac", sun: "butter" };
+
+/** The addresses of the seven beginner tracks that were retired. They go to /learn, unless a current track now uses the address. */
+export const RETIRED_SLUGS: readonly string[] = ["python", "sql", "git", "machine-learning", "statistics", "calculus", "linear-algebra"];
 
 export interface LearnChapter {
 	n: number;
@@ -58,6 +39,12 @@ export interface LearnPage {
 	heading: string;
 	tint: string;
 	book: string;
+	/** How hard it is, its shelf and what to know first (from the track file). */
+	level: TrackLevel | null;
+	levelLabel: string | null;
+	area: TrackArea | null;
+	areaLabel: string | null;
+	prerequisites: string | null;
 	/** The track's own title, as the app shows it. */
 	title: string;
 	summary: string;
@@ -144,7 +131,8 @@ function questionsOf(p: Omit<LearnPage, "questions" | "freeQuestions" | "descrip
 	];
 }
 
-function pageOf(meta: LearnMeta, track: CourseDefinition): LearnPage {
+function pageOf(track: CourseDefinition & { listing: NonNullable<CourseDefinition["listing"]> }): LearnPage {
+	const meta = track.listing;
 	const entry = libraryEntryOf(track);
 	const materials: LearnMaterial[] = track.materials.map((m) => ({
 		title: m.title,
@@ -156,11 +144,16 @@ function pageOf(meta: LearnMeta, track: CourseDefinition): LearnPage {
 	}));
 	const base: Omit<LearnPage, "questions" | "freeQuestions" | "description"> = {
 		slug: meta.slug,
-		id: meta.id,
+		id: track.id,
 		subject: meta.subject,
 		heading: meta.heading,
-		tint: meta.tint,
-		book: meta.book,
+		tint: TINT_OF_BOOK[trackColor(track.id)],
+		book: trackColor(track.id),
+		level: track.level ?? null,
+		levelLabel: track.level ? TRACK_LEVEL_LABEL[track.level] : null,
+		area: track.area ?? null,
+		areaLabel: track.area ? TRACK_AREA_LABEL[track.area] : null,
+		prerequisites: track.prerequisites ?? null,
 		title: track.title,
 		summary: track.summary ?? "",
 		unit: entry.unit,
@@ -180,11 +173,28 @@ function pageOf(meta: LearnMeta, track: CourseDefinition): LearnPage {
 	};
 }
 
-/** Every public track page, in the order the site lists them. A track missing from the library is left out. */
-export const LEARN_PAGES: readonly LearnPage[] = META.flatMap((meta) => {
-	const track = LIBRARY.find((t) => t.id === meta.id);
-	return track ? [pageOf(meta, track)] : [];
-});
+/** Every public track page, by shelf (in the shelves' own order), easier tracks first inside a shelf. A track with no listing has no page. */
+export const LEARN_PAGES: readonly LearnPage[] = LIBRARY.flatMap((t) => (t.listing ? [pageOf({ ...t, listing: t.listing })] : [])).sort(
+	(a, b) =>
+		(a.area ? TRACK_AREAS.indexOf(a.area) : TRACK_AREAS.length) - (b.area ? TRACK_AREAS.indexOf(b.area) : TRACK_AREAS.length) ||
+		(a.level ? TRACK_LEVELS.indexOf(a.level) : TRACK_LEVELS.length) - (b.level ? TRACK_LEVELS.indexOf(b.level) : TRACK_LEVELS.length) ||
+		a.subject.localeCompare(b.subject),
+);
+
+/** The pages grouped by shelf, in order, for the index. */
+export function learnShelves(pages: readonly LearnPage[] = LEARN_PAGES): Array<{ area: TrackArea | null; label: string; pages: LearnPage[] }> {
+	const out: Array<{ area: TrackArea | null; label: string; pages: LearnPage[] }> = [];
+	for (const area of [...TRACK_AREAS, null]) {
+		const group = pages.filter((p) => p.area === area);
+		if (group.length > 0) out.push({ area, label: area ? TRACK_AREA_LABEL[area] : "More tracks", pages: group });
+	}
+	return out;
+}
+
+/** True when a visitor to /learn/<slug> should be sent to /learn: a retired track's address that no current track uses. */
+export function isRetiredSlug(slug: string): boolean {
+	return RETIRED_SLUGS.includes(slug) && !learnPage(slug);
+}
 
 export function learnPage(slug: string): LearnPage | undefined {
 	return LEARN_PAGES.find((p) => p.slug === slug);

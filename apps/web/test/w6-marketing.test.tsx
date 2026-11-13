@@ -127,7 +127,7 @@ describe("landing page", () => {
 		const { container } = render(<Landing config={config("open")} />);
 		const text = container.textContent ?? "";
 		expect(text).not.toMatch(/\d[\d,.]*\s*(\+\s*)?(learners|users|reviews|stars|customers)/i);
-		expect(text).not.toMatch(/testimonial|rated|trusted by/i);
+		expect(text).not.toMatch(/testimonial|\brated\b|trusted by/i);
 	});
 });
 

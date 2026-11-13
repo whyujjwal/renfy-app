@@ -10,7 +10,7 @@ A gym for thinking and learning: three short sets a day, a patient AI tutor, and
 | Phone app (iOS and Android, also runs in a browser) | `apps/mobile` | Expo |
 | Shared learning rules, the API contract and the typed client | `packages/core`, `packages/client` | |
 | Database schema and migrations | `packages/db` | |
-| Design tokens, pictures, fonts / the eleven ready-made tracks | `packages/tokens`, `packages/content` | |
+| Design tokens, pictures, fonts / the curated tracks | `packages/tokens`, `packages/content` | |
 
 Design: `docs/superpowers/specs/2026-11-12-renfy-saas-design.md`. Build plan: `docs/superpowers/plans/2026-11-12-renfy-saas.md`.
 Renfy Connect (use your own subscriptions and local models from your computer): `docs/connect.md`.
@@ -74,7 +74,7 @@ The web app also needs `SITE_URL`, its public address (for example `https://renf
 
 ## Being found
 
-- `/learn` and `/learn/<track>`: one public page for each ready-made track, built from the same files in `packages/content` the app teaches from. A new track needs its JSON file there and one line in `apps/web/components/marketing/learn-data.ts`.
+- `/learn` and `/learn/<track>`: one public page for each curated track, built from the same files in `packages/content` the app teaches from. A new track needs its JSON file in `packages/content/library` and one line in `packages/content/src/index.ts`; its page, the home page, the sitemap and llms.txt follow from the file's `listing`, `level` and `area`. Check a new file first with `pnpm --filter @renfy/content exec tsx scripts/check-track.ts library/<id>.json`.
 - `/sitemap.xml`, `/robots.txt` and `/llms.txt` (a plain description of Renfy for AI assistants) are generated; the signed-in app is kept out of search results.
 - Public pages carry structured data (schema.org) that says only what the page says: no ratings, no user counts.
 - The web app notes where a first-time visitor came from in a small cookie (`renfy_src`: the source and the first page, no identifier). The API keeps it on the `signed_up` event, and the admin overview shows sign-ups by source with how many stayed and how many pay.

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { AdminCosts, AdminInviteRequest, AdminLearning, AdminOverview, AdminRetention, AdminUserDetail, AdminUserRow } from "@renfy/core/contract";
 import { aiUsage, chatMessages, chats, events, inviteRequests, publicProfiles, sectionProgress, sectionReviews, session, subscriptions, tracks, user } from "@renfy/db";
 import { makeTestApp, type TestApp } from "./helpers.ts";
+import { LIBRARY_ID } from "./ids.ts";
 
 const NOW = new Date("2026-03-10T12:00:00Z"); // a Tuesday
 const at = (s: string) => new Date(s.length === 10 ? `${s}T10:00:00Z` : s);
@@ -43,7 +44,7 @@ async function seedScenario(t: TestApp) {
 	await t.db.insert(chatMessages).values({ id: "m1", chatId: "chat-b", seq: 0, role: "user", content: [], createdAt: at("2026-03-10T09:00:00Z") });
 
 	// A is active on 5 March only through a progress update
-	await t.db.insert(tracks).values({ id: "tr-a", userId: "A", code: "PY", title: "Python", origin: "library", libraryId: "python", definition: { sections: [{ id: "1.1" }, { id: "1.2" }, { id: "1.3" }] } });
+	await t.db.insert(tracks).values({ id: "tr-a", userId: "A", code: "PY", title: "Python", origin: "library", libraryId: LIBRARY_ID, definition: { sections: [{ id: "1.1" }, { id: "1.2" }, { id: "1.3" }] } });
 	await t.db.insert(sectionProgress).values([
 		{ userId: "A", trackId: "tr-a", sectionKey: "1.1", done: true, doneAt: at("2026-03-04"), updatedAt: at("2026-03-04") },
 		{ userId: "A", trackId: "tr-a", sectionKey: "1.2", done: true, doneAt: at("2026-03-05"), updatedAt: at("2026-03-05") },
@@ -108,7 +109,7 @@ describe("overview", () => {
 		const t = await makeTestApp({ now: NOW });
 		const admin = await makeAdmin(t);
 		await seedScenario(t); // A pays and finished sections, B pays and finished none, C is on the trial and finished one
-		const fromSearch = { source: "google.com", medium: "search", campaign: "", landing: "/learn/python" };
+		const fromSearch = { source: "google.com", medium: "search", campaign: "", landing: "/learn/javascript" };
 		for (const id of ["A", "C"]) await t.db.update(events).set({ props: fromSearch }).where(and(eq(events.name, "signed_up"), eq(events.userId, id)));
 
 		const o = await t.json<AdminOverview>(await t.request("/api/v1/admin/overview?days=14", { headers: admin.headers }));
@@ -227,7 +228,7 @@ describe("learning", () => {
 		expect(value(l.reviewPassRate, "2026-03-04")).toBe(0.5); // one got, one shaky, the unjudged one ignored
 		expect(value(l.reviewPassRate, "2026-03-05")).toBe(0);
 		expect(value(l.recallDrills, "2026-03-06")).toBe(1);
-		expect(l.topTracks).toEqual([{ libraryId: "python", title: "Python", learners: 1, sectionsFinished: 2 }]);
+		expect(l.topTracks).toEqual([{ libraryId: LIBRARY_ID, title: "Python", learners: 1, sectionsFinished: 2 }]);
 		expect(l.funnel).toEqual([
 			{ step: "Signed up", learners: 3 },
 			{ step: "Finished setting up", learners: 1 },
