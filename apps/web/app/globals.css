@@ -16,6 +16,11 @@
 	--color-primary: var(--rf-primary);
 	--color-primary-edge: var(--rf-primary-edge);
 	--color-brand-soft: var(--rf-brand-soft);
+	--color-brand: var(--rf-brand);
+	--color-primary-foreground: var(--rf-primary-foreground);
+	--color-now: var(--rf-now);
+	--color-now-deep: var(--rf-now-deep);
+	--color-now-soft: var(--rf-now-soft);
 	--color-destructive: var(--rf-destructive);
 	--color-success: var(--rf-success);
 	--color-warning: var(--rf-warning);
@@ -49,7 +54,7 @@
 	--radius-lg: 12px;
 	--radius-xl: 16px;
 	--radius-2xl: 16px;
-	--radius-3xl: 28px;
+	--radius-3xl: 22px;
 }
 
 @layer base {
@@ -68,8 +73,8 @@
 	h2,
 	h3 {
 		font-family: var(--nf-display), ui-sans-serif, system-ui, sans-serif;
-		letter-spacing: -0.03em;
-		font-weight: 700;
+		letter-spacing: -0.025em;
+		font-weight: 500;
 	}
 	button {
 		cursor: pointer;
@@ -127,7 +132,8 @@
 .rf-prose h2,
 .rf-prose h3,
 .rf-prose h4 {
-	font-family: var(--nf-display), ui-sans-serif, system-ui, sans-serif;
+	font-family: var(--nf-ui), ui-sans-serif, system-ui, sans-serif;
+	font-weight: 600;
 	line-height: 1.2;
 	margin-top: 1.4em;
 }

@@ -13,6 +13,11 @@
 	--color-primary: var(--rf-primary);
 	--color-primary-edge: var(--rf-primary-edge);
 	--color-brand-soft: var(--rf-brand-soft);
+	--color-brand: var(--rf-brand);
+	--color-primary-foreground: var(--rf-primary-foreground);
+	--color-now: var(--rf-now);
+	--color-now-deep: var(--rf-now-deep);
+	--color-now-soft: var(--rf-now-soft);
 	--color-destructive: var(--rf-destructive);
 	--color-success: var(--rf-success);
 	--color-warning: var(--rf-warning);

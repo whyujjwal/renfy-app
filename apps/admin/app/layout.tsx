@@ -5,8 +5,8 @@ import { Providers } from "./providers";
 import "./globals.css";
 
 const display = localFont({
-	src: "../../../packages/tokens/assets/site/bricolage.woff2",
-	weight: "200 800",
+	src: "../../../packages/tokens/assets/site/instrument.woff2",
+	weight: "400 700",
 	variable: "--font-display",
 	display: "swap",
 });

@@ -3,9 +3,9 @@ import { Source_Sans_3 } from "next/font/google";
 
 // Variable fonts shipped in @renfy/tokens (copied from the old app's site assets).
 export const display = localFont({
-	src: "../../../packages/tokens/assets/site/bricolage.woff2",
+	src: "../../../packages/tokens/assets/site/instrument.woff2",
 	variable: "--nf-display",
-	weight: "200 800",
+	weight: "400 700",
 	display: "swap",
 });
 
