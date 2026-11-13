@@ -28,6 +28,8 @@ export function WelcomeFlow() {
 	const [pickedId, setPickedId] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<{ message: string; notice: BudgetNotice | null } | null>(null);
+	/** Set once the onboarding call has added the first track: a retry after that only moves on, and never adds a second track. */
+	const added = useRef(false);
 	const titleRef = useRef<HTMLHeadingElement>(null);
 	const first = useRef(true);
 	/** A learner who is already set up has no business here: send them to Tracks (only on arrival, never after finishing). */
@@ -65,15 +67,19 @@ export function WelcomeFlow() {
 		setBusy(true);
 		setError(null);
 		try {
-			await api.call("onboard", {
-				body: {
-					...(shownName.trim() ? { name: shownName.trim() } : {}),
-					libraryId: pick.id,
-					workoutMinutes: DEFAULT_WORKOUT_MINUTES,
-					timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-				},
-			});
-			await qc.invalidateQueries({ queryKey: ["me"] });
+			if (!added.current) {
+				await api.call("onboard", {
+					body: {
+						...(shownName.trim() ? { name: shownName.trim() } : {}),
+						libraryId: pick.id,
+						workoutMinutes: DEFAULT_WORKOUT_MINUTES,
+						timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+					},
+				});
+				added.current = true;
+			}
+			// Reading the learner again is not worth failing over: the track is added either way.
+			await qc.invalidateQueries({ queryKey: ["me"] }).catch(() => {});
 			router.push("/tracks");
 		} catch (err) {
 			setError(describeStartError(err));
