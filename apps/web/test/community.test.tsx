@@ -134,14 +134,18 @@ describe("withdrawing", () => {
 });
 
 describe("a community track card", () => {
-	it("shows the title, author, learners, size, description and the materials by name", () => {
-		render(<CommunityCard item={card()} adding={false} onPreview={() => {}} onAdd={() => {}} />);
+	it("shows the cover, title, author, learners, size and description, like a curated card", () => {
+		const { container } = render(<CommunityCard item={card()} adding={false} onPreview={() => {}} onAdd={() => {}} />);
+		expect(container.querySelectorAll(".rf-grain svg")).toHaveLength(1);
 		expect(screen.getByRole("heading", { name: "Data skills for nurses" })).toBeTruthy();
 		expect(screen.getByText(/by Maya/)).toBeTruthy();
 		expect(screen.getByText(/3 learners added it/)).toBeTruthy();
 		expect(screen.getByText("6 sections, about 2 hours")).toBeTruthy();
+		expect(screen.getByText("6 sections")).toBeTruthy();
+		expect(screen.getByText("about 2 h")).toBeTruthy();
 		expect(screen.getByText(DESC)).toBeTruthy();
-		expect(screen.getByText("Built on Seeing the data, Open stats")).toBeTruthy();
+		// What it is built on is in the preview, which lists every material with its link.
+		expect(screen.queryByText(/Built on/)).toBeNull();
 	});
 
 	it("adds, previews, and opens the copy the learner already has", () => {

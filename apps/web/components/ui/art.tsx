@@ -66,13 +66,26 @@ export function Art({
  * A track's cover: its designed one, or one generated from its id. On a shelf it is the whole
  * landscape picture filling its box; beside a track's name it is a small portrait crop.
  */
-export function TrackCover({ id, variant, title, className }: { id: string; variant: "shelf" | "thumb"; title?: string; className?: string }) {
+export function TrackCover({
+	id,
+	variant,
+	title,
+	size = { w: 38, h: 50 },
+	className,
+}: {
+	id: string;
+	variant: "shelf" | "thumb";
+	title?: string;
+	/** The thumbnail's box; 38 by 50 beside a line of text, larger beside a row of several. */
+	size?: { w: number; h: number };
+	className?: string;
+}) {
 	const scene = coverFor(id);
 	if (variant === "shelf") return <Art scene={scene} crop grain title={title} className={cn("block h-full w-full", className)} />;
 	return (
 		<Art
 			scene={scene}
-			size={{ w: 38, h: 50 }}
+			size={size}
 			crop
 			grain
 			title={title}
