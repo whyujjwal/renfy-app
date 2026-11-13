@@ -192,6 +192,10 @@ describe("ChatView", () => {
 		expect(ticks.getAttribute("role")).toBeNull();
 		expect(ticks.querySelectorAll("i").length).toBe(3);
 		expect(ticks.querySelectorAll("i.bg-brand").length).toBe(1);
+		// Not `hidden` on a phone: screen readers still get the set count, and it shows from sm up.
+		expect(label.className).toContain("sr-only");
+		expect(label.className).toContain("sm:not-sr-only");
+		expect(label.className).not.toMatch(/(^|\s)hidden(\s|$)/);
 		expect(screen.getByRole("button", { name: /Finish/ })).toBeTruthy();
 	});
 

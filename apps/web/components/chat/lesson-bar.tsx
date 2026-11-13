@@ -160,7 +160,7 @@ export function LessonBar({ chat, items, busy }: { chat: ChatView; items: Transc
 				{position ? (
 					<span className="flex shrink-0 items-center gap-2">
 						<Ticks total={3} done={setsDone} label={`Set ${position} of 3`} decorative />
-						<span className="hidden text-sm tabular-nums text-muted-foreground sm:inline">Set {position} of 3</span>
+						<span className="sr-only text-sm tabular-nums text-muted-foreground sm:not-sr-only">Set {position} of 3</span>
 					</span>
 				) : null}
 

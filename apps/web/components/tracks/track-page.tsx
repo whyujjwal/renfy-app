@@ -53,7 +53,7 @@ function DoneBox({ section, busy, onToggle }: { section: CourseSectionView; busy
 			<span
 				className={cn(
 					"flex size-[22px] items-center justify-center rounded-full border-2 transition-colors",
-					section.done ? "text-white" : "border-input bg-card group-hover/tick:border-foreground",
+					section.done ? "text-primary-foreground" : "border-input bg-card group-hover/tick:border-foreground",
 				)}
 				style={section.done ? { background: "var(--rf-brand)", borderColor: "var(--rf-brand)" } : undefined}
 			>
