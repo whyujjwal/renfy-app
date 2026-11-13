@@ -11,7 +11,7 @@ vi.mock("@/lib/auth-client", () => ({
 	signUp: { email: auth.signUp },
 	signIn: { email: auth.signIn },
 	authClient: { sendVerificationEmail: auth.sendAgain, resetPassword: auth.reset },
-	safeNext: (n: string | null, f = "/today") => n ?? f,
+	safeNext: (n: string | null, f = "/tracks") => n ?? f,
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: auth.replace }) }));
 

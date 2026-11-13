@@ -10,7 +10,7 @@ export function AuthCard({ title, intro, children, footer }: { title: string; in
 				<Link href="/" aria-label="Renfy home" className="inline-flex" style={{ color: "var(--rf-on-glass)" }}>
 					<Wordmark color="var(--rf-on-glass)" />
 				</Link>
-				<p className="mt-6 max-w-[16rem] md:max-w-[13rem] font-display text-[22px] font-medium leading-snug md:mt-24">Three sets a day. What you learn stays.</p>
+				<p className="mt-6 max-w-[16rem] md:max-w-[13rem] font-display text-[22px] font-medium leading-snug md:mt-24">Learn hard subjects properly.</p>
 			</Glass>
 			<div className="flex flex-col justify-center">
 				<div className="rounded-2xl border border-border bg-card p-6 sm:p-8">

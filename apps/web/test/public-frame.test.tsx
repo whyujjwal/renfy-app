@@ -20,6 +20,9 @@ describe("the public frame", () => {
 		expect(screen.getByRole("heading", { level: 1, name: "Welcome back" })).toBeTruthy();
 		expect(container.querySelector("form")).toBeTruthy();
 		expect(container.querySelector(".rf-glass")).toBeTruthy();
+		// The panel speaks of the tutor and tracks, not of the old daily sets or workouts.
+		expect(container.querySelector(".rf-glass")?.textContent).toContain("Learn hard subjects properly.");
+		expect(container.textContent).not.toMatch(/\bsets?\b|\bgym\b|stays\b/i);
 	});
 
 	it("the not-found screen has its heading and a drawn piece of equipment, no image", () => {
