@@ -87,7 +87,7 @@ describe("landing page", () => {
 		render(<Landing config={config("open")} />);
 		expect(hrefOf("Start the free trial", 0)).toBe("/sign-up");
 		expect(screen.queryByRole("heading", { name: "Ask for a place." })).toBeNull();
-		expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("What you learn stays.");
+		expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("Learn hard subjects properly.");
 	});
 
 	it("invite only: the main button asks for an invite and the form is on the page", () => {
@@ -109,10 +109,12 @@ describe("landing page", () => {
 		// No script that runs. The structured-data block for search engines is data, not code.
 		expect(container.querySelector('script:not([type="application/ld+json"])')).toBeNull();
 		expect(container.querySelectorAll('input[name="answer"]').length).toBe(3);
-		expect(container.querySelectorAll('input[name="rate"]').length).toBe(2);
-		expect(container.querySelector("details.ts-peek")).toBeTruthy();
-		for (const id of ["try-learn", "try-recall", "try-done"]) expect(container.querySelector(`#${id}`)).toBeTruthy();
-		expect(container.querySelector('a[href="#try-recall"]')).toBeTruthy();
+		for (const id of ["try-learn", "try-check", "try-done"]) expect(container.querySelector(`#${id}`)).toBeTruthy();
+		expect(container.querySelector('a[href="#try-check"]')).toBeTruthy();
+		expect(container.querySelector('a[href="#try-done"]')).toBeTruthy();
+		// The sample is learn, then check: no recall step and nothing to rate.
+		expect(container.querySelector("#try-recall")).toBeNull();
+		expect(container.querySelectorAll('input[name="rate"]').length).toBe(0);
 		// The finish step carries the real call to action.
 		expect(container.querySelector("#try-done .ts-btn")?.getAttribute("href")).toBe("/sign-up");
 	});

@@ -53,7 +53,7 @@ export interface LearnPage {
 	count: number;
 	/** Rough hours of material to read or watch (solving time for problems). */
 	hours: number;
-	/** Weeks to finish at one a day, three days a week. */
+	/** Weeks to finish at three sections a week. */
 	weeks: number;
 	chapters: LearnChapter[];
 	materials: LearnMaterial[];
@@ -96,12 +96,12 @@ function questionsOf(p: Omit<LearnPage, "questions" | "freeQuestions" | "descrip
 	const what =
 		unit === "problem"
 			? `A practice plan built on ${names}. It lines up ${plural(p.count, "well-known problem")} by topic and gives you one at a time, with a coach who gives hints, not answers.`
-			: `A study plan built on ${names}. It splits the material into ${plural(p.count, "section")} and gives you one a day, inside a three-set workout: a short review of earlier sections, the new section with a tutor who asks and waits, then practice on it.`;
+			: `A study plan built on ${names}. It splits the material into ${plural(p.count, "section")}, in order, and a tutor teaches each one: it asks what you already know, explains one step at a time and checks your reasoning. Practice sessions then set you problems on it.`;
 	return [
 		{ q: `What is Renfy's ${p.subject} track?`, a: what },
 		{
 			q: "How long does it take?",
-			a: `There are ${plural(p.count, unit)}, about ${plural(p.hours, "hour")} of material. At one ${unit} a day, three days a week, that is about ${plural(p.weeks, "week")}. You set your own pace, and Renfy tells you when today's session is done.`,
+			a: `There are ${plural(p.count, unit)}, about ${plural(p.hours, "hour")} of material. At three ${unit}s a week, that is about ${plural(p.weeks, "week")}. There is no schedule: go at your own pace, and the track keeps your place.`,
 		},
 		{
 			q: "Is the material free?",
@@ -110,8 +110,8 @@ function questionsOf(p: Omit<LearnPage, "questions" | "freeQuestions" | "descrip
 				: `Some of it is. Each material on this page says whether it is free, and Renfy links every ${unit} to the original page. ${renfyIs}`,
 		},
 		{
-			q: "Will I remember it afterwards?",
-			a: "That is what the reviews are for. Everything you finish comes back as a short check after 1, 3, 7, 14, 30 and 60 days, just before it would fade. You answer first, then see how you did.",
+			q: "What if I already know some of it?",
+			a: "The tutor asks before it teaches, so it can move quickly past what you already have and spend the time where your understanding runs out.",
 		},
 		{
 			q: `Is Renfy connected to ${owner}?`,
@@ -159,7 +159,7 @@ function pageOf(track: CourseDefinition & { listing: NonNullable<CourseDefinitio
 		...base,
 		questions: questionsOf(base, meta.owner),
 		freeQuestions: questionsOf(base, meta.owner, false),
-		description: `A daily study plan for ${names}: ${plural(base.count, base.unit)}, about ${plural(base.hours, "hour")}, with a patient tutor and reviews that bring it back.${base.free ? " The material is free." : ""}`,
+		description: `A study plan for ${names}: ${plural(base.count, base.unit)}, about ${plural(base.hours, "hour")}, taught by a patient tutor one step at a time.${base.free ? " The material is free." : ""}`,
 	};
 }
 

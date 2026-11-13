@@ -85,7 +85,11 @@ describe("public track pages", () => {
 		const { container } = render(<LearnIndex config={config()} />);
 		const heads = [...container.querySelectorAll(".lp-shelf h2")].map((h) => h.textContent);
 		expect(heads).toEqual(shelves.map((g) => g.label));
-		for (const p of LEARN_PAGES) expect(container.textContent).toContain(`${p.subject}, ${p.levelLabel!.toLowerCase()}`);
+		for (const p of LEARN_PAGES) {
+			const card = container.querySelector<HTMLElement>(`a.lp-card[href="/learn/${p.slug}"]`)!;
+			expect(card.textContent).toContain(p.subject);
+			expect(card.querySelector(".tc-level")?.textContent).toBe(p.levelLabel);
+		}
 	});
 
 	it("sends a retired track's address to /learn, unless a current track uses it", () => {

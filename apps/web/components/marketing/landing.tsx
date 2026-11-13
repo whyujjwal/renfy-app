@@ -4,104 +4,186 @@ import { RedirectIfSignedIn } from "@/components/auth/redirect-if-signed-in";
 import { TrackCover } from "@/components/ui/art";
 import { Equipment } from "@/components/ui/equipment";
 import { Frost, Glass } from "@/components/ui/glass";
-import { Ticks } from "@/components/ui/ticks";
 import { cn } from "@/lib/cn";
-import { AppShot, SiteFrame } from "./chrome";
+import { SiteFrame } from "./chrome";
 import { appLd, faqLd, organizationLd, websiteLd } from "@/lib/structured-data";
 import { primaryCta, safeSourceUrl } from "./config";
-import { DAY_MINUTES, DAY_TICKS, FEATS, SETS, SHELF_TABS, SUBJECTS, TRACKS, landingQuestions } from "./data";
+import { FEATS, HOW_STEPS, SHELF_TABS, TRACKS, landingQuestions } from "./data";
+import { BuiltForYouCard, TrackCard } from "./track-card";
 import { LEARN_PAGES } from "./learn-data";
 import { InviteForm } from "./invite-form";
 import { JsonLd } from "./json-ld";
 import { SampleSet } from "./sample-set";
 import { PricingTeaser } from "./pricing-teaser";
 
-/** Where each review sits along the curve (x in the picture), and the label under it. */
-const REVIEWS: ReadonlyArray<{ x: number; label: string; wide?: boolean }> = [
-	{ x: 170, label: "1 day", wide: true },
-	{ x: 300, label: "3 days" },
-	{ x: 450, label: "7 days", wide: true },
-	{ x: 620, label: "14 days" },
-	{ x: 820, label: "30 days", wide: true },
-	{ x: 1040, label: "60 days" },
+/** One idea in the knowledge-graph print: where it sits in the wide and the phone drawing, and where its label goes. */
+type Idea = {
+	id: string;
+	label?: string;
+	/** The idea the newest session taught: the one pink dot. */
+	now?: boolean;
+	wide: { x: number; y: number; lx?: number; ly?: number; a?: "start" | "middle" | "end" };
+	phone: { x: number; y: number; lx?: number; ly?: number; a?: "start" | "middle" | "end" };
+};
+
+/** The sessions the ideas came from, each a patch of sky halftone with its name. */
+const SESSIONS: ReadonlyArray<{ name: string; wide: { cx: number; cy: number; rx: number; ry: number; lx: number; ly: number }; phone: { cx: number; cy: number; rx: number; ry: number; lx: number; ly: number } }> = [
+	{ name: "Address spaces", wide: { cx: 190, cy: 180, rx: 150, ry: 105, lx: 190, ly: 334 }, phone: { cx: 300, cy: 150, rx: 270, ry: 100, lx: 570, ly: 40 } },
+	{ name: "Address translation", wide: { cx: 470, cy: 165, rx: 145, ry: 100, lx: 470, ly: 334 }, phone: { cx: 300, cy: 400, rx: 270, ry: 100, lx: 570, ly: 290 } },
+	{ name: "Segmentation", wide: { cx: 745, cy: 200, rx: 145, ry: 100, lx: 745, ly: 334 }, phone: { cx: 300, cy: 650, rx: 270, ry: 100, lx: 570, ly: 540 } },
+	{ name: "Free-space management", wide: { cx: 1015, cy: 175, rx: 150, ry: 105, lx: 1015, ly: 334 }, phone: { cx: 300, cy: 900, rx: 270, ry: 100, lx: 570, ly: 790 } },
 ];
 
-/** One segment per stretch between reviews: it starts high and fades a little less each time. */
-const FADES = [
-	"M60 64C73.2 152.2 115 190 170 190",
-	"M170 64C185.6 139.6 235 172 300 172",
-	"M300 64C318 127 375 154 450 154",
-	"M450 64C470.4 115.8 535 138 620 138",
-	"M620 64C644 104.6 720 122 820 122",
-	"M820 64C846.4 94.8 930 108 1040 108",
-	"M1040 64C1054.4 87.8 1100 98 1160 98",
+/*
+ * The phone drawing is a narrow zigzag: every label sits to the right of its dot and every line runs nearly
+ * straight down on the left, so no line crosses a label.
+ */
+const IDEAS: readonly Idea[] = [
+	{ id: "a1", label: "Process", wide: { x: 120, y: 150, lx: 120, ly: 132, a: "middle" }, phone: { x: 90, y: 90 } },
+	{ id: "a2", label: "Address space", wide: { x: 230, y: 205, lx: 246, ly: 224 }, phone: { x: 90, y: 210 } },
+	{ id: "a3", wide: { x: 150, y: 245 }, phone: { x: 130, y: 150 } },
+	{ id: "b1", label: "Virtual address", wide: { x: 415, y: 120, lx: 415, ly: 102, a: "middle" }, phone: { x: 130, y: 340 } },
+	{ id: "b2", label: "Base and bounds", wide: { x: 520, y: 172, lx: 520, ly: 200, a: "middle" }, phone: { x: 130, y: 460 } },
+	{ id: "b3", wide: { x: 430, y: 232 }, phone: { x: 90, y: 400 } },
+	{ id: "c1", label: "Segments", wide: { x: 705, y: 165, lx: 705, ly: 147, a: "middle" }, phone: { x: 90, y: 590 } },
+	{ id: "c2", label: "External fragmentation", wide: { x: 790, y: 240, lx: 790, ly: 270, a: "middle" }, phone: { x: 90, y: 710 } },
+	{ id: "c3", wide: { x: 680, y: 245 }, phone: { x: 130, y: 650 } },
+	{ id: "d1", label: "Free list", wide: { x: 960, y: 120, lx: 960, ly: 102, a: "middle" }, phone: { x: 130, y: 900 } },
+	{ id: "d2", label: "Coalescing", now: true, wide: { x: 1065, y: 200 }, phone: { x: 90, y: 840 } },
+	{ id: "d3", label: "Splitting", wide: { x: 945, y: 248, lx: 945, ly: 276, a: "middle" }, phone: { x: 90, y: 960 } },
 ];
 
-/** Where a segment ends: the last point of its path. */
-const endOf = (d: string) => d.split(/[ C]/).slice(-2).map(Number) as [number, number];
+/** The reasoning that links two ideas: one line each. */
+const LINKS: ReadonlyArray<[string, string]> = [
+	["a1", "a2"],
+	["a1", "a3"],
+	["a3", "a2"],
+	["a2", "b1"],
+	["b1", "b2"],
+	["b1", "b3"],
+	["b2", "c1"],
+	["c1", "c2"],
+	["c1", "c3"],
+	["c3", "c2"],
+	["c2", "d2"],
+	["d1", "d2"],
+	["d1", "d3"],
+];
 
 /**
- * The forgetting curve, as a flat print: a navy line that fades and is lifted back at each review (the pink
- * dots), sky halftone under it, and a dashed grey line for what happens with no reviews. Every colour is a
- * class in marketing.css, set from the tokens, so it follows the theme. On a phone the labels grow and every
- * other one is left out (`.mh`).
+ * The knowledge graph as a flat print, in the forgetting curve's old manner: ideas as navy dots, the reasoning
+ * between them as navy lines, each session a patch of sky halftone, the newest idea the one pink dot, mono labels.
+ * Drawn twice, wide and tall, and only one shows; the pair is one picture with one name. Colours are classes
+ * in marketing.css on the tokens, so it follows the theme.
  */
-function ForgettingCurve() {
+function KnowledgeMap() {
+	const draw = (at: "wide" | "phone") => {
+		const box = at === "wide" ? "0 60 1200 290" : "0 0 600 1010";
+		const pos = new Map(IDEAS.map((i) => [i.id, i[at]]));
+		return (
+			<svg viewBox={box} className={at === "wide" ? "kg-wide" : "kg-phone"} aria-hidden="true">
+				<defs>
+					<pattern id={`kg-dots-${at}`} width="7" height="7" patternUnits="userSpaceOnUse">
+						<circle className="k-dot" cx="3.5" cy="3.5" r="1.4" />
+					</pattern>
+				</defs>
+				<g className="k-tone" fill={`url(#kg-dots-${at})`}>
+					{SESSIONS.map((s) => (
+						<ellipse key={s.name} cx={s[at].cx} cy={s[at].cy} rx={s[at].rx} ry={s[at].ry} />
+					))}
+				</g>
+				<path
+					className="k-link"
+					d={LINKS.map(([a, b]) => {
+						const p = pos.get(a)!;
+						const q = pos.get(b)!;
+						return `M${p.x} ${p.y}L${q.x} ${q.y}`;
+					}).join("")}
+				/>
+				{IDEAS.map((i) => (
+					<circle key={i.id} className={i.now ? "k-now" : "k-idea"} cx={i[at].x} cy={i[at].y} r={i.now ? 9 : 7} />
+				))}
+				<g className="k-label">
+					{IDEAS.flatMap((i) => {
+						if (!i.label) return [];
+						const p = i[at];
+						return [
+							<text key={i.id} x={p.lx ?? p.x + 16} y={p.ly ?? p.y + 5} textAnchor={p.a ?? "start"} className="halo">
+								{i.label}
+							</text>,
+						];
+					})}
+				</g>
+				<g className="k-session" textAnchor={at === "wide" ? "middle" : "end"}>
+					{SESSIONS.map((s) => (
+						<text key={s.name} x={s[at].lx} y={s[at].ly} className="halo">
+							{s.name}
+						</text>
+					))}
+				</g>
+			</svg>
+		);
+	};
 	return (
-		<svg viewBox="0 0 1200 292" role="img" aria-labelledby="curve-t" aria-describedby="curve-d">
-			<title id="curve-t">The forgetting curve, with and without reviews</title>
-			<desc id="curve-d">
-				Memory fades quickly after you learn something. Each review, after 1, 3, 7, 14, 30 and 60 days, lifts it back up, and it fades more slowly every time. Without
-				reviews it keeps falling.
-			</desc>
-			<defs>
-				<pattern id="curve-dots" width="7" height="7" patternUnits="userSpaceOnUse">
-					<circle className="c-dot" cx="3.5" cy="3.5" r="1.4" />
-				</pattern>
-			</defs>
-			<g className="c-tone" fill="url(#curve-dots)">
-				{FADES.map((d) => (
-					<path key={d} d={`${d}V250H${d.slice(1, d.indexOf(" "))}Z`} />
-				))}
-			</g>
-			<path className="c-without" d="M60 64C104 196 250 240 520 242H1160" />
-			<path
-				className="c-guide"
-				d={FADES.slice(0, REVIEWS.length)
-					.map((d) => {
-						const [x, y] = endOf(d);
-						return `M${x} ${y}V64`;
-					})
-					.join("")}
-			/>
-			<path className="c-line" d={FADES.join("")} />
-			<circle className="c-start wd" cx="60" cy="64" r="6.5" />
-			<circle className="c-start ph" cx="60" cy="64" r="13" />
-			<g className="c-review">
-				{REVIEWS.map((r) => (
-					<g key={r.x}>
-						<circle className="wd" cx={r.x} cy="64" r="7" />
-						<circle className="ph" cx={r.x} cy="64" r="15" />
-					</g>
-				))}
-			</g>
-			<path className="c-axis" d={`M60 250H1160${[60, ...REVIEWS.map((r) => r.x)].map((x) => `M${x} 250v7`).join("")}`} />
-			<g className="c-label" textAnchor="middle">
-				<text x="60" y="278">
-					Learned
-				</text>
-				{REVIEWS.map((r) => (
-					<text key={r.x} x={r.x} y="278" className={r.wide ? "mh" : undefined}>
-						{r.label}
-					</text>
-				))}
-			</g>
-			<text className="c-label halo" x="1150" y="232" textAnchor="end">
-				Without reviews
-			</text>
-			<text className="c-label c-with" x="1160" y="44" textAnchor="end">
-				With Renfy
-			</text>
+		<div className="kg rf-grain">
+			<span hidden id="kg-t">
+				A knowledge graph built over four sessions
+			</span>
+			<span hidden id="kg-d">
+				Ideas from four sessions on operating systems are dots, and the reasoning that links them is lines. The sessions covered address spaces, address translation, segmentation and, most recently, free-space
+				management. The newest idea, coalescing, links back to external fragmentation, which the session on segmentation taught.
+			</span>
+			<div className="kg-art" role="img" aria-labelledby="kg-t" aria-describedby="kg-d">
+				{draw("wide")}
+				{draw("phone")}
+			</div>
+		</div>
+	);
+}
+
+/**
+ * A small flat print for each step of "How it works", in navy and sky only (pink stays for the hero and the graph).
+ * Decoration: each step's words say it.
+ */
+function StepArt({ step }: { step: number }) {
+	const art = [
+		// Find where you are: a row of ideas, solid up to where understanding runs out, then pale.
+		<g key="0">
+			<path className="s-line" d="M14 60H106" />
+			{[14, 37, 60, 83, 106].map((x, i) => (
+				<circle key={x} className={i < 3 ? "s-ink" : "s-sky"} cx={x} cy="60" r="10" />
+			))}
+			<path className="s-mark" d="M72 26V94" />
+		</g>,
+		// Map the way: a small tree of ideas rising to one goal.
+		<g key="1">
+			<path className="s-line" d="M20 92L44 64M60 92L44 64M60 92L76 64M100 92L76 64M44 64L60 30M76 64L60 30" />
+			{[
+				[20, 92],
+				[60, 92],
+				[100, 92],
+				[44, 64],
+				[76, 64],
+			].map(([x, y]) => (
+				<circle key={`${x}-${y}`} className="s-sky" cx={x} cy={y} r="7" />
+			))}
+			<circle className="s-ink" cx="60" cy="30" r="9" />
+		</g>,
+		// One step at a time: a staircase, with you on the third step.
+		<g key="2">
+			<path className="s-fill" d="M12 96H36V78H60V60H84V42H108V96Z" />
+			<circle className="s-ink" cx="72" cy="48" r="8" />
+		</g>,
+		// Practise: problems in a grid, one picked out.
+		<g key="3">
+			{[0, 1, 2].flatMap((r) =>
+				[0, 1, 2].map((c) => <rect key={`${r}-${c}`} className={r === 1 && c === 2 ? "s-ink" : "s-sky"} x={22 + c * 28} y={22 + r * 28} width="20" height="20" rx="4" />),
+			)}
+		</g>,
+	];
+	return (
+		<svg viewBox="0 0 120 120" className="step-art" aria-hidden="true">
+			{art[step]}
 		</svg>
 	);
 }
@@ -122,14 +204,16 @@ export function Landing({ config }: { config: PublicConfig }) {
 						<div className="hero-copy">
 							<Frost className="hero-tag">A gym for thinking and learning</Frost>
 							<h1>
-								Three sets a day.{" "}
+								Learn hard subjects{" "}
 								<br />
-								What you learn stays.
+								properly.
 							</h1>
-							<p className="lede">Renfy turns anything you want to learn into a short daily workout, with a patient tutor beside you and a memory that won&apos;t let it fade.</p>
+							<p className="lede">
+								Pick a track built on the best free books, lectures and papers. A patient tutor finds out what you already know, teaches from there one step at a time, and checks your reasoning as you go.
+							</p>
 							<div className="cta">
-								<a className="btn pill big" href="#try">
-									Try one set
+								<a className="btn pill big" href="#paths">
+									Pick a path
 								</a>
 								{open || config.signups === "closed" ? (
 									<Link className="hero-link" href="/sign-in">
@@ -153,125 +237,50 @@ export function Landing({ config }: { config: PublicConfig }) {
 						</div>
 						{/* A picture of the app, not part of it: nothing here is read out or can be pressed. */}
 						<div className="hero-art" aria-hidden="true">
-							<Frost className="hero-today">
-								<div className="hd">
-									<span>Today</span>
-									<span className="mono">about 30 min</span>
-								</div>
-								<div className="row">
-									<span className="mono">Set 1</span>
-									<span>Warm up</span>
-									<span className="end">Done</span>
-								</div>
-								<div className="row">
-									<span className="mono">Set 2</span>
-									<span>
-										Learn<span className="now">Now</span>
+							<Frost className="hero-track">
+								<div className="tr-hd">
+									<span className="cover">
+										<TrackCover id="ostep" variant="thumb" size={{ w: 60, h: 80 }} />
 									</span>
-									<Ticks total={10} done={7} label="7 of 10" tone="glass" />
+									<span className="name">
+										<span className="hd">Your track</span>
+										<b>Operating systems</b>
+										<span className="mono">12 of 47 sections</span>
+									</span>
 								</div>
+								<span className="bar">
+									<i style={{ width: `${(12 / 47) * 100}%` }} />
+								</span>
 								<div className="row">
-									<span className="mono">Set 3</span>
-									<span>Practise</span>
-									<span className="mono">10 min</span>
+									<span className="mono">13</span>
+									<span>Free-space management</span>
+									<span className="now">Now</span>
 								</div>
 							</Frost>
-							<Frost className="hero-review">
+							<Frost className="hero-session">
 								<div className="hd">
-									<span>Review</span>
-									<span className="mono">due today</span>
+									<span>Teaching session</span>
+									<span className="mono">Section 13</span>
 								</div>
-								<p className="q">Why does a determinant of zero mean the matrix flattens space?</p>
-								<span className="btn pill sm">Show answer</span>
+								<p className="spk">Tutor</p>
+								<p className="q">Two free 10-byte pieces sit side by side. Why might a request for 15 bytes still fail?</p>
+								<div className="you">
+									<p className="spk">Your reasoning</p>
+									<p>If the allocator never merged them when the second one was freed, it sees two 10-byte pieces, and neither is big enough.</p>
+								</div>
 							</Frost>
 						</div>
 					</div>
 				</Glass>
 
 				<div className="wrap">
-					<section className="sec try" id="try" aria-labelledby="try-h">
-						<div className="head c">
-							<p className="eyebrow">Try one set</p>
-							<h2 id="try-h">Feel it in a minute.</h2>
-							<p className="sub">Learn one idea, answer one question, then recall it. That is a set. No sign-up, nothing to install.</p>
-						</div>
-						<SampleSet cta={cta} />
-					</section>
-
-					<section className="sec" id="day" aria-labelledby="day-h">
+					<section className="sec" id="paths" aria-labelledby="paths-h">
 						<div className="head">
-							<p className="eyebrow">How a day works</p>
-							<h2 id="day-h">
-								Three sets.{" "}
-								<br />
-								Then you&apos;re done.
-							</h2>
-							<p className="sub">No endless feed and no guilt. Renfy plans today&apos;s session for the time you have, and tells you when to stop.</p>
-						</div>
-						<div className="day">
-							<ol>
-								{SETS.map((s, i) => (
-									<li className="day-row" key={s.foot}>
-										<Equipment kind={s.kind} size={48} className="eq" />
-										<span className="name">
-											<span className="mono">Set {i + 1}</span> {s.foot}
-										</span>
-										<span className="what">{s.what}</span>
-										<Ticks total={DAY_TICKS} done={Math.round((s.minutes / DAY_MINUTES) * DAY_TICKS)} label={`About ${s.minutes} of the day's ${DAY_MINUTES} minutes`} className="reps" />
-										<span className="mono time">{s.chip}</span>
-									</li>
-								))}
-							</ol>
-							<div className="day-row total">
-								<span className="what">That is the whole day.</span>
-								<Ticks total={DAY_TICKS} done={DAY_TICKS} label={`About ${DAY_MINUTES} minutes in all`} className="reps" />
-								<span className="mono time">about {DAY_MINUTES} min</span>
-							</div>
-						</div>
-						<div className="shot big">
-							<AppShot name="today" alt="Renfy's Today page: a three-set workout with a warm-up, a lesson and practice." />
-						</div>
-						<p className="cap">Screenshots on this page use sample data.</p>
-					</section>
-
-					<section className="sec" id="stick" aria-labelledby="stick-h">
-						<div className="head">
-							<p className="eyebrow">What makes it stick</p>
-							<h2 id="stick-h">
-								You forget on a curve.{" "}
-								<br />
-								Renfy trains against it.
-							</h2>
-							<p className="sub">Everything you finish comes back for a short review after 1, 3, 7, 14, 30 and 60 days: right when it is about to fade.</p>
-						</div>
-						<div className="curve rf-grain">
-							<ForgettingCurve />
-						</div>
-					</section>
-
-					{FEATS.map((f) => (
-						<section className={`feat${f.flip ? " flip" : ""}`} aria-label={f.eyebrow} key={f.shot}>
-							<div className="ft">
-								<p className="eyebrow">{f.eyebrow}</p>
-								<h2>{f.title}</h2>
-								<p className="sub">{f.sub}</p>
-								<ul className="ticks">
-									{f.ticks.map((t) => (
-										<li key={t}>{t}</li>
-									))}
-								</ul>
-							</div>
-							<div className="shot">
-								<AppShot name={f.shot} alt={f.alt} />
-							</div>
-						</section>
-					))}
-
-					<section className="sec" id="tracks" aria-labelledby="tracks-h">
-						<div className="head">
-							<p className="eyebrow">Tracks for any subject</p>
-							<h2 id="tracks-h">Pick a track, or have one built.</h2>
-							<p className="sub">Start from a curated track, paste a reading list you already have, or tell the tutor your goal and it designs a plan from the best free material on the web.</p>
+							<p className="eyebrow">Pick a path</p>
+							<h2 id="paths-h">What do you want to understand?</h2>
+							<p className="sub">
+								Each curated track follows a well-regarded free book, lecture series or set of papers, in a sensible order. Or tell the tutor your goal, and it builds a track from the best free material it can find.
+							</p>
 						</div>
 						{/* The tabs are radios; marketing.css shows the cards of the checked one, so they work with no script. */}
 						<div className="shelf">
@@ -286,32 +295,9 @@ export function Landing({ config }: { config: PublicConfig }) {
 							</fieldset>
 							<div className="tks">
 								{TRACKS.map((t) => (
-									<Link className={cn("tk", `in-${SHELF_TABS.findIndex((s) => s.area === t.area) + 1}`, t.home && "home")} key={t.slug} href={`/learn/${t.slug}`}>
-										<span className="cover">
-											<TrackCover id={t.id} variant="shelf" />
-										</span>
-										<span className="body">
-											<b>{t.name}</b>
-											<span className="on">{t.level}</span>
-											<span className="meta">
-												<span className="mono">{t.chip}</span>
-												<span className="mono">about {t.hours} h</span>
-											</span>
-										</span>
-									</Link>
+									<TrackCard key={t.slug} page={t.page} className={cn("tk", `in-${SHELF_TABS.findIndex((s) => s.area === t.area) + 1}`, t.home && "home")} />
 								))}
-								<div className="tk own">
-									<span className="cover">
-										<TrackCover id="built-for-your-goal" variant="shelf" />
-									</span>
-									<span className="body">
-										<b>Or have one built</b>
-										<span className="on">&ldquo;Understand transformers well enough to build one&rdquo;</span>
-										<span className="meta">
-											<span>Your goal, your plan</span>
-										</span>
-									</span>
-								</div>
+								<BuiltForYouCard className="tk own" />
 							</div>
 						</div>
 						<div className="cta more">
@@ -321,82 +307,58 @@ export function Landing({ config }: { config: PublicConfig }) {
 						</div>
 					</section>
 
-					<div className="marq-wrap">
-						<p className="marq-cap">Curated tracks, or have one built for your goal</p>
-						<div className="marq">
-							<div className="rail">
-								<ul className="track">
-									{SUBJECTS.map((s) => (
-										<li key={s}>{s}</li>
-									))}
-								</ul>
-								<ul className="track dup" aria-hidden="true">
-									{SUBJECTS.map((s) => (
-										<li key={s}>{s}</li>
-									))}
-								</ul>
-							</div>
+					<section className="sec" id="how" aria-labelledby="how-h">
+						<div className="head">
+							<p className="eyebrow">How it works</p>
+							<h2 id="how-h">Taught from where you are, not from page one.</h2>
+							<p className="sub">The same four steps on every track. There is no schedule to keep: start a session when you have time, and the track keeps your place.</p>
 						</div>
-					</div>
+						<ol className="steps">
+							{HOW_STEPS.map((s, i) => (
+								<li key={s.name}>
+									<StepArt step={i} />
+									<span className="mono n">Step {i + 1}</span>
+									<b>{s.name}</b>
+									<span className="what">{s.what}</span>
+								</li>
+							))}
+						</ol>
+					</section>
 
-					<section className="sec">
-						<div className="split">
-							<div className="board">
-								<span className="ex">Example profile</span>
-								<div className="prof">
-									<div className="who">
-										<div className="av">M</div>
-										<div>
-											<b>Maya</b>
-											<span>Training here since March 2026</span>
-										</div>
-										<span className="url">@maya</span>
-									</div>
-									<div className="topic">
-										<span>Linear algebra</span>
-										<div className="t"><i style={{ width: "88%" }} /></div>
-										<small>Solid</small>
-									</div>
-									<div className="topic">
-										<span>Python</span>
-										<div className="t"><i style={{ width: "76%" }} /></div>
-										<small>Solid</small>
-									</div>
-									<div className="topic build">
-										<span>Probability</span>
-										<div className="t"><i style={{ width: "52%" }} /></div>
-										<small>Building</small>
-									</div>
-									<div className="topic fade">
-										<span>SQL joins</span>
-										<div className="t"><i style={{ width: "34%" }} /></div>
-										<small>Fading</small>
-									</div>
-									<p className="honest">When Maya says she&apos;s very sure, she is right about 9 times in 10.</p>
-								</div>
-								<ul className="notes">
-									<li>
-										<small>Takeaway, maths</small>A matrix is a machine that moves space.
-									</li>
-									<li className="soft">
-										<small>Takeaway, Python</small>A dict is a shelf of labelled boxes.
-									</li>
-									<li>
-										<small>Takeaway, SQL</small>A join lines up rows that share a key.
-									</li>
-								</ul>
-							</div>
-							<div>
-								<p className="eyebrow">A profile that can&apos;t be faked</p>
-								<h2>Show what you actually know.</h2>
-								<p className="sub">Here is what an example profile looks like. Not trophies or streak counts. Your public page shows what you know today, how well it has held up, and how honest your confidence is.</p>
-								<ul className="ticks">
-									<li>Strength comes from reviews you really passed.</li>
-									<li>What you stop practising visibly fades.</li>
-									<li>Private until you switch it on, and you choose what shows.</li>
-								</ul>
-							</div>
+					<section className="sec" id="tutor" aria-labelledby="tutor-h">
+						<div className="head">
+							<p className="eyebrow">What makes the tutor different</p>
+							<h2 id="tutor-h">It works with how you think.</h2>
+							<p className="sub">A chatbot answers what you ask. Renfy&apos;s tutor asks first, reads your reasoning, and remembers what it taught you.</p>
 						</div>
+						<div className="graph-card">
+							<div className="graph-copy">
+								<b>A knowledge graph that later sessions build on</b>
+								<span>
+									What the tutor teaches you is kept as ideas and the reasoning that links them, grouped by the session that taught them. The next session reads it, so it starts from what you have
+									learned. You can add your own notes to it, and it stays private to you.
+								</span>
+							</div>
+							<KnowledgeMap />
+						</div>
+						<ul className="feats">
+							{FEATS.map((f) => (
+								<li key={f.title}>
+									<Equipment kind={f.kind} size={56} />
+									<b>{f.title}</b>
+									<span>{f.what}</span>
+								</li>
+							))}
+						</ul>
+					</section>
+
+					<section className="sec try" id="try" aria-labelledby="try-h">
+						<div className="head c">
+							<p className="eyebrow">Try a lesson</p>
+							<h2 id="try-h">One idea, one question.</h2>
+							<p className="sub">Read a short idea from the operating systems track, then answer a question on it and see how the tutor replies. No sign-up and nothing to install.</p>
+						</div>
+						<SampleSet cta={cta} />
 					</section>
 
 					{config.pricing ? <PricingTeaser plans={config.plans} /> : null}
@@ -429,14 +391,14 @@ export function Landing({ config }: { config: PublicConfig }) {
 
 					<Glass field="band" className="cta-band">
 						<div className="cta-band-in">
-							<h2>Your first set is waiting.</h2>
-							<p>Fifteen minutes today is enough to start.</p>
+							<h2>Pick a track and start.</h2>
+							<p>The tutor begins with what you already know. A first session takes about half an hour.</p>
 							<div className="cta">
 								<a className="btn pill big" href={cta.href}>
 									{cta.label}
 								</a>
 								<a className="hero-link" href="#try">
-									Try one set
+									Try a lesson
 								</a>
 							</div>
 						</div>

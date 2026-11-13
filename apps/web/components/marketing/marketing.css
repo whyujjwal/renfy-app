@@ -21,17 +21,6 @@
 	/* A check mark, drawn by masking a fill, so it takes the theme's primary colour. */
 	--mk-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M3.6 9.6l3.5 3.5 7.3-7.6' fill='none' stroke='%23000' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
-/* Screenshots: show the one that matches the page theme (class first, then system). */
-.mk .shot img.shot-dark { display: none; }
-.dark .mk .shot img.shot-light { display: none; }
-.dark .mk .shot img.shot-dark { display: block; }
-@media (prefers-color-scheme: dark) {
-	:root:not(.light) .mk .shot img.shot-light { display: none; }
-	:root:not(.light) .mk .shot img.shot-dark { display: block; }
-}
-/* An explicit light class beats a dark system setting. */
-.light .mk .shot img.shot-light { display: block; }
-.light .mk .shot img.shot-dark { display: none; }
 .mk .vh, .mk .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .mk *{box-sizing:border-box}
 .mk{position:relative;margin:0;background:var(--page);color:var(--ink);font:17px/1.55 var(--nf-ui),ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
@@ -73,8 +62,8 @@
 
 /*
  * The landing hero: ribbed glass about 670px tall. The top bar lies over its deep top strip;
- * the copy sits lower left, where the field is deep; two frosted panels stand at the right.
- * On a phone the copy comes first, then only the Today panel.
+ * the copy sits lower left, where the field is deep; two frosted panels stand at the right
+ * (a track, and a moment from a teaching session). On a phone the copy comes first, then only the track.
  */
 .mk .top.on-glass{position:absolute;inset:0 0 auto;background:transparent;border-bottom:0;color:var(--mk-on-glass)}
 .mk .top.on-glass .nav{height:76px}
@@ -93,20 +82,26 @@
 .mk .hero .note a{text-decoration:underline;text-underline-offset:3px}
 .mk .hero-art{display:flex;flex-direction:column;gap:28px;align-self:start}
 .mk .hero .mono{font-size:12px}
-.mk .hero-today{padding:16px}
-.mk .hero-today .hd{display:flex;justify-content:space-between;align-items:baseline;padding:2px 6px 12px;font-size:15px;font-weight:500}
-.mk .hero-today .row{display:grid;grid-template-columns:46px 1fr auto;align-items:center;gap:8px;padding:13px 14px;border-radius:10px;background:rgb(255 255 255/.1);font-size:14.5px;font-weight:500}
-.mk .hero-today .row+.row{margin-top:8px}
-.mk .hero-today .end{font-size:13px;font-weight:400}
-.mk .hero .now{margin-left:8px;padding:1px 8px;border-radius:999px;background:var(--glass-now);color:#fff;font-size:11.5px;font-weight:600}
-.mk .hero-review{padding:18px 20px 20px}
-.mk .hero-review .hd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;font-size:13px}
-.mk .hero-review .q{font-size:17px;line-height:1.32;font-weight:500;letter-spacing:-.012em}
-.mk .hero-review .btn{margin-top:14px}
+.mk .hero-track{padding:16px}
+.mk .hero-track .tr-hd{display:flex;align-items:center;gap:14px;padding:2px 2px 0}
+.mk .hero-track .cover{flex:none;display:block;border-radius:5px;overflow:hidden}
+.mk .hero-track .name{display:flex;flex-direction:column;gap:3px;min-width:0}
+.mk .hero-track .hd{font-size:13px}
+.mk .hero-track b{font-size:19px;font-weight:500;letter-spacing:-.025em;line-height:1.2}
+.mk .hero-track .bar{display:block;height:6px;margin:16px 2px 14px;border-radius:99px;background:rgb(255 255 255/.24);overflow:hidden}
+.mk .hero-track .bar i{display:block;height:100%;border-radius:99px;background:var(--rf-on-glass,#fff)}
+.mk .hero-track .row{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:8px;padding:12px 14px;border-radius:10px;background:rgb(255 255 255/.1);font-size:14.5px;font-weight:500}
+.mk .hero .now{padding:1px 8px;border-radius:999px;background:var(--glass-now);color:#fff;font-size:11.5px;font-weight:600}
+.mk .hero-session{padding:18px 20px 20px}
+.mk .hero-session .hd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;font-size:13px}
+.mk .hero-session .spk{font-size:12.5px}
+.mk .hero-session .q{margin-top:3px;font-size:16.5px;line-height:1.32;font-weight:500;letter-spacing:-.012em}
+.mk .hero-session .you{margin-top:14px;padding:11px 13px 12px;border-radius:10px;background:rgb(255 255 255/.1)}
+.mk .hero-session .you p:last-child{margin-top:3px;font-size:14.5px;line-height:1.4}
 @media (max-width:960px){.mk .hero .hero-in{grid-template-columns:minmax(0,1fr);min-height:0;padding-top:120px;padding-bottom:44px}
 .mk .hero-art{width:100%;max-width:344px}
-.mk .hero-today.rf-frost{background:rgb(3 46 77/.64)}
-.mk .hero-review{display:none}}
+.mk .hero-track.rf-frost{background:rgb(3 46 77/.64)}
+.mk .hero-session{display:none}}
 /*
  * Stacked, the copy fills the top two thirds of the glass, where the wide field puts its
  * highlight and bloom. So the stacked hero sets its own field (through the glass's --rf-field):
@@ -133,7 +128,6 @@
 .mk h2,.mk h3{letter-spacing:-.038em}
 .mk h2{font-size:clamp(34px,4.7vw,60px);margin-top:12px}
 .mk .sub{max-width:34rem;margin-top:16px;font-size:18.5px;color:var(--muted)}
-.mk .split{display:grid;grid-template-columns:1.05fr 1fr;gap:64px;align-items:center}
 .mk .ask{scroll-margin-top:96px;display:grid;grid-template-columns:1fr minmax(0,26rem);gap:64px;align-items:center}
 .mk .ask .ask-form{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 26px 28px}
 .mk .ask label{display:block;margin:18px 0 7px;font-size:14.5px;font-weight:600}
@@ -151,28 +145,17 @@
 .mk .fg li a:hover{text-decoration-color:currentColor}
 .mk .fg .small{margin-top:44px;grid-column:1/-1;font:12px var(--nf-mono),ui-monospace,monospace;color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}
-.mk .btn,.mk .tk{transition:transform .18s ease,filter .18s ease,border-color .18s ease}
+.mk .btn,.mk .tcard{transition:transform .18s ease,filter .18s ease,border-color .18s ease}
 .mk .btn:hover{transform:translateY(-1px)}
 .mk .btn.blue:hover{filter:brightness(1.07)}
-.mk .tk:hover{transform:translateY(-2px)}
-/* The subjects run sideways only for people who have not asked for less motion; otherwise they wrap, still. */
-.mk .marq{-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
-.mk .marq .rail{display:flex;width:max-content;animation:scroll 60s linear infinite}
-.mk .marq .track{flex:none;flex-wrap:nowrap;justify-content:flex-start;width:max-content;gap:0;padding:0}
-.mk .marq .track li{margin-right:44px}
-.mk .marq .track.dup{display:flex}
-.mk .marq:hover .rail{animation-play-state:paused}
-@keyframes scroll{to{translate:-50% 0}}}
+.mk .tcard:hover{transform:translateY(-2px)}}
 @media (max-width:900px){.mk .ask{grid-template-columns:1fr;gap:28px}
 .mk .wrap{padding:0 16px}
 .mk .sec{margin-top:100px}
-.mk .split{grid-template-columns:1fr}
-.mk .split{gap:48px}
 .mk .fg{grid-template-columns:1fr 1fr}
 .mk .fg>div:first-child{grid-column:1/-1}
 .mk .nav .brand{font-size:20px}}
 @media (max-width:560px){
-.mk .shot{margin-top:40px}
 /* The top bar's pill keeps its 38px; only its sides come in a little. */
 .mk .nav-r .btn.pill{padding:0 14px;font-size:14px}}
 .mk .sec.try .head.c{max-width:none;text-align:center;margin-inline:auto}
@@ -180,12 +163,6 @@
 .mk .try{scroll-margin-top:70px}
 .mk .sec.try{margin-top:80px}
 @media (max-width:640px){.mk .sec.try{margin-top:56px}}
-.mk .feat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:56px;align-items:center;margin-top:130px}
-.mk .feat.flip{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
-.mk .feat.flip .ft{order:2}
-.mk .feat .shot{margin:0;max-width:none}
-@media (max-width:900px){.mk .feat,.mk .feat.flip{grid-template-columns:1fr;gap:28px;margin-top:90px}
-.mk .feat.flip .ft{order:0}}
 @media (max-width:760px){.mk .nav-l{display:none}}
 .mk .pp{padding-top:72px}
 .mk .sw{display:flex;width:max-content;max-width:100%;margin:34px auto 0;padding:4px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
@@ -214,6 +191,7 @@
 .mk .pp-note{margin-top:18px;text-align:center;font-size:15px;color:var(--muted)}
 .mk .pp-sec{margin-top:110px}
 .mk .incl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:36px}
+.mk .incl.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .mk .incl li{padding:20px 22px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:16px}
 .mk .incl b{display:block;margin-bottom:4px;font:600 19px var(--nf-ui),sans-serif;letter-spacing:-.03em}
 .mk .incl span{color:var(--muted);font-size:15px}
@@ -268,8 +246,8 @@
 .mk .lp-plan summary:focus-visible{outline:3px solid var(--blue);outline-offset:-3px;border-radius:6px}
 .mk .lp-plan ol{margin:0;padding:0 20px 18px 66px;display:grid;gap:6px;font-size:16px;color:var(--muted)}
 .mk .lp-shelf{margin-top:56px}
-.mk .lp-shelf h2{font-size:clamp(24px,2.6vw,32px)}
-.mk .lp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:20px}
+.mk .lp-shelf h2{font-size:clamp(24px,2.6vw,32px);scroll-margin-top:88px}
+.mk .lp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:20px}
 .mk .lp-more{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
 .mk .lp-more a{display:inline-flex;align-items:center;min-height:40px;padding:8px 16px;border-radius:99px;background:var(--c,var(--card));border:1px solid var(--line);font-size:15.5px;font-weight:600}
 .mk .lp-more a:hover{filter:brightness(.97)}
@@ -298,10 +276,10 @@
  * The landing page below the hero: white page, hairline panels, flat-print pictures, one glass band to close.
  * Section heads follow the mockup: the heading at the left, its sentence at the right, level with its foot.
  */
-.mk .lnd .sec{margin-top:112px}
-.mk .lnd .sec.try{margin-top:80px}
-.mk .lnd h2{font-size:clamp(30px,3.4vw,40px);line-height:1.08;letter-spacing:-.04em;margin-top:8px}
-.mk .lnd .head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,25rem);column-gap:48px;align-items:end;max-width:none}
+.mk .lnd .sec{margin-top:160px}
+.mk .lnd .sec:first-child{margin-top:120px}
+.mk .lnd h2{font-size:clamp(34px,4.6vw,58px);line-height:1.03;letter-spacing:-.045em;margin-top:10px;text-wrap:balance}
+.mk .lnd .head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,24rem);column-gap:56px;align-items:end;max-width:none}
 .mk .lnd .head>*{grid-column:1}
 .mk .lnd .head .sub{grid-column:2;grid-row:1/span 2;margin-top:0;font-size:16.5px}
 .mk .lnd .head.c{display:block;max-width:40rem;margin-inline:auto;text-align:center}
@@ -309,35 +287,23 @@
 .mk .lnd .sub{font-size:17px}
 .mk .lnd .cta.more{display:flex;margin-top:28px}
 
-/* Lists with a check: the feature rows and the profile's promises. */
-.mk .ticks{margin-top:24px}
-.mk .ticks li{display:flex;gap:12px;margin-top:12px;font-size:17px}
-.mk .ticks li::before{content:"";flex:none;width:18px;height:18px;margin-top:4px;background:var(--rf-primary);-webkit-mask:var(--mk-check) center/contain no-repeat;mask:var(--mk-check) center/contain no-repeat}
-
-/* Screenshots in a hairline frame (taken again from the new look in phase 4). */
-.mk .shot{position:relative;margin:56px auto 0;max-width:1040px;border-radius:14px;border:1px solid var(--line);background:var(--card);overflow:hidden}
-.mk .shot img{display:block;width:100%;height:auto}
-.mk .feat .shot{margin:0;max-width:none}
-.mk .cap{margin-top:14px;text-align:center;font-size:13.5px;color:var(--muted)}
-.mk .lnd .feat{margin-top:112px}
-
-/* Try one set: one hairline panel; the three steps are tabs across its top, each with a tick. */
+/* Try a lesson: one hairline panel; the three steps (learn, check, done) are tabs across its top, each with a tick. */
 .mk .ts{margin-top:36px;max-width:760px;margin-inline:auto}
 .mk .ts-card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;text-align:left}
 .mk .ts-bar{display:flex;align-items:center;gap:6px;padding:12px 16px;border-bottom:1px solid var(--line)}
 .mk .ts-bar span{display:inline-flex;align-items:center;gap:9px;height:32px;padding:0 13px;border-radius:999px;font-size:14px;color:var(--muted)}
 .mk .ts-bar i{display:block;width:3px;height:14px;border-radius:1px;background:var(--line)}
 /* The step you are on is the dark tab; a tick fills once its step is reached. */
-.mk .ts:has(#try-learn:target) .b1,.mk .ts:not(:has(.ts-step:target)) .b1,.mk .ts:has(#try-recall:target) .b2,.mk .ts:has(#try-done:target) .b3{background:var(--ink);color:var(--page);font-weight:500}
-.mk .ts-bar .b1 i,.mk .ts:has(#try-recall:target) .b2 i,.mk .ts:has(#try-done:target) .b2 i,.mk .ts:has(#try-done:target) .b3 i{background:var(--rf-brand)}
+.mk .ts:has(#try-learn:target) .b1,.mk .ts:not(:has(.ts-step:target)) .b1,.mk .ts:has(#try-check:target) .b2,.mk .ts:has(#try-done:target) .b3{background:var(--ink);color:var(--page);font-weight:500}
+.mk .ts-bar .b1 i,.mk .ts:has(#try-check:target) .b2 i,.mk .ts:has(#try-done:target) .b2 i,.mk .ts:has(#try-done:target) .b3 i{background:var(--rf-brand)}
 .mk .ts-step{padding:28px 32px 30px;scroll-margin-top:150px}
 .mk .ts-step+.ts-step{display:none}
-.mk .ts:has(#try-recall:target) #try-learn,.mk .ts:has(#try-done:target) #try-learn,.mk .ts:has(#try-done:target) #try-recall{display:none}
-.mk .ts:has(#try-recall:target) #try-recall,.mk .ts:has(#try-done:target) #try-done{display:block}
+.mk .ts:has(#try-check:target) #try-learn,.mk .ts:has(#try-done:target) #try-learn,.mk .ts:has(#try-done:target) #try-check{display:none}
+.mk .ts:has(#try-check:target) #try-check,.mk .ts:has(#try-done:target) #try-done{display:block}
 .mk .ts-kicker{font-size:13.5px;color:var(--muted)}
 .mk .ts h3{margin:8px 0 0;font-size:clamp(26px,3.2vw,32px);letter-spacing:-.04em}
 .mk .ts-lesson{margin-top:14px;font-size:18px;line-height:1.55;max-width:38rem}
-.mk .ts-q{margin-top:24px;padding-top:22px;border-top:1px solid var(--line);font:500 18.5px/1.35 var(--nf-ui),sans-serif;letter-spacing:-.015em}
+.mk .ts-q{margin-top:14px;font:500 18.5px/1.35 var(--nf-ui),sans-serif;letter-spacing:-.015em}
 .mk .ts-opts{display:grid;gap:8px;margin-top:14px}
 .mk .ts-opt{position:relative;display:flex;gap:12px;align-items:flex-start;padding:12px 15px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16.5px;line-height:1.4;cursor:pointer}
 .mk .ts-opt:hover{border-color:var(--rf-input)}
@@ -353,72 +319,61 @@
 .mk .ts-card:has(#a-a:checked) .ra,.mk .ts-card:has(#a-b:checked) .rb,.mk .ts-card:has(#a-c:checked) .rc{display:block}
 .mk .ts-card:has(.ts-opt input:checked) .ts-pick{display:none}
 .mk .ts-card:not(:has(.ts-opt input:checked)) .n1{display:none}
-.mk .ts-card:not(:has(.ts-rate input:checked)) .after{display:none}
 .mk .ts-pick{margin-top:14px;font-size:14.5px;color:var(--muted)}
 .mk .ts-next{margin-top:20px;display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 .mk .ts-btn{display:inline-flex;align-items:center;justify-content:center;height:48px;padding:0 22px;border-radius:9px;border:0;background:var(--blue);color:var(--rf-primary-foreground);font:600 16px var(--nf-ui),sans-serif;cursor:pointer}
 .mk .ts-btn:hover{background:var(--edge)}
-.mk .ts-peek{margin-top:18px}
-.mk .ts-peek summary{display:inline-flex;align-items:center;height:46px;padding:0 20px;border-radius:9px;border:1px solid var(--rf-input);background:var(--card);font-weight:600;cursor:pointer;list-style:none}
-.mk .ts-peek summary::-webkit-details-marker{display:none}
-.mk .ts-peek summary:hover{background:var(--rf-accent)}
-.mk .ts-peek summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-.mk .ts-peek[open] summary{display:none}
-.mk .ts-take{padding:18px 20px;border-radius:12px;background:var(--rf-brand-soft);font:500 20px/1.35 var(--nf-ui),sans-serif;letter-spacing:-.02em}
-.mk .ts-take small{display:block;margin-bottom:6px;font:400 13.5px var(--nf-ui),sans-serif;letter-spacing:0;color:var(--muted)}
-.mk .ts-how{margin-top:18px;font-size:15.5px;color:var(--muted)}
-.mk .ts-rate{display:flex;gap:10px;margin-top:10px}
-.mk .ts-rate label{position:relative;flex:1;display:flex;align-items:center;justify-content:center;height:48px;border:1px solid var(--rf-input);border-radius:9px;background:var(--card);font-weight:600;cursor:pointer}
-.mk .ts-rate label:hover{background:var(--rf-accent)}
-.mk .ts-rate input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
-.mk .ts-rate label:has(input:checked){border-color:var(--blue);background:var(--blue);color:var(--rf-primary-foreground)}
-.mk .ts-rate label:has(input:focus-visible){outline:3px solid var(--blue);outline-offset:2px}
 .mk .ts-done h3{font-size:clamp(28px,3.6vw,36px)}
 .mk .ts-did{margin-top:16px;display:grid;gap:7px;font-size:17px}
 .mk .ts-did li{display:flex;gap:11px}
 .mk .ts-did li::before{content:"";flex:none;width:18px;height:18px;margin-top:3px;background:var(--rf-primary);-webkit-mask:var(--mk-check) center/contain no-repeat;mask:var(--mk-check) center/contain no-repeat}
 .mk .ts-back{margin-top:22px;padding:18px 20px;border-radius:12px;border:1px solid var(--line);background:var(--rf-secondary)}
 .mk .ts-back p{font-size:16.5px}
-.mk .ts-days{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.mk .ts-days span{display:inline-flex;align-items:center;height:30px;padding:0 13px;border-radius:99px;background:var(--card);border:1px solid var(--line);font:500 14px var(--nf-ui),sans-serif}
-.mk .ts-rateline{display:none}
-.mk .ts:has(#r-yes:checked) .ry,.mk .ts:has(#r-no:checked) .rn{display:block}
 .mk .ts-end{margin-top:26px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 .mk .ts-end a.again{font-size:15px;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
 .mk .ts-fine{margin-top:16px;font-size:14.5px;color:var(--muted);text-align:center}
 
-/* How a day works: one hairline table, a row per set, then the whole day. */
-.mk .day{margin-top:36px;border:1px solid var(--line);border-radius:16px;overflow:hidden}
-.mk .day ol{margin:0;padding:0;list-style:none}
-.mk .day-row{display:grid;grid-template-columns:48px 200px minmax(0,1fr) 150px 108px;grid-template-areas:"eq name what reps time";align-items:center;gap:22px;padding:22px 28px}
-.mk .day li+li,.mk .day .total{border-top:1px solid var(--line)}
-.mk .day-row .eq{grid-area:eq}
-.mk .day-row .name{grid-area:name;font-size:21px;font-weight:500;letter-spacing:-.025em;line-height:1.2}
-.mk .day-row .name .mono{display:block;margin-bottom:2px;font-size:12px;color:var(--muted);letter-spacing:-.01em}
-.mk .day-row .what{grid-area:what;max-width:46ch;font-size:15px;color:var(--muted)}
-.mk .day-row .reps{grid-area:reps}
-.mk .day-row .time{grid-area:time;text-align:right;color:var(--ink)}
-.mk .day .total{padding-top:16px;padding-bottom:16px;background:var(--rf-secondary)}
-.mk .day .total .what{color:var(--ink)}
+/* How it works: four columns on one hairline panel, each with a small flat print, its number and its words. */
+.mk .steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:48px 0 0;padding:0;list-style:none;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.mk .steps li{display:flex;flex-direction:column;padding:28px 26px 30px;background:var(--card);box-shadow:-1px 0 0 var(--line)}
+.mk .step-art{width:84px;height:84px;margin-bottom:22px}
+.mk .step-art .s-line{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linecap:round}
+.mk .step-art .s-mark{fill:none;stroke:var(--rf-brand);stroke-width:2.5;stroke-dasharray:3 5;stroke-linecap:round}
+.mk .step-art .s-ink{fill:var(--ink)}
+.mk .step-art .s-sky{fill:var(--rf-brand);opacity:.45}
+.mk .step-art .s-fill{fill:var(--rf-brand);opacity:.45}
+.mk .steps .n{color:var(--muted)}
+.mk .steps b{margin-top:6px;font-size:22px;font-weight:500;letter-spacing:-.03em;line-height:1.15}
+.mk .steps .what{margin-top:10px;font-size:15.5px;color:var(--muted)}
 
-/* What makes it stick: the forgetting curve, a flat print on a hairline panel with a faint paper grain. */
-.mk .curve{position:relative;overflow:hidden;margin-top:36px;padding:18px 20px 12px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
-.mk .curve.rf-grain::after{opacity:.06}
-.mk .curve svg{width:100%;height:auto;overflow:visible}
-.mk .curve .c-dot{fill:var(--rf-brand)}
-.mk .curve .c-tone{opacity:.4}
-.mk .curve .c-without{fill:none;stroke:var(--muted);stroke-width:1.8;stroke-dasharray:5 6}
-.mk .curve .c-guide{fill:none;stroke:var(--rf-brand);stroke-width:2;stroke-dasharray:2 5;stroke-linecap:round}
-.mk .curve .c-line{fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linecap:round}
-.mk .curve .c-start{fill:var(--ink)}
-.mk .curve .c-review circle{fill:var(--rf-now)}
-.mk .curve .c-axis{fill:none;stroke:var(--line)}
-.mk .curve .c-label{font:13px var(--nf-mono),ui-monospace,monospace;fill:var(--muted)}
-.mk .curve .halo{paint-order:stroke;stroke:var(--card);stroke-width:7px;stroke-linejoin:round}
-.mk .curve .c-with{fill:var(--ink)}
-/* Dots come in two sizes as SVG attributes (wide and phone); only one set shows. */
-.mk .curve .ph{display:none}
+/* What makes the tutor different: the knowledge graph as one wide card, then the rest two rows of three. */
+.mk .graph-card{margin-top:48px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card)}
+.mk .graph-copy{display:grid;grid-template-columns:minmax(0,22rem) minmax(0,1fr);gap:12px 56px;padding:30px 32px 0}
+.mk .graph-copy b{font-size:26px;font-weight:500;letter-spacing:-.035em;line-height:1.12}
+.mk .graph-copy span{font-size:16px;color:var(--muted)}
+.mk .graph-card .kg{margin:12px 0 0;border:0;border-radius:0}
+.mk .feats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:20px;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.mk .feats li{display:flex;flex-direction:column;padding:28px 28px 30px;background:var(--card);box-shadow:-1px -1px 0 var(--line)}
+.mk .feats b{margin-top:18px;font-size:20px;font-weight:500;letter-spacing:-.03em;line-height:1.2}
+.mk .feats span:last-child{margin-top:8px;font-size:15.5px;color:var(--muted)}
 
+/*
+ * What carries forward: the knowledge graph as a flat print on a hairline panel with a faint paper grain.
+ * Navy dots and lines, sky halftone for each session, one pink dot for the newest idea, mono labels.
+ * It is drawn wide and tall; only one shows.
+ */
+.mk .kg{position:relative;overflow:hidden;margin-top:36px;padding:22px 24px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.mk .kg.rf-grain::after{opacity:.06}
+.mk .kg svg{width:100%;height:auto;overflow:visible}
+.mk .kg .kg-phone{display:none}
+.mk .kg .k-dot{fill:var(--rf-brand)}
+.mk .kg .k-tone{opacity:.4}
+.mk .kg .k-link{fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.mk .kg .k-idea{fill:var(--ink)}
+.mk .kg .k-now{fill:var(--rf-now)}
+.mk .kg .k-label{font:13px var(--nf-mono),ui-monospace,monospace;fill:var(--ink)}
+.mk .kg .k-session{font:13px var(--nf-mono),ui-monospace,monospace;fill:var(--muted)}
+.mk .kg .halo{paint-order:stroke;stroke:var(--card);stroke-width:6px;stroke-linejoin:round}
 /* Tracks: a shelf of covers four across. The tabs are radios; the checked one's cards show. */
 .mk .shelf{margin-top:32px}
 .mk .tabs{display:flex;flex-wrap:wrap;gap:6px;min-width:0;margin:0 0 20px;padding:0;border:0}
@@ -427,45 +382,41 @@
 .mk .tabs input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
 .mk .tabs label:has(input:checked){background:var(--ink);color:var(--page);font-weight:500}
 .mk .tabs label:has(input:focus-visible){outline:3px solid var(--blue);outline-offset:2px}
-.mk .tks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
-.mk .tk{display:flex;flex-direction:column;min-width:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
-.mk a.tk:hover{border-color:var(--rf-input)}
-.mk .tk .cover{display:block;height:190px}
-.mk .tk .body{display:flex;flex:1;flex-direction:column;min-width:0;padding:14px 16px 15px}
-.mk .tk b{font-size:16px;font-weight:600;letter-spacing:-.015em;line-height:1.3}
-.mk .tk .on{margin-bottom:12px;overflow:hidden;font-size:13.5px;color:var(--muted);white-space:nowrap;text-overflow:ellipsis}
-.mk .tk.own .on{white-space:normal}
-.mk .tk .meta{display:flex;justify-content:space-between;gap:10px;margin-top:auto;padding-top:10px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.mk .tks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+
+/*
+ * A track card (landing shelf and /learn): tinted in its cover's paper, the cover as a paperback, the name,
+ * three things you can do after, its size, and "Open". The tints and inks are fixed, like the glass, so they
+ * read the same in both themes; white text sits only on the deep tints (sky card 5.0:1, deep 6.8:1, navy 14:1).
+ */
+.mk .tcard{--tc-bg:#d9f0f9;--tc-ink:#062c40;--tc-line:rgb(6 44 64/.24);position:relative;display:flex;flex-direction:column;height:100%;min-width:0;padding:18px 22px 18px;border-radius:20px;background:var(--tc-bg);color:var(--tc-ink)}
+.mk .tcard[data-paper="pale"]{--tc-bg:#bfe6f5}
+.mk .tcard[data-paper="sky"]{--tc-bg:#0477a2;--tc-ink:#fcffff;--tc-line:rgb(252 255 255/.36)}
+.mk .tcard[data-paper="deep"]{--tc-bg:#04618a;--tc-ink:#fcffff;--tc-line:rgb(252 255 255/.34)}
+.mk .tcard[data-paper="navy"]{--tc-bg:#062c40;--tc-ink:#fcffff;--tc-line:rgb(252 255 255/.3)}
+.mk .tcard:focus-visible{border-radius:20px}
+.mk .tc-level{align-self:flex-start;display:inline-flex;align-items:center;height:24px;padding:0 10px;border:1px solid var(--tc-line);border-radius:999px;font-size:12.5px;font-weight:500}
+.mk .tc-stage{display:flex;justify-content:center;padding:14px 0 30px}
+.mk .tcard>.tc-stage:first-child{padding-top:38px}
+.mk .book{--bk-paper:#d9f0f9;--bk-ink:#062c40;--bk-ring:rgb(6 44 64/.12);position:relative;display:block;width:150px;height:204px;border-radius:3px 7px 7px 3px;overflow:hidden;background:var(--bk-paper);box-shadow:0 0 0 1px var(--bk-ring),1px 0 0 #fcffff,3px 1px 0 -1px rgb(6 44 64/.28),4px 1px 0 -1px #fcffff,6px 2px 0 -2px rgb(6 44 64/.28),0 20px 28px -14px rgb(3 30 46/.55)}
+.mk .book[data-paper="pale"]{--bk-paper:#bfe6f5}
+.mk .book[data-paper="sky"]{--bk-paper:#0593c6}
+.mk .book[data-paper="deep"]{--bk-paper:#04618a;--bk-ink:#fcffff;--bk-ring:rgb(252 255 255/.16)}
+.mk .book[data-paper="navy"]{--bk-paper:#062c40;--bk-ink:#fcffff;--bk-ring:rgb(252 255 255/.18)}
+.mk .book::before{content:"";position:absolute;inset:0 auto 0 0;z-index:2;width:11px;background:rgb(6 44 64/.22);box-shadow:1px 0 0 rgb(252 255 255/.22)}
+/* The title is 19px bold, large text, so navy on the sky paper (4.2:1) passes. */
+.mk .book-title{position:absolute;top:14px;left:21px;right:12px;z-index:1;font:700 19px/1.08 var(--nf-ui),sans-serif;letter-spacing:-.025em;color:var(--bk-ink)}
+.mk .book .book-art{position:absolute;inset:86px 0 0 0;display:block}
+.mk .tc-name{font-size:24px;font-weight:500;letter-spacing:-.03em;line-height:1.15}
+.mk .tc-sub{margin-top:6px;font-size:14.5px;line-height:1.4}
+.mk .tc-outs{display:grid;align-content:start;gap:6px;padding:14px 0 18px;font-size:15px;line-height:1.35}
+.mk .tc-outs span{display:flex;gap:9px}
+.mk .tc-outs span::before{content:"+";flex:none;font:500 15px/1.35 var(--nf-mono),ui-monospace,monospace}
+.mk .tc-size{align-self:flex-start;display:inline-flex;align-items:center;height:26px;margin-top:auto;padding:0 10px;border:1px solid var(--tc-line);border-radius:999px}
+.mk .tc-end{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px;padding-top:14px;border-top:1px solid var(--tc-line);font-size:15px;font-weight:500}
+.mk .tc-arrow{width:18px;height:18px}
 /* One rule per tab position: tab 0 is every shelf's picks, tab n the n-th area. Eight areas at most (a test holds it). */
 .mk .shelf:has(#shelf-0:checked) .tk:not(.home,.own),.mk .shelf:has(#shelf-1:checked) .tk:not(.in-1,.own),.mk .shelf:has(#shelf-2:checked) .tk:not(.in-2,.own),.mk .shelf:has(#shelf-3:checked) .tk:not(.in-3,.own),.mk .shelf:has(#shelf-4:checked) .tk:not(.in-4,.own),.mk .shelf:has(#shelf-5:checked) .tk:not(.in-5,.own),.mk .shelf:has(#shelf-6:checked) .tk:not(.in-6,.own),.mk .shelf:has(#shelf-7:checked) .tk:not(.in-7,.own),.mk .shelf:has(#shelf-8:checked) .tk:not(.in-8,.own){display:none}
-
-/* The subjects: mono on a hairline. They run sideways only with motion allowed (see above). */
-.mk .marq-wrap{margin-top:112px;text-align:center}
-.mk .marq-cap{font-size:14px;color:var(--muted)}
-.mk .marq{margin:16px -16px 0;padding:16px 0;overflow:hidden;border-block:1px solid var(--line)}
-.mk .track{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 40px;padding:0 20px}
-.mk .track.dup{display:none}
-.mk .track li{font:13px var(--nf-mono),ui-monospace,monospace;letter-spacing:-.01em;color:var(--ink);white-space:nowrap}
-
-/* The example profile: one hairline panel, the profile, then its notes as white and pale sky cards. */
-.mk .board{position:relative;padding:24px 28px 28px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
-.mk .ex{display:inline-flex;align-items:center;height:26px;margin-bottom:22px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:var(--rf-secondary);font-size:12.5px;font-weight:500;color:var(--muted)}
-.mk .who{display:flex;align-items:center;gap:14px}
-.mk .who .av{flex:none;width:52px;height:52px;border-radius:50%;background:var(--blue);color:var(--rf-primary-foreground);display:grid;place-items:center;font:500 24px var(--nf-ui),sans-serif}
-.mk .who b{display:block;font:600 22px var(--nf-ui),sans-serif;letter-spacing:-.03em}
-.mk .who span{font-size:14px;color:var(--muted)}
-.mk .url{margin-left:auto;padding:5px 11px;border-radius:99px;border:1px solid var(--line);font-size:13px;color:var(--muted)}
-.mk .topic{display:grid;grid-template-columns:130px 1fr 66px;gap:14px;align-items:center;margin-top:15px;font-size:15px;font-weight:500}
-.mk .topic .t{height:8px;border-radius:99px;background:var(--rf-accent)}
-.mk .topic .t i{display:block;height:100%;border-radius:99px;background:var(--rf-brand)}
-.mk .topic.build .t i{opacity:.6}
-.mk .topic.fade .t i{opacity:.32}
-.mk .topic small{font-size:13px;font-weight:400;color:var(--muted);text-align:right}
-.mk .honest{margin-top:22px;padding:13px 16px;border-radius:10px;border:1px solid var(--line);background:var(--rf-secondary);font-size:15.5px}
-.mk .notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:24px;padding-top:24px;border-top:1px solid var(--line)}
-.mk .notes li{padding:14px 15px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:15px;font-weight:500;line-height:1.35}
-.mk .notes .soft{border-color:transparent;background:var(--rf-brand-soft)}
-.mk .notes small{display:block;margin-bottom:6px;font-size:12.5px;font-weight:400;color:var(--muted)}
 
 /* The pricing teaser (pricing on): one hairline panel, a column per plan, the picked plan ringed in sky. */
 .mk .tz{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:36px;border:1px solid var(--line);border-radius:16px;overflow:hidden}
@@ -489,43 +440,43 @@
 .mk .cta-band p{max-width:28rem;margin-top:16px;font-size:18px}
 .mk .cta-band .cta{display:flex;align-items:center;flex-wrap:wrap;gap:14px 24px;margin-top:30px}
 
-@media (max-width:1000px){.mk .tks{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:1000px){.mk .tks,.mk .steps,.mk .feats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mk .steps li{box-shadow:-1px -1px 0 var(--line)}
+.mk .graph-copy{grid-template-columns:minmax(0,1fr)}
 .mk .tz{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:900px){.mk .lnd .sec,.mk .lnd .feat,.mk .marq-wrap,.mk .cta-band{margin-top:88px}
+@media (max-width:900px){.mk .lnd .sec,.mk .cta-band{margin-top:104px}
+.mk .lnd .sec:first-child{margin-top:80px}
 .mk .lnd .head{display:block}
 .mk .lnd .head .sub{margin-top:12px}
 .mk .cta-band-in{padding:56px 32px 60px}}
-/* Phone: the day table's rows stack, the shelf goes to one across, the curve's labels grow and thin out. */
-@media (max-width:760px){.mk .day-row{grid-template-columns:48px minmax(0,1fr) auto;grid-template-areas:"eq name name" "what what what" "reps reps time";gap:12px 16px;padding:18px}
-.mk .day .total{grid-template-areas:"what what what" "reps reps time"}}
-@media (max-width:640px){.mk .curve .ph{display:inline}
-.mk .curve .wd{display:none}
-.mk .lnd .sec.try{margin-top:56px}
+/* Phone: the steps stack, the shelf goes to one across, the graph is drawn tall with bigger labels. */
+@media (max-width:640px){.mk .tks,.mk .steps,.mk .feats{grid-template-columns:minmax(0,1fr)}
+.mk .tcard{padding:16px 18px 16px}
+.mk .book{width:132px;height:180px}
+.mk .book-title{font-size:19px}
+.mk .book .book-art{top:80px}
+.mk .steps,.mk .graph-card{margin-top:32px}
+.mk .steps li,.mk .feats li{padding:22px 20px 24px}
+.mk .step-art{width:64px;height:64px;margin-bottom:14px}
+.mk .graph-copy{padding:22px 20px 0}
+.mk .graph-copy b{font-size:22px}}
+@media (max-width:640px){.mk .kg .kg-wide{display:none}
+.mk .kg .kg-phone{display:block}
+.mk .kg{padding:16px 12px 10px}
+.mk .kg .k-label,.mk .kg .k-session{font-size:24px}
+.mk .kg .k-link{stroke-width:3.5}
+.mk .kg .halo{stroke-width:10px}
 .mk .ts-bar{padding:10px 12px;gap:4px}
 .mk .ts-bar span{padding:0 11px}
 .mk .ts-step{padding:22px 18px 24px}
 .mk .ts-lesson{font-size:17px}
 .mk .ts-next .ts-btn,.mk .ts-end .ts-btn{width:100%}
 .mk .ts-next{justify-content:stretch}
-.mk .ts-take{font-size:18.5px}
-.mk .curve{padding:14px 12px 8px}
-.mk .curve .c-label{font-size:34px}
-.mk .curve .mh{display:none}
-.mk .curve .c-line{stroke-width:6}
-.mk .curve .c-without{stroke-width:4;stroke-dasharray:10 12}
-.mk .curve .c-guide{stroke-width:4;stroke-dasharray:4 10}
-.mk .curve .halo{stroke-width:14px}
-.mk .curve .c-with{transform:translateY(-12px)}
 .mk .cta-band-in{padding:44px 22px 72px}
 .mk .cta-band .cta{flex-direction:column;align-items:flex-start;gap:18px}}
-@media (max-width:560px){.mk .tks{grid-template-columns:minmax(0,1fr)}
-.mk .tk .cover{height:150px}
+@media (max-width:560px){
 .mk .tz{grid-template-columns:minmax(0,1fr)}
-.mk .tz-more .btn{width:100%}
-.mk .board{padding:18px 16px 20px}
-.mk .topic{grid-template-columns:96px 1fr 58px;gap:10px;font-size:14px}
-.mk .url{display:none}
-.mk .notes{grid-template-columns:minmax(0,1fr)}}
+.mk .tz-more .btn{width:100%}}
 
 /* The short glass band behind a page's title, the cover beside the facts, shelf cards, plans as columns. */
 .mk .page-band{margin-top:20px;border-radius:22px}
@@ -547,14 +498,6 @@
 .mk .lp-facts li+li{border-top:1px solid var(--line)}
 .mk .lp-facts b{font:500 28px/1.1 var(--nf-ui),sans-serif;letter-spacing:-.04em}
 .mk .lp-facts span{font-size:15.5px;color:var(--muted)}
-.mk .lp-card{display:flex;flex-direction:column;height:100%;overflow:hidden;border-radius:14px;background:var(--card);border:1px solid var(--line)}
-.mk .lp-card:hover{border-color:var(--rf-input)}
-.mk .lp-card-cover{display:block;height:150px}
-.mk .lp-card-body{display:flex;flex:1;flex-direction:column;gap:6px;padding:16px 18px 16px}
-.mk .lp-card .on{font-size:13.5px;color:var(--muted)}
-.mk .lp-card b{font:500 22px/1.12 var(--nf-ui),sans-serif;letter-spacing:-.035em}
-.mk .lp-card .sum{font-size:15px;color:var(--muted)}
-.mk .lp-card .meta{margin-top:auto;padding-top:10px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
 .mk .lp-more a{background:var(--card)}
 .mk .pl-top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px}
 .mk .pl-top .tag{flex:none;height:26px;padding:0 10px;font-size:12.5px}
@@ -573,5 +516,6 @@
 /* High contrast: glass goes flat, so the landing's own panel fills and the top bar follow it. */
 @media (prefers-contrast:more){
 .mk{--mk-on-glass:var(--rf-primary-foreground)}
-.mk .hero-today.rf-frost{background:transparent}
-.mk .hero-today .row{background:transparent;border:1px solid color-mix(in srgb,var(--rf-on-glass) 40%,transparent)}}
+.mk .hero-track.rf-frost{background:transparent}
+.mk .hero-track .row,.mk .hero-session .you{background:transparent;border:1px solid color-mix(in srgb,var(--rf-on-glass) 40%,transparent)}}
+.mk .book.rf-grain::after{opacity:.12}

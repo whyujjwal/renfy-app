@@ -1,14 +1,11 @@
 import type { TrackArea } from "@renfy/core/course";
 import { LEARN_PAGES, learnShelves, listWords, plural, type LearnPage } from "./learn-data";
 
-/** The subject of every curated track, for the marquee. */
-export const SUBJECTS: string[] = LEARN_PAGES.map((p) => p.subject);
+/** How many cards the home shelf shows under "Every shelf", before "all tracks". With the built-for-you card it fills three rows of three. */
+const HOME_TRACKS = 8;
 
-/** How many cards the home shelf shows under "Every shelf", before "all tracks". With the built-for-you card it fills two rows of four. */
-const HOME_TRACKS = 7;
-
-/** How many tracks each area's tab shows: with the built-for-you card, one row of four. */
-const PER_AREA = 3;
+/** How many tracks each area's tab shows at most, before the built-for-you card. */
+const PER_AREA = 5;
 
 /** A few tracks for the home page, taken one from each shelf in turn so the page shows the range. */
 export function homeTracks(pages: readonly LearnPage[] = LEARN_PAGES, max = HOME_TRACKS): LearnPage[] {
@@ -32,7 +29,7 @@ export const SHELF_TABS: ReadonlyArray<{ area: TrackArea | null; label: string }
  * `level` is the card's second line. (Not the book's title: the home page's copy never says "course", and one
  * title does.)
  */
-export const TRACKS: Array<{ id: string; name: string; slug: string; level: string; chip: string; hours: number; area: TrackArea | null; home: boolean; book: string }> = (() => {
+export const TRACKS: Array<{ id: string; name: string; slug: string; level: string; chip: string; hours: number; area: TrackArea | null; home: boolean; book: string; page: LearnPage }> = (() => {
 	const home = new Set(homeTracks().map((p) => p.slug));
 	return learnShelves().flatMap((g) =>
 		g.pages.slice(0, PER_AREA).map((p) => ({
@@ -45,6 +42,7 @@ export const TRACKS: Array<{ id: string; name: string; slug: string; level: stri
 			area: p.area,
 			home: home.has(p.slug),
 			book: p.book,
+			page: p,
 		})),
 	);
 })();
@@ -52,79 +50,70 @@ export const TRACKS: Array<{ id: string; name: string; slug: string; level: stri
 /** The shelves the curated tracks sit on, in words: "computer systems, maths and machine learning". */
 export const SHELF_WORDS: string = listWords(learnShelves().flatMap((g) => (g.area ? [/^[A-Z][a-z]/.test(g.label) ? g.label.toLowerCase() : g.label] : [])));
 
-/**
- * The three sets of a day. `foot` is the set's name, `chip` its planned length in words and `minutes` in
- * numbers, `what` the home page's one line on it, `kind` its piece of equipment. The track pages read
- * `title` and `lines`.
- */
-export const SETS: Array<{ kind: "cards" | "book" | "dumbbell"; title: string; lines: string[]; what: string; chip: string; minutes: number; foot: string }> = [
+/** How the tutor teaches, in four steps: the home page's "How it works" and a track page's "How it is taught". */
+export const HOW_STEPS: ReadonlyArray<{ name: string; what: string }> = [
 	{
-		kind: "cards",
-		title: "Bring it back",
-		lines: ["Reviews of what you finished earlier", "At most a third of your time", "Answers first, then the check"],
-		what: "Reviews of what you finished earlier. Answer first, then check.",
-		chip: "about 5 min",
-		minutes: 5,
-		foot: "Warm up",
+		name: "Find where you are",
+		what: "Before it teaches, the tutor asks about the ideas your goal rests on. Your answers, how sure you felt and how you reasoned show it where your understanding runs out.",
+	},
+	{
+		name: "Map the way to your goal",
+		what: "From there it works out what has to come before what, and draws that as a map you can see during the session, with where you are on it.",
+	},
+	{
+		name: "Learn one step at a time",
+		what: "The tutor explains one step, then asks you to reason it out before going further. A mix-up gets sorted out before anything is built on it.",
+	},
+	{
+		name: "Practise until you can use it",
+		what: "Separate practice sessions set problems that leave you to recall which idea fits. When you are stuck, the hints come one small step at a time.",
+	},
+];
+
+/**
+ * What makes the tutor different, on the home page: only what the app does today. `kind` is the piece of
+ * equipment drawn beside it. The knowledge graph has its own, larger card.
+ */
+export const FEATS: ReadonlyArray<{ title: string; what: string; kind: "pencil" | "notebook" | "molecule" | "book" | "cube" | "cards" }> = [
+	{
+		kind: "pencil",
+		title: "Think out loud",
+		what: "Answer in your own words, typed or spoken, and say how sure you are. The tutor reads how you got there, not only whether you were right.",
+	},
+	{
+		kind: "notebook",
+		title: "Bring your own files",
+		what: "Attach a PDF, or a photo of your notes or a page, and the tutor works from it with you.",
+	},
+	{
+		kind: "molecule",
+		title: "Figures and live demonstrations",
+		what: "When words are not enough, the tutor draws a figure or builds a small interactive demonstration you can try in the lesson.",
 	},
 	{
 		kind: "book",
-		title: "Learn one thing well",
-		lines: ["One new section, in order", "A tutor that explains and asks", "It waits for you to think"],
-		what: "One new section, in order, with a tutor that explains, asks, and waits for you to think.",
-		chip: "about 15 min",
-		minutes: 15,
-		foot: "Learn",
+		title: "Research in the background",
+		what: "Ask it to look into something and carry on. It reads around the question while you work, and brings back what it found.",
 	},
 	{
-		kind: "dumbbell",
-		title: "Try it yourself",
-		lines: ["Three problems on the last section", "Hints when you are stuck", "Never the spoiler"],
-		what: "Three problems on what you just learned. Hints when you are stuck, never the spoiler.",
-		chip: "about 10 min",
-		minutes: 10,
-		foot: "Practise",
+		kind: "cube",
+		title: "Your own AI, or ours",
+		what: "Use the tutoring that comes with Renfy, or connect a key from any AI provider and choose the models yourself.",
+	},
+	{
+		kind: "cards",
+		title: "Your data is yours",
+		what: "Download your tracks, sessions and knowledge graph as one file whenever you like. Renfy is open source.",
 	},
 ];
 
-/** The planned minutes of a whole day, and how many ticks stand for it in the day table. */
-export const DAY_MINUTES = SETS.reduce((n, s) => n + s.minutes, 0);
-export const DAY_TICKS = 12;
-
-export const FEATS: Array<{ shot: string; alt: string; eyebrow: string; title: string; sub: string; ticks: string[]; flip?: boolean }> = [
-	{
-		shot: "finish",
-		alt: "The set-complete panel after a lesson: what you finished, your takeaway, your week, and a button to the next set.",
-		eyebrow: "Spaced reviews",
-		title: "Every set ends with a way back.",
-		sub: "Finish a lesson and Renfy books it to return after 1, 3, 7, 14, 30 and 60 days, each time as a short check just before it would fade.",
-		ticks: ["A calm finish, never a lecture", "The next set is one tap away", "Reviews fill the start of each day"],
-	},
-	{
-		shot: "notebook",
-		alt: "The Notebook page: every takeaway you wrote, newest first, with a search box and one filter for each track.",
-		eyebrow: "Takeaways and recall",
-		title: "Say it in your own words.",
-		sub: "End a section with a one-line takeaway. Every one lands in your notebook, and comes back in your reviews and in short recall drills, so you remember your own words instead of rereading.",
-		ticks: ["Searchable, and filtered by track", "Recall first, then check", "Yours to download any time"],
-		flip: true,
-	},
-	{
-		shot: "progress",
-		alt: "The Progress page: this week against your goal, a 26 week calendar and each track's pace.",
-		eyebrow: "Your week in review",
-		title: "See what held up, and what is fading.",
-		sub: "A weekly goal you set, a calendar of the last 26 weeks, and each track's pace and finish estimate. Time is an honest estimate, never padded.",
-		ticks: ["Nothing to collect and nothing to chase", "Outside study counts too: log it", "Private unless you share"],
-	},
-];
-
+/** What every plan includes, on the pricing page. */
 export const INCLUDED: Array<[string, string]> = [
-	["Three sets a day", "A warm-up of reviews, one lesson, and practice, sized to the time you have."],
-	["Tracks for any subject", "Curated tracks from foundations to advanced, or one designed around your goal."],
-	["Reviews that come back", "Short checks after 1, 3, 7, 14, 30 and 60 days."],
-	["Takeaways and recall", "Your own words, kept in a searchable notebook."],
-	["Your week in review", "A weekly goal, a calendar and each track's pace."],
+	["Tracks for any subject", "Curated tracks on free material, or one designed around your goal."],
+	["A tutor that starts where you are", "It asks what you know first, then teaches one step at a time."],
+	["Practice sessions", "Problems on what you learned, with hints rather than answers."],
+	["A knowledge graph", "What you were taught, kept as ideas and the reasoning between them."],
+	["Research and diagrams", "Background research, diagrams and small demonstrations when they help."],
 	["Your data is yours", "Download a full backup whenever you like."],
 ];
 
@@ -132,15 +121,15 @@ export const INCLUDED: Array<[string, string]> = [
 export const LANDING_QUESTIONS: ReadonlyArray<{ q: string; a: string }> = [
 	{
 		q: "What is Renfy?",
-		a: "Renfy is a study app that turns a subject into a short daily workout of three sets: a warm-up of reviews, one new lesson with a patient AI tutor, and practice. What you finish comes back for review after 1, 3, 7, 14, 30 and 60 days, so it stays.",
+		a: "Renfy is a study app with an AI tutor. You pick a track built on free books, lectures and papers, or describe a goal and have one built. The tutor works out what you already know, teaches from there one step at a time, and checks your reasoning as you go.",
 	},
 	{
 		q: "How is this different from asking a chatbot to teach me?",
-		a: "A chatbot answers when you ask. Renfy plans what to study each day, keeps your place in a track, has you answer before it explains, and brings each section back for review on a schedule, so you still know it weeks later.",
+		a: "A chatbot answers what you ask. Renfy keeps your place in a track, asks before it explains, waits for your reasoning, and keeps what it taught you in a knowledge graph, so the next session builds on the last one instead of starting over.",
 	},
 	{
-		q: "How much time does it take each day?",
-		a: "About half an hour for three sets: around 5 minutes of reviews, 15 for one new section and 10 of practice. Renfy sizes the session to the time you have and tells you when to stop.",
+		q: "How long is a session?",
+		a: "Most take about half an hour, and you can stop and come back later. There is no daily target and no schedule: start a session when you have time, and the track keeps your place.",
 	},
 	{
 		q: "What can I learn?",
@@ -148,11 +137,15 @@ export const LANDING_QUESTIONS: ReadonlyArray<{ q: string; a: string }> = [
 	},
 	{
 		q: "Does Renfy give me the answers?",
-		a: "No. The tutor explains, asks and waits for you to think. When you are stuck it gives a hint, not the solution, because working it out is what makes it stick.",
+		a: "No. The tutor explains, asks and waits for you to think. When you are stuck it gives a hint, not the solution, because working it out is how you come to understand it.",
+	},
+	{
+		q: "Can I use my own AI?",
+		a: "Yes. In Settings you can connect a key from any AI provider and choose the models the tutor uses.",
 	},
 	{
 		q: "Can I try it before signing up?",
-		a: "Yes. You can do one sample set on this page with no account. A new account then starts with a 7-day free trial, and no card is asked for.",
+		a: "Yes. You can try one sample lesson on this page with no account. A new account then starts with a 7-day free trial, and no card is asked for.",
 	},
 ];
 
@@ -160,6 +153,6 @@ export const LANDING_QUESTIONS: ReadonlyArray<{ q: string; a: string }> = [
 export function landingQuestions(pricing: boolean): ReadonlyArray<{ q: string; a: string }> {
 	if (pricing) return LANDING_QUESTIONS;
 	return LANDING_QUESTIONS.map((x) =>
-		x.q === "Can I try it before signing up?" ? { q: x.q, a: "Yes. You can do one sample set on this page with no account. Renfy is free to use, and no card is asked for." } : x,
+		x.q === "Can I try it before signing up?" ? { q: x.q, a: "Yes. You can try one sample lesson on this page with no account. Renfy is free to use, and no card is asked for." } : x,
 	);
 }

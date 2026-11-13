@@ -130,7 +130,7 @@ export function Pricing({ config }: { config: PublicConfig }) {
 							</div>
 							<ol>
 								<li>You finish the session you are in.</li>
-								<li>Everything you have written stays yours. You can still read past lessons, your notebook and your progress.</li>
+								<li>Everything you have written stays yours. You can still read past sessions, your tracks and your knowledge graph.</li>
 								<li>Tutoring comes back on your date each month, or you can move up a plan.</li>
 							</ol>
 						</div>
