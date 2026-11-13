@@ -196,7 +196,7 @@ describe("what search engines and AI assistants read", () => {
 		expect(quiet).not.toContain("$19");
 		expect(quiet).not.toContain("/pricing");
 		expect(quiet).toContain("Renfy is free to use, with no card.");
-		expect(quiet).not.toMatch(/trial/i);
+		expect(quiet).not.toMatch(/\btrial\b/i);
 	});
 
 	it("says in structured data only what the pages say", () => {

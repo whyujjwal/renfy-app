@@ -164,7 +164,8 @@ function pageOf(track: CourseDefinition & { listing: NonNullable<CourseDefinitio
 		materials,
 		free: materials.length > 0 && materials.every((m) => m.free),
 	};
-	const names = listWords(materials.map((m) => m.title));
+	// A track built on many sources (a reading list of papers) names its subject: the full list would run past a search snippet.
+	const names = materials.length > 3 ? `${meta.subject}, from ${materials.length} sources` : listWords(materials.map((m) => m.title));
 	return {
 		...base,
 		questions: questionsOf(base, meta.owner),
