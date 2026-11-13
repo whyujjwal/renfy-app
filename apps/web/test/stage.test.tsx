@@ -18,6 +18,13 @@ describe("Stage", () => {
 		expect(screen.getByRole("button", { name: "Plan a track" })).toBeTruthy();
 		expect(document.querySelectorAll(".rf-rib").length).toBeGreaterThan(0);
 	});
+	it("title and sentence take the glass text colour, not white", () => {
+		render(<Stage title="Your tracks">Everything you are learning.</Stage>);
+		for (const el of [screen.getByRole("heading", { level: 1 }), screen.getByText("Everything you are learning.")]) {
+			expect(el.className).not.toContain("text-white");
+			expect(el.className).toContain("text-[var(--rf-on-glass)]");
+		}
+	});
 	it("no longer draws equipment", () => {
 		render(<Stage title="Cards" />);
 		expect(document.querySelector(".rf-stage")).toBeNull();

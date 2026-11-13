@@ -110,7 +110,7 @@ export function SetCompleteView({ facts, takeaway, week, streak, next, titleId =
 							) : null}
 						</div>
 						{takeaway ? (
-							<div data-testid="set-complete-takeaway" className="rounded-[14px] bg-white/15 px-4 py-3 text-left">
+							<div data-testid="set-complete-takeaway" className="rounded-[14px] bg-[color-mix(in_srgb,var(--rf-on-glass)_15%,transparent)] px-4 py-3 text-left">
 								<p className="break-words text-lg leading-[1.5]">{takeaway.text}</p>
 								<div className="mt-2 flex items-start gap-2 text-sm leading-[18px]">
 									<Equipment kind={takeaway.gear} size={24} />
@@ -140,14 +140,14 @@ export function SetCompleteView({ facts, takeaway, week, streak, next, titleId =
 						{/* A next set the budget refused shows as the calm notice, anything else as one plain line. */}
 						{error || errorNotice ? (
 							<div className="text-left">
-								<StartError className="text-center text-base text-white" message={error ?? ""} notice={errorNotice} />
+								<StartError className="text-center text-base text-[var(--rf-on-glass)]" message={error ?? ""} notice={errorNotice} />
 							</div>
 						) : null}
 						<div className="flex flex-col gap-2">
 							<button ref={mainRef} type="button" className={buttonClass("glass", "xl")} data-testid="set-complete-main" disabled={busy} onClick={onMain}>
 								{busy ? "Starting" : buttons.main}
 							</button>
-							<Button variant="ghost" size="lg" className="text-[var(--rf-on-glass)] hover:bg-white/15 hover:text-[var(--rf-on-glass)] focus-visible:outline-white" data-testid="set-complete-stay" onClick={onStay}>
+							<Button variant="ghost" size="lg" className="text-[var(--rf-on-glass)] hover:bg-[color-mix(in_srgb,var(--rf-on-glass)_15%,transparent)] hover:text-[var(--rf-on-glass)] focus-visible:outline-[var(--rf-on-glass)]" data-testid="set-complete-stay" onClick={onStay}>
 								{buttons.stay}
 							</Button>
 						</div>

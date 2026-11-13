@@ -15,13 +15,13 @@ export function PageLoading({ title, label, blocks = 3, className }: { title?: s
 		<div role="status" aria-label={label} className={cn("space-y-8", className)}>
 			{title ? (
 				<Stage title={title}>
-					<span aria-hidden="true" className="mt-1 block h-4 w-72 max-w-full rounded-full bg-white/30 motion-safe:animate-pulse" />
+					<span aria-hidden="true" className="mt-1 block h-4 w-72 max-w-full rounded-full bg-[color-mix(in_srgb,var(--rf-on-glass)_30%,transparent)] motion-safe:animate-pulse" />
 				</Stage>
 			) : (
 				<Glass field="band" className="rounded-[18px] px-5 py-6 sm:min-h-[148px] sm:px-9 sm:py-7">
 					<div aria-hidden="true" className="space-y-4 sm:min-h-[92px]">
-						<span className="block h-9 w-3/5 max-w-96 rounded-full bg-white/30 motion-safe:animate-pulse sm:h-11" />
-						<span className="block h-4 w-2/5 max-w-64 rounded-full bg-white/30 motion-safe:animate-pulse" />
+						<span className="block h-9 w-3/5 max-w-96 rounded-full bg-[color-mix(in_srgb,var(--rf-on-glass)_30%,transparent)] motion-safe:animate-pulse sm:h-11" />
+						<span className="block h-4 w-2/5 max-w-64 rounded-full bg-[color-mix(in_srgb,var(--rf-on-glass)_30%,transparent)] motion-safe:animate-pulse" />
 					</div>
 				</Glass>
 			)}

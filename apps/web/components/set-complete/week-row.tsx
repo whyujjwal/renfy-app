@@ -19,7 +19,7 @@ export function WeekRow({ days, className }: { days: readonly WeekDay[]; classNa
 		<ol data-testid="week-row" aria-label="This week" className={cn("flex items-start justify-center gap-1.5 sm:gap-2", className)}>
 			{days.map((d) => (
 				<li key={d.day} data-day={d.day} data-studied={d.studied ? "" : undefined} data-today={d.isToday ? "" : undefined} className="flex w-9 flex-col items-center gap-1.5 sm:w-10">
-					<span aria-hidden="true" className={cn("block size-6 rounded-full sm:size-7", d.studied ? "bg-brand" : "border border-white/50", d.isToday && "ring-2 ring-white ring-offset-2 ring-offset-transparent")} />
+					<span aria-hidden="true" className={cn("block size-6 rounded-full sm:size-7", d.studied ? "bg-brand" : "border border-[color-mix(in_srgb,var(--rf-on-glass)_50%,transparent)]", d.isToday && "ring-2 ring-[var(--rf-on-glass)] ring-offset-2 ring-offset-transparent")} />
 					<span aria-hidden="true" className={cn("text-sm leading-none", d.isToday && "font-bold")}>
 						{d.letter}
 					</span>

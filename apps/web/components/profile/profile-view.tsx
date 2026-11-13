@@ -50,7 +50,7 @@ export function ProfileView() {
 					<>
 						<LinkButton href="/settings/profile" variant="glass">Edit profile</LinkButton>
 						{live ? (
-							<a href={page.data.url!} target="_blank" rel="noreferrer" className="text-base font-medium text-white underline underline-offset-4">
+							<a href={page.data.url!} target="_blank" rel="noreferrer" className="text-base font-medium text-[var(--rf-on-glass)] underline underline-offset-4">
 								View your public page
 							</a>
 						) : null}

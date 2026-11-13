@@ -229,7 +229,7 @@ function DayTicks({ done, total }: { done: number; total: number }) {
 	return (
 		<Frost className="inline-flex items-center gap-3 px-3.5 py-2">
 			<Ticks total={15} done={(15 * done) / total} tone="glass" label={`${done} of ${total} planned minutes done`} />
-			<span aria-hidden="true" className="font-mono text-[12px] leading-4 text-white">{`${done} of ${total} min`}</span>
+			<span aria-hidden="true" className="font-mono text-[12px] leading-4 text-[var(--rf-on-glass)]">{`${done} of ${total} min`}</span>
 		</Frost>
 	);
 }

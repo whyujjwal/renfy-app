@@ -66,7 +66,7 @@ export function WeekReviewBody({
 					</nav>
 				}
 			>
-				<span data-testid="week-range" className="block font-medium text-white">
+				<span data-testid="week-range" className="block font-medium text-[var(--rf-on-glass)]">
 					{review.range}
 					{review.isCurrent ? ", this week" : ""}
 				</span>
