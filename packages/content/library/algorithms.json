@@ -1,0 +1,198 @@
+{
+	"id": "algorithms",
+	"code": "ALG",
+	"title": "Algorithm design with Erickson's Algorithms",
+	"url": "https://jeffe.cs.illinois.edu/teaching/algorithms/",
+	"summary": "For programmers and computer science students who know basic data structures and recursion. You will be able to design algorithms with recursion, backtracking, dynamic programming and greedy choices, work with graphs and flows, and show that a problem is NP-hard.",
+	"origin": "library",
+	"level": "advanced",
+	"area": "theory",
+	"prerequisites": "You are comfortable with proofs by induction, recursion and the usual data structures such as arrays, lists, stacks and queues.",
+	"listing": {
+		"slug": "algorithm-design",
+		"subject": "Algorithm design",
+		"heading": "Study algorithm design with Jeff Erickson's Algorithms",
+		"owner": "Jeff Erickson"
+	},
+	"materials": [
+		{
+			"id": "book",
+			"title": "Algorithms, first edition",
+			"author": "Jeff Erickson",
+			"url": "https://jeffe.cs.illinois.edu/teaching/algorithms/",
+			"kind": "book",
+			"free": true,
+			"why": "A rigorous textbook that teaches design by the problem-solving techniques themselves, with a long set of exercises at the end of every chapter."
+		}
+	],
+	"sections": [
+		{
+			"chapter": 1,
+			"chapterTitle": "Recursion and its relatives",
+			"isIntro": false,
+			"materialId": "book",
+			"id": "1.1",
+			"title": "Introduction",
+			"url": "https://jeffe.cs.illinois.edu/teaching/algorithms/book/00-intro.pdf",
+			"minutes": 80,
+			"where": "Chapter 0, 20 pages",
+			"words": 0
+		},
+		{
+			"chapter": 1,
+			"chapterTitle": "Recursion and its relatives",
+			"isIntro": false,
+			"materialId": "book",
+			"id": "1.2",
+			"title": "Recursion",
+			"url": "https://jeffe.cs.illinois.edu/teaching/algorithms/book/01-recursion.pdf",
+			"minutes": 200,
+			"where": "Chapter 1, 50 pages",
+			"words": 0
+		},
+		{
+			"chapter": 1,
+			"chapterTitle": "Recursion and its relatives",
+			"isIntro": false,
+			"materialId": "book",
+			"id": "1.3",
+			"title": "Backtracking",
+			"url": "https://jeffe.cs.illinois.edu/teaching/algorithms/book/02-backtracking.pdf",
+			"minutes": 104,
+			"where": "Chapter 2, 26 pages",
+			"words": 0
+		},
+		{
+			"chapter": 1,
+			"chapterTitle": "Recursion and its relatives",
+			"isIntro": false,
+			"materialId": "book",
+			"id": "1.4",
+			"title": "Dynamic Programming, part 1",
+			"url": "https://jeffe.cs.illinois.edu/teaching/algorithms/book/03-dynprog.pdf#page=1",
+			"minutes": 80,
+			"where": "Chapter 3, pages 1 to 20 of 62",
+			"words": 0
+		},
+		{
+			"chapter": 1,
+			"chapterTitle": "Recursion and its relatives",
+			"isIntro": false,
+			"materialId": "book",
+			"id": "1.5",
+			"title": "Dynamic Programming, part 2",
+			"url": "https://jeffe.cs.illinois.edu/teaching/algorithms/book/03-dynprog.pdf#page=21",
+			"minutes": 168,
+			"where": "Chapter 3, pages 21 to 62, ending with the exercises",
+			"words": 0
+		},
+		{
+			"chapter": 1,
+			"chapterTitle": "Recursion and its relatives",
+			"isIntro": false,
+			"materialId": "book",
+			"id": "1.6",
+			"title": "Greedy Algorithms",
+			"url": "https://jeffe.cs.illinois.edu/teaching/algorithms/book/04-greedy.pdf",
+			"minutes": 112,
+			"where": "Chapter 4, 28 pages",
+			"words": 0
+		},
+		{
+			"chapter": 2,
+			"chapterTitle": "Graphs",
+			"isIntro": false,
+			"materialId": "book",
+			"id": "2.1",
+			"title": "Basic Graph Algorithms",
+			"url": "https://jeffe.cs.illinois.edu/teaching/algorithms/book/05-graphs.pdf",
+			"minutes": 152,
+			"where": "Chapter 5, 38 pages",
+			"words": 0
+		},
+		{
+			"chapter": 2,
+			"chapterTitle": "Graphs",
+			"isIntro": false,
+			"materialId": "book",
+			"id": "2.2",
+			"title": "Depth-First Search",
+			"url": "https://jeffe.cs.illinois.edu/teaching/algorithms/book/06-dfs.pdf",
+			"minutes": 128,
+			"where": "Chapter 6, 32 pages",
+			"words": 0
+		},
+		{
+			"chapter": 2,
+			"chapterTitle": "Graphs",
+			"isIntro": false,
+			"materialId": "book",
+			"id": "2.3",
+			"title": "Minimum Spanning Trees",
+			"url": "https://jeffe.cs.illinois.edu/teaching/algorithms/book/07-mst.pdf",
+			"minutes": 64,
+			"where": "Chapter 7, 16 pages",
+			"words": 0
+		},
+		{
+			"chapter": 2,
+			"chapterTitle": "Graphs",
+			"isIntro": false,
+			"materialId": "book",
+			"id": "2.4",
+			"title": "Shortest Paths",
+			"url": "https://jeffe.cs.illinois.edu/teaching/algorithms/book/08-sssp.pdf",
+			"minutes": 144,
+			"where": "Chapter 8, 36 pages",
+			"words": 0
+		},
+		{
+			"chapter": 2,
+			"chapterTitle": "Graphs",
+			"isIntro": false,
+			"materialId": "book",
+			"id": "2.5",
+			"title": "All-Pairs Shortest Paths",
+			"url": "https://jeffe.cs.illinois.edu/teaching/algorithms/book/09-apsp.pdf",
+			"minutes": 72,
+			"where": "Chapter 9, 18 pages",
+			"words": 0
+		},
+		{
+			"chapter": 3,
+			"chapterTitle": "Flows and hardness",
+			"isIntro": false,
+			"materialId": "book",
+			"id": "3.1",
+			"title": "Maximum Flows & Minimum Cuts",
+			"url": "https://jeffe.cs.illinois.edu/teaching/algorithms/book/10-maxflow.pdf",
+			"minutes": 104,
+			"where": "Chapter 10, 26 pages",
+			"words": 0
+		},
+		{
+			"chapter": 3,
+			"chapterTitle": "Flows and hardness",
+			"isIntro": false,
+			"materialId": "book",
+			"id": "3.2",
+			"title": "Applications of Flows and Cuts",
+			"url": "https://jeffe.cs.illinois.edu/teaching/algorithms/book/11-maxflowapps.pdf",
+			"minutes": 104,
+			"where": "Chapter 11, 26 pages",
+			"words": 0
+		},
+		{
+			"chapter": 3,
+			"chapterTitle": "Flows and hardness",
+			"isIntro": false,
+			"materialId": "book",
+			"id": "3.3",
+			"title": "NP-Hardness",
+			"url": "https://jeffe.cs.illinois.edu/teaching/algorithms/book/12-nphard.pdf",
+			"minutes": 200,
+			"where": "Chapter 12, 50 pages",
+			"words": 0
+		}
+	]
+}
