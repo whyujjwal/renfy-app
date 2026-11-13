@@ -329,8 +329,28 @@ function minutesOf(s: CourseSection): number {
 	return s.minutes ?? Math.max(1, Math.round(s.words / 200));
 }
 
+/** How a long section is studied: `sittings` days of about `sittingMinutes` each. */
+export interface LessonSittings {
+	sittingMinutes: number;
+	sittings: number;
+}
+
+/** For a section that takes several days: how long it is, how long a sitting is, and to stop and pick up again. */
+function sittingsNote(s: CourseSection, sit: LessonSittings | undefined): string {
+	if (!sit || sit.sittings <= 1) return "";
+	return (
+		` This is a long section: about ${minutesOf(s)} minutes of material, and I study about ${sit.sittingMinutes} minutes at a time.` +
+		" Plan the whole section, then teach it over several sittings: after about that long, stop at a natural point," +
+		" tell me where we stopped and what comes next, and carry on from there when I come back."
+	);
+}
+
 /** The opening message of a lesson: what to teach and where the material is. */
-export function courseLessonPrompt(c: CoursePromptRef, s: CourseSection): string {
+export function courseLessonPrompt(c: CoursePromptRef, s: CourseSection, sit?: LessonSittings): string {
+	return sectionLessonPrompt(c, s) + (s.kind === "problem" ? "" : sittingsNote(s, sit));
+}
+
+function sectionLessonPrompt(c: CoursePromptRef, s: CourseSection): string {
 	const part = partOf(s);
 	if (s.kind === "problem") return problemCoachPrompt(c, s);
 	if (isBookFor(c, s)) {

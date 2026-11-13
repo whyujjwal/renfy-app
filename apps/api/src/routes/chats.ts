@@ -126,8 +126,8 @@ router.post("/chats", validate(StartChatBody), async (c) => {
 			? openingFor("workout", track_!.definition, withTakeaway, undefined)
 			: openingFor("free", null, null, topicWords, true)
 		: purpose === "free" && section
-			? openingFor("lesson", track_!.definition, withTakeaway, undefined)
-			: openingFor(purpose, track_?.definition ?? null, withTakeaway, topicWords);
+			? openingFor("lesson", track_!.definition, withTakeaway, undefined, false, state.settings.workoutMinutes)
+			: openingFor(purpose, track_?.definition ?? null, withTakeaway, topicWords, false, state.settings.workoutMinutes);
 	const topic = body.topic?.trim();
 	const text = purpose === "free" && section && topic ? `${opening.text} What I want from it: ${topic}` : opening.text;
 	const title = picked && !body.topic?.trim() ? pickedTitle(practising ? "Practice: " : "", picked.picks) : opening.title;

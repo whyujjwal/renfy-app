@@ -9,6 +9,7 @@ import type { BudgetNotice as Notice } from "@renfy/core/budget";
 import type { CourseSectionView } from "@renfy/core/course";
 import { TAKEAWAY_MAX } from "@renfy/core/course";
 import { recallLine } from "@renfy/core/recall";
+import { longSectionLine } from "@renfy/core/workout";
 import { streakSentence, weekSentence } from "@renfy/core/progress";
 import { sessionNeeds, type TodayItem } from "@renfy/core/today";
 import { defaultSet, type SetKey } from "@renfy/core/today-sets";
@@ -138,6 +139,8 @@ function MainSet({
 	const problem = main.kind === "problem";
 	const isBook = view.workout.courses[main.courseId]?.origin !== "designed";
 	const open = main.section.sessions[0];
+	// A paper or a long chapter is studied over several days: today is one sitting of it.
+	const long = longSectionLine({ count: main.sittings, minutes: main.minutes }, main.sectionMinutes);
 	return (
 		<>
 			<SetChip n={2} label={problem ? "Solve" : "Learn"} />
@@ -145,7 +148,8 @@ function MainSet({
 			<p className={cn(setText, "flex flex-wrap items-center gap-x-2 gap-y-1")}>
 				{problem ? <DifficultyChip difficulty={main.section.difficulty} /> : null}
 				<span>
-					{main.courseTitle}. About {main.minutes} {main.minutes === 1 ? "minute" : "minutes"}.
+					{main.courseTitle}. About {main.minutes} {main.minutes === 1 ? "minute" : "minutes"}
+					{long ? " today" : ""}.{long ? ` ${long}` : ""}
 					{main.finishedToday ? ` You finished "${main.finishedToday}" today, so this one is a bonus.` : ""}
 					{open && !main.finishedToday ? (problem ? " You have a session open on it." : " You have a lesson open on it.") : ""}
 				</span>

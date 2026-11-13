@@ -102,6 +102,23 @@ describe("TodayBody", () => {
 		expect(onStart).toHaveBeenCalledWith("demo", expect.objectContaining({ id: view.workout.main!.section.id }));
 	});
 
+	it("plans one sitting of a long section, and says the section takes several", () => {
+		// A paper of about two hours, for a learner whose workout is 30 minutes.
+		const paper: CourseDefinition = { ...course, id: "papers", title: "Deep learning, paper by paper", sections: [{ id: "1.1", chapter: 1, chapterTitle: "The transformer", title: "Attention Is All You Need", isIntro: false, words: 0, minutes: 116 }] };
+		render(<TodayBody view={pageFor([paper])} {...handlers} />);
+		const main = within(screen.getByTestId("workout-main"));
+		expect(main.getByText(/About 29 minutes today\./)).toBeTruthy();
+		expect(main.getByText(/A long section: about 2 hours in all, over about 4 sittings\./)).toBeTruthy();
+		expect(main.queryByText(/116 minutes/)).toBeNull();
+		// The day's total, in the page's header, is the sitting too, not the whole paper.
+		expect(screen.getAllByText(/About 29 minutes today\./).length).toBeGreaterThanOrEqual(2);
+	});
+
+	it("says nothing about sittings for a section that fits a day", () => {
+		render(<TodayBody view={pageFor([course])} {...handlers} />);
+		expect(within(screen.getByTestId("workout-main")).queryByText(/sittings/)).toBeNull();
+	});
+
 	it("switches set when a piece of equipment is chosen", () => {
 		render(<TodayBody view={pageFor([course])} {...handlers} />);
 		expect(screen.getByTestId("workout-main").hidden).toBe(false);

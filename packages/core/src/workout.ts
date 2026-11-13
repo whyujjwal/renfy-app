@@ -20,6 +20,40 @@ export const REVIEW_MINUTES = 5;
 export const PRACTICE_MINUTES = 10;
 /** The most problems one Solve step offers. */
 export const MAX_PROBLEMS = 3;
+/** The shortest stretch of new material worth sitting down for. */
+export const MIN_SITTING_MINUTES = 25;
+
+/** How long a learner studies new material in a day: their workout, less a full warm-up and the practice set. */
+export function learnSitting(workoutMinutes: number): number {
+	return Math.max(MIN_SITTING_MINUTES, workoutMinutes - Math.floor(workoutMinutes / 3) - PRACTICE_MINUTES);
+}
+
+export interface Sittings {
+	/** How many days the section takes. 1 for a section that fits a day. */
+	count: number;
+	/** Minutes on each of those days. */
+	minutes: number;
+}
+
+/**
+ * A section much longer than a day's study (a paper, a long chapter) is spread over several
+ * sittings of equal length, each at least a day's worth. A section that fits, or nearly fits,
+ * stays whole.
+ */
+export function sittingsFor(sectionMinutes: number, workoutMinutes: number): Sittings {
+	const sitting = learnSitting(workoutMinutes);
+	if (sectionMinutes <= sitting * 1.5) return { count: 1, minutes: sectionMinutes };
+	const count = Math.max(2, Math.floor(sectionMinutes / sitting));
+	return { count, minutes: Math.round(sectionMinutes / count) };
+}
+
+/** "A long section: about 2 hours in all, over about 4 sittings." Null for a section that fits a day. */
+export function longSectionLine(sittings: Sittings, sectionMinutes: number): string | null {
+	if (sittings.count <= 1) return null;
+	const hours = Math.round(sectionMinutes / 60);
+	const all = sectionMinutes < 60 ? `about ${sectionMinutes} minutes` : `about ${hours} ${hours === 1 ? "hour" : "hours"}`;
+	return `A long section: ${all} in all, over about ${sittings.count} sittings.`;
+}
 
 /** What starting a session needs to know about a course. */
 export interface WorkoutCourse {
@@ -49,8 +83,9 @@ export interface WorkoutStep {
 export interface Workout {
 	warmup: { items: WorkoutReview[]; /** Due reviews beyond today's warm-up. */ more: number; minutes: number; done: boolean };
 	/** finishedToday: the title of a section of this course ticked done today.
-	 *  kind "problem": a Solve step; `more` holds the next problems that fit. */
-	main: (WorkoutStep & { finishedToday: string | null; kind: SectionKind; more: CourseSectionView[] }) | null;
+	 *  kind "problem": a Solve step; `more` holds the next problems that fit.
+	 *  `minutes` is today's sitting; `sectionMinutes` is the whole section, over `sittings` days. */
+	main: (WorkoutStep & { finishedToday: string | null; kind: SectionKind; more: CourseSectionView[]; sittings: number; sectionMinutes: number }) | null;
 	cooldown: WorkoutStep | null;
 	/** Planned minutes in all. */
 	minutes: number;
@@ -135,11 +170,15 @@ export function buildWorkout(input: {
 			.sort((a, b) => (b.doneAt ?? "").localeCompare(a.doneAt ?? ""))[0];
 		const touched = next.sessions.some((c) => dayOf(c.updatedAt) === today);
 		const kind: SectionKind = next.kind === "problem" ? "problem" : "lesson";
+		// A long lesson is planned one sitting at a time. It stays the open lesson until it is finished.
+		const sit = kind === "problem" ? { count: 1, minutes: next.minutes } : sittingsFor(next.minutes, input.workoutMinutes);
 		main = {
 			courseId: course.id,
 			courseTitle: course.title,
 			section: next,
-			minutes: next.minutes,
+			minutes: sit.minutes,
+			sittings: sit.count,
+			sectionMinutes: next.minutes,
 			done: Boolean(finished) || touched,
 			finishedToday: finished?.title ?? null,
 			kind,

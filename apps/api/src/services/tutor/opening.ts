@@ -10,6 +10,7 @@ import {
 	type CourseSection,
 } from "@renfy/core/course";
 import type { ChatPurpose } from "@renfy/core/contract";
+import { sittingsFor } from "@renfy/core/workout";
 
 const READ_LINE = "Read the material with web_fetch before you start, and check anything you are unsure of with web_search.";
 
@@ -26,11 +27,17 @@ export function openingFor(
 	topic: string | undefined,
 	/** A free session to practise on a topic: problems, one at a time, not a lesson. */
 	practise = false,
+	/** The learner's daily workout, in minutes. A lesson on a section longer than a day's study is taught over several sittings. */
+	workoutMinutes?: number,
 ): { title: string; text: string } {
 	if (track && section) {
 		const s = forTutor(section);
 		const withTakeaway = section.takeaway ? { ...s, takeaway: section.takeaway } : s;
-		if (purpose === "lesson") return { title: courseSessionTitle(track, s), text: `${courseLessonPrompt(track, s)} ${READ_LINE}` };
+		if (purpose === "lesson") {
+			const sit = workoutMinutes ? sittingsFor(s.minutes ?? Math.max(1, Math.round(s.words / 200)), workoutMinutes) : null;
+			const prompt = courseLessonPrompt(track, s, sit ? { sittingMinutes: sit.minutes, sittings: sit.count } : undefined);
+			return { title: courseSessionTitle(track, s), text: `${prompt} ${READ_LINE}` };
+		}
 		if (purpose === "review") return { title: courseReviewTitle(track, s), text: `${courseReviewPrompt(track, withTakeaway)} ${READ_LINE}` };
 		if (purpose === "workout") return { title: coursePracticeTitle(track, s), text: `${coursePracticePrompt(track, s)} ${READ_LINE}` };
 	}
