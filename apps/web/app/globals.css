@@ -273,13 +273,33 @@
 	radial-gradient(ellipse 50% 70% at 98% 84%, rgb(3 96 160 / .8) 0%, rgb(3 96 160 / 0) 100%),
 	linear-gradient(160deg, #1aa6d8 0%, #0593c6 46%, #0479b4 100%);
 }
+/*
+ * The band behind each page's title. White text sits on its left (on a phone, across its top), so a
+ * deep sky shade lies over those parts, and the glow (the bloom and a lighter sky highlight) keeps
+ * clear of them.
+ */
 .rf-glass[data-field="band"] {
-	--rf-field:
+	--rf-band-shade: linear-gradient(90deg, rgb(3 80 134 / .64) 0%, rgb(3 80 134 / .62) 40%, rgb(3 80 134 / .56) 56%, rgb(3 80 134 / .26) 65%, rgb(3 80 134 / 0) 74%);
+	--rf-band-glow:
 	radial-gradient(ellipse 9% 46% at 80% 30%, rgb(255 176 128 / .9) 0%, rgb(255 176 128 / 0) 100%),
 	radial-gradient(ellipse 15% 80% at 78% 52%, rgb(216 57 149 / .9) 0%, rgb(216 57 149 / 0) 100%),
-	radial-gradient(ellipse 22% 90% at 52% 0%, rgb(130 220 252 / .55) 0%, rgb(130 220 252 / 0) 100%),
+	radial-gradient(ellipse 22% 90% at 52% 0%, rgb(130 220 252 / .55) 0%, rgb(130 220 252 / 0) 100%);
+	--rf-field:
+	var(--rf-band-shade),
+	var(--rf-band-glow),
 	radial-gradient(ellipse 60% 160% at 10% 80%, rgb(3 80 134 / .9) 0%, rgb(3 80 134 / 0) 100%),
 	linear-gradient(160deg, #1aa6d8 0%, #0593c6 46%, #0479b4 100%);
+}
+
+@media (max-width: 639.98px) {
+	/* On a phone the text runs almost the full width from the top, so the glow moves to the bottom. */
+	.rf-glass[data-field="band"] {
+		--rf-band-shade: linear-gradient(180deg, rgb(3 80 134 / .7) 0%, rgb(3 80 134 / .64) 60%, rgb(3 80 134 / 0) 92%);
+		--rf-band-glow:
+		radial-gradient(ellipse 10% 26% at 88% 94%, rgb(255 176 128 / .9) 0%, rgb(255 176 128 / 0) 100%),
+		radial-gradient(ellipse 18% 46% at 84% 100%, rgb(216 57 149 / .9) 0%, rgb(216 57 149 / 0) 100%),
+		radial-gradient(ellipse 24% 50% at 46% 100%, rgb(130 220 252 / .45) 0%, rgb(130 220 252 / 0) 100%);
+	}
 }
 
 /* Dark: same colour lists over a darkened base. */
@@ -298,9 +318,8 @@
 }
 .dark .rf-glass[data-field="band"] {
 	--rf-field:
-	radial-gradient(ellipse 9% 46% at 80% 30%, rgb(255 176 128 / .9) 0%, rgb(255 176 128 / 0) 100%),
-	radial-gradient(ellipse 15% 80% at 78% 52%, rgb(216 57 149 / .9) 0%, rgb(216 57 149 / 0) 100%),
-	radial-gradient(ellipse 22% 90% at 52% 0%, rgb(130 220 252 / .55) 0%, rgb(130 220 252 / 0) 100%),
+	var(--rf-band-shade),
+	var(--rf-band-glow),
 	radial-gradient(ellipse 60% 160% at 10% 80%, rgb(3 80 134 / .9) 0%, rgb(3 80 134 / 0) 100%),
 	linear-gradient(160deg, #0479b4 0%, #035a8a 46%, #034a75 100%);
 }
@@ -319,9 +338,8 @@
 	}
 	:root:not(.light) .rf-glass[data-field="band"] {
 		--rf-field:
-		radial-gradient(ellipse 9% 46% at 80% 30%, rgb(255 176 128 / .9) 0%, rgb(255 176 128 / 0) 100%),
-		radial-gradient(ellipse 15% 80% at 78% 52%, rgb(216 57 149 / .9) 0%, rgb(216 57 149 / 0) 100%),
-		radial-gradient(ellipse 22% 90% at 52% 0%, rgb(130 220 252 / .55) 0%, rgb(130 220 252 / 0) 100%),
+		var(--rf-band-shade),
+		var(--rf-band-glow),
 		radial-gradient(ellipse 60% 160% at 10% 80%, rgb(3 80 134 / .9) 0%, rgb(3 80 134 / 0) 100%),
 		linear-gradient(160deg, #0479b4 0%, #035a8a 46%, #034a75 100%);
 	}
