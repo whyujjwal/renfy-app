@@ -202,7 +202,6 @@ export function Landing({ config }: { config: PublicConfig }) {
 				<Glass field="hero" className="hero">
 					<div className="wrap hero-in">
 						<div className="hero-copy">
-							<Frost className="hero-tag">A gym for thinking and learning</Frost>
 							<h1>
 								Learn hard subjects{" "}
 								<br />

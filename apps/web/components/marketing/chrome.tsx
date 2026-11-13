@@ -66,7 +66,7 @@ export function SiteFrame({ config, page, children }: { config: PublicConfig; pa
 					<div className="fg">
 						<div>
 							<Brand />
-							<p>A gym for thinking and learning. Hard subjects, taught from where you are.</p>
+							<p>Hard subjects, taught from where you are.</p>
 						</div>
 						<div>
 							<p className="fh">Renfy</p>

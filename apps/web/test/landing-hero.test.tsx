@@ -44,10 +44,8 @@ describe("landing hero", () => {
 		expect(h1.textContent).not.toMatch(/\bsets?\b/i);
 		expect(h1.querySelector("em")).toBeNull();
 		expect(heroGlass().getAttribute("data-field")).toBe("hero");
-		// The tag above the headline is read out; it is not decoration.
-		const tag = within(heroGlass()).getByText("A gym for thinking and learning");
-		expect(tag.closest(".rf-frost")).toBeTruthy();
-		expect(tag.closest('[aria-hidden="true"]')).toBeNull();
+		// The old "gym" tag line is gone: the page no longer talks about workouts.
+		expect(document.body.textContent).not.toMatch(/\bgym\b/i);
 	});
 
 	it.each([
