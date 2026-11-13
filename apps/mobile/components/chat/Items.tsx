@@ -55,7 +55,7 @@ export function PlanCard({ item }: { item: Extract<TranscriptItem, { type: "plan
 						style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 44, paddingHorizontal: 10, paddingVertical: 6, borderRadius: radii[1], backgroundColor: current ? colors.brandSoft : "transparent" }}
 					>
 						<View style={{ width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: current ? colors.primary : colors.secondary }}>
-							<Text variant="small" style={{ fontWeight: "700", color: current ? "#ffffff" : colors.mutedForeground }}>
+							<Text variant="small" style={{ fontWeight: "700", color: current ? colors.primaryForeground : colors.mutedForeground }}>
 								{i + 1}
 							</Text>
 						</View>

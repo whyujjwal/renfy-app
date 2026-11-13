@@ -24,7 +24,7 @@ export function Button({ title, variant = "default", size = "md", loading, full,
 	const solid = variant === "default" || variant === "destructive";
 	const fill = variant === "default" ? colors.primary : variant === "destructive" ? colors.destructive : variant === "secondary" ? colors.secondary : "transparent";
 	const edge = variant === "default" ? colors.primaryEdge : variant === "destructive" ? colors.destructive : "transparent";
-	const label = solid ? "#ffffff" : variant === "link" ? colors.primary : colors.foreground;
+	const label = variant === "default" ? colors.primaryForeground : solid ? "#ffffff" : variant === "link" ? colors.primary : colors.foreground;
 	return (
 		<Pressable
 			accessibilityRole="button"

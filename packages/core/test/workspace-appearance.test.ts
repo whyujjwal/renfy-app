@@ -182,7 +182,7 @@ describe("learner themes and the new buttons", () => {
 		assert.match(css, /\.rf-rib\{display:none\}/);
 		// The sheen over the ribs goes too, so the glass is one flat colour.
 		assert.match(css, /\.rf-ribs::after\{display:none\}/);
-		assert.match(css, /\.rf-glass\{background:var\(--rf-primary\)\}/);
+		assert.match(css, /\.rf-glass\{background:var\(--rf-primary\);--rf-on-glass:var\(--rf-primary-foreground\)\}/);
 	});
 
 	it("pink stays pink on a theme where it reads, and follows the accent where it does not", () => {

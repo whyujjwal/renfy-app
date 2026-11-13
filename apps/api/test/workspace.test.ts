@@ -41,7 +41,7 @@ describe("workspace preferences", () => {
 		const prefs = await t.json<WorkspacePrefs>(await get(t, me, "/api/v1/me/workspace"));
 		expect(prefs.keymap).toEqual({});
 		expect(prefs.dictationLanguage).toBe("en");
-		expect(prefs.appearance).toMatchObject({ background: null, readingFont: "default", readingSize: 16, headingWeight: 700, customTheme: null });
+		expect(prefs.appearance).toMatchObject({ background: null, readingFont: "default", readingSize: 16, headingWeight: 500, customTheme: null });
 	});
 
 	it("saves changed shortcuts for the learner and not for anyone else", async () => {
