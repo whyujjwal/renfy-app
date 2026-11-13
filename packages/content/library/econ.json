@@ -5,6 +5,14 @@
 	"url": "https://books.core-econ.org/the-economy/microeconomics/0-3-contents.html",
 	"summary": "For curious people with no economics background. You will be able to explain how growth, incentives, bargaining, firms, markets and inequality work, using real stories and simple models. This track covers the microeconomics volume.",
 	"origin": "library",
+	"level": "foundations",
+	"area": "economics",
+	"listing": {
+		"slug": "economics",
+		"subject": "Economics",
+		"heading": "Learn economics with CORE's The Economy",
+		"owner": "CORE Econ"
+	},
 	"materials": [
 		{
 			"id": "core",

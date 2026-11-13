@@ -5,6 +5,15 @@
 	"url": "https://leetcode.com/problemset/",
 	"summary": "For anyone preparing for coding interviews or wanting to think more clearly in code. You solve well-known problems one at a time, from arrays and strings to trees, graphs and dynamic programming, with a coach who gives hints, not answers.",
 	"origin": "library",
+	"level": "intermediate",
+	"area": "theory",
+	"prerequisites": "You can write loops, functions and recursion in one language, and know what an array and a hash map are.",
+	"listing": {
+		"slug": "algorithms",
+		"subject": "Algorithms",
+		"heading": "Practise classic algorithm problems",
+		"owner": "LeetCode"
+	},
 	"materials": [
 		{
 			"id": "leetcode",
