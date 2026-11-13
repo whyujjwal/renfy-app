@@ -65,7 +65,7 @@ export function Composer({ placeholder, onSend, disabled }: { placeholder: strin
 				onPress={send}
 				style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center", opacity: can ? 1 : 0.4 }}
 			>
-				<ArrowUp size={22} color="#ffffff" />
+				<ArrowUp size={22} color={colors.primaryForeground} />
 			</Pressable>
 		</View>
 	);
@@ -93,7 +93,7 @@ function OptionRow({ label, description, on, multi, onPress }: { label: string; 
 			style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radii[2], borderWidth: on ? 2 : 1, borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.brandSoft : colors.card }}
 		>
 			<View style={{ width: 24, height: 24, borderRadius: multi ? 6 : 12, borderWidth: 2, borderColor: on ? colors.primary : colors.input, backgroundColor: on ? colors.primary : "transparent", alignItems: "center", justifyContent: "center" }}>
-				{on ? <Check size={14} color="#ffffff" strokeWidth={3} /> : null}
+				{on ? <Check size={14} color={colors.primaryForeground} strokeWidth={3} /> : null}
 			</View>
 			<View style={{ flex: 1 }}>
 				<Text variant="body" style={{ fontWeight: "600" }}>
@@ -187,7 +187,7 @@ export function QuestionDock({ item, onAnswer, disabled }: { item: Question; onA
 									onPress={() => setSure(on ? undefined : c.value)}
 									style={{ flex: 1, minHeight: 44, borderRadius: radii[2], borderWidth: 1, borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary : colors.card, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 }}
 								>
-									<Text variant="small" style={{ fontWeight: "600", color: on ? "#ffffff" : colors.foreground, textAlign: "center" }}>
+									<Text variant="small" style={{ fontWeight: "600", color: on ? colors.primaryForeground : colors.foreground, textAlign: "center" }}>
 										{c.label}
 									</Text>
 								</Pressable>

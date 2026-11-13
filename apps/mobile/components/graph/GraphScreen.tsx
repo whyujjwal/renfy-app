@@ -53,7 +53,7 @@ function StartFromGraph({ graph, visible, onClose }: { graph: GraphSnapshot; vis
 											style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48 }}
 										>
 											<View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: on ? colors.primary : colors.input, backgroundColor: on ? colors.primary : "transparent", alignItems: "center", justifyContent: "center" }}>
-												{on ? <Check size={14} color="#ffffff" /> : null}
+												{on ? <Check size={14} color={colors.primaryForeground} /> : null}
 											</View>
 											<Text variant="body" style={{ flex: 1 }} numberOfLines={2}>
 												{i.name}
