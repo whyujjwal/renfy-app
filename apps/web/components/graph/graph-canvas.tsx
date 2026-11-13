@@ -33,7 +33,8 @@ function readPalette(): Palette {
 		border: v("--rf-border", "gray"),
 		primary: v("--rf-primary", "blue"),
 		card: v("--rf-card", "white"),
-		hues: ["cobalt", "coral", "mint", "violet", "sun"].map((n) => v(`--rf-track-${n}`, "gray")),
+		// Sky first, then navy, then light sky: the graph never leaves the one hue.
+		hues: [v("--rf-brand", "#1a9bdc"), v("--rf-foreground", "#062c40"), `color-mix(in srgb, ${v("--rf-brand", "#1a9bdc")} 45%, ${v("--rf-card", "white")})`],
 		font: getComputedStyle(document.body).fontFamily || "sans-serif",
 	};
 }
@@ -332,7 +333,7 @@ export function GraphCanvas({ graph, render, selectedId, picked, onSelect, onPla
 				onPointerUp={up}
 				onPointerCancel={up}
 				onKeyDown={keys}
-				className="size-full touch-none cursor-grab rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary active:cursor-grabbing"
+				className="size-full touch-none cursor-grab rounded-[14px] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary active:cursor-grabbing"
 				style={{ width: "100%", height: "100%" }}
 			/>
 			<div className="absolute bottom-3 right-3 flex flex-col gap-2">

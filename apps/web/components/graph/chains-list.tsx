@@ -56,7 +56,7 @@ export function ChainsList({
 		<div className="space-y-8">
 			{rows.length > 0 ? (
 				<section aria-labelledby="chains-h" className="space-y-3">
-					<h2 id="chains-h" className="font-display text-xl font-bold">
+					<h2 id="chains-h" className="font-display text-xl font-medium">
 						Arguments
 					</h2>
 					<ul className="space-y-3">
@@ -73,7 +73,7 @@ export function ChainsList({
 				</section>
 			) : null}
 			<section aria-labelledby="ideas-h" className="space-y-5">
-				<h2 id="ideas-h" className="font-display text-xl font-bold">
+				<h2 id="ideas-h" className="font-display text-xl font-medium">
 					Ideas by session
 				</h2>
 				{groups.map((g) => (

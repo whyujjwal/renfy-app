@@ -8,7 +8,7 @@ import { thresholdLabel } from "./logic";
 function Group({ title, children }: { title: string; children: ReactNode }) {
 	return (
 		<section className="space-y-4">
-			<h3 className="font-display text-lg font-bold">{title}</h3>
+			<h3 className="font-display text-lg font-medium">{title}</h3>
 			{children}
 		</section>
 	);
