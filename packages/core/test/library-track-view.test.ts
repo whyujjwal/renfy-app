@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { parseCourseDefinition } from "../src/course.ts";
-import { MATERIAL_KIND_WORDS, libraryEntryOf, libraryTrackViewOf } from "../src/course-library.ts";
+import { MATERIAL_KIND_WORDS, copyOfLibrary, isCopyOf, libraryEntryOf, libraryTrackViewOf } from "../src/course-library.ts";
 
 const track = parseCourseDefinition({
 	id: "ostep",
@@ -58,5 +58,20 @@ describe("MATERIAL_KIND_WORDS", () => {
 	it("says each kind in plain words", () => {
 		assert.equal(MATERIAL_KIND_WORDS.video, "video series");
 		assert.equal(MATERIAL_KIND_WORDS.docs, "official guide");
+	});
+});
+
+describe("the learner's own copy", () => {
+	it("recognises a track made from a curated track", () => {
+		assert.equal(isCopyOf("js", "js"), true);
+		assert.equal(isCopyOf("js-4k2x", "js"), true);
+		assert.equal(isCopyOf("js-4k2x9", "js"), false);
+		assert.equal(isCopyOf("jsx-4k2x", "js"), false);
+	});
+
+	it("finds the copy among active and archived tracks, library ones only", () => {
+		const mine = [{ id: "js-ab12", origin: "designed" }, { id: "js-cd34", origin: "library" }];
+		assert.equal(copyOfLibrary(mine, "js"), "js-cd34");
+		assert.equal(copyOfLibrary(mine, "algos"), null);
 	});
 });

@@ -1,15 +1,16 @@
 import { useRef, useState } from "react";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react-native";
 import { useApi, useEndpoint } from "@renfy/client/react";
 import { WorkoutMinutes } from "@renfy/core/contract";
-import { BudgetNotice, Button, Card, Equipment, Input, Screen, Text } from "@/components/ui";
+import { BudgetNotice, Button, Card, Equipment, Input, Screen, Sheet, Text } from "@/components/ui";
 import { timeZone } from "@/lib/session";
 import { useTheme } from "@/lib/theme";
 import { COLUMN } from "./layout";
 import { Chips } from "./Sheets";
 import { Shelf } from "@/components/tracks/Shelf";
+import { CuratedPreview } from "@/components/tracks/Curated";
 import { libraryCard } from "@/components/tracks/logic";
 import { holdChatForToday, problemFrom, type StartProblem } from "./start";
 import { LENGTH_LINE, shelfSize, trackPicture, welcomeTitle } from "./words";
@@ -39,11 +40,13 @@ export function Welcome() {
 	const [busy, setBusy] = useState(false);
 	const [problem, setProblem] = useState<StartProblem | null>(null);
 	const [added, setAdded] = useState(false);
+	const [seeingId, setSeeingId] = useState<string | null>(null);
 	// A failed try may already have added the track; a retry carries on from it.
 	const trackId = useRef<{ libraryId: string; trackId: string } | null>(null);
 
 	const shelf = library.data ?? [];
 	const picked = shelf.find((e) => e.id === pickedId) ?? null;
+	const seeing = shelf.find((e) => e.id === seeingId) ?? null;
 
 	const goToday = async () => {
 		await qc.refetchQueries({ queryKey: ["me"] });
@@ -130,12 +133,12 @@ export function Welcome() {
 								const on = e.id === pickedId;
 								const line = libraryCard(e);
 								return (
+									<View key={e.id} style={{ borderRadius: radii[3], borderWidth: on ? 2 : 1, borderColor: on ? colors.primary : colors.border, backgroundColor: colors.card }}>
 									<Pressable
-										key={e.id}
 										accessibilityRole="radio"
 										accessibilityState={{ selected: on }}
 										onPress={() => setPickedId(e.id)}
-										style={{ flexDirection: "row", gap: 12, alignItems: "center", minHeight: 80, padding: 12, borderRadius: radii[3], borderWidth: on ? 2 : 1, borderColor: on ? colors.primary : colors.border, backgroundColor: colors.card }}
+										style={{ flexDirection: "row", gap: 12, alignItems: "center", minHeight: 80, padding: 12 }}
 									>
 										<Equipment kind={trackPicture(e)} size={56} />
 										<View style={{ flex: 1, gap: 2 }}>
@@ -162,6 +165,8 @@ export function Welcome() {
 											</Text>
 										</View>
 									</Pressable>
+										<Button title="See what is in it" size="sm" variant="ghost" accessibilityLabel={`See what is in ${e.title}`} onPress={() => setSeeingId(e.id)} style={{ marginLeft: 8, marginBottom: 6 }} />
+									</View>
 								);
 							}}
 						/>
@@ -211,6 +216,12 @@ export function Welcome() {
 				</View>
 			) : null}
 			</View>
+			<Sheet visible={seeing !== null} onClose={() => setSeeingId(null)} title={seeing?.title}>
+				<ScrollView style={{ maxHeight: 480 }} contentContainerStyle={{ gap: 16, paddingBottom: 8 }}>
+					{seeing ? <CuratedPreview id={seeing.id} /> : null}
+				</ScrollView>
+				<Button title="Close" variant="secondary" full onPress={() => setSeeingId(null)} />
+			</Sheet>
 		</Screen>
 	);
 }

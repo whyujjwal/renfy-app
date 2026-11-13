@@ -123,3 +123,13 @@ export function libraryTrackViewOf(course: CourseDefinition): LibraryTrackView {
 		chapters,
 	};
 }
+
+/** True when a learner's track id was made from a curated track ("js" or "js-4k2x"). */
+export function isCopyOf(trackId: string, libraryId: string): boolean {
+	return trackId === libraryId || (trackId.startsWith(`${libraryId}-`) && /^[0-9a-z]{4}$/.test(trackId.slice(libraryId.length + 1)));
+}
+
+/** The id of the learner's own copy of a curated track (active or archived), or null when they have none. */
+export function copyOfLibrary(tracks: readonly { id: string; origin: string }[], libraryId: string): string | null {
+	return tracks.find((t) => t.origin === "library" && isCopyOf(t.id, libraryId))?.id ?? null;
+}

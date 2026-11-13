@@ -179,12 +179,5 @@ export function formReady(form: DesignForm): boolean {
 	return form.goal.trim().length >= 3;
 }
 
-/** True when a learner's track id was made from a curated track ("js" or "js-4k2x"). */
-export function isCopyOf(trackId: string, libraryId: string): boolean {
-	return trackId === libraryId || (trackId.startsWith(`${libraryId}-`) && /^[0-9a-z]{4}$/.test(trackId.slice(libraryId.length + 1)));
-}
-
-/** The learner's own copy of a curated track (active or archived), if they have one. */
-export function copyOfLibrary(tracks: readonly { id: string; origin: string }[], libraryId: string): string | null {
-	return tracks.find((t) => t.origin === "library" && isCopyOf(t.id, libraryId))?.id ?? null;
-}
+// Shared with the phone, so both agree on what counts as the learner's own copy.
+export { copyOfLibrary, isCopyOf } from "@renfy/core/course-library";
