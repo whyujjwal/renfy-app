@@ -38,6 +38,14 @@ describe("which track is current", () => {
 		expect(resolveScope({ pathname: "/chat/c1", remembered: track("os"), trackIds: ids })).toEqual(track("os"));
 	});
 
+	it("puts a session on a track the learner no longer has with the free ones", () => {
+		expect(resolveScope({ pathname: "/chat/c1", chatTrackId: "gone", remembered: track("os"), trackIds: ids })).toEqual({ kind: "free" });
+		// An archived track is still the learner's.
+		expect(resolveScope({ pathname: "/chat/c1", chatTrackId: "old", remembered: null, trackIds: ids, knownTrackIds: [...ids, "old"] })).toEqual(track("old"));
+		// While the tracks are loading, the session's track is trusted.
+		expect(resolveScope({ pathname: "/chat/c1", chatTrackId: "la", remembered: null, trackIds: null })).toEqual(track("la"));
+	});
+
 	it("keeps the remembered scope elsewhere, Free study included", () => {
 		expect(resolveScope({ pathname: "/graph", remembered: track("la"), trackIds: ids })).toEqual(track("la"));
 		expect(resolveScope({ pathname: "/settings", remembered: { kind: "free" }, trackIds: ids })).toEqual({ kind: "free" });

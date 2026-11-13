@@ -86,7 +86,15 @@ export function TrackSwitcher() {
 
 	const free = scope.kind === "free";
 	return (
-		<div ref={wrap} className="relative min-w-0 shrink">
+		<div
+			ref={wrap}
+			className="relative min-w-0 shrink"
+			// Tabbing out of the list closes it (a click on a quiet part of the list moves focus nowhere, so it stays open).
+			onBlur={(e) => {
+				const to = e.relatedTarget as Node | null;
+				if (open && to && !wrap.current?.contains(to)) setOpen(false);
+			}}
+		>
 			<button
 				ref={button}
 				type="button"

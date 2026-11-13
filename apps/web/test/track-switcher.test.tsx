@@ -7,6 +7,8 @@ import { Sidebar } from "@/components/shell/sidebar";
 import { TopBar, TopBarProvider } from "@/components/shell/top-bar";
 import { crumbsFor } from "@/components/shell/nav";
 import { SCOPE_KEY } from "@/lib/current-track";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { ApiProvider } from "@renfy/client/react";
 import { renderWithApi } from "./workspace-helpers";
 
 const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), pathname: "/tracks" }));
@@ -104,6 +106,20 @@ describe("the track switcher", () => {
 		expect(screen.queryByRole("dialog", { name: "Your tracks" })).toBeNull();
 	});
 
+	it("closes when focus Tabs out of it", async () => {
+		shell();
+		await waitFor(() => expect(switcher().textContent).toBe("Operating systems"));
+		fireEvent.click(switcher());
+		const panel = screen.getByRole("dialog", { name: "Your tracks" });
+		const last = within(panel).getByRole("link", { name: "Plan a track" });
+		// Moving inside the list keeps it open.
+		fireEvent.blur(last, { relatedTarget: within(panel).getByRole("link", { name: "Browse all tracks" }) });
+		expect(screen.getByRole("dialog", { name: "Your tracks" })).toBeTruthy();
+		// Leaving it for the avatar closes it.
+		fireEvent.blur(last, { relatedTarget: screen.getByRole("link", { name: "Your profile" }) });
+		expect(screen.queryByRole("dialog", { name: "Your tracks" })).toBeNull();
+	});
+
 	it("moves between rows with the arrow keys", async () => {
 		shell();
 		await waitFor(() => expect(switcher().textContent).toBe("Operating systems"));
@@ -139,6 +155,33 @@ describe("the track switcher", () => {
 		expect(within(aside()).getByRole("link", { name: "Browse tracks" })).toBeTruthy();
 	});
 
+	it("lets a Free study pick go when the page changes, so a track's page shows its track again", async () => {
+		nav.pathname = "/tracks/os";
+		const view = shell();
+		await waitFor(() => expect(switcher().textContent).toBe("Operating systems"));
+		fireEvent.click(switcher());
+		fireEvent.click(within(screen.getByRole("dialog", { name: "Your tracks" })).getByRole("button", { name: /Free study/ }));
+		expect(switcher().textContent).toBe("Free study");
+		const again = () => (
+			<TopBarProvider>
+				<ScopeProvider>
+					<TopBar name="Maya" onMenu={() => {}} />
+				</ScopeProvider>
+			</TopBarProvider>
+		);
+		const withApi = (ui: React.ReactNode) => (
+			<QueryClientProvider client={view.qc}>
+				<ApiProvider client={view.client as never}>{ui}</ApiProvider>
+			</QueryClientProvider>
+		);
+		nav.pathname = "/tracks/os/curriculum";
+		view.rerender(withApi(again()));
+		await waitFor(() => expect(switcher().textContent).toBe("Operating systems"));
+		nav.pathname = "/tracks/os";
+		view.rerender(withApi(again()));
+		await waitFor(() => expect(switcher().textContent).toBe("Operating systems"));
+	});
+
 	it("makes a picked track current and remembers it", async () => {
 		shell();
 		await waitFor(() => expect(switcher().textContent).toBe("Operating systems"));
@@ -161,10 +204,10 @@ describe("the track switcher", () => {
 });
 
 describe("the breadcrumb on a track's pages", () => {
-	it("reads the track, then the page", () => {
-		expect(crumbsFor("/tracks/os", "Operating systems")).toEqual([{ label: "Operating systems" }, { label: "Overview" }]);
-		expect(crumbsFor("/tracks/os/curriculum", "Operating systems")).toEqual([{ label: "Operating systems", href: "/tracks/os" }, { label: "Curriculum" }]);
-		expect(crumbsFor("/tracks/os/library", "Operating systems")).toEqual([{ label: "Operating systems", href: "/tracks/os" }, { label: "Library" }]);
+	it("reads just the page, since the switcher beside it names the track", () => {
+		expect(crumbsFor("/tracks/os", "Operating systems")).toEqual([{ label: "Overview" }]);
+		expect(crumbsFor("/tracks/os/curriculum", "Operating systems")).toEqual([{ label: "Curriculum" }]);
+		expect(crumbsFor("/tracks/os/library", "Operating systems")).toEqual([{ label: "Library" }]);
 		// Planning, importing and curated previews are unchanged.
 		expect(crumbsFor("/tracks/new")).toEqual([{ label: "Tracks", href: "/tracks" }, { label: "Plan a track" }]);
 		expect(crumbsFor("/tracks/curated/js", "JavaScript")).toEqual([{ label: "Tracks", href: "/tracks" }, { label: "JavaScript" }]);

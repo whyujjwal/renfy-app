@@ -37,16 +37,23 @@ export interface ScopeInput {
 	remembered: Scope | null;
 	/** The learner's tracks, or null while they are loading (a remembered track is then trusted). */
 	trackIds: readonly string[] | null;
+	/** Every track the learner has, archived ones too, for the open session's track; defaults to `trackIds`. */
+	knownTrackIds?: readonly string[] | null;
 }
 
 /**
- * In order: the track the page belongs to; the open session's track (or Free study); the remembered
+ * In order: the track the page belongs to; the open session's track (Free study when it has none, or
+ * one the learner no longer has); the remembered
  * scope while it is still one of the learner's tracks; the first track; otherwise none.
  */
-export function resolveScope({ pathname, chatTrackId, remembered, trackIds }: ScopeInput): Scope {
+export function resolveScope({ pathname, chatTrackId, remembered, trackIds, knownTrackIds = trackIds }: ScopeInput): Scope {
 	const fromPath = trackIdOfPath(pathname);
 	if (fromPath) return { kind: "track", id: fromPath };
-	if (chatIdOfPath(pathname) && chatTrackId !== undefined) return chatTrackId ? { kind: "track", id: chatTrackId } : { kind: "free" };
+	if (chatIdOfPath(pathname) && chatTrackId !== undefined) {
+		// A session on a track the learner no longer has belongs with the free ones.
+		const known = chatTrackId !== null && (knownTrackIds === null || knownTrackIds.includes(chatTrackId));
+		return known ? { kind: "track", id: chatTrackId } : { kind: "free" };
+	}
 	if (remembered?.kind === "free") return remembered;
 	if (remembered?.kind === "track" && (trackIds === null || trackIds.includes(remembered.id))) return remembered;
 	const first = trackIds?.[0];

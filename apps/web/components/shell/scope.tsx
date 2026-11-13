@@ -35,7 +35,7 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
 	// The open session itself, read from what the session page loaded (never fetched again here).
 	const chat = useEndpoint("chat", { params: { id: chatId ?? "" } }, { enabled: false });
 	const [remembered, setRemembered] = useState<Scope | null>(null);
-	// A pick in the switcher (Free study) holds on the page it was made on.
+	// A pick in the switcher (Free study) holds on the page it was made on, and is cleared when the page changes.
 	const [picked, setPicked] = useState<{ scope: Scope; path: string } | null>(null);
 
 	useEffect(() => setRemembered(readRemembered()), []);
@@ -44,8 +44,14 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
 	const chatTrackId = !chatId ? undefined : listed ? listed.trackId : chat.data && chat.data.id === chatId ? chat.data.trackId : undefined;
 	const active = tracks.data?.active;
 	const trackIds = active ? active.map((t) => t.id) : null;
-	const resolved = resolveScope({ pathname, chatTrackId, remembered, trackIds });
+	const knownTrackIds = tracks.data ? [...tracks.data.active, ...tracks.data.archived].map((t) => t.id) : null;
+	const resolved = resolveScope({ pathname, chatTrackId, remembered, trackIds, knownTrackIds });
 	const scope = picked && picked.path === pathname ? picked.scope : resolved;
+
+	// A pick holds only on the page it was made on: moving to another page lets the rules decide again.
+	useEffect(() => {
+		setPicked((p) => (p && p.path !== pathname ? null : p));
+	}, [pathname]);
 	const key = scope.kind === "track" ? `track:${scope.id}` : scope.kind;
 
 	// Remember where the learner is, so the next visit opens on the same track.

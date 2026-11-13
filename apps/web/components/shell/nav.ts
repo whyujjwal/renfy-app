@@ -59,12 +59,8 @@ export function crumbsFor(pathname: string, pageTitle?: string | null): Array<{ 
 	if (parts.length <= 1) return [{ label: section }];
 	if (first === "tracks") {
 		const sub = parts[1]!;
-		// A track's own pages (Overview, Curriculum, Library): its name, then the page.
-		if (trackIdOfPath(pathname)) {
-			const name = pageTitle ?? "Track";
-			const page = parts[2] ? TRACK_PAGES[parts[2]]! : "Overview";
-			return [page === "Overview" ? { label: name } : { label: name, href: `/tracks/${sub}` }, { label: page }];
-		}
+		// A track's own pages (Overview, Curriculum, Library): just the page, since the switcher beside it names the track.
+		if (trackIdOfPath(pathname)) return [{ label: parts[2] ? TRACK_PAGES[parts[2]]! : "Overview" }];
 		const label = pageTitle ?? (sub === "new" ? "Plan a track" : sub === "import" ? "Import a list" : "Track");
 		return [{ label: section, href: "/tracks" }, { label }];
 	}
