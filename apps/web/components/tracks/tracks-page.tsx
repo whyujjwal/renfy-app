@@ -16,6 +16,7 @@ import { areaGroups, entryScale, entryShelfLine, type ShelfFilter } from "@renfy
 import type { TrackColorName } from "@renfy/tokens";
 import { trackColor } from "@renfy/tokens";
 import { Button, Card, EmptyState, Equipment, LinkButton, PageLoading, ProgressBar, Stage } from "@/components/ui";
+import { CommunitySection } from "./community";
 import { ShelfFilters } from "./shelf-filters";
 import { isCopyOf, messageOf, timeLeft, trackArt, trackFill, trackInk } from "./track-utils";
 
@@ -129,6 +130,8 @@ function Shelf({ shelf, busyId, onAdd }: { shelf: readonly LibraryEntry[]; busyI
 }
 
 export interface TracksBodyProps {
+	/** Shown between the curated tracks and the archive: the learner's shared tracks and the community's. */
+	community?: React.ReactNode;
 	active: readonly CourseSummary[];
 	archived: readonly CourseSummary[];
 	library: readonly LibraryEntry[];
@@ -138,7 +141,7 @@ export interface TracksBodyProps {
 	onRestore: (trackId: string) => void;
 }
 
-export function TracksBody({ active, archived, library, busyId, error, onAdd, onRestore }: TracksBodyProps) {
+export function TracksBody({ active, archived, library, busyId, error, onAdd, onRestore, community }: TracksBodyProps) {
 	const minutes = active.reduce((sum, t) => sum + t.minutesLeft, 0);
 	const shelf = library.filter((l) => ![...active, ...archived].some((t) => t.origin === "library" && isCopyOf(t.id, l.id)));
 	const lead = active[0];
@@ -184,6 +187,8 @@ export function TracksBody({ active, archived, library, busyId, error, onAdd, on
 			)}
 
 			{shelf.length > 0 ? <Shelf shelf={shelf} busyId={busyId} onAdd={onAdd} /> : null}
+
+			{community}
 
 			{archived.length > 0 ? (
 				<details className="group">
@@ -257,6 +262,7 @@ export function TracksPage() {
 			error={error}
 			onAdd={(id) => void onAdd(id)}
 			onRestore={(id) => void onRestore(id)}
+			community={<CommunitySection onOpen={(trackId) => router.push(`/tracks/${encodeURIComponent(trackId)}`)} />}
 		/>
 	);
 }
