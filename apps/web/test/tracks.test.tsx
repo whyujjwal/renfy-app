@@ -5,7 +5,10 @@ import { buildCourseView, type CourseDefinition, type CourseProgress, type Cours
 import type { LibraryEntry } from "@renfy/core/course-library";
 import type { DesignView } from "@renfy/core/contract";
 import { TracksBody } from "@/components/tracks/tracks-page";
-import { SureDialog, TrackBody, type TrackBodyProps } from "@/components/tracks/track-page";
+import { SureDialog } from "@/components/tracks/track-page";
+import { OverviewBody, recentSessions, type OverviewBodyProps } from "@/components/tracks/track-overview";
+import { CurriculumBody } from "@/components/tracks/track-curriculum";
+import { LibraryBody, materialGroups } from "@/components/tracks/track-library";
 import { DesignerBody, type DesignerBodyProps } from "@/components/tracks/designer";
 import { ImportBody, summarizeList } from "@/components/tracks/import";
 import { EMPTY_FORM, designBody, minutesText, designUrl, formReady, isCopyOf, phaseForDesign, reviewLine, safeUrl, sectionContext, sectionName, shelfColor, timeLeft, trackArt } from "@/components/tracks/track-utils";
@@ -28,7 +31,7 @@ const def: CourseDefinition = {
 const noProgress: CourseProgress = { version: 1, sections: {} };
 const TODAY = "2026-11-12";
 
-function bodyProps(over: Partial<TrackBodyProps> = {}): TrackBodyProps {
+function bodyProps(over: Partial<OverviewBodyProps> = {}): OverviewBodyProps {
 	return {
 		view: buildCourseView(def, noProgress, [], TODAY),
 		today: TODAY,
@@ -74,7 +77,7 @@ describe("track helpers", () => {
 	it("writes a long section's row time in hours", () => {
 		expect(minutesText(116)).toBe("1 hour 56 min");
 		const long: CourseDefinition = { ...def, sections: [{ ...def.sections[0]!, minutes: 116 }, ...def.sections.slice(1)] };
-		render(<TrackBody {...bodyProps({ view: buildCourseView(long, noProgress, [], TODAY) })} />);
+		render(<CurriculumBody {...bodyProps({ view: buildCourseView(long, noProgress, [], TODAY) })} />);
 		expect(screen.getAllByText("1 hour 56 min").length).toBeGreaterThan(0);
 		expect(screen.queryByText("116 min")).toBeNull();
 	});
@@ -297,24 +300,69 @@ describe("TracksBody", () => {
 	});
 });
 
-describe("TrackBody", () => {
-	it("leads with the next section and one blue action", () => {
+describe("a track's Overview", () => {
+	it("leads with the first section and one blue action on a fresh track", () => {
 		const props = bodyProps();
-		render(<TrackBody {...props} />);
+		render(<OverviewBody {...props} />);
+		expect(screen.getByRole("heading", { level: 1, name: "Demo track" })).toBeTruthy();
 		expect(screen.getByText("0 of 3 sections done", { exact: false })).toBeTruthy();
+		expect(screen.getByText("0 of 3 sections")).toBeTruthy();
 		expect(screen.getByRole("heading", { name: "Chapter 1, Basics" })).toBeTruthy();
-		fireEvent.click(screen.getByRole("button", { name: /Start lesson/ }));
+		fireEvent.click(screen.getByRole("button", { name: /Start the first section/ }));
 		expect(props.onStart).toHaveBeenCalledWith(props.view.next);
+		fireEvent.click(screen.getByRole("button", { name: "Practice" }));
+		expect(props.onPractice).toHaveBeenCalledWith(props.view.next);
+		expect(screen.getByRole("link", { name: /curriculum/ }).getAttribute("href")).toBe("/tracks/demo-ab12/curriculum");
 	});
 
-	it("ticks a section and offers a takeaway where it was finished", () => {
-		const props = bodyProps();
-		const { rerender } = render(<TrackBody {...props} />);
-		fireEvent.click(screen.getByRole("checkbox", { name: /Section 1.1: Vectors: not done yet/ }));
-		expect(props.onToggle).toHaveBeenCalledTimes(1);
+	it("continues where the learner is once they have started", () => {
+		const view = buildCourseView(def, { version: 1, sections: { "1": { done: true, doneAt: "2026-11-12T08:00:00.000Z" } } }, [], TODAY);
+		const props = bodyProps({ view });
+		render(<OverviewBody {...props} />);
+		expect(screen.getByText("Next in your track")).toBeTruthy();
+		fireEvent.click(screen.getByRole("button", { name: /Start lesson/ }));
+		expect(props.onStart).toHaveBeenCalledWith(expect.objectContaining({ id: "1.1" }));
+		expect(screen.queryByRole("button", { name: /Start the first section/ })).toBeNull();
+	});
 
+	it("offers Continue lesson and Continue practice on a section already under way", () => {
+		const chats = [
+			{ id: "lesson-1", title: "DM 1: Basics", updatedAt: "2026-11-10T08:00:00.000Z", kind: "teach" },
+			{ id: "practice-1", title: "Practice: DM 1: Basics", updatedAt: "2026-11-11T08:00:00.000Z", kind: "practice" },
+		];
+		const props = bodyProps({ view: buildCourseView(def, noProgress, chats, TODAY) });
+		render(<OverviewBody {...props} />);
+		fireEvent.click(screen.getByRole("button", { name: /Continue lesson/ }));
+		expect(props.onOpen).toHaveBeenCalledTimes(1);
+		fireEvent.click(screen.getByRole("button", { name: "Continue practice" }));
+		expect(props.onOpenPractice).toHaveBeenCalledTimes(1);
+	});
+
+	it("says what the track is for, what to know first, and lists up to three recent sessions", () => {
+		const chats = [1, 2, 3, 4].map((n) => ({ id: `c${n}`, title: `DM 1.1: Vectors (${n})`, updatedAt: `2026-11-0${n}T08:00:00.000Z`, kind: "teach" }));
+		const progress: CourseProgress = { version: 1, sections: { "1.1": { chatIds: chats.map((c) => c.id) } } };
+		const view = buildCourseView({ ...def, goal: "Read a matrix like a sentence", prerequisites: "School algebra." }, progress, chats, TODAY);
+		render(<OverviewBody {...bodyProps({ view })} />);
+		const outcome = screen.getByRole("region", { name: "What you'll be able to do" });
+		expect(outcome.textContent).toContain("Read a matrix like a sentence");
+		expect(outcome.textContent).toContain("A small track for testing.");
+		expect(screen.getByRole("region", { name: "Before you start" }).textContent).toContain("School algebra.");
+		const recent = within(screen.getByRole("region", { name: "Recent sessions" })).getAllByRole("link");
+		expect(recent.map((a) => a.getAttribute("href"))).toEqual(["/chat/c4", "/chat/c3", "/chat/c2"]);
+		expect(recentSessions(view, 10)).toHaveLength(4);
+	});
+
+	it("uses the summary as what the track is for when there is no goal, and leaves out what is missing", () => {
+		render(<OverviewBody {...bodyProps()} />);
+		expect(screen.getByRole("region", { name: "What you'll be able to do" }).textContent).toContain("A small track for testing.");
+		expect(screen.queryByRole("region", { name: "Before you start" })).toBeNull();
+		expect(screen.queryByRole("region", { name: "Recent sessions" })).toBeNull();
+	});
+
+	it("offers a takeaway where the next section was finished", () => {
+		const props = bodyProps();
 		const done = buildCourseView(def, { version: 1, sections: { "1": { done: true, doneAt: "2026-11-12T08:00:00.000Z" } } }, [], TODAY);
-		rerender(<TrackBody {...props} view={done} takeawayId="1" takeawayInStage />);
+		render(<OverviewBody {...props} view={done} takeawayId="1" takeawayInStage />);
 		expect(screen.getByText("Marked as done")).toBeTruthy();
 		const field = screen.getByLabelText(/Your takeaway/) as HTMLInputElement;
 		fireEvent.change(field, { target: { value: "A vector has size and direction" } });
@@ -322,19 +370,86 @@ describe("TrackBody", () => {
 		expect(props.onTakeaway).toHaveBeenCalledWith(expect.objectContaining({ id: "1" }), "A vector has size and direction");
 	});
 
-	it("shows no review list, due label, review button or pink chip, even when finished sections are due", () => {
-		const view = buildCourseView(def, { version: 1, sections: { "1": { done: true, doneAt: "2026-10-01T08:00:00.000Z" }, "1.1": { done: true, doneAt: "2026-10-02T08:00:00.000Z" } } }, [], TODAY);
-		expect(view.dueReviews.length).toBeGreaterThan(0);
-		const { container } = render(<TrackBody {...bodyProps({ view })} />);
-		expect(screen.queryByRole("region", { name: "Due for review" })).toBeNull();
-		expect(screen.queryByRole("button", { name: /review/i })).toBeNull();
-		expect(container.textContent).not.toMatch(/review|due/i);
-		expect(container.querySelector(".bg-now-soft")).toBeNull();
+	it("uses problem wording for a practice track", () => {
+		const problems: CourseDefinition = { ...def, sections: def.sections.map((s) => ({ ...s, kind: "problem" as const, difficulty: "easy" as const })) };
+		const { unmount } = render(<OverviewBody {...bodyProps({ view: buildCourseView(problems, noProgress, [], TODAY) })} />);
+		expect(screen.getByText("0 of 3 problems solved", { exact: false })).toBeTruthy();
+		expect(screen.getByRole("button", { name: /Start the first problem/ })).toBeTruthy();
+		unmount();
+		const started = buildCourseView(problems, { version: 1, sections: { "1": { done: true, doneAt: "2026-11-12T08:00:00.000Z" } } }, [], TODAY);
+		render(<OverviewBody {...bodyProps({ view: started })} />);
+		expect(screen.getByText("Next problem")).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Solve with the tutor" })).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Mark as solved" })).toBeTruthy();
+		expect(screen.queryByRole("button", { name: "Practice" })).toBeNull();
+	});
+
+	it("says the track is finished, and an empty track is empty", () => {
+		const all = buildCourseView(def, { version: 1, sections: Object.fromEntries(def.sections.map((s) => [s.id, { done: true, doneAt: "2026-11-12T08:00:00.000Z" }])) }, [], TODAY);
+		const { unmount } = render(<OverviewBody {...bodyProps({ view: all })} />);
+		expect(screen.getByText("You have finished the track.")).toBeTruthy();
+		unmount();
+		render(<OverviewBody {...bodyProps({ view: buildCourseView({ ...def, sections: [] }, noProgress, [], TODAY) })} />);
+		expect(screen.getByText("This track has nothing in it yet.")).toBeTruthy();
+	});
+
+	it("shows the calm notice instead of an error when tutoring is used up", () => {
+		const notice = { title: "You've used this month's tutoring", body: "It comes back on 12 December.", ask: "Want more? You can upgrade.", state: "used" as const };
+		render(<OverviewBody {...bodyProps({ notice } as never)} />);
+		expect(screen.getByText("You've used this month's tutoring")).toBeTruthy();
+		expect(screen.queryByRole("alert")).toBeNull();
+	});
+
+	it("only offers Change the plan on a designed track, and asks before deleting", () => {
+		const { unmount } = render(<OverviewBody {...bodyProps()} />);
+		expect(screen.queryByRole("link", { name: "Change the plan" })).toBeNull();
+		unmount();
+		const props = bodyProps({ view: buildCourseView({ ...def, origin: "designed" }, noProgress, [], TODAY) });
+		render(<OverviewBody {...props} />);
+		expect(screen.getByRole("link", { name: "Change the plan" }).getAttribute("href")).toBe("/tracks/new?revise=demo-ab12");
+		fireEvent.click(screen.getByRole("button", { name: "Delete track" }));
+		expect(props.onDelete).toHaveBeenCalledTimes(1);
+	});
+
+	it("keeps sharing on the Overview", () => {
+		render(<OverviewBody {...bodyProps({ share: <section aria-label="Share with the community" /> })} />);
+		expect(screen.getByRole("region", { name: "Share with the community" })).toBeTruthy();
+	});
+});
+
+describe("a track's Curriculum", () => {
+	it("names itself and lists the units with their progress", () => {
+		render(<CurriculumBody {...bodyProps()} />);
+		expect(screen.getByRole("heading", { level: 1, name: "Curriculum" })).toBeTruthy();
+		expect(screen.getByText("0 of 3 sections done", { exact: false })).toBeTruthy();
+		const units = screen.getByRole("region", { name: "Units" });
+		expect(within(units).getByRole("button", { name: /Basics/, expanded: true })).toBeTruthy();
+		expect(within(units).getByRole("button", { name: /Next/, expanded: false })).toBeTruthy();
+	});
+
+	it("marks the next section", () => {
+		render(<CurriculumBody {...bodyProps()} />);
+		const now = screen.getByRole("region", { name: "Units" }).querySelector('[aria-current="step"]')!;
+		expect(now.textContent).toContain("Introduction");
+		expect(now.className).toContain("bg-accent");
+	});
+
+	it("ticks a section and offers a takeaway in its row", () => {
+		const props = bodyProps();
+		const { rerender } = render(<CurriculumBody {...props} />);
+		fireEvent.click(screen.getByRole("checkbox", { name: /Section 1.1: Vectors: not done yet/ }));
+		expect(props.onToggle).toHaveBeenCalledTimes(1);
+		const done = buildCourseView(def, { version: 1, sections: { "1.1": { done: true, doneAt: "2026-11-12T08:00:00.000Z" } } }, [], TODAY);
+		rerender(<CurriculumBody {...props} view={done} takeawayId="1.1" />);
+		expect(screen.getByRole("checkbox", { name: /Section 1.1: Vectors: done/ }).getAttribute("aria-checked")).toBe("true");
+		fireEvent.change(screen.getByLabelText(/Your takeaway/), { target: { value: "Arrows" } });
+		fireEvent.click(screen.getByRole("button", { name: "Save" }));
+		expect(props.onTakeaway).toHaveBeenCalledWith(expect.objectContaining({ id: "1.1" }), "Arrows");
 	});
 
 	it("offers Learn and Practice on each section: a teaching session and a practice session", () => {
 		const props = bodyProps();
-		render(<TrackBody {...props} />);
+		render(<CurriculumBody {...props} />);
 		const units = screen.getByRole("region", { name: "Units" });
 		fireEvent.click(within(units).getByRole("button", { name: "Learn Section 1.1: Vectors" }));
 		expect(props.onStart).toHaveBeenCalledWith(expect.objectContaining({ id: "1.1" }));
@@ -352,7 +467,7 @@ describe("TrackBody", () => {
 		];
 		const view = buildCourseView({ ...def, code: "DM" }, noProgress, chats, TODAY);
 		const props = bodyProps({ view });
-		render(<TrackBody {...props} />);
+		render(<CurriculumBody {...props} />);
 		const units = screen.getByRole("region", { name: "Units" });
 
 		fireEvent.click(within(units).getByRole("button", { name: "Continue learning Section 1.1: Vectors" }));
@@ -372,52 +487,79 @@ describe("TrackBody", () => {
 
 	it("keeps Learn and Practice on a finished section", () => {
 		const view = buildCourseView(def, { version: 1, sections: { "1.1": { done: true, doneAt: "2026-11-12T08:00:00.000Z" } } }, [], TODAY);
-		const props = bodyProps({ view });
-		render(<TrackBody {...props} />);
+		render(<CurriculumBody {...bodyProps({ view })} />);
 		const units = screen.getByRole("region", { name: "Units" });
 		expect(within(units).getByRole("button", { name: "Learn Section 1.1: Vectors" })).toBeTruthy();
 		expect(within(units).getByRole("button", { name: "Practice Section 1.1: Vectors" })).toBeTruthy();
 	});
 
-	it("uses problem wording for a practice track", () => {
-		const problems: CourseDefinition = { ...def, sections: def.sections.map((s) => ({ ...s, kind: "problem" as const, difficulty: "easy" as const })) };
-		render(<TrackBody {...bodyProps({ view: buildCourseView(problems, noProgress, [], TODAY) })} />);
-		expect(screen.getByText("0 of 3 problems solved", { exact: false })).toBeTruthy();
-		expect(screen.getByText("Next problem")).toBeTruthy();
-		expect(screen.getByRole("button", { name: "Solve with the tutor" })).toBeTruthy();
-		expect(screen.getByRole("button", { name: "Mark as solved" })).toBeTruthy();
+	it("opens a section's material in a new tab", () => {
+		render(<CurriculumBody {...bodyProps()} />);
+		const link = screen.getByRole("link", { name: /Section 1.1: Vectors: open the material/ });
+		expect(link.getAttribute("target")).toBe("_blank");
+		expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+	});
+});
+
+describe("a track's Library", () => {
+	it("lists each material with its kind, author, why and a link that opens in a new tab", () => {
+		render(<LibraryBody view={{ title: "Demo track", materials: [{ id: "m1", title: "The book", author: "A. Writer", url: "https://example.com/book", kind: "book", free: true, why: "It is clear." }] }} />);
+		expect(screen.getByRole("heading", { level: 1, name: "Library" })).toBeTruthy();
+		const link = screen.getByRole("link", { name: /The book/ });
+		expect(link.getAttribute("href")).toBe("https://example.com/book");
+		expect(link.getAttribute("target")).toBe("_blank");
+		expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+		expect(link.textContent).toContain("Book, A. Writer, free");
+		expect(link.textContent).toContain("It is clear.");
+		expect(link.textContent).toContain("(opens in a new tab)");
 	});
 
-	it("says the track is finished, and an empty track is empty", () => {
-		const all = buildCourseView(def, { version: 1, sections: Object.fromEntries(def.sections.map((s) => [s.id, { done: true, doneAt: "2026-11-12T08:00:00.000Z" }])) }, [], TODAY);
-		const { unmount } = render(<TrackBody {...bodyProps({ view: all })} />);
-		expect(screen.getByText("You have finished the track.")).toBeTruthy();
-		unmount();
-		render(<TrackBody {...bodyProps({ view: buildCourseView({ ...def, sections: [] }, noProgress, [], TODAY) })} />);
-		expect(screen.getByText("This track has nothing in it yet.")).toBeTruthy();
+	it("groups materials by kind when there is more than one kind", () => {
+		const materials = [
+			{ id: "b", title: "The book", url: "https://example.com/b", kind: "book" as const, free: true, why: "Clear." },
+			{ id: "v", title: "Lectures", url: "https://example.com/v", kind: "video" as const, free: false, why: "Watch." },
+			{ id: "b2", title: "Another book", url: "https://example.com/b2", kind: "book" as const, free: true, why: "More." },
+		];
+		expect(materialGroups(materials).map((g) => [g.label, g.items.map((m) => m.id)])).toEqual([
+			["Books", ["b", "b2"]],
+			["Videos", ["v"]],
+		]);
+		render(<LibraryBody view={{ title: "Demo track", materials }} />);
+		expect(within(screen.getByRole("region", { name: "Books" })).getAllByRole("link")).toHaveLength(2);
+		expect(within(screen.getByRole("region", { name: "Videos" })).getByRole("link", { name: /Lectures/ }).textContent).toContain("may cost money");
 	});
 
-	it("shows the calm notice instead of an error when tutoring is used up", () => {
-		const notice = { title: "You've used this month's tutoring", body: "It comes back on 12 December.", ask: "Want more? You can upgrade.", state: "used" as const };
-		render(<TrackBody {...bodyProps({ notice } as never)} />);
-		expect(screen.getByText("You've used this month's tutoring")).toBeTruthy();
-		expect(screen.queryByRole("alert")).toBeNull();
+	it("does not link a material without a web address", () => {
+		render(<LibraryBody view={{ title: "Demo track", materials: [{ id: "m", title: "Notes", url: "file:///x", kind: "other", free: true, why: "Mine." }] }} />);
+		expect(screen.getByText("Notes")).toBeTruthy();
+		expect(screen.queryByRole("link")).toBeNull();
 	});
 
-	it("never shows dollars, tokens or exclamation marks", () => {
-		const { container } = render(<TrackBody {...bodyProps()} />);
-		expect(container.textContent).not.toMatch(/\$|token|!/i);
+	it("says when the track lists no materials", () => {
+		render(<LibraryBody view={{ title: "Demo track", materials: [] }} />);
+		expect(screen.getByText("This track lists no materials yet.")).toBeTruthy();
+	});
+});
+
+describe("the track's pages together", () => {
+	it("show no review list, due label, review button or pink chip, even when finished sections are due", () => {
+		const view = buildCourseView(def, { version: 1, sections: { "1": { done: true, doneAt: "2026-10-01T08:00:00.000Z" }, "1.1": { done: true, doneAt: "2026-10-02T08:00:00.000Z" } } }, [], TODAY);
+		expect(view.dueReviews.length).toBeGreaterThan(0);
+		for (const page of [<OverviewBody key="o" {...bodyProps({ view })} />, <CurriculumBody key="c" {...bodyProps({ view })} />, <LibraryBody key="l" view={view} />]) {
+			const { container, unmount } = render(page);
+			expect(screen.queryByRole("button", { name: /review/i })).toBeNull();
+			expect(container.textContent).not.toMatch(/review|due/i);
+			expect(container.querySelector(".bg-now-soft")).toBeNull();
+			unmount();
+		}
 	});
 
-	it("only offers Change the plan on a designed track, and asks before deleting", () => {
-		const { unmount } = render(<TrackBody {...bodyProps()} />);
-		expect(screen.queryByRole("link", { name: "Change the plan" })).toBeNull();
-		unmount();
-		const props = bodyProps({ view: buildCourseView({ ...def, origin: "designed" }, noProgress, [], TODAY) });
-		render(<TrackBody {...props} />);
-		expect(screen.getByRole("link", { name: "Change the plan" }).getAttribute("href")).toBe("/tracks/new?revise=demo-ab12");
-		fireEvent.click(screen.getByRole("button", { name: "Delete track" }));
-		expect(props.onDelete).toHaveBeenCalledTimes(1);
+	it("never show dollars, tokens, exclamation marks or arrows in the copy", () => {
+		for (const page of [<OverviewBody key="o" {...bodyProps()} />, <CurriculumBody key="c" {...bodyProps()} />, <LibraryBody key="l" view={bodyProps().view} />]) {
+			const { container, unmount } = render(page);
+			expect(container.textContent).not.toMatch(/\$|token|!|→/i);
+			unmount();
+		}
 	});
 });
 
