@@ -82,7 +82,7 @@ export function ChatView({ chatId }: { chatId: string }) {
 		<div className="flex min-h-[calc(100dvh-8.5rem)] flex-col md:min-h-[calc(100dvh-9.5rem)]">
 			<PageTitle title={lessonTitle(chat)} />
 			<FindBar />
-			<LessonBar chat={chat} items={items} busy={busy} />
+			<LessonBar chat={chat} busy={busy} />
 			<div className="mx-auto flex w-full max-w-3xl justify-end pt-2">
 				<SideQuestions chatId={chatId} />
 			</div>

@@ -10,7 +10,7 @@ import { Button, Chip, Input, TrackCover } from "@/components/ui";
 import { describeStartError, StartError } from "@/components/today/start-error";
 import type { BudgetNotice } from "@renfy/core/budget";
 import { VERDICT_WORDS } from "./state";
-import type { ChatView, TranscriptItem } from "./types";
+import type { ChatView } from "./types";
 
 const TAKEAWAY_MAX = 500;
 
@@ -20,7 +20,7 @@ const TAKEAWAY_MAX = 500;
  * offers Back to the track; it no longer opens Set complete. Practice finishes back on the track's
  * page. Reviews (from before they were hidden) still finish in place. Chats with no section have no strip.
  */
-export function LessonBar({ chat, busy }: { chat: ChatView; items?: TranscriptItem[]; busy: boolean }) {
+export function LessonBar({ chat, busy }: { chat: ChatView; busy: boolean }) {
 	const api = useApi();
 	const qc = useQueryClient();
 	const router = useRouter();
@@ -39,14 +39,7 @@ export function LessonBar({ chat, busy }: { chat: ChatView; items?: TranscriptIt
 	const trackHref = `/tracks/${encodeURIComponent(section.trackId)}`;
 
 	const refresh = async () => {
-		await Promise.all([
-			qc.invalidateQueries({ queryKey: ["tracks"] }),
-			qc.invalidateQueries({ queryKey: ["track"] }),
-			qc.invalidateQueries({ queryKey: ["progress"] }),
-			qc.invalidateQueries({ queryKey: ["notebook"] }),
-			qc.invalidateQueries({ queryKey: ["recall"] }),
-			qc.invalidateQueries({ queryKey: ["today"] }),
-		]);
+		await Promise.all([qc.invalidateQueries({ queryKey: ["tracks"] }), qc.invalidateQueries({ queryKey: ["track"] })]);
 		await qc.refetchQueries({ queryKey: endpointKey("chat", { id: chat.id }) });
 	};
 

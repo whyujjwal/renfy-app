@@ -37,6 +37,7 @@ export function ProfileView() {
 
 	const today = page.data.view.builtOn;
 	const live = page.data.settings.public && page.data.settings.handle && page.data.url;
+	// Empty means nothing this page draws: track progress and the calendar are not shown here, so they do not count.
 	const empty = isEmptyProfile({ ...data, tracks: [], days: [] });
 	const since = sinceLine(data.since);
 
