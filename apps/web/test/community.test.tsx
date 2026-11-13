@@ -163,6 +163,21 @@ describe("a community track card", () => {
 		expect(screen.queryByRole("button", { name: /^Add/ })).toBeNull();
 	});
 
+	it("does not open the preview from the card while the track is being added", () => {
+		const onAdd = vi.fn();
+		const onPreview = vi.fn();
+		render(<CommunityCard item={card()} adding onPreview={onPreview} onAdd={onAdd} />);
+		const add = screen.getByRole("button", { name: "Add Data skills for nurses" }) as HTMLButtonElement;
+		expect(add.disabled).toBe(true);
+		// A disabled button lets clicks through to the Preview that covers the card; this one keeps them.
+		expect(add.className).toContain("disabled:pointer-events-auto");
+		expect(add.className).not.toContain("disabled:pointer-events-none");
+		fireEvent.click(add);
+		fireEvent.click(screen.getByRole("button", { name: "Preview Data skills for nurses" }));
+		expect(onAdd).not.toHaveBeenCalled();
+		expect(onPreview).not.toHaveBeenCalled();
+	});
+
 	it("says a learner when the author has no name, and nobody yet when no one added it", () => {
 		render(<CommunityCard item={card({ by: null, learners: 0 })} adding={false} onPreview={() => {}} onAdd={() => {}} />);
 		expect(screen.getByText(/by a Renfy learner/)).toBeTruthy();

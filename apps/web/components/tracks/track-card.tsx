@@ -23,8 +23,19 @@ export function TrackCardShell({ id, children, className }: { id: string; childr
 export const stretched =
 	"after:absolute after:inset-0 after:rounded-[14px] after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-primary";
 
-/** Controls that sit above a stretched link, so they stay their own targets. */
-export const aboveStretched = "relative z-10";
+/**
+ * Controls that sit above a stretched link, so they stay their own targets. A disabled Button has
+ * no pointer events, which would let a click fall through to the link under it (and open the track
+ * while it is being added), so these keep them and show that they are off.
+ */
+export const aboveStretched = "relative z-10 disabled:pointer-events-auto disabled:cursor-not-allowed";
+
+/** A stretched link's click while its card is busy: it goes nowhere. */
+export function holdWhile(busy: boolean) {
+	return (e: { preventDefault: () => void }) => {
+		if (busy) e.preventDefault();
+	};
+}
 
 /** Small data under a card: mono, 12px, hairline above. */
 export const cardMeta = "mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-border pt-2.5 font-mono text-xs tabular-nums text-muted-foreground";

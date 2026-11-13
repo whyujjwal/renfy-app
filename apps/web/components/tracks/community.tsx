@@ -40,7 +40,7 @@ export function CommunityCard({ item, adding, onPreview, onAdd }: { item: Commun
 			<div className="mt-auto">
 				<CardSize count={item.sections} unit={item.unit} hours={item.hours} />
 				<div className="mt-3 flex flex-wrap items-center gap-2">
-					<Button size="sm" variant="secondary" className={stretched} onClick={onPreview} aria-label={`Preview ${item.title}`}>
+					<Button size="sm" variant="secondary" className={stretched} onClick={() => (adding ? undefined : onPreview())} aria-label={`Preview ${item.title}`}>
 						Preview
 					</Button>
 					{item.added ? (

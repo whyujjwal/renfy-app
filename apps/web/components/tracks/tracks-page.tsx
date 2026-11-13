@@ -17,7 +17,7 @@ import { areaGroups, entryShelfLine, type ShelfFilter } from "@renfy/core/track-
 import { trackColor } from "@renfy/tokens";
 import { Button, Chip, EmptyState, Equipment, LinkButton, PageLoading, ProgressBar, Stage, TrackCover } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { CardSize, TrackCardShell, aboveStretched, cardTitle, stretched } from "./track-card";
+import { CardSize, TrackCardShell, aboveStretched, cardTitle, holdWhile, stretched } from "./track-card";
 import { CommunitySection } from "./community";
 import { LibraryFilter } from "./library-filter";
 import { isCopyOf, messageOf, timeLeft } from "./track-utils";
@@ -47,7 +47,7 @@ function TrackRow({ track, urgent = false, busy, onRestore }: { track: CourseSum
 			<div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
 				<div className="min-w-0 flex-1">
 					<p className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-						<Link id={titleId} href={href} className={cn(stretchedRow, "font-display text-base font-medium leading-snug tracking-[-0.015em]", archived && "text-muted-foreground")}>
+						<Link id={titleId} href={href} onClick={holdWhile(busy === true)} className={cn(stretchedRow, "font-display text-base font-medium leading-snug tracking-[-0.015em]", archived && "text-muted-foreground")}>
 							{track.title}
 						</Link>
 						<span className="text-sm text-muted-foreground">{SOURCE[track.origin]}</span>
@@ -89,7 +89,7 @@ function ShelfCard({ entry, adding, onAdd }: { entry: LibraryEntry; adding: bool
 	return (
 		<TrackCardShell id={entry.id}>
 			<h3 className={cardTitle}>
-				<Link href={`/tracks/curated/${encodeURIComponent(entry.id)}`} className={stretched}>
+				<Link href={`/tracks/curated/${encodeURIComponent(entry.id)}`} onClick={holdWhile(adding)} className={stretched}>
 					{entry.title}
 				</Link>
 			</h3>

@@ -282,6 +282,19 @@ describe("TracksBody", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Bring back" }));
 		expect(onRestore).toHaveBeenCalledWith("old");
 	});
+
+	it("keeps clicks on Bringing back from opening the track while it comes back", () => {
+		const onRestore = vi.fn();
+		render(<TracksBody {...base} busyId="old" onRestore={onRestore} active={[]} archived={[summary({ id: "old", title: "Old track", archived: true })]} library={[]} />);
+		fireEvent.click(screen.getByText(/Archived \(1\)/));
+		const back = screen.getByRole("button", { name: "Bringing back" }) as HTMLButtonElement;
+		expect(back.disabled).toBe(true);
+		expect(back.className).toContain("disabled:pointer-events-auto");
+		expect(back.className).not.toContain("disabled:pointer-events-none");
+		fireEvent.click(back);
+		expect(onRestore).not.toHaveBeenCalled();
+		expect(fireEvent.click(screen.getByRole("link", { name: "Old track" }))).toBe(false);
+	});
 });
 
 describe("TrackBody", () => {

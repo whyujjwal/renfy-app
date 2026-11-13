@@ -276,6 +276,23 @@ describe("the track's name in the breadcrumb", () => {
 
 describe("ways in", () => {
 	const entry: LibraryEntry = view.entry;
+
+	it("keeps a second click on Add from opening the preview while the track is being added", () => {
+		const onAdd = vi.fn();
+		render(<TracksBody active={[]} archived={[]} library={[entry]} busyId={`library:${LIBRARY_ID}`} error={null} onAdd={onAdd} onRestore={() => {}} />);
+		const add = screen.getByRole("button", { name: `Add ${entry.title}` }) as HTMLButtonElement;
+		expect(add.disabled).toBe(true);
+		expect(add.textContent).toBe("Adding");
+		// A disabled button lets clicks through to the card's link under it; this one keeps them.
+		expect(add.className).toContain("disabled:pointer-events-auto");
+		expect(add.className).not.toContain("disabled:pointer-events-none");
+		fireEvent.click(add);
+		expect(onAdd).not.toHaveBeenCalled();
+		// And should a click reach the card's link while adding, it goes nowhere.
+		const link = screen.getByRole("link", { name: entry.title });
+		expect(fireEvent.click(link)).toBe(false);
+		expect(nav.push).not.toHaveBeenCalled();
+	});
 	it("opens the page from the card on the Tracks page, while Add still adds", () => {
 		const onAdd = vi.fn();
 		render(<TracksBody active={[]} archived={[]} library={[entry]} busyId={null} error={null} onAdd={onAdd} onRestore={() => {}} />);
