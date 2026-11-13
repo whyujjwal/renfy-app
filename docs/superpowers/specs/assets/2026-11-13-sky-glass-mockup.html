@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Renfy redesign: sky blue (approved)</title>
+<style>
+@font-face { font-family: "Instrument Sans"; src: url("../../../../packages/tokens/assets/site/instrument.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("../../../../packages/tokens/assets/site/mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+:root {
+	--sky: #0593c6;
+	--sky-deep: #047ba8;
+	--sky-light: #8fd3ee;
+	--sky-pale: #d9f0f9;
+	--white: #fcffff;
+	--canvas: #f2f9fc;
+	--navy: #062c40;
+	--muted: #547080;
+	--faint: #8aa3b1;
+	--line: #dbe9f0;
+	--line-strong: #c3d9e3;
+	--pink: #d83995;
+	--pink-deep: #b32478;
+	--pink-soft: #fce6f2;
+	--sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+	--mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+	--grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");
+	--s: 1;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #e6eef2; color: var(--navy); font-family: var(--sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; padding-bottom: 48px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+svg { display: block; }
+
+/* ---------- the page around the mockups ---------- */
+.doc-head { max-width: 1280px; margin: 0 auto; padding: 28px 24px 8px; }
+.doc-head h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+.doc-head > p { color: var(--muted); max-width: 72ch; margin-top: 4px; }
+.doc-rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin-top: 16px; list-style: none; }
+.doc-rules li { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: center; background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 13px; color: var(--muted); }
+.doc-rules i { width: 44px; height: 44px; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(6,44,64,.1); }
+.doc-rules b { display: block; color: var(--navy); font-weight: 600; }
+.doc-label { max-width: 1280px; margin: 36px auto 10px; padding: 0 24px; display: flex; align-items: baseline; gap: 12px; }
+.doc-label h2 { font-size: 15px; font-weight: 600; }
+.doc-label span { color: var(--muted); font-size: 13px; }
+.board { width: 1280px; zoom: var(--s); margin: 0 auto; background: var(--white); border: 1px solid var(--line-strong); border-radius: 14px; overflow: hidden; }
+.doc-ask { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: fit-content; max-width: calc(100% - 32px); margin: 36px auto 0; background: var(--navy); color: #fff; border-radius: 14px; padding: 10px 12px 10px 18px; }
+.doc-ask strong { font-weight: 500; margin-right: 6px; }
+.doc-ask button { height: 34px; padding: 0 14px; border-radius: 9px; border: 1px solid rgba(255,255,255,.25); background: transparent; color: #fff; font-size: 13.5px; }
+.doc-ask button:hover { background: rgba(255,255,255,.1); }
+.doc-ask button.selected { background: #fff; color: var(--navy); border-color: #fff; }
+.doc-ask button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* ---------- shared parts ---------- */
+.ticks { display: inline-flex; gap: 3px; align-items: center; vertical-align: middle; }
+.ticks i { width: 3px; height: 14px; border-radius: 1px; background: var(--line-strong); }
+.ticks i.on { background: var(--sky); }
+.mono { font-family: var(--mono); font-size: 12px; letter-spacing: -0.01em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.btn { display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--line-strong); background: var(--white); font-size: 14px; font-weight: 500; white-space: nowrap; color: var(--navy); }
+.btn.blue { background: var(--sky-deep); border-color: var(--sky-deep); color: #fff; }
+.btn.sm { height: 32px; padding: 0 12px; font-size: 13.5px; }
+.btn.lg { height: 48px; padding: 0 22px; border-radius: 999px; font-size: 15.5px; }
+.btn.pill { border-radius: 999px; border-color: transparent; }
+.mark { display: inline-flex; align-items: center; gap: 9px; font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
+
+/* ribbed glass over a soft colour field */
+.flute { position: absolute; inset: 0; overflow: hidden; background: var(--sky); }
+.flute i { position: absolute; top: 0; bottom: 0; background-image: var(--scene); background-repeat: no-repeat; }
+.flute::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(255,255,255,.2) 0%, rgba(255,255,255,0) 42%, rgba(2,50,100,.16) 100%) 0 0 / calc(100% / var(--ribs)) 100% repeat-x; }
+.glass { background: rgba(3,46,77,.5); border: 1px solid rgba(255,255,255,.3); -webkit-backdrop-filter: blur(22px) saturate(1.25); backdrop-filter: blur(22px) saturate(1.25); color: #fff; }
+
+/* printed art: a picture plus paper grain */
+.art { position: relative; overflow: hidden; }
+.art > svg { width: 100%; height: 100%; }
+.art::after { content: ""; position: absolute; inset: 0; background-image: var(--grain); mix-blend-mode: multiply; opacity: .22; pointer-events: none; }
+.art.quiet::after { opacity: .06; }
+.glyph { width: 48px; height: 48px; border-radius: 12px; flex: none; background: var(--sky-pale); }
+.glyph.off { filter: grayscale(1); opacity: .5; }
+
+/* ---------- landing page ---------- */
+.lp-hero { position: relative; height: 672px; color: #fff; }
+.lp-hero .flute { --scene:
+	radial-gradient(ellipse 13% 17% at 61% 20%, rgba(255,176,128,.95) 0%, rgba(255,176,128,0) 100%),
+	radial-gradient(ellipse 20% 34% at 58% 30%, rgba(216,57,149,.92) 0%, rgba(216,57,149,0) 100%),
+	radial-gradient(ellipse 22% 26% at 47% 50%, rgba(216,57,149,.42) 0%, rgba(216,57,149,0) 100%),
+	radial-gradient(ellipse 12% 22% at 69% 15%, rgba(18,60,150,.75) 0%, rgba(18,60,150,0) 100%),
+	linear-gradient(180deg, rgba(3,80,134,.55) 0%, rgba(3,80,134,0) 24%),
+	radial-gradient(ellipse 26% 30% at 30% 30%, rgba(130,220,252,.55) 0%, rgba(130,220,252,0) 100%),
+	radial-gradient(ellipse 74% 70% at 12% 100%, rgba(3,80,134,.9) 0%, rgba(3,80,134,0) 100%),
+	radial-gradient(ellipse 50% 70% at 98% 84%, rgba(3,96,160,.8) 0%, rgba(3,96,160,0) 100%),
+	linear-gradient(160deg, #1aa6d8 0%, #0593c6 46%, #0479b4 100%); }
+.lp-nav { position: relative; height: 76px; display: flex; align-items: center; gap: 36px; padding: 0 56px; }
+.lp-nav nav { display: flex; gap: 28px; font-size: 14.5px; color: #fff; }
+.lp-nav .right { margin-left: auto; display: flex; align-items: center; gap: 20px; font-size: 14.5px; }
+.lp-copy { position: absolute; left: 56px; bottom: 60px; max-width: 700px; }
+.lp-chip { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 13px; border-radius: 999px; font-size: 13px; }
+.lp-chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--pink); box-shadow: 0 0 0 3px rgba(255,255,255,.35); }
+.lp-copy h1 { font-size: 74px; line-height: 1.01; font-weight: 500; letter-spacing: -0.047em; margin-top: 22px; text-shadow: 0 2px 30px rgba(3,70,120,.35); }
+.lp-copy .sub { font-size: 17.5px; line-height: 1.5; color: rgba(255,255,255,.92); max-width: 500px; margin-top: 22px; }
+.lp-cta { display: flex; align-items: center; gap: 24px; margin-top: 30px; }
+.lp-cta a { font-size: 15px; color: #fff; text-decoration: underline; text-decoration-color: rgba(255,255,255,.5); text-underline-offset: 5px; }
+
+.lp-today { position: absolute; right: 56px; top: 112px; width: 344px; border-radius: 22px; padding: 16px; }
+.lp-today .head { display: flex; justify-content: space-between; align-items: baseline; padding: 2px 6px 12px; font-weight: 500; font-size: 15px; }
+.lp-today .mono { color: #fff; }
+.lp-today .row { display: grid; grid-template-columns: 46px 1fr auto; align-items: center; gap: 8px; padding: 13px 14px; border-radius: 13px; background: rgba(255,255,255,.14); font-size: 14.5px; font-weight: 500; }
+.lp-today .row + .row { margin-top: 8px; }
+.lp-today .row.done { opacity: .85; }
+.lp-today .ticks i { background: rgba(255,255,255,.3); height: 13px; }
+.lp-today .ticks i.on { background: #fff; }
+.lp-today .now { background: var(--pink-deep); color: #fff; font-family: var(--sans); font-size: 11.5px; font-weight: 600; border-radius: 999px; padding: 1px 8px; margin-left: 8px; }
+.lp-review { position: absolute; right: 56px; top: 372px; width: 344px; border-radius: 22px; padding: 18px 20px 20px; }
+.lp-review .top { display: flex; justify-content: space-between; margin-bottom: 8px; }
+.lp-review .mono { color: #fff; }
+.lp-review .q { font-size: 17px; line-height: 1.32; font-weight: 500; letter-spacing: -0.012em; }
+.lp-review .btn { margin-top: 14px; }
+
+.lp-sec { padding: 80px 56px 0; }
+.lp-sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; margin-bottom: 30px; }
+.lp-sec-head h2 { font-size: 40px; line-height: 1.08; font-weight: 500; letter-spacing: -0.04em; }
+.lp-sec-head p { font-size: 16px; color: var(--muted); max-width: 400px; }
+.lp-day { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.lp-day .row { display: grid; grid-template-columns: 48px 200px 1fr 150px 108px; align-items: center; gap: 22px; padding: 22px 28px; }
+.lp-day .row + .row { border-top: 1px solid var(--line); }
+.lp-day .name { font-size: 21px; font-weight: 500; letter-spacing: -0.025em; line-height: 1.2; }
+.lp-day .name .mono { display: block; }
+.lp-day .what { font-size: 15px; color: var(--muted); max-width: 46ch; }
+.lp-day .time { text-align: right; color: var(--navy); }
+.lp-day .total { background: var(--canvas); padding-top: 16px; padding-bottom: 16px; }
+.lp-day .total .what { color: var(--navy); }
+
+.lp-curve { border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px 12px; background: var(--white); }
+.lp-curve.art > svg { height: auto; }
+.lp-curve text { font-family: var(--mono); font-size: 13px; fill: var(--muted); }
+.lp-curve text.halo { paint-order: stroke; stroke: #fcffff; stroke-width: 7px; stroke-linejoin: round; }
+
+.lp-tabs { display: flex; gap: 6px; margin-bottom: 20px; }
+.lp-tabs span { height: 32px; display: inline-flex; align-items: center; padding: 0 13px; border-radius: 999px; font-size: 14px; color: var(--muted); }
+.lp-tabs span.on { background: var(--navy); color: #fff; font-weight: 500; }
+.lp-shelf { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; padding-bottom: 80px; }
+.track { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--white); }
+.track .art { height: 190px; }
+.track .body { padding: 14px 16px 15px; }
+.track .body h3 { font-size: 16px; font-weight: 600; letter-spacing: -0.015em; }
+.track .body p { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.track .body .meta { display: flex; justify-content: space-between; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+
+/* ---------- signed-in app ---------- */
+.app { display: grid; grid-template-columns: 256px 1fr; min-height: 820px; }
+.app-side { display: flex; flex-direction: column; padding: 16px 12px 12px; border-right: 1px solid var(--line); background: var(--canvas); }
+.app-side .brand { display: flex; align-items: center; justify-content: space-between; padding: 2px 8px 14px; color: var(--muted); }
+.app-side .brand .mark { color: var(--navy); }
+.app-search { display: flex; align-items: center; gap: 9px; height: 34px; padding: 0 10px; background: var(--white); border: 1px solid var(--line); border-radius: 9px; color: var(--muted); font-size: 13.5px; }
+.app-search kbd { margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--faint); }
+.app-nav { display: grid; gap: 2px; margin-top: 14px; }
+.app-nav a { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid transparent; color: var(--muted); font-size: 14px; }
+.app-nav a.on { background: var(--white); border-color: var(--line); color: var(--navy); font-weight: 500; }
+.app-nav a.on svg { color: var(--sky); }
+.app-side h4 { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; font-weight: 500; color: var(--muted); padding: 0 10px; margin: 26px 0 8px; }
+.app-kinds { display: flex; gap: 16px; padding: 0 10px 8px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+.app-kinds .on { color: var(--navy); font-weight: 500; box-shadow: 0 9px 0 -7.5px var(--sky); }
+.app-sess { display: grid; gap: 2px; margin-top: 8px; }
+.app-sess a { display: block; padding: 7px 10px; border-radius: 7px; }
+.app-sess b { display: block; font-size: 13.5px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app-side .foot { margin-top: auto; border-top: 1px solid var(--line); padding-top: 8px; }
+
+.app-main { display: flex; flex-direction: column; min-width: 0; }
+.app-bar { height: 52px; display: flex; align-items: center; gap: 16px; padding: 0 28px; border-bottom: 1px solid var(--line); font-weight: 500; }
+.app-bar .right { margin-left: auto; display: flex; align-items: center; gap: 16px; font-weight: 400; }
+.app-body { padding: 24px 32px 40px; }
+.app-stage { position: relative; height: 148px; border-radius: 18px; overflow: hidden; color: #fff; }
+.app-stage .flute { --scene:
+	radial-gradient(ellipse 9% 46% at 80% 30%, rgba(255,176,128,.9) 0%, rgba(255,176,128,0) 100%),
+	radial-gradient(ellipse 15% 80% at 78% 52%, rgba(216,57,149,.9) 0%, rgba(216,57,149,0) 100%),
+	radial-gradient(ellipse 22% 90% at 52% 0%, rgba(130,220,252,.55) 0%, rgba(130,220,252,0) 100%),
+	radial-gradient(ellipse 60% 160% at 10% 80%, rgba(3,80,134,.9) 0%, rgba(3,80,134,0) 100%),
+	linear-gradient(160deg, #1aa6d8 0%, #0593c6 46%, #0479b4 100%); }
+.app-stage .in { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: space-between; padding: 24px 28px; }
+.app-stage p { color: #fff; }
+.app-stage h1 { font-size: 36px; font-weight: 500; letter-spacing: -0.04em; line-height: 1.1; text-shadow: 0 2px 24px rgba(3,70,120,.3); }
+.app-stage .sum { display: flex; align-items: center; gap: 12px; border-radius: 999px; padding: 8px 14px; }
+.app-stage .sum .mono { color: #fff; }
+.app-stage .ticks i { background: rgba(255,255,255,.35); }
+.app-stage .ticks i.on { background: #fff; }
+
+.plan { margin-top: 18px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.plan .set { display: grid; grid-template-columns: 48px 1fr auto; gap: 8px 16px; padding: 20px 22px; }
+.plan .set + .set { border-top: 1px solid var(--line); }
+.plan h3 { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 500; letter-spacing: -0.02em; }
+.plan .chip { font-size: 11.5px; font-weight: 600; color: var(--pink-deep); background: var(--pink-soft); border-radius: 999px; padding: 2px 9px; }
+.plan .what { color: var(--muted); margin-top: 1px; }
+.plan .what b { color: var(--navy); font-weight: 500; }
+.plan .len { text-align: right; padding-top: 4px; }
+.plan .len .mono { display: block; }
+.plan .len .mono.big { color: var(--navy); }
+.plan .items { grid-column: 2 / 4; display: grid; gap: 8px; margin-top: 8px; }
+.plan .item { display: flex; align-items: center; justify-content: space-between; gap: 16px; background: var(--canvas); border-radius: 10px; padding: 10px 10px 10px 14px; }
+.plan .item b { display: block; font-weight: 500; }
+.plan .item div span { color: var(--muted); font-size: 13px; }
+
+.app-lower { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 44px; margin-top: 30px; padding: 0 6px; }
+.app-lower h3 { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: baseline; }
+.app-lower h3 a { font-size: 13px; font-weight: 500; color: var(--sky-deep); }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.week div { text-align: center; }
+.week i { display: block; height: 30px; border-radius: 7px; background: var(--sky); }
+.week i.today { background: transparent; border: 1.5px dashed var(--pink); }
+.week .mono { display: block; margin-top: 5px; font-size: 11px; }
+.bar { height: 3px; border-radius: 2px; background: var(--line); margin-top: 8px; overflow: hidden; }
+.bar b { display: block; height: 100%; border-radius: 2px; background: var(--sky); }
+.week-sum { margin-top: 14px; font-size: 13.5px; }
+.week-sub { color: var(--muted); font-size: 13px; margin-top: 10px; }
+.tr { display: grid; grid-template-columns: 38px 1fr; gap: 12px; align-items: center; padding: 0 0 12px; }
+.tr + .tr { padding-top: 12px; border-top: 1px solid var(--line); }
+.tr .art { width: 38px; height: 50px; border-radius: 5px; box-shadow: 0 0 0 1px rgba(6,44,64,.08); }
+.tr .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.tr .head b { font-weight: 500; }
+.tr .next { color: var(--muted); font-size: 13px; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rec { padding: 0 0 11px; }
+.rec + .rec { padding-top: 11px; border-top: 1px solid var(--line); }
+.rec b { display: block; font-weight: 500; }
+.rec span { color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+
+<!-- the printed pictures, drawn once and reused: blue paper, and one pink thing in each -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+	<defs>
+		<pattern id="p-curve" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="3.5" cy="3.5" r="1.4" fill="#0593c6"/></pattern>
+	</defs>
+
+	<symbol id="cv-ostep" viewBox="0 0 288 200"><rect width="288" height="200" fill="#d9f0f9"/><g id="os-flat"></g></symbol>
+
+	<symbol id="cv-distsys" viewBox="0 0 288 200">
+		<rect width="288" height="200" fill="#0593c6"/>
+		<g transform="translate(0 10)">
+			<g stroke="#fcffff" stroke-width="1.5" opacity=".6" fill="none"><path d="M144 38 203 81 180.4 150.2 107.6 150.2 85 81Z"/><path d="M144 38 180.4 150.2 85 81 203 81 107.6 150.2Z"/></g>
+			<g fill="#fcffff"><circle cx="203" cy="81" r="12"/><circle cx="180.4" cy="150.2" r="12"/><circle cx="107.6" cy="150.2" r="12"/><circle cx="85" cy="81" r="12"/></g>
+			<circle cx="144" cy="38" r="20" fill="none" stroke="#fcffff" stroke-width="2"/><circle cx="144" cy="38" r="13" fill="#d83995"/>
+		</g>
+	</symbol>
+
+	<symbol id="cv-dlpapers" viewBox="0 0 288 200">
+		<rect width="288" height="200" fill="#bfe6f5"/>
+		<path id="dl-lines" stroke="#062c40" stroke-opacity=".22" stroke-width="1" fill="none"/>
+		<g fill="#062c40"><circle cx="70" cy="61" r="9"/><circle cx="70" cy="87" r="9"/><circle cx="70" cy="113" r="9"/><circle cx="70" cy="139" r="9"/><circle cx="218" cy="74" r="9"/><circle cx="218" cy="126" r="9"/></g>
+		<g fill="#0593c6"><circle cx="144" cy="35" r="9"/><circle cx="144" cy="61" r="9"/><circle cx="144" cy="87" r="9"/><circle cx="144" cy="113" r="9"/><circle cx="144" cy="139" r="9"/><circle cx="144" cy="165" r="9"/></g>
+		<circle cx="218" cy="100" r="10" fill="#d83995"/>
+	</symbol>
+
+	<symbol id="cv-inference" viewBox="0 0 288 200">
+		<rect width="288" height="200" fill="#062c40"/>
+		<g fill="#0593c6"><rect x="28" y="142" width="14" height="30" rx="2"/><rect x="48" y="140" width="14" height="32" rx="2"/><rect x="68" y="133" width="14" height="39" rx="2"/><rect x="88" y="123" width="14" height="49" rx="2"/><rect x="108" y="110" width="14" height="62" rx="2"/><rect x="128" y="95" width="14" height="77" rx="2"/><rect x="148" y="79" width="14" height="93" rx="2"/><rect x="168" y="64" width="14" height="108" rx="2"/><rect x="188" y="51" width="14" height="121" rx="2"/><rect x="208" y="41" width="14" height="131" rx="2"/><rect x="228" y="34" width="14" height="138" rx="2"/><rect x="248" y="32" width="14" height="140" rx="2"/></g>
+		<path d="M35 142C125 142 165 32 255 32" stroke="#fcffff" stroke-width="2.5" stroke-linecap="round" fill="none"/><circle cx="255" cy="32" r="7" fill="#d83995"/>
+	</symbol>
+
+	<symbol id="cv-analysis" viewBox="0 0 288 200">
+		<rect width="288" height="200" fill="#d9f0f9"/>
+		<rect y="86" width="288" height="28" fill="#fcffff"/>
+		<path d="M0 100H288" stroke="#062c40" stroke-opacity=".4" stroke-dasharray="3 5"/>
+		<path d="M34 170 54 49.6 74 136.3 94 73.9 114 118.8 134 86.5 154 109.7 174 93 194 105 214 96.4 234 102.6 254 98.1" stroke="#062c40" stroke-opacity=".3" fill="none"/>
+		<g fill="#062c40"><circle cx="34" cy="170" r="8"/><circle cx="54" cy="49.6" r="8"/><circle cx="74" cy="136.3" r="8"/><circle cx="94" cy="73.9" r="8"/><circle cx="114" cy="118.8" r="8"/></g>
+		<g fill="#0593c6"><circle cx="134" cy="86.5" r="8"/><circle cx="154" cy="109.7" r="8"/><circle cx="174" cy="93" r="8"/><circle cx="194" cy="105" r="8"/><circle cx="214" cy="96.4" r="8"/><circle cx="234" cy="102.6" r="8"/></g>
+		<circle cx="254" cy="98.1" r="9" fill="#d83995"/>
+	</symbol>
+
+	<symbol id="cv-fcla" viewBox="0 0 288 200">
+		<rect width="288" height="200" fill="#04618a"/>
+		<g transform="translate(132 112) matrix(1 -0.22 0.5 1 0 0)">
+			<path d="M-150-170V170M-120-170V170M-90-170V170M-60-170V170M-30-170V170M0-170V170M30-170V170M60-170V170M90-170V170M120-170V170M150-170V170M180-170V170M-240-150H240M-240-120H240M-240-90H240M-240-60H240M-240-30H240M-240 0H240M-240 30H240M-240 60H240M-240 90H240M-240 120H240" stroke="#fcffff" stroke-opacity=".4" stroke-width="1.2" fill="none"/>
+			<path d="M0 0H60V-60H0Z" fill="#8fd3ee"/>
+			<path d="M0 0H60M0 0V-60" stroke="#fcffff" stroke-width="4" stroke-linecap="round"/>
+			<circle cx="60" cy="-60" r="7" fill="#d83995"/>
+		</g>
+	</symbol>
+
+	<symbol id="cv-sicp" viewBox="0 0 288 200">
+		<rect width="288" height="200" fill="#bfe6f5"/>
+		<g transform="translate(144 100)">
+			<rect x="-75" y="-75" width="150" height="150" rx="5" fill="#062c40"/>
+			<rect x="-61" y="-61" width="122" height="122" rx="4" fill="#fcffff" transform="rotate(12)"/>
+			<rect x="-49.5" y="-49.5" width="99" height="99" rx="4" fill="#0593c6" transform="rotate(24)"/>
+			<rect x="-40" y="-40" width="80" height="80" rx="3" fill="#062c40" transform="rotate(36)"/>
+			<rect x="-32.5" y="-32.5" width="65" height="65" rx="3" fill="#fcffff" transform="rotate(48)"/>
+			<rect x="-26.5" y="-26.5" width="53" height="53" rx="2" fill="#d83995" transform="rotate(60)"/>
+		</g>
+	</symbol>
+
+	<symbol id="cv-crypto" viewBox="0 0 288 200">
+		<rect width="288" height="200" fill="#062c40"/>
+		<g fill="none" stroke-width="6" stroke-linecap="round">
+			<path d="M54 34C54 100 162 100 162 166" stroke="#fcffff"/><path d="M126 34C126 100 198 100 198 166" stroke="#fcffff"/><path d="M198 34C198 100 234 100 234 166" stroke="#fcffff"/>
+			<path d="M90 34C90 100 54 100 54 166" stroke="#0593c6"/><path d="M234 34C234 100 126 100 126 166" stroke="#0593c6"/>
+			<path d="M162 34C162 100 90 100 90 166" stroke="#d83995"/>
+		</g>
+		<g fill="#fcffff"><circle cx="54" cy="34" r="7"/><circle cx="126" cy="34" r="7"/><circle cx="198" cy="34" r="7"/><circle cx="162" cy="166" r="7"/><circle cx="198" cy="166" r="7"/><circle cx="234" cy="166" r="7"/></g>
+		<g fill="#0593c6"><circle cx="90" cy="34" r="7"/><circle cx="234" cy="34" r="7"/><circle cx="54" cy="166" r="7"/><circle cx="126" cy="166" r="7"/></g>
+		<g fill="#d83995"><circle cx="162" cy="34" r="7"/><circle cx="90" cy="166" r="7"/></g>
+	</symbol>
+
+	<symbol id="g-warm" viewBox="0 0 56 56">
+		<rect x="13" y="12" width="26" height="34" rx="4" fill="#0593c6" transform="rotate(-14 26 29)"/>
+		<rect x="16" y="11" width="26" height="34" rx="4" fill="#fcffff" transform="rotate(-2 29 28)"/>
+		<g transform="rotate(10 33 30)"><rect x="20" y="13" width="26" height="34" rx="4" fill="#062c40"/><path d="M26 23h14M26 29.5h9" stroke="#fcffff" stroke-width="2.4" stroke-linecap="round"/></g>
+	</symbol>
+	<symbol id="g-learn" viewBox="0 0 56 56">
+		<path d="M7 15 27 19.5V46L7 41.5Z" fill="#062c40"/><path d="M49 15 29 19.5V46L49 41.5Z" fill="#0593c6"/>
+		<path d="M12 23.5l10 2.2M12 30l10 2.2M44 23.5l-10 2.2M44 30l-10 2.2" stroke="#fcffff" stroke-width="2.2" stroke-linecap="round"/>
+	</symbol>
+	<symbol id="g-practise" viewBox="0 0 56 56">
+		<g transform="rotate(-24 28 28)"><rect x="10" y="26" width="36" height="4" rx="2" fill="#062c40"/><rect x="12" y="15" width="7.5" height="26" rx="3" fill="#062c40"/><rect x="36.5" y="15" width="7.5" height="26" rx="3" fill="#062c40"/><rect x="5.5" y="20" width="5" height="16" rx="2.5" fill="#0593c6"/><rect x="45.5" y="20" width="5" height="16" rx="2.5" fill="#0593c6"/></g>
+	</symbol>
+</svg>
+
+<header class="doc-head">
+	<h1>Renfy redesign: sky blue (approved)</h1>
+	<p>Your palette, applied to the same layout and art. The top of the landing page takes the ribbed-glass look from your reference; the rest of the page is white so the blue has room.</p>
+	<ul class="doc-rules">
+		<li><i style="background:#0593c6"></i><span><b>Sky blue is Renfy</b>The hero, buttons, progress and the pictures.</span></li>
+		<li><i style="background:#fcffff"></i><span><b>White is the page</b>Everything you read sits on white, with dark navy text.</span></li>
+		<li><i style="background:#d83995"></i><span><b>Pink is the surprise</b>One pink thing per view: what is due now, or the point of a picture.</span></li>
+	</ul>
+</header>
+
+<div class="doc-label"><h2>Landing page</h2><span>top of the page, desktop</span></div>
+<section class="board" aria-label="Landing page mockup">
+	<div class="lp-hero">
+		<div class="flute" data-ribs="52"></div>
+		<div class="lp-nav">
+			<span class="mark"><svg width="20" height="22" viewBox="0 0 20 22" aria-hidden="true"><rect x="1" y="5" width="7" height="17" rx="3.5" fill="#fff"/><circle cx="14.5" cy="5.5" r="4.5" fill="#fff"/></svg>Renfy</span>
+			<nav><span>Tracks</span><span>How a day works</span><span>Pricing</span></nav>
+			<div class="right"><span>Sign in</span><span class="btn pill">Start free</span></div>
+		</div>
+
+		<div class="lp-today glass">
+			<div class="head"><span>Today</span><span class="mono">about 30 min</span></div>
+			<div class="row done"><span class="mono">Set 1</span><span>Warm up</span><span class="mono">done</span></div>
+			<div class="row"><span class="mono">Set 2</span><span>Learn<span class="now">Now</span></span><span class="ticks" data-n="10" data-on="7"></span></div>
+			<div class="row"><span class="mono">Set 3</span><span>Practise</span><span class="mono">10 min</span></div>
+		</div>
+		<div class="lp-review glass">
+			<div class="top"><span class="mono">Review</span><span class="mono">due today</span></div>
+			<p class="q">Why does a determinant of zero mean the matrix flattens space?</p>
+			<span class="btn sm pill">Show answer</span>
+		</div>
+
+		<div class="lp-copy">
+			<span class="lp-chip glass">A gym for thinking and learning</span>
+			<h1>Three sets a day.<br>What you learn stays.</h1>
+			<p class="sub">Renfy turns anything you want to learn into a short daily workout, with a patient tutor beside you and a memory that won't let it fade.</p>
+			<div class="lp-cta"><span class="btn lg pill">Try one set</span><a>See how a day works</a></div>
+		</div>
+	</div>
+
+	<div class="lp-sec">
+		<div class="lp-sec-head">
+			<h2>Three sets.<br>Then you're done.</h2>
+			<p>No endless feed and no guilt. Renfy plans today for the time you have, and tells you when to stop.</p>
+		</div>
+		<div class="lp-day">
+			<div class="row"><span class="glyph art"><svg viewBox="0 0 56 56"><use href="#g-warm"/></svg></span><span class="name"><span class="mono">Set 1</span>Warm up</span><span class="what">Reviews of what you finished earlier. Answer first, then check.</span><span class="ticks" data-n="12" data-on="2"></span><span class="mono time">about 5 min</span></div>
+			<div class="row"><span class="glyph art"><svg viewBox="0 0 56 56"><use href="#g-learn"/></svg></span><span class="name"><span class="mono">Set 2</span>Learn</span><span class="what">One new section, in order, with a tutor that explains, asks, and waits for you to think.</span><span class="ticks" data-n="12" data-on="6"></span><span class="mono time">about 15 min</span></div>
+			<div class="row"><span class="glyph art"><svg viewBox="0 0 56 56"><use href="#g-practise"/></svg></span><span class="name"><span class="mono">Set 3</span>Practise</span><span class="what">Three problems on what you just learned. Hints when you are stuck, never the spoiler.</span><span class="ticks" data-n="12" data-on="4"></span><span class="mono time">about 10 min</span></div>
+			<div class="row total"><span></span><span></span><span class="what">That is the whole day.</span><span class="ticks" data-n="12" data-on="12"></span><span class="mono time">about 30 min</span></div>
+		</div>
+	</div>
+
+	<div class="lp-sec">
+		<div class="lp-sec-head">
+			<h2>You forget on a curve.<br>Renfy trains against it.</h2>
+			<p>Everything you finish comes back for a short review after 1, 3, 7, 14, 30 and 60 days: right when it is about to fade.</p>
+		</div>
+		<div class="lp-curve art quiet">
+			<svg viewBox="0 0 1200 292" role="img" aria-label="Memory fades after learning. Each review lifts it back up, and it fades more slowly every time.">
+				<g fill="url(#p-curve)" opacity=".4">
+					<path d="M60 64C73.2 152.2 115 190 170 190V250H60Z"/><path d="M170 64C185.6 139.6 235 172 300 172V250H170Z"/><path d="M300 64C318 127 375 154 450 154V250H300Z"/><path d="M450 64C470.4 115.8 535 138 620 138V250H450Z"/><path d="M620 64C644 104.6 720 122 820 122V250H620Z"/><path d="M820 64C846.4 94.8 930 108 1040 108V250H820Z"/><path d="M1040 64C1054.4 87.8 1100 98 1160 98V250H1040Z"/>
+				</g>
+				<path d="M60 64C104 196 250 240 520 242H1160" stroke="#8aa3b1" stroke-width="1.8" stroke-dasharray="5 6" fill="none"/>
+				<g stroke="#0593c6" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round"><path d="M170 190V64M300 172V64M450 154V64M620 138V64M820 122V64M1040 108V64"/></g>
+				<path d="M60 64C73.2 152.2 115 190 170 190M170 64C185.6 139.6 235 172 300 172M300 64C318 127 375 154 450 154M450 64C470.4 115.8 535 138 620 138M620 64C644 104.6 720 122 820 122M820 64C846.4 94.8 930 108 1040 108M1040 64C1054.4 87.8 1100 98 1160 98" stroke="#062c40" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+				<circle cx="60" cy="64" r="6.5" fill="#062c40"/>
+				<g fill="#d83995"><circle cx="170" cy="64" r="7"/><circle cx="300" cy="64" r="7"/><circle cx="450" cy="64" r="7"/><circle cx="620" cy="64" r="7"/><circle cx="820" cy="64" r="7"/><circle cx="1040" cy="64" r="7"/></g>
+				<path d="M60 250H1160" stroke="#c3d9e3"/>
+				<g stroke="#c3d9e3"><path d="M60 250v7M170 250v7M300 250v7M450 250v7M620 250v7M820 250v7M1040 250v7"/></g>
+				<g text-anchor="middle"><text x="60" y="278">Learned</text><text x="170" y="278">1 day</text><text x="300" y="278">3 days</text><text x="450" y="278">7 days</text><text x="620" y="278">14 days</text><text x="820" y="278">30 days</text><text x="1040" y="278">60 days</text></g>
+				<text class="halo" x="1150" y="232" text-anchor="end">Without reviews</text>
+				<text x="1160" y="44" text-anchor="end" style="fill:#062c40">With Renfy</text>
+			</svg>
+		</div>
+	</div>
+
+	<div class="lp-sec">
+		<div class="lp-sec-head">
+			<h2>Hard books, finished.</h2>
+			<p>Books, courses and papers worth the effort, cut into sittings and taught one section at a time.</p>
+		</div>
+		<div class="lp-tabs"><span class="on">All 22</span><span>Systems</span><span>Maths</span><span>Machine learning</span><span>Theory</span></div>
+		<div class="lp-shelf">
+			<article class="track"><div class="art"><svg viewBox="0 0 288 200" preserveAspectRatio="xMidYMid slice"><use href="#cv-ostep"/></svg></div><div class="body"><h3>Operating systems</h3><p>Operating Systems: Three Easy Pieces</p><div class="meta"><span class="mono">47 sections</span><span class="mono">about 50 h</span></div></div></article>
+			<article class="track"><div class="art"><svg viewBox="0 0 288 200" preserveAspectRatio="xMidYMid slice"><use href="#cv-distsys"/></svg></div><div class="body"><h3>Distributed systems</h3><p>MIT 6.5840</p><div class="meta"><span class="mono">17 sections</span><span class="mono">about 15 h</span></div></div></article>
+			<article class="track"><div class="art"><svg viewBox="0 0 288 200" preserveAspectRatio="xMidYMid slice"><use href="#cv-dlpapers"/></svg></div><div class="body"><h3>Deep learning</h3><p>45 papers, in reading order</p><div class="meta"><span class="mono">45 sections</span><span class="mono">about 69 h</span></div></div></article>
+			<article class="track"><div class="art"><svg viewBox="0 0 288 200" preserveAspectRatio="xMidYMid slice"><use href="#cv-inference"/></svg></div><div class="body"><h3>LLM inference engineering</h3><p>40 papers, in reading order</p><div class="meta"><span class="mono">40 sections</span><span class="mono">about 43 h</span></div></div></article>
+			<article class="track"><div class="art"><svg viewBox="0 0 288 200" preserveAspectRatio="xMidYMid slice"><use href="#cv-analysis"/></svg></div><div class="body"><h3>Real analysis</h3><p>Lebl, Basic Analysis</p><div class="meta"><span class="mono">37 sections</span><span class="mono">about 16 h</span></div></div></article>
+			<article class="track"><div class="art"><svg viewBox="0 0 288 200" preserveAspectRatio="xMidYMid slice"><use href="#cv-fcla"/></svg></div><div class="body"><h3>Proof-based linear algebra</h3><p>Beezer, A First Course in Linear Algebra</p><div class="meta"><span class="mono">39 sections</span><span class="mono">about 36 h</span></div></div></article>
+			<article class="track"><div class="art"><svg viewBox="0 0 288 200" preserveAspectRatio="xMidYMid slice"><use href="#cv-sicp"/></svg></div><div class="body"><h3>Programming and computation</h3><p>Structure and Interpretation of Computer Programs</p><div class="meta"><span class="mono">22 sections</span><span class="mono">about 22 h</span></div></div></article>
+			<article class="track"><div class="art"><svg viewBox="0 0 288 200" preserveAspectRatio="xMidYMid slice"><use href="#cv-crypto"/></svg></div><div class="body"><h3>Cryptography</h3><p>The Joy of Cryptography</p><div class="meta"><span class="mono">20 sections</span><span class="mono">about 23 h</span></div></div></article>
+		</div>
+	</div>
+</section>
+
+<div class="doc-label"><h2>Signed-in app</h2><span>Today, desktop</span></div>
+<section class="board" aria-label="Today screen mockup">
+	<div class="app">
+		<aside class="app-side">
+			<div class="brand">
+				<span class="mark"><svg width="20" height="22" viewBox="0 0 20 22" aria-hidden="true"><rect x="1" y="5" width="7" height="17" rx="3.5" fill="#0593c6"/><circle cx="14.5" cy="5.5" r="4.5" fill="#0593c6"/></svg>Renfy</span>
+				<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.7" y="2.7" width="12.6" height="10.6" rx="2.3"/><path d="M6 2.7v10.6"/></svg>
+			</div>
+			<div class="app-search"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="m10.6 10.6 3 3"/></svg>Search or jump to<kbd>⌘K</kbd></div>
+			<nav class="app-nav">
+				<a class="on"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="2.8"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg>Today</a>
+				<a><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 4.2C6.6 3.3 4.7 3 2.2 3v9c2.5 0 4.4.3 5.8 1.2 1.4-.9 3.3-1.2 5.8-1.2V3c-2.5 0-4.4.3-5.8 1.2Zm0 0v9"/></svg>Tracks</a>
+				<a><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3.5 13V8.5M8 13V3M12.5 13V6"/></svg>Progress</a>
+				<a><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3.2" y="2" width="9.6" height="12" rx="1.8"/><path d="M6 5.5h4M6 8h4M6 10.5h2.2"/></svg>Notebook</a>
+				<a><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="3.6" cy="11.6" r="1.7"/><circle cx="8" cy="4.2" r="1.7"/><circle cx="12.4" cy="11.6" r="1.7"/><path d="m4.5 10.1 2.6-4.4M8.9 5.7l2.6 4.4M5.3 11.6h5.4"/></svg>Knowledge graph</a>
+			</nav>
+			<h4>Sessions<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></h4>
+			<div class="app-kinds"><span>Teaching</span><span>Practice</span><span class="on">All</span></div>
+			<div class="app-sess">
+				<a><b>D2L 4.1: Softmax Regression</b><span class="mono">1d ago</span></a>
+				<a><b>OSTEP 6: Limited direct execution</b><span class="mono">2d ago</span></a>
+				<a><b>Two Sum, three ways</b><span class="mono">3d ago</span></a>
+			</div>
+			<nav class="app-nav foot">
+				<a><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1.5 8h3l1.7-4.5 3.2 9L11.2 8h3.3"/></svg>Background agents</a>
+				<a><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 4.7h7.2M12.2 4.7H14M2 11.3h1.8M6.8 11.3H14"/><circle cx="10.7" cy="4.7" r="1.6"/><circle cx="5.3" cy="11.3" r="1.6"/></svg>Settings</a>
+			</nav>
+		</aside>
+
+		<main class="app-main">
+			<div class="app-bar">Today<div class="right"><span class="mono">Fri 13 Nov</span><span class="btn sm">Log learning</span></div></div>
+			<div class="app-body">
+				<div class="app-stage">
+					<div class="flute" data-ribs="44"></div>
+					<div class="in">
+						<div><p>Good morning, Maya.</p><h1>Today's workout</h1></div>
+						<div class="sum glass"><span class="ticks" data-n="15" data-on="0"></span><span class="mono">0 of 38 min</span></div>
+					</div>
+				</div>
+
+				<div class="plan">
+					<div class="set">
+						<span class="glyph art"><svg viewBox="0 0 56 56"><use href="#g-warm"/></svg></span>
+						<div><h3>Warm up <span class="chip">Now</span></h3><p class="what">Bring back what you finished, before it fades. 8 more can wait for another day.</p></div>
+						<div class="len"><span class="mono big">about 10 min</span><span class="mono">2 reviews</span></div>
+						<div class="items">
+							<div class="item"><div><b>1.1 Vectors and vector spaces</b><span>Linear algebra for machine learning</span></div><span class="btn blue sm">Start review</span></div>
+							<div class="item"><div><b>1.1 Two Sum</b><span>Classic algorithm problems</span></div><span class="btn sm">Start review</span></div>
+						</div>
+					</div>
+					<div class="set">
+						<span class="glyph art off"><svg viewBox="0 0 56 56"><use href="#g-learn"/></svg></span>
+						<div><h3>Learn</h3><p class="what"><b>Object-Oriented Design for Implementation</b>, section 14 of 189 in Dive into Deep Learning</p></div>
+						<div class="len"><span class="mono big">about 18 min</span></div>
+					</div>
+					<div class="set">
+						<span class="glyph art off"><svg viewBox="0 0 56 56"><use href="#g-practise"/></svg></span>
+						<div><h3>Practise</h3><p class="what">Three problems on the section you just learned.</p></div>
+						<div class="len"><span class="mono big">about 10 min</span></div>
+					</div>
+				</div>
+
+				<div class="app-lower">
+					<div>
+						<h3>This week</h3>
+						<div class="week">
+							<div><i></i><span class="mono">S</span></div><div><i></i><span class="mono">S</span></div><div><i></i><span class="mono">M</span></div><div><i></i><span class="mono">T</span></div><div><i></i><span class="mono">W</span></div><div><i></i><span class="mono">T</span></div><div><i class="today"></i><span class="mono">F</span></div>
+						</div>
+						<p class="week-sum">3 h 25 min of your 5 h goal</p>
+						<div class="bar"><b style="width: 68%"></b></div>
+						<p class="week-sub">20 days in a row. Study today to keep it going.</p>
+					</div>
+					<div>
+						<h3>Your tracks <a>All tracks</a></h3>
+						<div class="tr"><div class="art"><svg viewBox="0 0 288 200" preserveAspectRatio="xMidYMid slice"><use href="#cv-dlpapers"/></svg></div><div><div class="head"><b>Dive into Deep Learning</b><span class="mono">13 of 189</span></div><div class="bar"><b style="width: 7%"></b></div><p class="next">Next: Object-Oriented Design for Implementation</p></div></div>
+						<div class="tr"><div class="art"><svg viewBox="0 0 288 200" preserveAspectRatio="xMidYMid slice"><use href="#cv-ostep"/></svg></div><div><div class="head"><b>Operating systems</b><span class="mono">6 of 47</span></div><div class="bar"><b style="width: 13%"></b></div><p class="next">Next: Scheduling, an introduction</p></div></div>
+						<div class="tr"><div class="art"><svg viewBox="0 0 288 200" preserveAspectRatio="xMidYMid slice"><use href="#cv-sicp"/></svg></div><div><div class="head"><b>Classic algorithm problems</b><span class="mono">2 of 33</span></div><div class="bar"><b style="width: 6%"></b></div><p class="next">Next: Longest Consecutive Sequence</p></div></div>
+					</div>
+					<div>
+						<h3>Recent</h3>
+						<div class="rec"><b>Softmax Regression</b><span>Lesson, 1 day ago</span></div>
+						<div class="rec"><b>Limited direct execution</b><span>Lesson, 2 days ago</span></div>
+						<div class="rec"><b>Two Sum, three ways</b><span>Practice, 3 days ago</span></div>
+					</div>
+				</div>
+			</div>
+		</main>
+	</div>
+</section>
+
+<div class="doc-ask" role="group" aria-label="Your reaction">
+	<strong>Is this the direction?</strong>
+	<button data-choice="yes" onclick="pick(this)">Yes, build this</button>
+	<button data-choice="more-pink" onclick="pick(this)">More pink</button>
+	<button data-choice="less-pink" onclick="pick(this)">Less pink</button>
+	<button data-choice="not-right" onclick="pick(this)">Not right yet</button>
+</div>
+
+<script>
+function pick(el) {
+	el.parentNode.querySelectorAll("button").forEach(function (b) { b.classList.remove("selected"); });
+	el.classList.add("selected");
+}
+(function () {
+	var NS = "http://www.w3.org/2000/svg";
+	document.querySelectorAll(".ticks").forEach(function (el) {
+		var n = +el.dataset.n, on = +el.dataset.on, html = "";
+		for (var i = 0; i < n; i++) html += '<i' + (i < on ? ' class="on"' : "") + "></i>";
+		el.innerHTML = html;
+	});
+
+	// Ribbed glass: each rib shows a squeezed slice of the colour field behind it.
+	document.querySelectorAll(".flute").forEach(function (el) {
+		var n = +el.dataset.ribs, m = 0.5, html = "";
+		el.style.setProperty("--ribs", n);
+		for (var i = 0; i < n; i++) {
+			var p = ((i + 0.5) * m - 0.5) / (n * m - 1) * 100;
+			html += '<i style="left:' + (i * 100 / n) + "%;width:calc(" + (100 / n) + "% + .6px);background-size:" + (n * m * 100) + "% 100%;background-position:" + p.toFixed(3) + '% 0"></i>';
+		}
+		el.innerHTML = html;
+	});
+
+	// Operating systems cover: four rows of time slices, one of them running.
+	var rows = [
+		[[28, 70, "#062c40"], [106, 38, "#0593c6"], [152, 108, "#fcffff"]],
+		[[28, 34, "#0593c6"], [70, 96, "#062c40"], [174, 50, "#d83995"], [232, 28, "#0593c6"]],
+		[[28, 120, "#fcffff"], [156, 44, "#062c40"], [208, 52, "#0593c6"]],
+		[[28, 52, "#062c40"], [88, 30, "#fcffff"], [126, 134, "#0593c6"]]
+	];
+	var g = document.getElementById("os-flat");
+	rows.forEach(function (row, r) {
+		row.forEach(function (p) {
+			var el = document.createElementNS(NS, "rect");
+			el.setAttribute("x", p[0]); el.setAttribute("y", 40 + r * 32);
+			el.setAttribute("width", p[1]); el.setAttribute("height", 24); el.setAttribute("rx", 12);
+			el.setAttribute("fill", p[2]);
+			g.appendChild(el);
+		});
+	});
+
+	// Deep learning cover: every dot in one layer joined to every dot in the next.
+	var a = [61, 87, 113, 139], b = [35, 61, 87, 113, 139, 165], c = [74, 100, 126], d = "";
+	a.forEach(function (y) { b.forEach(function (y2) { d += "M70 " + y + "L144 " + y2; }); });
+	b.forEach(function (y) { c.forEach(function (y2) { d += "M144 " + y + "L218 " + y2; }); });
+	document.getElementById("dl-lines").setAttribute("d", d);
+
+	function fit() {
+		var s = Math.min(1, (document.documentElement.clientWidth - 32) / 1280);
+		document.documentElement.style.setProperty("--s", s.toFixed(4));
+	}
+	fit();
+	window.addEventListener("resize", fit);
+})();
+</script>
+</body>
+</html>
