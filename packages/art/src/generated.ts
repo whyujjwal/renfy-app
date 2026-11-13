@@ -257,19 +257,23 @@ function weave({ rand, ink, ink2 }: Kit): Drawing {
 	const turn = `rotate(${between(rand, -6, 6)} 144 100)`;
 	const pinkRow = int(rand, 0, rows - 1);
 	const shift = int(rand, 0, 1);
+	/** Whether horizontal thread `j` goes over vertical strip `i` where they cross; neighbouring rows alternate. */
 	const over = (i: number, j: number) => (i + j + shift) % 2 === 0;
 	const strip = (x0: number, x1: number, y: number, fill: string): Shape => ({ t: "rect", x: r1(x0), y: r1(y - w / 2), w: r1(x1 - x0), h: w, fill });
-	// Where a thread crosses over, its patch runs half a unit past the crossing, so no seam shows at the edges.
+	// The plain threads: each horizontal laid in full, the verticals on top, then a patch of the horizontal
+	// wherever it goes over. A patch runs half a unit past the crossing, so no seam shows at the edges.
 	const cloth: Shape[] = [];
 	for (let j = 0; j < rows; j++) if (j !== pinkRow) cloth.push(strip(left, right, ys[j]!, ink2));
 	for (const x of xs) cloth.push({ t: "rect", x: r1(x - w / 2), y: top, w, h: r1(bottom - top), fill: ink });
 	for (let j = 0; j < rows; j++)
 		if (j !== pinkRow) xs.forEach((x, i) => over(i, j) && cloth.push(strip(x - w / 2 - 0.5, x + w / 2 + 0.5, ys[j]!, ink2)));
-	// The pink thread is drawn last, so it is laid down only where it shows: everywhere but under the strips that cross over it.
+	// The pink thread is drawn last, on top of everything, so it is laid in pieces. Where it goes over a
+	// strip, the current piece simply runs on across it. Where the strip goes over it, the piece stops at
+	// the strip's edge and the next one starts past it, leaving the strip showing.
 	const pieces: Shape[] = [];
 	let from = left;
 	xs.forEach((x, i) => {
-		if (over(i, pinkRow)) return;
+		if (over(i, pinkRow)) return; // the pink goes over this strip: no cut, the piece runs across it
 		pieces.push(strip(from, x - w / 2 + 0.5, ys[pinkRow]!, INK.pink));
 		from = x + w / 2 - 0.5;
 	});

@@ -18,3 +18,27 @@ for (const id of ids) test(`${id}: one pink element, only Renfy's inks, a paper 
 });
 test("a cover is the same every time for the same track", () => assert.deepEqual(coverFor("my-track-x9"), coverFor("my-track-x9")));
 test("different tracks get different covers", () => assert.ok(new Set(ids.slice(8).map((id) => JSON.stringify(coverFor(id)))).size > 30));
+
+type Rect = Extract<Shape, { t: "rect" }>;
+const rects = (s: Shape | undefined): Rect[] => (s?.t === "group" ? s.children.filter((c): c is Rect => c.t === "rect") : []);
+const covers = (r: Rect, x: number, y: number) => r.x <= x && x <= r.x + r.w && r.y <= y && y <= r.y + r.h;
+
+// A woven cover is the only one whose pink is several rects: the pieces of one thread, cut where a strip crosses over it.
+test("in a woven cover the pink thread goes over where the thread beside it goes under", () => {
+	const woven = Array.from({ length: 200 }, (_, i) => coverFor(`t${i}`)).filter((c) => rects(c.accent).length > 1);
+	assert.ok(woven.length > 10, "found woven covers");
+	for (const c of woven) {
+		const cloth = rects(c.shapes[0]);
+		const thread = rects(c.accent);
+		const tape = thread[0]!.h;
+		const pinkY = thread[0]!.y + tape / 2;
+		const columns = cloth.filter((r) => r.h > r.w).map((r) => r.x + r.w / 2);
+		const rows = cloth.filter((r) => r.h === tape && r.w > 2 * tape).map((r) => r.y + tape / 2);
+		const besideY = rows.sort((a, b) => Math.abs(a - pinkY) - Math.abs(b - pinkY))[0]!;
+		// On top at each crossing: the pink thread if a pink piece runs across it; the row beside it if it has a patch there.
+		const pinkOver = columns.map((x) => thread.some((r) => covers(r, x, pinkY)));
+		const besideOver = columns.map((x) => cloth.some((r) => r.h === tape && r.w < 2 * tape && covers(r, x, besideY)));
+		assert.ok(pinkOver.every((o, i) => i === 0 || o !== pinkOver[i - 1]), "the pink thread alternates over and under");
+		assert.deepEqual(pinkOver, besideOver.map((o) => !o), "the pink thread is over where the thread beside it is under");
+	}
+});
