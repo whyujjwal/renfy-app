@@ -159,7 +159,7 @@ function MakeCards({ onAdded, onClose, flash }: { onAdded: () => Promise<void>; 
 									style={{ flexDirection: "row", gap: 12, alignItems: "flex-start", minHeight: 56, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.brandSoft : colors.card }}
 								>
 									<View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: on ? colors.primary : colors.input, backgroundColor: on ? colors.primary : "transparent", alignItems: "center", justifyContent: "center", marginTop: 1 }}>
-										{on ? <Check size={14} color="#ffffff" /> : null}
+										{on ? <Check size={14} color={colors.primaryForeground} /> : null}
 									</View>
 									<View style={{ flex: 1 }}>
 										<Text variant="body" style={{ fontWeight: "600" }}>

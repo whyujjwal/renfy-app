@@ -32,7 +32,7 @@ export function Chips<T extends string | number>({ options, value, onChange, lab
 							justifyContent: "center",
 						}}
 					>
-						<Text variant="body" style={{ fontWeight: "600", color: on ? "#ffffff" : colors.foreground }}>
+						<Text variant="body" style={{ fontWeight: "600", color: on ? colors.primaryForeground : colors.foreground }}>
 							{o.label}
 						</Text>
 					</Pressable>
