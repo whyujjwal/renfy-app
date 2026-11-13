@@ -14,8 +14,8 @@ test("system and unset follow the device, and default to light", () => {
 });
 
 test("palettes carry the Renfy blue and page colour for each scheme", () => {
-	assert.equal(paletteFor("light").primary, "#2f5bff");
-	assert.equal(paletteFor("light").background, "#fbfbf9");
-	assert.equal(paletteFor("dark").primary, "#4268f5");
-	assert.equal(paletteFor("dark").background, "#131419");
+	assert.equal(paletteFor("light").primary, "#0477a2");
+	assert.equal(paletteFor("light").background, "#fcffff");
+	assert.equal(paletteFor("dark").primary, "#2aaee0");
+	assert.equal(paletteFor("dark").background, "#062433");
 });

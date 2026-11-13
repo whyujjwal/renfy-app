@@ -1,4 +1,4 @@
-/** Renfy design tokens. Values mirror tokens.css; keep the two in step. */
+/** Renfy design tokens. Values mirror tokens.css; test/tokens.test.ts checks the copies match. */
 
 export interface ColorTokens {
 	shell: string;
@@ -11,63 +11,83 @@ export interface ColorTokens {
 	accent: string;
 	primary: string;
 	primaryEdge: string;
+	/** Text and icons on a primary button. */
+	primaryForeground: string;
+	/** The Sky Blue itself, for fills and art. */
+	brand: string;
 	brandSoft: string;
+	/** Hot Pink: marks "now" only, never buttons, links or errors. */
+	now: string;
+	nowDeep: string;
+	nowSoft: string;
 	destructive: string;
 	success: string;
 	warning: string;
 	input: string;
 	stageLine: string;
-	/** Gradient stops for the hero stage: radial from the top right. */
+	/** Gradient stops for the hero stage (temporary until phase 3). */
 	stage: { from: string; mid: string; to: string; css: string };
 }
 
+export { contrast } from "./contrast.ts";
+
 export const colors: { light: ColorTokens; dark: ColorTokens } = {
 	light: {
-		shell: "#eeede8",
-		background: "#fbfbf9",
-		card: "#ffffff",
-		foreground: "#15161b",
-		mutedForeground: "#5b5e6a",
-		border: "#e7e5de",
-		secondary: "#f1f0eb",
-		accent: "#eceae3",
-		primary: "#2f5bff",
-		primaryEdge: "#1f43c9",
-		brandSoft: "#e8edff",
-		destructive: "#d13a45",
+		shell: "#f2f9fc",
+		background: "#fcffff",
+		card: "#fcffff",
+		foreground: "#062c40",
+		mutedForeground: "#547080",
+		border: "#dbe9f0",
+		secondary: "#f2f9fc",
+		accent: "#e6f3f9",
+		primary: "#0477a2",
+		primaryEdge: "#036a91",
+		primaryForeground: "#ffffff",
+		brand: "#0593c6",
+		brandSoft: "#d9f0f9",
+		now: "#d83995",
+		nowDeep: "#b32478",
+		nowSoft: "#fce6f2",
+		destructive: "#c42b2b",
 		success: "#0f7d5c",
 		warning: "#a15c07",
-		input: "#d9d7cf",
-		stageLine: "#e0e4f3",
+		input: "#7c97a6",
+		stageLine: "#dbe9f0",
 		stage: {
-			from: "#dfe7ff",
-			mid: "#eef2ff",
-			to: "#fbfbf9",
-			css: "radial-gradient(120% 150% at 88% 0%, #dfe7ff 0%, #eef2ff 36%, #fbfbf9 72%)",
+			from: "#e6f3f9",
+			mid: "#f2f9fc",
+			to: "#fcffff",
+			css: "linear-gradient(180deg, #e6f3f9 0%, #fcffff 100%)",
 		},
 	},
 	dark: {
-		shell: "#0b0c0f",
-		background: "#131419",
-		card: "#1a1c23",
-		foreground: "#f1f1f4",
-		mutedForeground: "#a4a8b6",
-		border: "#272a33",
-		secondary: "#1f2129",
-		accent: "#262933",
-		primary: "#4268f5",
-		primaryEdge: "#2a47b8",
-		brandSoft: "rgb(77 116 255 / 0.18)",
+		shell: "#041722",
+		background: "#062433",
+		card: "#0a2d3f",
+		foreground: "#eaf6fb",
+		mutedForeground: "#8fb3c4",
+		border: "#134258",
+		secondary: "#0a2d3f",
+		accent: "#0f3950",
+		primary: "#2aaee0",
+		primaryEdge: "#55c2ea",
+		primaryForeground: "#041722",
+		brand: "#2aaee0",
+		brandSoft: "rgb(5 147 198 / 0.18)",
+		now: "#f26bb5",
+		nowDeep: "#f79ccb",
+		nowSoft: "rgb(216 57 149 / 0.2)",
 		destructive: "#f2707a",
 		success: "#3fd19d",
 		warning: "#f2b24c",
-		input: "#353945",
-		stageLine: "#2a3050",
+		input: "#5a8299",
+		stageLine: "#134258",
 		stage: {
-			from: "#263466",
-			mid: "#1b2140",
-			to: "#15171d",
-			css: "radial-gradient(120% 150% at 88% 0%, #263466 0%, #1b2140 36%, #15171d 72%)",
+			from: "#0a2d3f",
+			mid: "#08293a",
+			to: "#062433",
+			css: "linear-gradient(180deg, #0a2d3f 0%, #062433 100%)",
 		},
 	},
 };
