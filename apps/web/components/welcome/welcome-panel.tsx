@@ -5,12 +5,11 @@ import { useState, type Ref } from "react";
 import type { BudgetNotice } from "@renfy/core/budget";
 import type { LibraryEntry } from "@renfy/core/course-library";
 import { levelGroups, entryShelfLine, type ShelfFilter } from "@renfy/core/track-shelf";
-import { trackColor, TRACK_COLOR_NAMES, type TrackColorName } from "@renfy/tokens";
+import { TRACK_COLOR_NAMES, type TrackColorName } from "@renfy/tokens";
 import { ShelfFilters } from "@/components/tracks/shelf-filters";
 import { cn } from "@/lib/cn";
 import { Button, Dialog, Equipment, Input, TrackCover } from "@/components/ui";
 import { CuratedPreview } from "@/components/tracks/curated-contents";
-import type { EquipmentKind } from "@/components/ui";
 import { StartError } from "@/components/today/start-error";
 import { LENGTH_LINE, LEARNER_NAME_MAX, WORKOUT_MINUTES, shelfSizeParts, welcomeTitle } from "./words";
 
@@ -19,10 +18,6 @@ export type WelcomeStep = 1 | 2 | 3;
 /** The colour of the n-th card on the shelf. */
 export function shelfColor(index: number): TrackColorName {
 	return TRACK_COLOR_NAMES[index % TRACK_COLOR_NAMES.length]!;
-}
-
-function gearOf(entry: Pick<LibraryEntry, "unit">, color: TrackColorName): EquipmentKind {
-	return entry.unit === "problem" ? "cube" : `book-closed-${color}`;
 }
 
 /** "Step 2 of 3" with three marks: a place in a short path, not a number to look at. */
@@ -37,7 +32,7 @@ function StepMarks({ step }: { step: WelcomeStep }) {
 }
 
 /** The picture beside the words: it pictures the step and follows what the learner has chosen. */
-function Piece({ step, picked, pickedColor, minutes }: { step: WelcomeStep; picked: LibraryEntry | null; pickedColor?: TrackColorName; minutes: number }) {
+function Piece({ step, picked, minutes }: { step: WelcomeStep; picked: LibraryEntry | null; minutes: number }) {
 	if (step === 1) {
 		return (
 			<div data-testid="welcome-workout-pieces" className="flex items-end justify-center gap-2 sm:gap-4">
@@ -57,7 +52,12 @@ function Piece({ step, picked, pickedColor, minutes }: { step: WelcomeStep; pick
 				</div>
 			);
 		}
-		return <Equipment kind={gearOf(picked, pickedColor ?? "cobalt")} size={150} className="max-sm:!size-20" />;
+		// The chosen track stands as its cover, a paperback on its end.
+		return (
+			<span data-testid="welcome-picked-cover" className="block">
+				<TrackCover id={picked.id} variant="thumb" size={{ w: 114, h: 150 }} className="rounded-[8px] max-sm:!h-20 max-sm:!w-[61px] max-sm:rounded-[5px]" />
+			</span>
+		);
 	}
 	const scale = ({ 15: 0.55, 30: 0.7, 45: 0.85, 60: 1 } as Record<number, number>)[minutes] ?? 0.7;
 	return (
@@ -128,7 +128,6 @@ export interface WelcomePanelProps {
 export function WelcomePanel(p: WelcomePanelProps) {
 	const { step, shelf } = p;
 	const picked = shelf.find((e) => e.id === p.pickedId) ?? null;
-	const pickedColor = picked ? trackColor(picked.id) : undefined;
 	const [filter, setFilter] = useState<ShelfFilter>({});
 	const [seeing, setSeeing] = useState<string | null>(null);
 	const seen = shelf.find((e) => e.id === seeing) ?? null;
@@ -161,7 +160,7 @@ export function WelcomePanel(p: WelcomePanelProps) {
 						<div className="flex flex-col-reverse items-start gap-4 sm:flex-row sm:items-end sm:justify-between">
 							{lead}
 							<div className="flex shrink-0 items-end">
-								<Piece step={step} picked={picked} pickedColor={pickedColor} minutes={p.minutes} />
+								<Piece step={step} picked={picked} minutes={p.minutes} />
 							</div>
 						</div>
 						<div className="mt-8">
@@ -274,7 +273,7 @@ export function WelcomePanel(p: WelcomePanelProps) {
 							)}
 						</div>
 						<div className="order-1 flex h-36 items-end justify-center sm:h-60 xl:order-2 xl:h-full xl:min-h-[20rem] xl:pb-[8%]">
-							<Piece step={step} picked={picked} pickedColor={pickedColor} minutes={p.minutes} />
+							<Piece step={step} picked={picked} minutes={p.minutes} />
 						</div>
 					</div>
 				)}
