@@ -16,7 +16,7 @@ function CuratedBody({ view }: { view: LibraryTrackView }) {
 	const router = useRouter();
 	const { scheme } = useTheme();
 	const mine = useEndpoint("tracks");
-	const add = useMutation(useMutate("addTrack", { invalidates: ["tracks", "today", "progress"] }));
+	const add = useMutation(useMutate("addTrack", { invalidates: ["tracks"] }));
 	const [error, setError] = useState<string | null>(null);
 	const [notice, setNotice] = useState<Notice | null>(null);
 	const [adding, setAdding] = useState(false);

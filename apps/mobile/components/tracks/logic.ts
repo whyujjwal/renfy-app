@@ -1,5 +1,5 @@
 /** Pure rules for the tracks screens. No React Native imports, so Node can test them. */
-import type { CourseChapterView, CourseSectionView, CourseSummary, CourseView } from "@renfy/core/course";
+import type { CourseChapterView, CourseMaterial, CourseSectionView, CourseSummary, CourseView } from "@renfy/core/course";
 import { trackColor, trackColors, type EquipmentName, type TrackColorName } from "@renfy/tokens";
 import { TRACK_AREA_LABEL, TRACK_LEVEL_LABEL, type TrackArea, type TrackLevel } from "@renfy/core/course";
 import type { LibraryEntry } from "@renfy/core/course-library";
@@ -18,10 +18,12 @@ export function designUrl(base?: string): string {
 
 /**
  * The web app's links come back in the data ("/tracks/abc", "/week?of=2026-11-02").
- * The phone has different routes: tracks are "/track/abc".
+ * The phone has different routes: tracks are "/track/abc", and Tracks itself is home at "/".
  */
 export function mobileRoute(href: string): string {
 	if (href === "/tracks/new" || href === "/tracks/import") return "/tracks/add";
+	// Tracks is the phone's home; the pages the phone no longer has land there too.
+	if (/^\/(tracks|today|notebook|progress|recall|cards|week)\/?(?:[?#].*)?$/.test(href)) return "/";
 	const track = /^\/tracks\/([^/?#]+)\/?$/.exec(href);
 	if (track) return `/track/${track[1]}`;
 	return href;
@@ -35,11 +37,6 @@ export function unitWord(unit: "section" | "problem", count: number): string {
 /** "3 of 12 sections". */
 export function progressLine(t: Pick<CourseSummary, "done" | "total" | "unit">): string {
 	return `${t.done} of ${t.total} ${unitWord(t.unit, t.total)}`;
-}
-
-export function dueLine(n: number): string {
-	if (n <= 0) return "";
-	return n === 1 ? "1 review due" : `${n} reviews due`;
 }
 
 export function nextLine(t: Pick<CourseSummary, "nextTitle" | "done" | "total">): string {
@@ -69,6 +66,79 @@ export function sectionActions(s: Pick<CourseSectionView, "kind" | "sessions" | 
 		tick: problem ? "Mark as solved" : "Mark as read",
 		untick: problem ? "Mark as not solved" : "Mark as not read",
 	};
+}
+
+/** The Learn button on a section: carry on the latest lesson on it, or start one. */
+export function learnLabel(s: Pick<CourseSectionView, "kind" | "sessions">): string {
+	const problem = s.kind === "problem";
+	if (s.sessions.length > 0) return problem ? "Continue" : "Continue learning";
+	return problem ? "Solve" : "Learn";
+}
+
+/** The Practice button on a section, or null for a problem (solving it is the practice). */
+export function practiceLabel(s: Pick<CourseSectionView, "kind" | "practiceSessions">): string | null {
+	if (s.kind === "problem") return null;
+	return s.practiceSessions.length > 0 ? "Continue practice" : "Practice";
+}
+
+/** The practice session to reopen for a section, newest first. */
+export function practiceChatId(s: Pick<CourseSectionView, "practiceSessions">): string | null {
+	return s.practiceSessions[0]?.id ?? null;
+}
+
+// ------------------------------------------------------------------ one track: Overview, Curriculum, Library
+
+export const TRACK_SEGMENTS = [
+	{ value: "overview", label: "Overview" },
+	{ value: "curriculum", label: "Curriculum" },
+	{ value: "library", label: "Library" },
+] as const;
+export type TrackSegment = (typeof TRACK_SEGMENTS)[number]["value"];
+
+/** A track whose sections are mostly problems to solve reads as a practice track. */
+export function isPracticeTrack(view: Pick<CourseView, "chapters">): boolean {
+	const sections = view.chapters.flatMap((c) => c.sections);
+	return sections.length > 0 && sections.filter((s) => s.kind === "problem").length * 2 > sections.length;
+}
+
+/** "3 of 12 sections done. About 6 hours of study to go." */
+export function trackProgressLine(view: Pick<CourseView, "chapters" | "done" | "total" | "minutesLeft">): string {
+	const practice = isPracticeTrack(view);
+	const progress = practice ? `${view.done} of ${view.total} problems solved` : `${view.done} of ${view.total} sections done`;
+	if (view.total > 0 && view.done === view.total) return `${progress}. ${practice ? "Every problem solved" : "Every section done"}.`;
+	const m = Math.max(0, view.minutesLeft);
+	const left = m < 60 ? `About ${m} ${m === 1 ? "minute" : "minutes"}` : `About ${Math.round(m / 60)} ${Math.round(m / 60) === 1 ? "hour" : "hours"}`;
+	return `${progress}. ${left} of study to go.`;
+}
+
+/** What the track is for: its goal (or summary), and the summary as well when both are there. */
+export function outcomeLines(view: Pick<CourseView, "goal" | "summary">): { outcome: string; about: string } {
+	return { outcome: view.goal ?? view.summary ?? "", about: view.goal && view.summary ? view.summary : "" };
+}
+
+/** The heading over the next step on Overview. */
+export function nextHeading(view: Pick<CourseView, "chapters" | "done">): string {
+	const fresh = view.done === 0 && view.chapters.every((c) => c.sections.every((s) => !s.worked));
+	if (fresh) return "Where to begin";
+	return isPracticeTrack(view) ? "Next problem" : "Next in your track";
+}
+
+const KIND_LABEL: Record<string, string> = { book: "Book", course: "Course", video: "Videos", article: "Article", docs: "Documentation", paper: "Paper", exercises: "Exercises", other: "Material" };
+const KIND_GROUP: Record<string, string> = { book: "Books", course: "Courses", video: "Videos", article: "Articles", docs: "Documentation", paper: "Papers", exercises: "Exercises", other: "Other material" };
+
+/** A track's materials in groups by kind, in the order each kind first appears. */
+export function materialGroups(materials: readonly CourseMaterial[]): Array<{ kind: string; label: string; items: CourseMaterial[] }> {
+	const groups = new Map<string, CourseMaterial[]>();
+	for (const m of materials) {
+		const kind = m.kind in KIND_GROUP ? m.kind : "other";
+		groups.set(kind, [...(groups.get(kind) ?? []), m]);
+	}
+	return [...groups].map(([kind, items]) => ({ kind, label: KIND_GROUP[kind]!, items }));
+}
+
+/** "Book, Deisenroth, free" under a material's title. */
+export function materialMeta(m: Pick<CourseMaterial, "kind" | "author" | "free">): string {
+	return [KIND_LABEL[m.kind] ?? "Material", m.author, m.free ? "free" : "may cost money"].filter(Boolean).join(", ");
 }
 
 /** The chapter to open first: the one holding the next section, else the first. */

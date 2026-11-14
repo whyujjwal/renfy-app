@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { TranscriptItem } from "@renfy/core/contract";
 import { applyEvent, canAskNext, checkTally, fromView, pendingItem, visibleItems, withAnswer, withLearnerText } from "../components/chat/transcript.ts";
-import { isGraded, mathToText, prepareMarkdown, finishLabel, setLabel, labelsFor } from "../components/chat/words.ts";
+import { isGraded, mathToText, prepareMarkdown, finishLabel, labelsFor } from "../components/chat/words.ts";
 
 const at = "2026-11-12T10:00:00Z";
 const question: TranscriptItem = {
@@ -94,8 +94,6 @@ test("math is shown as readable text, and fenced code is left alone", () => {
 test("small word helpers", () => {
 	assert.equal(isGraded("quiz"), true);
 	assert.equal(isGraded("explain"), false);
-	assert.equal(setLabel("2"), "Set 2 of 3");
-	assert.equal(setLabel(undefined), null);
 	assert.equal(finishLabel("lesson", false), "Finish section");
 	assert.equal(finishLabel("review", false), "Finish review");
 	assert.equal(finishLabel("free", false), null);

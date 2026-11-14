@@ -11,7 +11,7 @@ import { SHARING_NOTE, communityCard, trackLook, webLink } from "./logic";
 /** The preview of one community track: its sections with their links, then a way to add it. */
 function Preview({ id, onClose, onOpen }: { id: string; onClose: () => void; onOpen: (trackId: string) => void }) {
 	const detail = useEndpoint("communityTrack", { params: { id } });
-	const add = useMutation(useMutate("addCommunityTrack", { invalidates: ["tracks", "today", "progress", "community"] }));
+	const add = useMutation(useMutate("addCommunityTrack", { invalidates: ["tracks", "community"] }));
 	const [error, setError] = useState<string | null>(null);
 	const { colors } = useTheme();
 	const d = detail.data;
@@ -74,7 +74,7 @@ export function CommunityBlock({ onOpen }: { onOpen: (trackId: string) => void }
 	const [pages, setPages] = useState(1);
 	const [previewId, setPreviewId] = useState<string | null>(null);
 	const list = useEndpoint("community", { query: { limit: COMMUNITY_PAGE_SIZE * pages } });
-	const add = useMutation(useMutate("addCommunityTrack", { invalidates: ["tracks", "today", "progress", "community"] }));
+	const add = useMutation(useMutate("addCommunityTrack", { invalidates: ["tracks", "community"] }));
 	const [busyId, setBusyId] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	async function addIt(id: string) {

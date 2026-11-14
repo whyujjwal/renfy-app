@@ -5,7 +5,9 @@ import { ApiError } from "@renfy/client";
 import { useApi } from "@renfy/client/react";
 import type { BudgetNotice } from "@renfy/core/budget";
 import type { StartChatBody } from "@renfy/core/contract";
-import { START_FAILURE } from "./words";
+
+/** The reasons a start can fail, in plain words. */
+export const START_FAILURE = "That did not start. Check your connection and try again.";
 
 export interface StartProblem {
 	message: string;
@@ -17,17 +19,6 @@ export function problemFrom(err: unknown): StartProblem {
 	return { message: START_FAILURE };
 }
 
-/** The lesson the welcome screen starts for a brand-new learner: Today opens it once the learner is signed in and set up. */
-let afterWelcome: string | null = null;
-export function holdChatForToday(chatId: string): void {
-	afterWelcome = chatId;
-}
-export function takeChatForToday(): string | null {
-	const id = afterWelcome;
-	afterWelcome = null;
-	return id;
-}
-
 /** Start (or open) a chat and go to it. `busy` names what is starting so its button can say so. */
 export function useStartChat() {
 	const api = useApi();
@@ -37,20 +28,20 @@ export function useStartChat() {
 	const [problem, setProblem] = useState<StartProblem | null>(null);
 
 	const open = useCallback(
-		(chatId: string, set?: 1 | 2 | 3) => {
-			router.push({ pathname: "/chat/[id]", params: set ? { id: chatId, set: String(set) } : { id: chatId } });
+		(chatId: string) => {
+			router.push({ pathname: "/chat/[id]", params: { id: chatId } });
 		},
 		[router],
 	);
 
 	const start = useCallback(
-		async (key: string, body: StartChatBody, set?: 1 | 2 | 3) => {
+		async (key: string, body: StartChatBody) => {
 			setBusy(key);
 			setProblem(null);
 			try {
 				const { chatId } = await api.call("startChat", { body });
-				await qc.invalidateQueries({ queryKey: ["today"] });
-				open(chatId, set);
+				await qc.invalidateQueries({ queryKey: ["chats"] });
+				open(chatId);
 			} catch (err) {
 				setProblem(problemFrom(err));
 			} finally {

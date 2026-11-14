@@ -7,7 +7,7 @@ import { chainsOf, ideaOrigins } from "@renfy/core/graph-lists";
 import { Button, Card, EmptyState, Screen, Sheet, Text } from "@/components/ui";
 import { QueryGate } from "@/components/tracks/QueryGate";
 import { problemOf, type Problem } from "@/components/common/problem";
-import { useStartChat } from "@/components/today/start";
+import { useStartChat } from "@/components/sessions/start";
 import { ArgumentCard } from "./ArgumentCard";
 import { deleteBody } from "./logic";
 
@@ -24,7 +24,7 @@ function Body({ id }: { id: string }) {
 			{({ graph }) => {
 				const idea = graph.propositions.find((n) => n.id === id);
 				if (!idea) {
-					return <EmptyState picture="cube" title="This idea is gone" body="It may have been deleted. Go back to your graph to see what is left." action="Back to your graph" onAction={() => (router.canGoBack() ? router.back() : router.replace("/graph"))} />;
+					return <EmptyState picture="cube" title="This idea is gone" body="It may have been deleted. Go back to your graph to see what is left." action="Back to your graph" onAction={() => (router.canGoBack() ? router.back() : router.navigate("/graph"))} />;
 				}
 				const arguments_ = chainsOf(graph, id);
 				const origins = ideaOrigins(graph, id);
@@ -105,7 +105,7 @@ function Body({ id }: { id: string }) {
 											{
 												onSuccess: () => {
 													setAsking(false);
-													router.canGoBack() ? router.back() : router.replace("/graph");
+													router.canGoBack() ? router.back() : router.navigate("/graph");
 												},
 												onError: (e) => setProblem(problemOf(e, "That idea could not be deleted. Try again.")),
 											},

@@ -16,7 +16,7 @@ export default function AddTrack() {
 	const router = useRouter();
 	const { scheme, colors } = useTheme();
 	const library = useEndpoint("library");
-	const add = useMutation(useMutate("addTrack", { invalidates: ["tracks", "today", "progress"] }));
+	const add = useMutation(useMutate("addTrack", { invalidates: ["tracks"] }));
 	const [busyId, setBusyId] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
 
