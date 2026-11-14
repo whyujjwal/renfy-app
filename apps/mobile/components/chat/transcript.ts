@@ -91,15 +91,3 @@ export function canAskNext(state: Pick<LiveChat, "items" | "pending" | "running"
 	const last = state.items[state.items.length - 1];
 	return last?.type === "conclusion";
 }
-
-/** Right-first-time count over graded questions, for the set-complete words. */
-export function checkTally(items: readonly TranscriptItem[]): { checks: number; rightFirst: number } {
-	let checks = 0;
-	let rightFirst = 0;
-	for (const it of items) {
-		if (it.type !== "question" || !it.answered || it.answered.correct === undefined) continue;
-		checks += 1;
-		if (it.answered.correct) rightFirst += 1;
-	}
-	return { checks, rightFirst };
-}

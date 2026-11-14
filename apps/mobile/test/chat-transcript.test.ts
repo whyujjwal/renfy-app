@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { TranscriptItem } from "@renfy/core/contract";
-import { applyEvent, canAskNext, checkTally, fromView, pendingItem, visibleItems, withAnswer, withLearnerText } from "../components/chat/transcript.ts";
+import { applyEvent, canAskNext, fromView, pendingItem, visibleItems, withAnswer, withLearnerText } from "../components/chat/transcript.ts";
 import { isGraded, mathToText, prepareMarkdown, finishLabel, labelsFor } from "../components/chat/words.ts";
 
 const at = "2026-11-12T10:00:00Z";
@@ -72,12 +72,6 @@ test("next problem is offered only after a conclusion with nothing open", () => 
 	assert.equal(canAskNext({ items: [concl], pending: null, running: true }), false);
 	assert.equal(canAskNext({ items: [question], pending: "q1", running: false }), false);
 	assert.equal(canAskNext({ items: [], pending: null, running: false }), false);
-});
-
-test("check tally counts graded answers only", () => {
-	const graded = (id: string, correct: boolean): TranscriptItem => ({ ...question, id, answered: { answer: "a", correct } }) as TranscriptItem;
-	const free: TranscriptItem = { ...question, id: "f", tool: "ask", answered: { answer: "x" } } as TranscriptItem;
-	assert.deepEqual(checkTally([graded("a", true), graded("b", false), free, question]), { checks: 2, rightFirst: 1 });
 });
 
 test("math is shown as readable text, and fenced code is left alone", () => {

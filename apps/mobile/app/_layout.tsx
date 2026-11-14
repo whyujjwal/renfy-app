@@ -80,6 +80,7 @@ function Gate({ account }: { account: ReturnType<typeof useAccount> }) {
 					<Stack.Screen name="chat/[id]" />
 					<Stack.Screen name="track/[id]" />
 					<Stack.Screen name="tracks/index" />
+					<Stack.Screen name="tracks/[id]" />
 					<Stack.Screen name="tracks/add" />
 					<Stack.Screen name="tracks/curated/[id]" />
 					<Stack.Screen name="background" />

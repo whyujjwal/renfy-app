@@ -25,9 +25,9 @@ test("Learn and Practice carry on the latest session or start one; a problem has
 
 test("the progress line says what is done and how long is left", () => {
 	assert.equal(tracks.trackProgressLine(view([sec("1"), sec("2")], { done: 1, total: 2, minutesLeft: 45 })), "1 of 2 sections done. About 45 minutes of study to go.");
-	assert.equal(tracks.trackProgressLine(view([sec("1")], { done: 0, total: 1, minutesLeft: 1 })), "0 of 1 sections done. About 1 minute of study to go.");
+	assert.equal(tracks.trackProgressLine(view([sec("1")], { done: 0, total: 1, minutesLeft: 1 })), "0 of 1 section done. About 1 minute of study to go.");
 	assert.equal(tracks.trackProgressLine(view([sec("1"), sec("2")], { done: 0, total: 2, minutesLeft: 150 })), "0 of 2 sections done. About 3 hours of study to go.");
-	assert.equal(tracks.trackProgressLine(view([sec("1", { kind: "problem" })], { done: 1, total: 1 })), "1 of 1 problems solved. Every problem solved.");
+	assert.equal(tracks.trackProgressLine(view([sec("1", { kind: "problem" })], { done: 1, total: 1 })), "1 of 1 problem solved. Every problem solved.");
 });
 
 test("what you'll be able to do comes from the goal, else the summary", () => {

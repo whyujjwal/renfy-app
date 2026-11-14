@@ -4,17 +4,6 @@ import * as tracks from "../components/tracks/logic.ts";
 import * as profile from "../components/profile/logic.ts";
 import * as settings from "../components/settings/logic.ts";
 
-test("web links become phone routes", () => {
-	assert.equal(tracks.mobileRoute("/tracks/abc"), "/track/abc");
-	assert.equal(tracks.mobileRoute("/tracks/abc/"), "/track/abc");
-	assert.equal(tracks.mobileRoute("/tracks/new"), "/tracks/add");
-	assert.equal(tracks.mobileRoute("/graph"), "/graph");
-});
-
-test("links to Tracks and to the pages the phone no longer has land on Tracks", () => {
-	for (const href of ["/tracks", "/tracks/", "/today", "/notebook", "/progress", "/recall", "/cards", "/week", "/week?of=2026-11-02"]) assert.equal(tracks.mobileRoute(href), "/", href);
-});
-
 test("design link points at the web app", () => {
 	assert.equal(tracks.designUrl("https://example.test/"), "https://example.test/tracks/new");
 	assert.equal(tracks.designUrl(""), "https://renfy.app/tracks/new");
@@ -26,13 +15,6 @@ test("track lines use the right words", () => {
 	assert.equal(tracks.nextLine({ nextTitle: null, done: 3, total: 3 }), "All done");
 	assert.equal(tracks.nextLine({ nextTitle: null, done: 0, total: 0 }), "No sections yet");
 	assert.equal(tracks.nextLine({ nextTitle: "Vectors", done: 0, total: 3 }), "Next: Vectors");
-});
-
-test("a track keeps one colour and a matching picture", () => {
-	const a = tracks.trackLook("d2l", "light");
-	assert.equal(a.name, "cobalt");
-	assert.equal(a.picture, "book-closed-cobalt");
-	assert.equal(tracks.trackLook("x1", "dark").name, tracks.trackLook("x1", "light").name);
 });
 
 test("section buttons say start or continue, solve or read", () => {
@@ -98,8 +80,8 @@ test("settings helpers", () => {
 	assert.equal(settings.keyError("x".repeat(40)), null);
 	assert.equal(settings.deleteReady(" Delete "), true);
 	assert.equal(settings.deleteReady("del"), false);
-	assert.equal(settings.settingsPatch({ workoutMinutes: 30 } as never, "workoutMinutes", 30), null);
-	assert.deepEqual(settings.settingsPatch({ workoutMinutes: 30 } as never, "workoutMinutes", 45), { workoutMinutes: 45 });
+	assert.equal(settings.settingsPatch({ theme: "dark" } as never, "theme", "dark"), null);
+	assert.deepEqual(settings.settingsPatch({ theme: "dark" } as never, "theme", "light"), { theme: "light" });
 });
 
 test("settings logic in free mode has no plans, prices or trial", () => {

@@ -6,7 +6,7 @@ import { useTheme } from "@/lib/theme";
 /** react-native-web paints the "on" thumb from this prop; native ignores it. */
 const WEB_THUMB = { activeThumbColor: "#ffffff" } as object;
 
-/** A small round choice (workout length, theme, filters). 40px tall for thumbs. */
+/** A small round choice (theme, filters). 44pt tall for thumbs. */
 /** `selected` is a choice that is on. `emphasis` only colours the chip (an argument's conclusion), with nothing selected. */
 export function Chip({ label, selected, emphasis, onPress }: { label: string; selected?: boolean; emphasis?: boolean; onPress: () => void }) {
 	const { colors } = useTheme();
@@ -18,7 +18,7 @@ export function Chip({ label, selected, emphasis, onPress }: { label: string; se
 			hitSlop={2}
 			onPress={onPress}
 			style={{
-				minHeight: 40,
+				minHeight: 44,
 				paddingHorizontal: 14,
 				justifyContent: "center",
 				borderRadius: 20,

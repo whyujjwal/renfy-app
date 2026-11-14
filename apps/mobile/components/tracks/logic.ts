@@ -1,6 +1,5 @@
 /** Pure rules for the tracks screens. No React Native imports, so Node can test them. */
 import type { CourseChapterView, CourseMaterial, CourseSectionView, CourseSummary, CourseView } from "@renfy/core/course";
-import { trackColor, trackColors, type EquipmentName, type TrackColorName } from "@renfy/tokens";
 import { TRACK_AREA_LABEL, TRACK_LEVEL_LABEL, type TrackArea, type TrackLevel } from "@renfy/core/course";
 import type { LibraryEntry } from "@renfy/core/course-library";
 import { authorLine, type CommunityTrack } from "@renfy/core/community";
@@ -14,19 +13,6 @@ export function webAppUrl(base: string | undefined = process.env.EXPO_PUBLIC_WEB
 
 export function designUrl(base?: string): string {
 	return `${webAppUrl(base)}/tracks/new`;
-}
-
-/**
- * The web app's links come back in the data ("/tracks/abc", "/week?of=2026-11-02").
- * The phone has different routes: tracks are "/track/abc", and Tracks itself is home at "/".
- */
-export function mobileRoute(href: string): string {
-	if (href === "/tracks/new" || href === "/tracks/import") return "/tracks/add";
-	// Tracks is the phone's home; the pages the phone no longer has land there too.
-	if (/^\/(tracks|today|notebook|progress|recall|cards|week)\/?(?:[?#].*)?$/.test(href)) return "/";
-	const track = /^\/tracks\/([^/?#]+)\/?$/.exec(href);
-	if (track) return `/track/${track[1]}`;
-	return href;
 }
 
 export function unitWord(unit: "section" | "problem", count: number): string {
@@ -43,12 +29,6 @@ export function nextLine(t: Pick<CourseSummary, "nextTitle" | "done" | "total">)
 	if (t.total === 0) return "No sections yet";
 	if (!t.nextTitle) return "All done";
 	return `Next: ${t.nextTitle}`;
-}
-
-export function trackLook(id: string, scheme: "light" | "dark"): { name: TrackColorName; fill: string; text: string; picture: EquipmentName } {
-	const name = trackColor(id);
-	const c = trackColors[name];
-	return { name, fill: c.fill[scheme], text: c.text[scheme], picture: `book-closed-${name}` };
 }
 
 export interface SectionActions {
@@ -104,7 +84,7 @@ export function isPracticeTrack(view: Pick<CourseView, "chapters">): boolean {
 /** "3 of 12 sections done. About 6 hours of study to go." */
 export function trackProgressLine(view: Pick<CourseView, "chapters" | "done" | "total" | "minutesLeft">): string {
 	const practice = isPracticeTrack(view);
-	const progress = practice ? `${view.done} of ${view.total} problems solved` : `${view.done} of ${view.total} sections done`;
+	const progress = `${view.done} of ${view.total} ${unitWord(practice ? "problem" : "section", view.total)} ${practice ? "solved" : "done"}`;
 	if (view.total > 0 && view.done === view.total) return `${progress}. ${practice ? "Every problem solved" : "Every section done"}.`;
 	const m = Math.max(0, view.minutesLeft);
 	const left = m < 60 ? `About ${m} ${m === 1 ? "minute" : "minutes"}` : `About ${Math.round(m / 60)} ${Math.round(m / 60) === 1 ? "hour" : "hours"}`;
@@ -158,13 +138,6 @@ export function chapterLine(c: Pick<CourseChapterView, "done" | "total">): strin
 /** The session to reopen for a section, newest first. */
 export function resumeChatId(s: Pick<CourseSectionView, "sessions">): string | null {
 	return s.sessions[0]?.id ?? null;
-}
-
-export function minutesLine(minutes: number): string {
-	if (minutes < 1) return "";
-	if (minutes < 60) return `about ${minutes} min`;
-	const h = Math.round((minutes / 60) * 10) / 10;
-	return `about ${h} ${h === 1 ? "hour" : "hours"}`;
 }
 
 /** A section's time in a row: "about 35 min", or "1 hour 56 min, over several sittings" once it is more than a sitting. */

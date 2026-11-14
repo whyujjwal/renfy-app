@@ -9,13 +9,13 @@ import { Button, Card, Input, Row, Screen, Text, TutoringMeter } from "@/compone
 import { ChevronRight } from "lucide-react-native";
 import { Chip, ChipRow, ConfirmSheet, SectionTitle, SwitchRow } from "@/components/settings/parts";
 import { QueryGate } from "@/components/tracks/QueryGate";
-import { DELETE_WORD, THEMES, WEEKLY_HOURS, WORKOUT_MINUTES, billingVisible, deleteReady, keyError, last4Line, ownAiRow, planName, planSentence, priceLine, settingsPatch, showPlanButton } from "@/components/settings/logic";
+import { DELETE_WORD, THEMES, billingVisible, deleteReady, keyError, last4Line, ownAiRow, planName, planSentence, priceLine, settingsPatch, showPlanButton } from "@/components/settings/logic";
 import { authClient } from "@/lib/auth";
 import { useTheme } from "@/lib/theme";
 
-const REFRESH_ME: ("me" | "today" | "billing")[] = ["me", "today", "billing"];
+const REFRESH_ME: ("me" | "billing")[] = ["me", "billing"];
 
-function Study({ me }: { me: Me }) {
+function About({ me }: { me: Me }) {
 	const s = me.settings;
 	const [name, setName] = useState(me.user.name);
 	const [error, setError] = useState<string | null>(null);
@@ -37,32 +37,11 @@ function Study({ me }: { me: Me }) {
 
 	return (
 		<>
-			<SectionTitle>Study</SectionTitle>
+			<SectionTitle>You</SectionTitle>
 			<Card style={{ gap: 16 }}>
 				<View style={{ gap: 8 }}>
 					<Input label="Your name" value={name} onChangeText={setName} maxLength={60} onBlur={() => void change("name", name)} onSubmitEditing={() => void change("name", name)} />
 				</View>
-				<View style={{ gap: 8 }}>
-					<Text variant="small" style={{ fontWeight: "600" }}>
-						Minutes in a daily workout
-					</Text>
-					<ChipRow>
-						{WORKOUT_MINUTES.map((m) => (
-							<Chip key={m} label={`${m}`} selected={s.workoutMinutes === m} onPress={() => change("workoutMinutes", m)} />
-						))}
-					</ChipRow>
-				</View>
-				<View style={{ gap: 8 }}>
-					<Text variant="small" style={{ fontWeight: "600" }}>
-						Hours you want to study each week
-					</Text>
-					<ChipRow>
-						{WEEKLY_HOURS.map((h) => (
-							<Chip key={h} label={`${h}`} selected={s.weeklyHours === h} onPress={() => change("weeklyHours", h)} />
-						))}
-					</ChipRow>
-				</View>
-				<SwitchRow label="Spaced reviews" hint="Bring finished sections back at the right time." value={s.reviewsEnabled} onValueChange={(v) => change("reviewsEnabled", v)} />
 				{error ? (
 					<Text variant="small" tone="destructive" accessibilityRole="alert">
 						{error}
@@ -315,7 +294,7 @@ export default function SettingsScreen() {
 	return (
 		<Screen back title="Settings">
 			<Text variant="title">Settings</Text>
-			<QueryGate query={me}>{(m) => <Study me={m} />}</QueryGate>
+			<QueryGate query={me}>{(m) => <About me={m} />}</QueryGate>
 			<QueryGate query={billing}>{(b) => (pricing ? <Plan b={b} /> : <FreeTutoring b={b} />)}</QueryGate>
 			<OwnAiEntry pricing={pricing} />
 			<QueryGate query={me}>{(m) => <Account me={m} />}</QueryGate>
