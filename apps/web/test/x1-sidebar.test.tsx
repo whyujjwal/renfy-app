@@ -7,7 +7,7 @@ import { ScopeProvider } from "@/components/shell/scope";
 import { Sidebar } from "@/components/shell/sidebar";
 import { TopBar, TopBarProvider, initialOf } from "@/components/shell/top-bar";
 import { SCOPE_KEY } from "@/lib/current-track";
-import { renderWithApi } from "./workspace-helpers";
+import { chatsFor, renderWithApi } from "./workspace-helpers";
 
 const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), pathname: "/tracks" }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: nav.push, replace: nav.replace }), usePathname: () => nav.pathname }));
@@ -67,7 +67,7 @@ function sidebar(over: Partial<{ tracks: unknown }> = {}) {
 		<ScopeProvider>
 			<Sidebar name="Maya" open={false} onClose={() => {}} />
 		</ScopeProvider>,
-		(name) => (name === "chats" ? rows : name === "tracks" ? (over.tracks ?? tracks) : name === "track" ? osView : name === "startChat" ? { chatId: "new-1" } : {}),
+		(name, o) => (name === "chats" ? chatsFor(rows, o) : name === "tracks" ? (over.tracks ?? tracks) : name === "track" ? osView : name === "startChat" ? { chatId: "new-1" } : {}),
 	);
 }
 
@@ -197,7 +197,7 @@ describe("the sidebar", () => {
 			<ScopeProvider>
 				<Sidebar name="Maya" open={false} onClose={() => {}} />
 			</ScopeProvider>,
-			(name) => (name === "chats" ? rows : name === "tracks" ? tracks : name === "track" ? started : {}),
+			(name, o) => (name === "chats" ? chatsFor(rows, o) : name === "tracks" ? tracks : name === "track" ? started : {}),
 		);
 		await within(menu()).findByRole("link", { name: /OS 1.1: Processes/ });
 		fireEvent.click(within(menu()).getByRole("button", { name: "New session" }));

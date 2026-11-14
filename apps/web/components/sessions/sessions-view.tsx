@@ -318,11 +318,9 @@ export function SessionsList({
 	);
 }
 
-/** The sessions that belong to a scope: a track's own, the free ones (no track), or all of them. */
-export function inScope<T extends Pick<ChatSummary, "trackId">>(sessions: readonly T[], scope: Scope): T[] {
-	if (scope.kind === "track") return sessions.filter((c) => c.trackId === scope.id);
-	if (scope.kind === "free") return sessions.filter((c) => c.trackId === null);
-	return [...sessions];
+/** What the server is asked for a scope: a track's id, "free" for sessions with no track, or nothing for all of them. */
+export function trackQueryOf(scope: Scope): string | undefined {
+	return scope.kind === "track" ? scope.id : scope.kind === "free" ? "free" : undefined;
 }
 
 /** The empty line for a scope with no sessions at all. */
@@ -459,7 +457,16 @@ export function SessionsPanel({
 	const [filter, setFilter] = useState<SessionFilter>("all");
 	const word = useDebounced(query.trim());
 	// Sessions also start from a track, the graph or the welcome steps, so the list reads again when the window comes back into focus.
-	const list = useEndpoint("chats", { query: { limit: 100, ...(word ? { q: word } : {}) } }, { placeholderData: (previous) => previous, refetchOnWindowFocus: true });
+	// The server narrows the list to the scope. The old list stays up while a new search loads, but never from another scope.
+	const track = trackQueryOf(scope);
+	const list = useEndpoint(
+		"chats",
+		{ query: { limit: 100, ...(track ? { track } : {}), ...(word ? { q: word } : {}) } },
+		{
+			placeholderData: (previous, previousQuery) => ((previousQuery?.queryKey[2] as { track?: string } | undefined)?.track === track ? previous : undefined),
+			refetchOnWindowFocus: true,
+		},
+	);
 	const rename = useMutation(useMutate("renameChat", { invalidates: ["chats"] }));
 	const remove = useMutation(useMutate("deleteChat", { invalidates: ["chats"] }));
 	const [creating, setCreating] = useState(false);
@@ -578,7 +585,7 @@ export function SessionsPanel({
 	return (
 		<>
 			<SessionsList
-				sessions={inScope(list.data, scope)}
+				sessions={list.data}
 				emptyLine={scopeEmptyLine(scope)}
 				filter={filter}
 				onFilter={setFilter}

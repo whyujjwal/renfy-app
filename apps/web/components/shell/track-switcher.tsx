@@ -31,7 +31,7 @@ const rowIdle = "border-transparent hover:bg-accent";
 const rowHere = "border-border bg-card";
 
 export function TrackSwitcher() {
-	const { scope, tracks, track, ready, choose } = useScope();
+	const { scope, tracks, archived, track, ready, choose } = useScope();
 	const [open, setOpen] = useState(false);
 	const wrap = useRef<HTMLDivElement>(null);
 	const button = useRef<HTMLButtonElement>(null);
@@ -169,6 +169,38 @@ export function TrackSwitcher() {
 							</button>
 						</li>
 					</ul>
+					{archived.length > 0 ? (
+						<div className="mt-1 border-t border-border pt-1">
+							<h3 id={`${id}-archived`} className="px-2.5 pb-1 pt-1.5 text-sm font-medium text-muted-foreground">
+								Archived
+							</h3>
+							<ul aria-labelledby={`${id}-archived`} className="max-h-40 space-y-0.5 overflow-y-auto">
+								{archived.map((t) => {
+									const here = scope.kind === "track" && scope.id === t.id;
+									return (
+										<li key={t.id}>
+											<Link
+												href={`/tracks/${encodeURIComponent(t.id)}`}
+												aria-current={here ? "true" : undefined}
+												onClick={() => {
+													choose({ kind: "track", id: t.id });
+													close(false);
+												}}
+												className={cn(row, here ? rowHere : rowIdle, "text-muted-foreground")}
+											>
+												<TrackCover id={t.id} variant="thumb" size={{ w: 26, h: 34 }} />
+												<span className="min-w-0 flex-1">
+													<span className="block truncate font-medium leading-snug">{t.title}</span>
+													<span className="block text-sm">{progressLine(t)}</span>
+												</span>
+												{here ? <Check className="size-4 shrink-0 text-primary" aria-hidden="true" /> : null}
+											</Link>
+										</li>
+									);
+								})}
+							</ul>
+						</div>
+					) : null}
 					<div className="my-1.5 border-t border-border" role="separator" />
 					<Link href="/tracks" onClick={() => close(false)} className={cn(row, rowIdle, "text-muted-foreground hover:text-foreground")}>
 						<Library className="size-4 shrink-0" aria-hidden="true" />
