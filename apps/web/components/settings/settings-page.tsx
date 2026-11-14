@@ -16,11 +16,9 @@ import { KeyboardSection } from "./keyboard-section";
 import { TutorSection } from "./tutor-section";
 import { SECTIONS, sectionsFor, type SectionId } from "./helpers";
 import { ProfileSection } from "./profile-section";
-import { StudySection } from "./study-section";
 
 const INTRO: Record<SectionId, string> = {
 	account: "Your name, your password and your account.",
-	study: "How long a workout is, and how much time you have.",
 	profile: "Decide what a public page shows, if you want one.",
 	appearance: "Light, dark, or whatever your device uses.",
 	billing: "Your plan, your tutoring, and your own AI.",
@@ -72,8 +70,6 @@ export function SettingsPage({ section, pricing = true }: { section: SectionId; 
 						</EmptyState>
 					) : section === "account" ? (
 						<AccountSection me={me.data} />
-					) : section === "study" ? (
-						<StudySection me={me.data} />
 					) : section === "profile" ? (
 						<ProfileSection />
 					) : section === "appearance" ? (

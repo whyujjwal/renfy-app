@@ -37,7 +37,7 @@ describe("Tracks is the home", () => {
 });
 
 describe("settings", () => {
-	it("hides Study, which only set the daily plan, the weekly goal and reviews", () => {
+	it("has no Study section", () => {
 		for (const pricing of [true, false]) {
 			expect(sectionsFor(pricing).map((s) => s.id)).not.toContain("study");
 			expect(sectionOf(["study"], pricing)).toBeNull();

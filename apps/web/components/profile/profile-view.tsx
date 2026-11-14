@@ -10,7 +10,7 @@ import { MapSection, TakeawaysSection, TopicsSection } from "./sections";
 
 /**
  * The private view of the public page, kept to what the learner knows: topics and how sure they were,
- * the map, their own words, and the public page link. Streaks, the calendar and track progress are not
+ * the map, their own words, and the public page link. The calendar and track progress are not
  * shown here (the public page and its settings are unchanged).
  */
 export function ProfileView() {
