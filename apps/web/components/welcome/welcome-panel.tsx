@@ -36,7 +36,7 @@ function StepMarks({ step }: { step: WelcomeStep }) {
 /** The picture beside the words: it pictures the step and follows what the learner has chosen. */
 function Piece({ step, picked }: { step: WelcomeStep; picked: LibraryEntry | null }) {
 	if (step === 1) {
-		// One open book: learning something, not a row of daily sets.
+		// One open book: learning something.
 		return (
 			<span data-testid="welcome-book" className="block">
 				<Equipment kind="book" size={164} className="max-sm:!size-32" />

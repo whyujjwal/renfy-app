@@ -2,7 +2,7 @@ import { LIBRARY_ID } from "./ids";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { LibraryEntry } from "@renfy/core/course-library";
-import { WelcomePanel, shelfSize, welcomeTitle, LENGTH_LINE, type WelcomePanelProps } from "@/components/welcome";
+import { WelcomePanel, shelfSize, welcomeTitle, type WelcomePanelProps } from "@/components/welcome";
 
 afterEach(cleanup);
 
@@ -21,7 +21,6 @@ describe("welcome words", () => {
 		expect(welcomeTitle(" Maya ")).toBe("Welcome, Maya");
 		expect(shelfSize(shelf[0]!)).toBe("16 sections, about 6 hours of material");
 		expect(shelfSize(shelf[1]!)).toBe("30 problems, about 15 hours");
-		expect(Object.keys(LENGTH_LINE)).toEqual(["15", "30", "45", "60"]);
 	});
 });
 

@@ -4,7 +4,7 @@
  * One track, wired to the server, as three pages: Overview (/tracks/<id>), Curriculum
  * (/tracks/<id>/curriculum) and Library (/tracks/<id>/library). They share the data hooks and the
  * actions here; each page's markup is its own body (OverviewBody, CurriculumBody, LibraryBody).
- * Ticks are the learner's call; nothing ticks itself. Reviews are hidden.
+ * Ticks are the learner's call; nothing ticks itself.
  */
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -22,7 +22,7 @@ import { OverviewBody } from "./track-overview";
 import { DeleteDialog, practiceKey, type TrackActions, type TrackEdit } from "./track-parts";
 import { messageOf, noticeOf } from "./track-utils";
 
-export { DeleteDialog, ReviewList, SureDialog, TakeawayField, type TrackEdit } from "./track-parts";
+export { DeleteDialog, TakeawayField, type TrackEdit } from "./track-parts";
 
 export type TrackPageKind = "overview" | "curriculum" | "library";
 
@@ -41,7 +41,7 @@ export function TrackPage({ id, page = "overview" }: { id: string; page?: TrackP
 	const router = useRouter();
 	const qc = useQueryClient();
 	const track = useEndpoint("track", { params: { id } });
-	const invalidates = ["today", "tracks", "progress", "notebook", "recall"] as const;
+	const invalidates = ["tracks"] as const;
 	const update = useMutation(useMutate("updateSection", { invalidates: [...invalidates] }));
 	const patch = useMutation(useMutate("patchTrack", { invalidates: [...invalidates] }));
 	const remove = useMutation(useMutate("deleteTrack", { invalidates: [...invalidates] }));

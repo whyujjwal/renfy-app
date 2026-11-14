@@ -152,13 +152,12 @@ function chatView(over: Partial<ChatView> = {}): ChatView {
 	};
 }
 
-function mount(opts: { today?: () => unknown; chat: () => ChatView; script?: (input: unknown, emit: (e: TutorStreamEvent) => void) => void; other?: (name: string) => unknown }) {
+function mount(opts: { chat: () => ChatView; script?: (input: unknown, emit: (e: TutorStreamEvent) => void) => void; other?: (name: string) => unknown }) {
 	const streamTurn = vi.fn(async (_id: string, input: unknown, onEvent: (e: TutorStreamEvent) => void) => {
 		opts.script?.(input, onEvent);
 	});
 	const call = vi.fn(async (name: string) => {
 		if (name === "chat") return opts.chat();
-		if (name === "today" && opts.today) return opts.today();
 		const answer = opts.other?.(name);
 		if (answer !== undefined) return answer;
 		throw new Error(`unexpected ${name}`);
@@ -179,7 +178,7 @@ function mount(opts: { today?: () => unknown; chat: () => ChatView; script?: (in
 
 describe("ChatView", () => {
 	it("shows the track's cover, the section and Finish section, with no set count or ticks", async () => {
-		const { call } = mount({
+		mount({
 			chat: () => chatView({ purpose: "lesson", section: { trackId: "t1", trackTitle: "Linear algebra", key: "s1", title: "Vectors", kind: "lesson", done: false } }),
 			script: (_i, emit) => emit({ type: "done", agent: "teacher", pending: null }),
 		});
@@ -188,8 +187,6 @@ describe("ChatView", () => {
 		expect(screen.getAllByText("Vectors").length).toBeGreaterThan(0);
 		expect(screen.queryByText(/Set \d of 3/)).toBeNull();
 		expect(screen.queryByRole("img", { name: /Set \d of 3/ })).toBeNull();
-		// The day's plan is not asked for.
-		expect(call.mock.calls.some(([name]) => name === "today")).toBe(false);
 	});
 
 	it("finishes a section in place: no Set complete, and a way back to the track", async () => {

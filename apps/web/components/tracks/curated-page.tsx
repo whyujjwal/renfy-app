@@ -149,7 +149,7 @@ export function CuratedTrackPage({ id }: { id: string }) {
 	const router = useRouter();
 	const track = useEndpoint("libraryTrack", { params: { id } });
 	const mine = useEndpoint("tracks");
-	const add = useMutation(useMutate("addTrack", { invalidates: ["tracks", "today", "library"] }));
+	const add = useMutation(useMutate("addTrack", { invalidates: ["tracks", "library"] }));
 	const [error, setError] = useState<string | null>(null);
 	const [notice, setNotice] = useState<Notice | null>(null);
 	const [busy, setBusy] = useState(false);

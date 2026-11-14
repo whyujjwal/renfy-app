@@ -112,7 +112,6 @@ export function useLessonChat(chatId: string): LessonChat {
 				setStatus(null);
 				if (!ctl.signal.aborted) {
 					await qc.refetchQueries({ queryKey: endpointKey("chat", { id: chatId }) });
-					void qc.invalidateQueries({ queryKey: ["today"] });
 				}
 			}
 		},

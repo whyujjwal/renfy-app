@@ -5,13 +5,12 @@ import { buildCourseView, type CourseDefinition, type CourseProgress, type Cours
 import type { LibraryEntry } from "@renfy/core/course-library";
 import type { DesignView } from "@renfy/core/contract";
 import { TracksBody } from "@/components/tracks/tracks-page";
-import { SureDialog } from "@/components/tracks/track-page";
 import { OverviewBody, recentSessions, type OverviewBodyProps } from "@/components/tracks/track-overview";
 import { CurriculumBody } from "@/components/tracks/track-curriculum";
 import { LibraryBody, materialGroups } from "@/components/tracks/track-library";
 import { DesignerBody, type DesignerBodyProps } from "@/components/tracks/designer";
 import { ImportBody, summarizeList } from "@/components/tracks/import";
-import { EMPTY_FORM, designBody, minutesText, designUrl, formReady, isCopyOf, phaseForDesign, reviewLine, safeUrl, sectionContext, sectionName, shelfColor, timeLeft, trackArt } from "@/components/tracks/track-utils";
+import { EMPTY_FORM, designBody, minutesText, designUrl, formReady, isCopyOf, phaseForDesign, safeUrl, sectionContext, sectionName, shelfColor, timeLeft, trackArt } from "@/components/tracks/track-utils";
 
 afterEach(cleanup);
 
@@ -107,12 +106,6 @@ describe("track helpers", () => {
 		expect(a.color).toBe("cobalt");
 		expect(a.kind).toBe("book-closed-cobalt");
 		expect(shelfColor(5)).toBe("cobalt");
-	});
-
-	it("writes the review line", () => {
-		const view = buildCourseView(def, { version: 1, sections: { "1.1": { done: true, doneAt: "2026-11-01T10:00:00.000Z" } } }, [], TODAY);
-		const section = view.chapters[0]!.sections[1]!;
-		expect(reviewLine(section, TODAY)).toMatch(/^Due .*\. Review 1 of \d\.$/);
 	});
 });
 
@@ -560,17 +553,6 @@ describe("the track's pages together", () => {
 			expect(container.textContent).not.toMatch(/\$|token|!|→/i);
 			unmount();
 		}
-	});
-});
-
-describe("SureDialog", () => {
-	it("asks how sure and lets the learner skip", () => {
-		const onPick = vi.fn();
-		render(<SureDialog open title="Section 1.1: Vectors" onPick={onPick} onCancel={vi.fn()} />);
-		fireEvent.click(screen.getByRole("button", { name: "Fairly sure" }));
-		expect(onPick).toHaveBeenLastCalledWith(2);
-		fireEvent.click(screen.getByRole("button", { name: "Skip" }));
-		expect(onPick).toHaveBeenLastCalledWith(undefined);
 	});
 });
 

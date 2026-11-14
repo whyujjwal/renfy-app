@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answerWords, applyStreamEvent, betweenProblems, pendingOf, setPosition, upsertItem, withLearnerInput, type QuestionItem } from "@/components/chat/state";
+import { answerWords, applyStreamEvent, betweenProblems, pendingOf, upsertItem, withLearnerInput, type QuestionItem } from "@/components/chat/state";
 import type { TranscriptItem } from "@/components/chat/types";
 
 const at = "2026-11-12T10:00:00.000Z";
@@ -106,28 +106,5 @@ describe("small helpers", () => {
 		expect(betweenProblems([p, c, { ...p, id: "p2", open: true }])).toBe(false);
 		expect(betweenProblems([p])).toBe(false);
 		expect(betweenProblems([])).toBe(false);
-	});
-});
-
-describe("setPosition", () => {
-	const sec = (id: string) => ({ section: { id } }) as never;
-	const today = {
-		workout: {
-			warmup: { items: [{ courseId: "t1", section: { id: "S1" } }] },
-			main: { courseId: "t1", section: { id: "S2" } },
-			cooldown: { courseId: "t1", section: { id: "S2" } },
-		},
-	} as never;
-	void sec;
-	const section = (key: string) => ({ trackId: "t1", trackTitle: "T", key, title: "x", kind: "lesson" as const, done: false });
-	it("finds the set a chat came from", () => {
-		expect(setPosition({ purpose: "review", section: section("S1") }, today)).toBe(1);
-		expect(setPosition({ purpose: "lesson", section: section("S2") }, today)).toBe(2);
-		expect(setPosition({ purpose: "workout", section: section("S2") }, today)).toBe(3);
-	});
-	it("says nothing when the chat is not one of today's sets", () => {
-		expect(setPosition({ purpose: "lesson", section: section("S9") }, today)).toBeNull();
-		expect(setPosition({ purpose: "free", section: null }, today)).toBeNull();
-		expect(setPosition({ purpose: "lesson", section: section("S2") }, undefined)).toBeNull();
 	});
 });
