@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { ChatSummary } from "@renfy/core/contract";
-import { chatMessages, chats } from "@renfy/db";
+import { chatMessages, chats, tracks } from "@renfy/db";
 import { makeTestApp } from "./helpers.ts";
 import { getChat, startChat } from "./tutor-helpers.ts";
 
@@ -89,6 +89,59 @@ describe("the list of sessions", () => {
 		const other = await t.signUp();
 		expect(await list(t, other)).toEqual([]);
 		expect(await list(t, other, "?q=bayes")).toEqual([]);
+	});
+
+	describe("narrowed to a track", () => {
+		async function withTracks() {
+			const base = await sessions();
+			const { t, me } = base;
+			const other = await t.signUp();
+			const make = (id: string, userId: string, code: string) => t.db.insert(tracks).values({ id, userId, code, title: id, origin: "designed", definition: { sections: [] } });
+			await make("tr-mine", me.userId, "MINE");
+			await make("tr-other", me.userId, "OTH");
+			await make("tr-theirs", other.userId, "THEIRS");
+			const row = (id: string, userId: string, trackId: string | null, title: string) =>
+				t.db.insert(chats).values({ id, userId, trackId, purpose: trackId ? "lesson" : "free", agent: "teacher", title });
+			await row("c-mine-1", me.userId, "tr-mine", "Bayes in the track");
+			await row("c-mine-2", me.userId, "tr-mine", "Entropy in the track");
+			await row("c-other", me.userId, "tr-other", "Elsewhere");
+			await row("c-theirs", other.userId, "tr-theirs", "Not yours");
+			return { ...base, other };
+		}
+
+		it("lists only that track's sessions", async () => {
+			const { t, me } = await withTracks();
+			expect((await list(t, me, "?track=tr-mine")).map((r) => r.id).sort()).toEqual(["c-mine-1", "c-mine-2"]);
+		});
+
+		it("lists only sessions with no track for free", async () => {
+			const { t, me, teach, practice } = await withTracks();
+			expect((await list(t, me, "?track=free")).map((r) => r.id).sort()).toEqual([teach, practice].sort());
+		});
+
+		it("combines with a search word", async () => {
+			const { t, me } = await withTracks();
+			expect((await list(t, me, "?track=tr-mine&q=entropy")).map((r) => r.id)).toEqual(["c-mine-2"]);
+			expect(await list(t, me, "?track=tr-other&q=entropy")).toEqual([]);
+		});
+
+		it("never lists another learner's sessions, even when asked by their track", async () => {
+			const { t, me, other } = await withTracks();
+			expect(await list(t, me, "?track=tr-theirs")).toEqual([]);
+			expect((await list(t, other, "?track=tr-theirs")).map((r) => r.id)).toEqual(["c-theirs"]);
+			expect(await list(t, other, "?track=free")).toEqual([]);
+		});
+
+		it("returns an empty list for a track that does not exist, and refuses an over-long one", async () => {
+			const { t, me } = await withTracks();
+			expect(await list(t, me, "?track=nope")).toEqual([]);
+			expect((await t.request(`/api/v1/chats?track=${"x".repeat(81)}`, { headers: me.headers })).status).toBe(400);
+		});
+
+		it("is unchanged without it", async () => {
+			const { t, me } = await withTracks();
+			expect(await list(t, me)).toHaveLength(5);
+		});
 	});
 });
 

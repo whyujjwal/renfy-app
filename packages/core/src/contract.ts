@@ -762,7 +762,7 @@ export type ResOf<N extends EndpointName> = Endpoints[N]["res"];
  * Query strings the GET endpoints accept (all optional):
  *   week          ?of=YYYY-MM-DD
  *   notebook      ?q=text&track=<trackId>
- *   chats         ?limit=20&purpose=free&q=word-in-title
+ *   chats         ?limit=20&purpose=free&q=word-in-title&track=<trackId>|free
  *   admin*        ?days=30 (7..365)
  *   adminUsers    ?q=email-or-name&plan=steady&cursor=<opaque>
  *   community     ?q=words-in-title-or-description&limit=24&offset=0
@@ -772,7 +772,7 @@ export type QueryOf<N extends EndpointName> = N extends "week"
 	: N extends "notebook"
 		? { q?: string; track?: string }
 		: N extends "chats"
-			? { limit?: number; purpose?: ChatPurpose; q?: string }
+			? { limit?: number; purpose?: ChatPurpose; q?: string; track?: string }
 			: N extends "community"
 				? { q?: string; limit?: number; offset?: number }
 				: N extends "adminUsers"
