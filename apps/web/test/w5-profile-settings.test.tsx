@@ -65,15 +65,15 @@ describe("profile model", () => {
 describe("ProfileSections", () => {
 	it("draws every block with the old page's words", () => {
 		const { container } = render(<ProfileSections data={profile} today={TODAY} />);
-		for (const h of ["What I know, and how well it has stuck", "My map", "Learning now", "In my own words"]) {
+		for (const h of ["What I've covered", "My map", "Learning now", "In my own words"]) {
 			expect(screen.getByRole("heading", { name: h })).toBeTruthy();
 		}
 		expect(container.textContent).not.toMatch(/gym|showed up|showing up/i);
 		expect(screen.getByText("and 3 more")).toBeTruthy();
 		expect(screen.getByText("The thin dark tick is how sure I felt.")).toBeTruthy();
 		expect(screen.getByText("Loops")).toBeTruthy();
-		// Past its fade day, a topic reads Fading.
-		expect(screen.getAllByText("Fading").length).toBeGreaterThan(0);
+		// Past its fade day, a topic reads Paused.
+		expect(screen.getAllByText("Paused").length).toBeGreaterThan(0);
 		// A track not touched in 30 days is not "right now".
 		expect(screen.queryByText("Old track")).toBeNull();
 		expect(screen.getByText("A loop repeats a block.")).toBeTruthy();

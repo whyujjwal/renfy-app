@@ -35,7 +35,7 @@ export type QuickSession = Pick<ChatSummary, "id" | "title" | "agent" | "updated
 const PAGES: Array<[string, string, string]> = [
 	["Tracks", "/tracks", "Everything you are learning"],
 	["Knowledge graph", "/graph", "The ideas you have learned and how they connect"],
-	["Profile", "/profile", "What you know and how well it has stuck"],
+	["Profile", "/profile", "What you've covered and what you're learning now"],
 	["Settings", "/settings", "Your account and how Renfy works"],
 	["Dictation settings", "/settings/dictation", "Your speech key and language"],
 	["Keyboard settings", "/settings/keyboard", "See and change the shortcuts"],

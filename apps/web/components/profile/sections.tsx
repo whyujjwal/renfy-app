@@ -30,7 +30,7 @@ export function TopicsSection({ data, today }: { data: ProfileData; today: strin
 	const topics = data.topics;
 	if (!topics || topics.length === 0) return null;
 	return (
-		<Section title="What I know, and how well it has stuck">
+		<Section title="What I've covered">
 			<ul>
 				{topics.map((t, i) => {
 					const label = labelOn(t, today);
@@ -88,7 +88,7 @@ export function MapSection({ data, today }: { data: ProfileData; today: string }
 						);
 					})}
 			</div>
-			<p className="mt-3 text-sm text-muted-foreground">Bigger dots are bigger topics. Paler dots are still building. Amber dots are fading.</p>
+			<p className="mt-3 text-sm text-muted-foreground">Bigger dots are bigger topics. Paler dots are still building. Amber dots are topics I haven't come back to in a while.</p>
 		</Section>
 	);
 }

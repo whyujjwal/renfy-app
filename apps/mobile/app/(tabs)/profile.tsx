@@ -68,7 +68,7 @@ function ProfileBody({ page }: { page: ProfilePage }) {
 		<>
 			<Stage
 				title={name || "Your profile"}
-				body={[page.settings.bio, sinceLine(v.since)].filter(Boolean).join(" ") || "What you know and how well it has stuck."}
+				body={[page.settings.bio, sinceLine(v.since)].filter(Boolean).join(" ") || "What you've covered and what you're learning now."}
 				action={
 					<View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
 						<Button title="Edit profile" size="sm" onPress={() => setEditing(true)} />

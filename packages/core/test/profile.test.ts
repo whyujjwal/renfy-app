@@ -85,7 +85,7 @@ describe("labelOn", () => {
 		assert.equal(labelOn({ label: "building", fadesOn: null }, "2030-01-01"), "building");
 	});
 	it("has display names", () => {
-		assert.deepEqual(Object.values(TOPIC_LABELS), ["Solid", "Fading", "Building", "Just started"]);
+		assert.deepEqual(Object.values(TOPIC_LABELS), ["Solid", "Paused", "Building", "Just started"]);
 	});
 });
 

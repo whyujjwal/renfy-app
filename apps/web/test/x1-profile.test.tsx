@@ -38,7 +38,9 @@ describe("the profile page", () => {
 			</TopBarProvider>,
 			(name) => (name === "profile" ? page : name === "me" ? { user: { name: "Maya" } } : {}),
 		);
-		expect(await screen.findByRole("heading", { name: "What I know, and how well it has stuck" })).toBeTruthy();
+		expect(await screen.findByRole("heading", { name: "What I've covered" })).toBeTruthy();
+		// The profile no longer talks about memory decay.
+		expect(document.body.textContent).not.toMatch(/how well it has stuck|\bfading\b/i);
 		expect(screen.getByText(/Well calibrated/)).toBeTruthy();
 		expect(screen.getByRole("heading", { name: "My map" })).toBeTruthy();
 		expect(screen.getByRole("heading", { name: "In my own words" })).toBeTruthy();

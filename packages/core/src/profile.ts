@@ -10,7 +10,7 @@ import { addDays, localDay, REVIEW_STEPS, type ReviewResult, type ReviewVerdict,
 export type TopicLabel = "solid" | "fading" | "building" | "just-started";
 export const TOPIC_LABELS: Record<TopicLabel, string> = {
 	solid: "Solid",
-	fading: "Fading",
+	fading: "Paused",
 	building: "Building",
 	"just-started": "Just started",
 };

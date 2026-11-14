@@ -61,7 +61,7 @@ export function ProfileView() {
 					</>
 				}
 			>
-				{data.bio || "What you know and how well it has stuck. Only you can see this page until you make it public."}
+				{data.bio || "What you've covered and what you're learning now. Only you can see this page until you make it public."}
 			</Stage>
 
 			<div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-1">
