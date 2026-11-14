@@ -14,6 +14,8 @@ export interface ScopeState {
 	scope: Scope;
 	/** The learner's tracks (not archived), in the order the tracks page lists them. */
 	tracks: readonly CourseSummary[];
+	/** The learner's archived tracks. */
+	archived: readonly CourseSummary[];
 	/** The current track's summary, when the scope is a track the learner has. */
 	track: CourseSummary | null;
 	/** False until the learner's tracks have loaded. */
@@ -22,7 +24,7 @@ export interface ScopeState {
 	choose: (scope: Scope) => void;
 }
 
-const NONE: ScopeState = { scope: { kind: "none" }, tracks: [], track: null, ready: false, choose: () => {} };
+const NONE: ScopeState = { scope: { kind: "none" }, tracks: [], archived: [], track: null, ready: false, choose: () => {} };
 
 const ScopeContext = createContext<ScopeState | null>(null);
 
@@ -73,7 +75,7 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
 		const list = active ?? [];
 		const all = [...list, ...(tracks.data?.archived ?? [])];
 		const track = scope.kind === "track" ? (all.find((t) => t.id === scope.id) ?? null) : null;
-		return { scope, tracks: list, track, ready: active !== undefined, choose };
+		return { scope, tracks: list, archived: tracks.data?.archived ?? [], track, ready: active !== undefined, choose };
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [key, active, tracks.data?.archived, choose]);
 

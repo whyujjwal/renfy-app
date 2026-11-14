@@ -2,10 +2,11 @@
  * The tutor routes: start a chat, read it, stream a turn, finish a review, delete.
  * Everything is scoped to the signed-in learner, so another learner's id is just "no such chat".
  */
-import { and, desc, eq, ilike } from "drizzle-orm";
+import { and, desc, eq, ilike, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { streamSSE } from "hono/streaming";
+import { z } from "zod";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import {
 	ChatPurposes,
@@ -59,6 +60,8 @@ function escapeLike(text: string): string {
 	return text.replace(/[\\%_]/g, (ch) => `\\${ch}`);
 }
 
+const TrackQuery = z.string().trim().min(1).max(80).optional();
+
 router.get("/chats", async (c) => {
 	const { db } = c.get("deps");
 	const user = c.get("user");
@@ -68,10 +71,14 @@ router.get("/chats", async (c) => {
 	if (purpose !== undefined && !(ChatPurposes as readonly string[]).includes(purpose)) return jsonError(c, 400, "Unknown kind of session");
 	// A search word is text, not a pattern: LIKE's own characters are escaped, so "%" finds only a percent sign.
 	const word = c.req.query("q")?.trim().slice(0, 80);
+	// track=<id> keeps one track's sessions; track=free keeps those with no track. The owner check below still applies.
+	const trackAsked = TrackQuery.safeParse(c.req.query("track"));
+	if (!trackAsked.success) return jsonError(c, 400, "That track is not valid");
+	const trackFilter = trackAsked.data === undefined ? undefined : trackAsked.data === "free" ? isNull(chats.trackId) : eq(chats.trackId, trackAsked.data);
 	const rows = await db
 		.select()
 		.from(chats)
-		.where(and(eq(chats.userId, user.id), purpose ? eq(chats.purpose, purpose) : undefined, word ? ilike(chats.title, `%${escapeLike(word)}%`) : undefined))
+		.where(and(eq(chats.userId, user.id), purpose ? eq(chats.purpose, purpose) : undefined, trackFilter, word ? ilike(chats.title, `%${escapeLike(word)}%`) : undefined))
 		.orderBy(desc(chats.updatedAt))
 		.limit(limit);
 	return c.json(rows.map(summaryOf));

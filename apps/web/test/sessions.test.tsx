@@ -5,6 +5,7 @@ import { ApiProvider } from "@renfy/client/react";
 import { ApiError } from "@renfy/client";
 import type { ChatSummary } from "@renfy/core/contract";
 import { NewSession, SessionsList, SessionsPanel } from "@/components/sessions/sessions-view";
+import type { Scope } from "@/lib/current-track";
 import { navFor } from "@/components/shell/nav";
 
 const nav = vi.hoisted(() => ({ push: vi.fn(), pathname: "/today" }));
@@ -219,12 +220,12 @@ describe("the sessions block", () => {
 });
 
 describe("the sidebar's sessions, with the server", () => {
-	function panel(call: (name: string, o?: Record<string, unknown>) => unknown) {
+	function panel(call: (name: string, o?: Record<string, unknown>) => unknown, scope?: Scope) {
 		const client = { call: vi.fn(async (name: string, o?: Record<string, unknown>) => call(name, o)), streamTurn: vi.fn(), options: {} };
 		render(
 			<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
 				<ApiProvider client={client as never}>
-					<SessionsPanel />
+					<SessionsPanel {...(scope ? { scope } : {})} />
 				</ApiProvider>
 			</QueryClientProvider>,
 		);
@@ -314,5 +315,44 @@ describe("the sidebar's sessions, with the server", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Delete Practice: Bayes rule" }));
 		fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete session" }));
 		await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/tracks"));
+	});
+
+	it("asks the server for the current track's sessions, or the free ones, and none for no scope", async () => {
+		const track = panel(() => [rows[2]], { kind: "track", id: "tt" });
+		await screen.findByRole("link", { name: /TT 1.1: First/ });
+		expect(track.call).toHaveBeenCalledWith("chats", expect.objectContaining({ query: { limit: 100, track: "tt" } }));
+		cleanup();
+		const free = panel(() => [rows[0]], { kind: "free" });
+		await screen.findByRole("link", { name: /How a transistor works/ });
+		expect(free.call).toHaveBeenCalledWith("chats", expect.objectContaining({ query: { limit: 100, track: "free" } }));
+		cleanup();
+		const all = panel(() => rows);
+		await screen.findByRole("link", { name: /How a transistor works/ });
+		expect(all.call).toHaveBeenCalledWith("chats", expect.objectContaining({ query: { limit: 100 } }));
+	});
+
+	it("does not show one track's sessions under another while the new list loads", async () => {
+		let release: (v: unknown) => void = () => {};
+		const client = { call: vi.fn(async (name: string, o?: Record<string, unknown>) => {
+			if (name !== "chats") return { ok: true };
+			const asked = (o?.query as { track?: string }).track;
+			if (asked === "tt") return [rows[2]];
+			return new Promise((r) => (release = r));
+		}), streamTurn: vi.fn(), options: {} };
+		const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+		const ui = (scope: Scope) => (
+			<QueryClientProvider client={qc}>
+				<ApiProvider client={client as never}>
+					<SessionsPanel scope={scope} />
+				</ApiProvider>
+			</QueryClientProvider>
+		);
+		const view = render(ui({ kind: "track", id: "tt" }));
+		await screen.findByRole("link", { name: /TT 1.1: First/ });
+		view.rerender(ui({ kind: "track", id: "other" }));
+		await waitFor(() => expect(client.call).toHaveBeenCalledWith("chats", expect.objectContaining({ query: { limit: 100, track: "other" } })));
+		expect(screen.queryByRole("link", { name: /TT 1.1: First/ })).toBeNull();
+		release([]);
+		await waitFor(() => expect(screen.getByText("No sessions in this track yet.")).toBeTruthy());
 	});
 });

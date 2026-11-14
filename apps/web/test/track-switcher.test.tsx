@@ -9,7 +9,7 @@ import { crumbsFor } from "@/components/shell/nav";
 import { SCOPE_KEY } from "@/lib/current-track";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { ApiProvider } from "@renfy/client/react";
-import { renderWithApi } from "./workspace-helpers";
+import { chatsFor, renderWithApi } from "./workspace-helpers";
 
 const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), pathname: "/tracks" }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: nav.push, replace: nav.replace }), usePathname: () => nav.pathname }));
@@ -57,7 +57,11 @@ function shell(tracks: unknown = two, withSidebar = false) {
 				<TopBar name="Maya" onMenu={() => {}} />
 			</ScopeProvider>
 		</TopBarProvider>,
-		(name) => (name === "tracks" ? tracks : name === "chats" ? rows : {}),
+		(name, o) => {
+			if (name === "tracks") return tracks;
+			if (name !== "chats") return {};
+			return chatsFor(rows, o);
+		},
 	);
 }
 
@@ -211,5 +215,30 @@ describe("the breadcrumb on a track's pages", () => {
 		// Planning, importing and curated previews are unchanged.
 		expect(crumbsFor("/tracks/new")).toEqual([{ label: "Tracks", href: "/tracks" }, { label: "Plan a track" }]);
 		expect(crumbsFor("/tracks/curated/js", "JavaScript")).toEqual([{ label: "Tracks", href: "/tracks" }, { label: "JavaScript" }]);
+	});
+
+	it("lists archived tracks in a quiet group after the active ones, and opens one as the current track", async () => {
+		const old = { ...summary("ar", "Old networks", 5, 8), archived: true };
+		nav.pathname = "/tracks/os";
+		shell({ ...two, archived: [old] });
+		await waitFor(() => expect(switcher().textContent).toBe("Operating systems"));
+		fireEvent.click(switcher());
+		const panel = screen.getByRole("dialog", { name: "Your tracks" });
+		const group = await within(panel).findByRole("list", { name: "Archived" });
+		const link = within(group).getByRole("link", { name: /Old networks/ });
+		expect(link.getAttribute("href")).toBe("/tracks/ar");
+		expect(link.textContent).toContain("5 of 8 sections");
+		expect(link.className).toContain("text-muted-foreground");
+		expect(within(group).queryByRole("link", { name: /Operating systems/ })).toBeNull();
+		fireEvent.click(link);
+		expect(window.localStorage.getItem(SCOPE_KEY)).toBe("track:ar");
+		expect(switcher().textContent).toBe("Old networks");
+	});
+
+	it("shows no Archived group when there are no archived tracks", async () => {
+		shell();
+		await waitFor(() => expect(switcher().textContent).toBe("Operating systems"));
+		fireEvent.click(switcher());
+		expect(screen.queryByText("Archived")).toBeNull();
 	});
 });

@@ -8,7 +8,13 @@ import type { WorkspacePrefs } from "@renfy/core/workspace";
 
 export const PREFS: WorkspacePrefs = { keymap: {}, appearance: DEFAULT_APPEARANCE, dictationLanguage: "en" };
 
-type Call = { params?: Record<string, string>; body?: unknown };
+type Call = { params?: Record<string, string>; body?: unknown; query?: Record<string, unknown> };
+
+/** What the server returns for GET /chats?track=...: a track's id, "free" for no track, or everything. */
+export function chatsFor<T extends { trackId: string | null }>(rows: readonly T[], o?: Call): T[] {
+	const asked = o?.query?.track;
+	return rows.filter((r) => asked === undefined || (asked === "free" ? r.trackId === null : r.trackId === asked));
+}
 type Handler = (name: string, o?: Call) => unknown;
 
 /** Render with a fake API client: `handler` answers each endpoint call. */
