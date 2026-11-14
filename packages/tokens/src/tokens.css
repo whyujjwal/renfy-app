@@ -37,17 +37,17 @@
 }
 
 .dark {
-	--rf-shell: #041722;
-	--rf-background: #062433;
-	--rf-card: #0a2d3f;
-	--rf-foreground: #eaf6fb;
-	--rf-muted-foreground: #8fb3c4;
-	--rf-border: #134258;
-	--rf-secondary: #0a2d3f;
-	--rf-accent: #0f3950;
+	--rf-shell: #000000;
+	--rf-background: #000000;
+	--rf-card: #0e0e10;
+	--rf-foreground: #f5f6f7;
+	--rf-muted-foreground: #a1a5ab;
+	--rf-border: #26272b;
+	--rf-secondary: #0e0e10;
+	--rf-accent: #18191c;
 	--rf-primary: #2aaee0;
 	--rf-primary-edge: #55c2ea;
-	--rf-primary-foreground: #041722;
+	--rf-primary-foreground: #000000;
 	--rf-brand: #2aaee0;
 	--rf-brand-soft: rgb(5 147 198 / 0.15);
 	--rf-now: #f26bb5;
@@ -56,9 +56,9 @@
 	--rf-destructive: #f2707a;
 	--rf-success: #3fd19d;
 	--rf-warning: #f2b24c;
-	--rf-input: #5a8299;
-	--rf-stage-line: #134258;
-	--rf-stage: linear-gradient(180deg, #0a2d3f 0%, #062433 100%);
+	--rf-input: #62666d;
+	--rf-stage-line: #26272b;
+	--rf-stage: linear-gradient(180deg, #0e0e10 0%, #000000 100%);
 	--rf-track-cobalt: #4d74ff;
 	--rf-track-cobalt-text: #93abff;
 	--rf-track-coral: #ff6b4a;
@@ -74,17 +74,17 @@
 
 @media (prefers-color-scheme: dark) {
 	:root:not(.light) {
-		--rf-shell: #041722;
-		--rf-background: #062433;
-		--rf-card: #0a2d3f;
-		--rf-foreground: #eaf6fb;
-		--rf-muted-foreground: #8fb3c4;
-		--rf-border: #134258;
-		--rf-secondary: #0a2d3f;
-		--rf-accent: #0f3950;
+		--rf-shell: #000000;
+		--rf-background: #000000;
+		--rf-card: #0e0e10;
+		--rf-foreground: #f5f6f7;
+		--rf-muted-foreground: #a1a5ab;
+		--rf-border: #26272b;
+		--rf-secondary: #0e0e10;
+		--rf-accent: #18191c;
 		--rf-primary: #2aaee0;
 		--rf-primary-edge: #55c2ea;
-		--rf-primary-foreground: #041722;
+		--rf-primary-foreground: #000000;
 		--rf-brand: #2aaee0;
 		--rf-brand-soft: rgb(5 147 198 / 0.15);
 		--rf-now: #f26bb5;
@@ -93,9 +93,9 @@
 		--rf-destructive: #f2707a;
 		--rf-success: #3fd19d;
 		--rf-warning: #f2b24c;
-		--rf-input: #5a8299;
-		--rf-stage-line: #134258;
-		--rf-stage: linear-gradient(180deg, #0a2d3f 0%, #062433 100%);
+		--rf-input: #62666d;
+		--rf-stage-line: #26272b;
+		--rf-stage: linear-gradient(180deg, #0e0e10 0%, #000000 100%);
 		--rf-track-cobalt: #4d74ff;
 		--rf-track-cobalt-text: #93abff;
 		--rf-track-coral: #ff6b4a;

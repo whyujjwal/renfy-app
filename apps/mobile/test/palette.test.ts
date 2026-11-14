@@ -17,5 +17,5 @@ test("palettes carry the Renfy blue and page colour for each scheme", () => {
 	assert.equal(paletteFor("light").primary, "#0477a2");
 	assert.equal(paletteFor("light").background, "#fcffff");
 	assert.equal(paletteFor("dark").primary, "#2aaee0");
-	assert.equal(paletteFor("dark").background, "#062433");
+	assert.equal(paletteFor("dark").background, "#000000");
 });

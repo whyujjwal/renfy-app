@@ -14,7 +14,7 @@ h1 { margin: 0 0 12px; font-size: 30px; line-height: 1.15; }
 p { margin: 0 0 24px; color: #547080; }
 button { font: inherit; font-weight: 600; min-height: 44px; padding: 0 20px; border: 0; border-radius: 12px; background: #0477a2; color: #ffffff; cursor: pointer; }
 button:focus-visible { outline: 3px solid #0477a2; outline-offset: 3px; }
-@media (prefers-color-scheme: dark) { body { background: #062433; color: #eaf6fb; } p { color: #8fb3c4; } button { background: #2aaee0; color: #041722; } button:focus-visible { outline-color: #2aaee0; } }
+@media (prefers-color-scheme: dark) { body { background: #000000; color: #f5f6f7; } p { color: #a1a5ab; } button { background: #2aaee0; color: #000000; } button:focus-visible { outline-color: #2aaee0; } }
 `;
 
 export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
