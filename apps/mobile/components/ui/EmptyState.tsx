@@ -17,7 +17,7 @@ export function EmptyState({ title, body, action, onAction, picture = "book" }: 
 					{body}
 				</Text>
 			) : null}
-			{action && onAction ? <Button title={action} onPress={onAction} style={{ marginTop: 8 }} /> : null}
+			{action && onAction ? <Button title={action} onPress={onAction} style={{ marginTop: 8, alignSelf: "center" }} /> : null}
 		</View>
 	);
 }

@@ -38,12 +38,12 @@ test("the chapter with the next section opens first", () => {
 });
 
 test("profile patch only holds what changed", () => {
-	const before = profile.formFrom({ name: "Asha", bio: "", public: false, hide: [], hiddenTracks: [], sharedTakeaways: [], handle: null });
+	const before = profile.formFrom({ name: "Asha", bio: "", public: false, hide: [], hiddenTracks: [], sharedTakeaways: [], avatar: "", links: [], argumentId: null, backdrop: "plain", showNote: false, handle: null });
 	assert.deepEqual(profile.profilePatch(before, before), {});
-	const after = { ...before, handle: "Asha-K", isPublic: true, hide: profile.toggleBlock(before.hide, "map", false) };
-	assert.deepEqual(profile.profilePatch(before, after), { handle: "asha-k", isPublic: true, hiddenBlocks: ["map"] });
+	const after = { ...before, handle: "Asha-K", isPublic: true, hide: profile.toggleBlock(before.hide, "graph", false) };
+	assert.deepEqual(profile.profilePatch(before, after), { handle: "asha-k", isPublic: true, hiddenBlocks: ["graph"] });
 	assert.deepEqual(profile.profilePatch({ ...before, handle: "x-y" }, { ...before, handle: "" }), { handle: null });
-	assert.deepEqual(profile.toggleBlock(["map", "topics"], "map", true), ["topics"]);
+	assert.deepEqual(profile.toggleBlock(["graph", "topics"], "graph", true), ["topics"]);
 });
 
 test("profile handle rules", () => {
@@ -106,4 +106,9 @@ test("a section's time in a row reads in hours and says a long one takes several
 	assert.equal(tracks.sectionTimeLine(116), "1 hour 56 min, over several sittings");
 	assert.equal(tracks.sectionTimeLine(120), "2 hours, over several sittings");
 	assert.equal(tracks.sectionTimeLine(0), "");
+});
+
+test("the phone's block list uses the new names and the new labels", () => {
+	assert.deepEqual(profile.BLOCKS.map((b) => b.value), ["numbers", "days", "shelf", "graph", "topics", "takeaways", "problems", "papers", "authored", "lately"]);
+	assert.deepEqual(profile.BLOCKS.map((b) => b.label), ["The numbers", "Days studied", "The shelf", "Knowledge graph", "Areas and topics", "In my own words", "Problems solved", "Papers read", "Tracks I wrote", "Lately"]);
 });
