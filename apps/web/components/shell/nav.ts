@@ -11,7 +11,7 @@ export interface NavItem {
 
 /**
  * The main menu belongs to the current track, as in fanout's learning spaces: a track's Overview,
- * Curriculum and Library; in Free study (or with no track) one way to the tracks. Profile is the avatar in
+ * Curriculum and Library; in Other topics (or with no track) one way to the tracks. Profile is the avatar in
  * the top bar; the knowledge graph sits in the footer.
  */
 export function navFor(scope: Scope): NavItem[] {

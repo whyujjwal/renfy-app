@@ -42,9 +42,10 @@ export interface ScopeInput {
 }
 
 /**
- * In order: the track the page belongs to; the open session's track (Free study when it has none, or
- * one the learner no longer has); the remembered
- * scope while it is still one of the learner's tracks; the first track; otherwise none.
+ * In order: the track the page belongs to; the open session's track (Other topics when it has none, or
+ * one the learner no longer has); the remembered track while it is still one of the learner's; the
+ * first track; otherwise none. Other topics is never remembered: it holds only while you are on it, so
+ * Browse all tracks, Plan a track and every other page go back to your track.
  */
 export function resolveScope({ pathname, chatTrackId, remembered, trackIds, knownTrackIds = trackIds }: ScopeInput): Scope {
 	const fromPath = trackIdOfPath(pathname);
@@ -54,7 +55,6 @@ export function resolveScope({ pathname, chatTrackId, remembered, trackIds, know
 		const known = chatTrackId !== null && (knownTrackIds === null || knownTrackIds.includes(chatTrackId));
 		return known ? { kind: "track", id: chatTrackId } : { kind: "free" };
 	}
-	if (remembered?.kind === "free") return remembered;
 	if (remembered?.kind === "track" && (trackIds === null || trackIds.includes(remembered.id))) return remembered;
 	const first = trackIds?.[0];
 	return first ? { kind: "track", id: first } : { kind: "none" };
@@ -65,13 +65,11 @@ export function sameScope(a: Scope, b: Scope): boolean {
 }
 
 function serialize(scope: Scope): string | null {
-	if (scope.kind === "free") return "free";
 	if (scope.kind === "track") return `track:${scope.id}`;
 	return null;
 }
 
 export function parseScope(raw: string | null | undefined): Scope | null {
-	if (raw === "free") return { kind: "free" };
 	if (raw?.startsWith("track:") && raw.length > "track:".length) return { kind: "track", id: raw.slice("track:".length) };
 	return null;
 }
@@ -94,7 +92,7 @@ export function readRemembered(storage?: Pick<Storage, "getItem" | "setItem">): 
 	}
 }
 
-/** Remembers a scope; quietly does nothing when storage is blocked. "none" is never remembered. */
+/** Remembers a track; quietly does nothing when storage is blocked. Other topics and "none" are never remembered. */
 export function writeRemembered(scope: Scope, storage?: Pick<Storage, "getItem" | "setItem">): void {
 	const value = serialize(scope);
 	if (!value) return;

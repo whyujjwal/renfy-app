@@ -6,7 +6,6 @@ import { keyEventName } from "@renfy/core/keyboard";
 import { ScopeProvider } from "@/components/shell/scope";
 import { Sidebar } from "@/components/shell/sidebar";
 import { TopBar, TopBarProvider, initialOf } from "@/components/shell/top-bar";
-import { SCOPE_KEY } from "@/lib/current-track";
 import { chatsFor, renderWithApi } from "./workspace-helpers";
 
 const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), pathname: "/tracks" }));
@@ -122,9 +121,9 @@ describe("the sidebar", () => {
 		expect(within(menu()).queryByRole("link", { name: /How a transistor works/ })).toBeNull();
 	});
 
-	it("in Free study, shows Browse tracks and only the free sessions", async () => {
-		window.localStorage.setItem(SCOPE_KEY, "free");
-		nav.pathname = "/graph";
+	it("in Other topics, shows Browse tracks and only the free sessions", async () => {
+		// Open on a session outside any track: the workspace is on Other topics.
+		nav.pathname = "/chat/a";
 		sidebar();
 		await within(menu()).findByRole("link", { name: /How a transistor works/ });
 		const main = within(menu()).getByRole("navigation", { name: "Main" });
@@ -154,8 +153,8 @@ describe("the sidebar", () => {
 		expect(button.className).toContain("bg-primary");
 	});
 
-	it("starts a free session from New session in Free study, the same way the sessions plus did", async () => {
-		window.localStorage.setItem(SCOPE_KEY, "free");
+	it("starts a free session from New session in Other topics, the same way the sessions plus did", async () => {
+		nav.pathname = "/chat/a";
 		const { client } = sidebar();
 		await within(menu()).findByRole("link", { name: /How a transistor works/ });
 		fireEvent.click(within(menu()).getByRole("button", { name: "New session" }));
@@ -176,7 +175,7 @@ describe("the sidebar", () => {
 		const learn = await within(dialog).findByRole("button", { name: "Learn Processes" });
 		expect(within(dialog).getByRole("button", { name: "Practice Processes" })).toBeTruthy();
 		expect(within(dialog).getByText("Or study something else")).toBeTruthy();
-		expect(within(dialog).getByText(/A free session goes under Free study/)).toBeTruthy();
+		expect(within(dialog).getByText(/It goes under Other topics/)).toBeTruthy();
 		expect(within(dialog).getByLabelText("What do you want to work on?")).toBeTruthy();
 		// Once the track has loaded, its first button takes focus.
 		await waitFor(() => expect(document.activeElement).toBe(learn));

@@ -86,7 +86,7 @@ describe("the track switcher", () => {
 		const lc = within(panel).getByRole("link", { name: /Interview problems/ });
 		expect(lc.textContent).toContain("1 of 40 problems");
 		expect(lc.getAttribute("aria-current")).toBeNull();
-		expect(within(panel).getByRole("button", { name: /Free study/ })).toBeTruthy();
+		expect(within(panel).getByRole("button", { name: /Other topics/ })).toBeTruthy();
 		expect(within(panel).getByRole("link", { name: "Browse all tracks" }).getAttribute("href")).toBe("/tracks");
 		expect(within(panel).getByRole("link", { name: "Plan a track" }).getAttribute("href")).toBe("/tracks/new");
 		expect(panel.textContent).not.toMatch(/→/);
@@ -134,38 +134,39 @@ describe("the track switcher", () => {
 		expect(document.activeElement).toBe(within(panel).getByRole("link", { name: /Interview problems/ }));
 	});
 
-	it("reads Pick a track with no tracks, and Free study once it is picked", async () => {
+	it("reads Pick a track with no tracks, and Other topics once it is picked", async () => {
 		shell({ active: [], archived: [] }, true);
 		await waitFor(() => expect(switcher().textContent).toBe("Pick a track"));
 		fireEvent.click(switcher());
 		const panel = screen.getByRole("dialog", { name: "Your tracks" });
 		expect(within(panel).getByText("You have not added a track yet.")).toBeTruthy();
-		fireEvent.click(within(panel).getByRole("button", { name: /Free study/ }));
-		expect(switcher().textContent).toBe("Free study");
-		expect(window.localStorage.getItem(SCOPE_KEY)).toBe("free");
+		fireEvent.click(within(panel).getByRole("button", { name: /Other topics/ }));
+		expect(switcher().textContent).toBe("Other topics");
+		// It is not remembered: the next page goes back to the track.
+		expect(window.localStorage.getItem(SCOPE_KEY)).toBeNull();
 	});
 
-	it("keeps the page when Free study is picked, and scopes the sidebar to free sessions", async () => {
+	it("keeps the page when Other topics is picked, and scopes the sidebar to free sessions", async () => {
 		nav.pathname = "/tracks/os";
 		shell(two, true);
 		const aside = () => screen.getAllByRole("navigation", { name: "Main" })[0]!.closest("aside")!;
 		await within(aside()).findByRole("link", { name: /OS 1.1: Processes/ });
 		fireEvent.click(switcher());
-		fireEvent.click(within(screen.getByRole("dialog", { name: "Your tracks" })).getByRole("button", { name: /Free study/ }));
+		fireEvent.click(within(screen.getByRole("dialog", { name: "Your tracks" })).getByRole("button", { name: /Other topics/ }));
 		expect(nav.push).not.toHaveBeenCalled();
-		expect(switcher().textContent).toBe("Free study");
+		expect(switcher().textContent).toBe("Other topics");
 		await within(aside()).findByRole("link", { name: /Why the sky is blue/ });
 		expect(within(aside()).queryByRole("link", { name: /OS 1.1: Processes/ })).toBeNull();
 		expect(within(aside()).getByRole("link", { name: "Browse tracks" })).toBeTruthy();
 	});
 
-	it("lets a Free study pick go when the page changes, so a track's page shows its track again", async () => {
+	it("lets an Other topics pick go when the page changes, so a track's page shows its track again", async () => {
 		nav.pathname = "/tracks/os";
 		const view = shell();
 		await waitFor(() => expect(switcher().textContent).toBe("Operating systems"));
 		fireEvent.click(switcher());
-		fireEvent.click(within(screen.getByRole("dialog", { name: "Your tracks" })).getByRole("button", { name: /Free study/ }));
-		expect(switcher().textContent).toBe("Free study");
+		fireEvent.click(within(screen.getByRole("dialog", { name: "Your tracks" })).getByRole("button", { name: /Other topics/ }));
+		expect(switcher().textContent).toBe("Other topics");
 		const again = () => (
 			<TopBarProvider>
 				<ScopeProvider>
@@ -184,6 +185,12 @@ describe("the track switcher", () => {
 		nav.pathname = "/tracks/os";
 		view.rerender(withApi(again()));
 		await waitFor(() => expect(switcher().textContent).toBe("Operating systems"));
+		// Browse all tracks and Plan a track keep the track too: Other topics is never where you are left.
+		for (const path of ["/tracks", "/tracks/new"]) {
+			nav.pathname = path;
+			view.rerender(withApi(again()));
+			await waitFor(() => expect(switcher().textContent).toBe("Operating systems"));
+		}
 	});
 
 	it("makes a picked track current and remembers it", async () => {
@@ -203,7 +210,7 @@ describe("the track switcher", () => {
 		cleanup();
 		nav.pathname = "/chat/free-1";
 		shell();
-		await waitFor(() => expect(switcher().textContent).toBe("Free study"));
+		await waitFor(() => expect(switcher().textContent).toBe("Other topics"));
 	});
 });
 

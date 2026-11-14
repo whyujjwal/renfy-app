@@ -37,7 +37,7 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
 	// The open session itself, read from what the session page loaded (never fetched again here).
 	const chat = useEndpoint("chat", { params: { id: chatId ?? "" } }, { enabled: false });
 	const [remembered, setRemembered] = useState<Scope | null>(null);
-	// A pick in the switcher (Free study) holds on the page it was made on, and is cleared when the page changes.
+	// A pick in the switcher (Other topics) holds on the page it was made on, and is cleared when the page changes.
 	const [picked, setPicked] = useState<{ scope: Scope; path: string } | null>(null);
 
 	useEffect(() => setRemembered(readRemembered()), []);
@@ -65,7 +65,8 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
 	const choose = useCallback(
 		(next: Scope) => {
 			setPicked({ scope: next, path: pathname });
-			setRemembered(next);
+			// Only a track is remembered: Other topics holds on this page and the next page goes back to the track.
+			if (next.kind === "track") setRemembered(next);
 			writeRemembered(next);
 		},
 		[pathname],

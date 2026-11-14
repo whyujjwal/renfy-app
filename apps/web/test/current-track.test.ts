@@ -31,7 +31,7 @@ describe("which track is current", () => {
 		}
 	});
 
-	it("follows the open session: its track, or Free study when it has none", () => {
+	it("follows the open session: its track, or Other topics when it has none", () => {
 		expect(resolveScope({ pathname: "/chat/c1", chatTrackId: "la", remembered: track("os"), trackIds: ids })).toEqual(track("la"));
 		expect(resolveScope({ pathname: "/chat/c1", chatTrackId: null, remembered: track("os"), trackIds: ids })).toEqual({ kind: "free" });
 		// While the session's track is not known yet, the remembered scope holds.
@@ -46,9 +46,15 @@ describe("which track is current", () => {
 		expect(resolveScope({ pathname: "/chat/c1", chatTrackId: "la", remembered: null, trackIds: null })).toEqual(track("la"));
 	});
 
-	it("keeps the remembered scope elsewhere, Free study included", () => {
-		expect(resolveScope({ pathname: "/graph", remembered: track("la"), trackIds: ids })).toEqual(track("la"));
-		expect(resolveScope({ pathname: "/settings", remembered: { kind: "free" }, trackIds: ids })).toEqual({ kind: "free" });
+	it("keeps the remembered track elsewhere, Browse all tracks and Plan a track included", () => {
+		for (const pathname of ["/graph", "/tracks", "/tracks/new", "/tracks/import"]) {
+			expect(resolveScope({ pathname, remembered: track("la"), trackIds: ids })).toEqual(track("la"));
+		}
+	});
+
+	it("never remembers Other topics: away from a session outside a track, the first track shows", () => {
+		expect(parseScope("free")).toBeNull();
+		expect(resolveScope({ pathname: "/tracks", remembered: parseScope("free"), trackIds: ids })).toEqual(track("os"));
 	});
 
 	it("drops a remembered track the learner no longer has, for their first track", () => {
@@ -72,10 +78,11 @@ describe("remembering the scope", () => {
 		writeRemembered(track("la"), store);
 		expect(store.map.get(SCOPE_KEY)).toBe("track:la");
 		expect(readRemembered(store)).toEqual(track("la"));
+		// Other topics and "none" are never remembered: the last track stays.
 		writeRemembered({ kind: "free" }, store);
-		expect(readRemembered(store)).toEqual({ kind: "free" });
+		expect(readRemembered(store)).toEqual(track("la"));
 		writeRemembered({ kind: "none" }, store);
-		expect(readRemembered(store)).toEqual({ kind: "free" });
+		expect(readRemembered(store)).toEqual(track("la"));
 	});
 
 	it("works when storage throws", () => {
