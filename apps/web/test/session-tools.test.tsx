@@ -72,6 +72,8 @@ describe("find in session", () => {
 		renderWithApi(lesson(), () => ({}));
 		openFind();
 		const input = await screen.findByLabelText("Find in this session");
+		// The bar focuses and selects its box on the next frame; wait for that, or it can clear the match's selection after we look.
+		await waitFor(() => expect(document.activeElement).toBe(input));
 		// "A <strong>slope</strong> needs two points" is three pieces of text on the page.
 		fireEvent.change(input, { target: { value: "a slope needs" } });
 		expect((await screen.findByRole("status")).textContent).toBe("1 of 1");
