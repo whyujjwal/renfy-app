@@ -13,7 +13,7 @@ describe("what a session is called", () => {
 	it("names the sessions the daily workout makes", () => {
 		assert.equal(kindLabel({ purpose: "lesson", agent: "teacher" }), "Lesson");
 		assert.equal(kindLabel({ purpose: "review", agent: "practitioner" }), "Review");
-		assert.equal(kindLabel({ purpose: "workout", agent: "practitioner" }), "Practice set");
+		assert.equal(kindLabel({ purpose: "workout", agent: "practitioner" }), "Practice");
 	});
 });
 

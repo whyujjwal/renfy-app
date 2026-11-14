@@ -7,7 +7,6 @@ export const BLOCKS: { value: ProfileBlock; label: string }[] = [
 	{ value: "tracks", label: "Tracks" },
 	{ value: "map", label: "Map" },
 	{ value: "takeaways", label: "Takeaways you chose to share" },
-	{ value: "calendar", label: "Days you showed up" },
 ];
 
 export interface ProfileForm {
