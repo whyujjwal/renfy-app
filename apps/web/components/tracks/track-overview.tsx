@@ -34,8 +34,8 @@ function MoreMenu({ label, items }: { label: string; items: MoreItem[] }) {
 		const onDown = (e: MouseEvent) => {
 			if (root.current && !root.current.contains(e.target as Node)) setOpen(false);
 		};
-		document.addEventListener("mousedown", onDown);
-		return () => document.removeEventListener("mousedown", onDown);
+		document.addEventListener("pointerdown", onDown);
+		return () => document.removeEventListener("pointerdown", onDown);
 	}, [open]);
 
 	function close() {
@@ -59,12 +59,20 @@ function MoreMenu({ label, items }: { label: string; items: MoreItem[] }) {
 	}
 
 	return (
-		<div ref={root} className="relative" onKeyDown={onKeyDown}>
+		<div
+			ref={root}
+			className="relative"
+			onKeyDown={onKeyDown}
+			// Tabbing out of the menu closes it, as a click outside does.
+			onBlur={(e) => {
+				if (open && !root.current?.contains(e.relatedTarget as Node | null)) setOpen(false);
+			}}
+		>
 			<Button ref={button} size="xl" variant="ghost" className="px-3" aria-label={label} title={label} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen((o) => !o)}>
 				<MoreHorizontal className="!size-5" aria-hidden="true" />
 			</Button>
 			{open ? (
-				<div id={id} role="menu" aria-label={label} className="absolute left-0 top-full z-20 mt-1 min-w-48 rounded-xl border border-border bg-card p-1">
+				<div id={id} role="menu" aria-label={label} className="absolute right-0 top-full z-20 mt-1 min-w-48 rounded-xl border border-border bg-card p-1">
 					{items.map((item, i) => (
 						<button
 							key={item.label}
