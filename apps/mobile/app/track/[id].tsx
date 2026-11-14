@@ -34,6 +34,8 @@ import { useTheme } from "@/lib/theme";
 
 const REFRESH: ("tracks" | "track")[] = ["tracks", "track"];
 type Purpose = "lesson" | "workout";
+/** A start that failed, kept with the section it was for so it shows next to the button that was tapped. */
+type Failure = { sectionId: string; notice: Notice | null; error: string | null };
 
 /** Overview, Curriculum and Library across the top, like the web's track workspace. */
 function Segments({ value, onChange }: { value: TrackSegment; onChange: (v: TrackSegment) => void }) {
@@ -90,19 +92,20 @@ function SectionButtons({ s, busy, onStart, big }: { s: CourseSectionView; busy:
 	);
 }
 
-function StartProblem({ notice, error }: { notice: Notice | null; error: string | null }) {
-	if (notice) return <BudgetNotice notice={notice} />;
-	if (!error) return null;
+function StartProblem({ failure, sectionId }: { failure: Failure | null; sectionId: string }) {
+	if (!failure || failure.sectionId !== sectionId) return null;
+	if (failure.notice) return <BudgetNotice notice={failure.notice} />;
+	if (!failure.error) return null;
 	return (
 		<Text variant="small" tone="destructive" accessibilityRole="alert">
-			{error}
+			{failure.error}
 		</Text>
 	);
 }
 
 // ------------------------------------------------------------------ Overview
 
-function Overview({ track, busy, notice, error, onStart, onCurriculum, onOptions }: { track: CourseView; busy: string | null; notice: Notice | null; error: string | null; onStart: (purpose: Purpose, s: CourseSectionView) => void; onCurriculum: () => void; onOptions: () => void }) {
+function Overview({ track, busy, failure, onStart, onCurriculum, onOptions }: { track: CourseView; busy: string | null; failure: Failure | null; onStart: (purpose: Purpose, s: CourseSectionView) => void; onCurriculum: () => void; onOptions: () => void }) {
 	const { colors, radii } = useTheme();
 	const practice = isPracticeTrack(track);
 	const next = track.next;
@@ -144,7 +147,7 @@ function Overview({ track, busy, notice, error, onStart, onCurriculum, onOptions
 						</View>
 					) : null}
 					<SectionButtons s={next} busy={busy} onStart={onStart} big />
-					<StartProblem notice={notice} error={error} />
+					<StartProblem failure={failure} sectionId={next.id} />
 				</Card>
 			) : (
 				<Text variant="heading">{track.total === 0 ? "This track has nothing in it yet." : practice ? "You have solved every problem." : "You have finished the track."}</Text>
@@ -219,7 +222,7 @@ function SectionDetails({ track, s }: { track: CourseView; s: CourseSectionView 
 	);
 }
 
-function SectionRow({ track, s, isNext, busy, onStart }: { track: CourseView; s: CourseSectionView; isNext: boolean; busy: string | null; onStart: (purpose: Purpose, s: CourseSectionView) => void }) {
+function SectionRow({ track, s, isNext, busy, failure, onStart }: { track: CourseView; s: CourseSectionView; isNext: boolean; busy: string | null; failure: Failure | null; onStart: (purpose: Purpose, s: CourseSectionView) => void }) {
 	const { colors } = useTheme();
 	const [open, setOpen] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -271,8 +274,9 @@ function SectionRow({ track, s, isNext, busy, onStart }: { track: CourseView; s:
 					) : null}
 				</Pressable>
 			</View>
-			<View style={{ paddingLeft: 44, paddingBottom: 4 }}>
+			<View style={{ paddingLeft: 44, paddingBottom: 4, gap: 8 }}>
 				<SectionButtons s={s} busy={busy} onStart={onStart} />
+				<StartProblem failure={failure} sectionId={s.id} />
 			</View>
 			{error ? (
 				<Text variant="small" tone="destructive" accessibilityRole="alert" style={{ paddingLeft: 44 }}>
@@ -284,7 +288,7 @@ function SectionRow({ track, s, isNext, busy, onStart }: { track: CourseView; s:
 	);
 }
 
-function Curriculum({ track, busy, notice, error, onStart }: { track: CourseView; busy: string | null; notice: Notice | null; error: string | null; onStart: (purpose: Purpose, s: CourseSectionView) => void }) {
+function Curriculum({ track, busy, failure, onStart }: { track: CourseView; busy: string | null; failure: Failure | null; onStart: (purpose: Purpose, s: CourseSectionView) => void }) {
 	const { colors } = useTheme();
 	const [openChapter, setOpenChapter] = useState<number | null>(() => defaultOpenChapter(track));
 	return (
@@ -295,7 +299,6 @@ function Curriculum({ track, busy, notice, error, onStart }: { track: CourseView
 				</Text>
 				<Text variant="muted">{trackProgressLine(track)}</Text>
 			</View>
-			<StartProblem notice={notice} error={error} />
 			{!track.available ? (
 				<EmptyState title="This track could not be read" body={track.error ?? "Try again in a moment."} />
 			) : track.chapters.length === 0 ? (
@@ -323,7 +326,7 @@ function Curriculum({ track, busy, notice, error, onStart }: { track: CourseView
 								{open ? (
 									<View style={{ paddingHorizontal: 8, paddingBottom: 4 }}>
 										{c.sections.map((s) => (
-											<SectionRow key={s.id} track={track} s={s} isNext={track.next?.id === s.id} busy={busy} onStart={onStart} />
+											<SectionRow key={s.id} track={track} s={s} isNext={track.next?.id === s.id} busy={busy} failure={failure} onStart={onStart} />
 										))}
 									</View>
 								) : null}
@@ -396,8 +399,7 @@ function Library({ track }: { track: CourseView }) {
 function TrackBody({ track }: { track: CourseView }) {
 	const router = useRouter();
 	const [segment, setSegment] = useState<TrackSegment>("overview");
-	const [notice, setNotice] = useState<Notice | null>(null);
-	const [startError, setStartError] = useState<string | null>(null);
+	const [failure, setFailure] = useState<Failure | null>(null);
 	const [starting, setStarting] = useState<string | null>(null);
 	const [menu, setMenu] = useState(false);
 	const [rename, setRename] = useState<string | null>(null);
@@ -408,8 +410,7 @@ function TrackBody({ track }: { track: CourseView }) {
 	const remove = useMutation(useMutate("deleteTrack", { invalidates: ["tracks", "chats"] }));
 
 	async function start(purpose: Purpose, s: CourseSectionView) {
-		setNotice(null);
-		setStartError(null);
+		setFailure(null);
 		const resume = purpose === "lesson" ? resumeChatId(s) : practiceChatId(s);
 		if (resume) {
 			router.push(`/chat/${resume}`);
@@ -420,8 +421,8 @@ function TrackBody({ track }: { track: CourseView }) {
 			const res = await startChat.mutateAsync({ body: { purpose, trackId: track.id, sectionKey: s.id } });
 			router.push(`/chat/${res.chatId}`);
 		} catch (e) {
-			if (e instanceof ApiError && e.notice) setNotice(e.notice);
-			else setStartError("The session could not start. Try again.");
+			const notice = e instanceof ApiError && e.notice ? e.notice : null;
+			setFailure({ sectionId: s.id, notice, error: notice ? null : "The session could not start. Try again." });
 		} finally {
 			setStarting(null);
 		}
@@ -452,9 +453,9 @@ function TrackBody({ track }: { track: CourseView }) {
 		<>
 			<Segments value={segment} onChange={setSegment} />
 			{segment === "overview" ? (
-				<Overview track={track} busy={starting} notice={notice} error={startError} onStart={(p, s) => void start(p, s)} onCurriculum={() => setSegment("curriculum")} onOptions={() => setMenu(true)} />
+				<Overview track={track} busy={starting} failure={failure} onStart={(p, s) => void start(p, s)} onCurriculum={() => setSegment("curriculum")} onOptions={() => setMenu(true)} />
 			) : segment === "curriculum" ? (
-				<Curriculum track={track} busy={starting} notice={notice} error={startError} onStart={(p, s) => void start(p, s)} />
+				<Curriculum track={track} busy={starting} failure={failure} onStart={(p, s) => void start(p, s)} />
 			) : (
 				<Library track={track} />
 			)}

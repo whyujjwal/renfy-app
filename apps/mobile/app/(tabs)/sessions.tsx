@@ -6,15 +6,15 @@ import type { FreeSessionKind } from "@renfy/core/contract";
 import { freeSessionBody, SESSION_FILTERS, TOPIC_MAX, type SessionFilter } from "@renfy/core/sessions";
 import { useRouter } from "expo-router";
 import { ChevronRight } from "lucide-react-native";
-import { BudgetNotice, Button, Card, Chips, Input, Row, Screen, Text } from "@/components/ui";
+import { BudgetNotice, Button, Card, Chips, Input, KSheet, Row, Screen, Text } from "@/components/ui";
 import { ALL_SESSIONS, emptyLine, scopeFromKey, scopeKey, scopeOptions, sessionRows, type SessionScope } from "@/components/sessions/logic";
 import { useStartChat } from "@/components/sessions/start";
 import { useTheme } from "@/lib/theme";
 
 const FILTER_LABEL: Record<SessionFilter, string> = { teaching: "Teaching", practice: "Practice", all: "All" };
 
-/** Start a free session: teach me something, or practise it with problems. It goes under Free study. */
-function NewSession({ scope, trackTitle }: { scope: SessionScope; trackTitle: string | null }) {
+/** Start a free session: teach me something, or practise it with problems. It goes under Free study. Opens as a sheet. */
+function NewSession({ visible, onClose, scope, trackTitle }: { visible: boolean; onClose: () => void; scope: SessionScope; trackTitle: string | null }) {
 	const router = useRouter();
 	const { start, busy, problem } = useStartChat();
 	const [kind, setKind] = useState<FreeSessionKind>("teach");
@@ -27,14 +27,16 @@ function NewSession({ scope, trackTitle }: { scope: SessionScope; trackTitle: st
 			setAsk(true);
 			return;
 		}
-		void start("new-session", body);
+		void start("new-session", body).then((ok) => {
+			if (ok) {
+				setTopic("");
+				onClose();
+			}
+		});
 	}
 
 	return (
-		<Card style={{ gap: 12 }}>
-			<Text variant="heading" accessibilityRole="header">
-				New session
-			</Text>
+		<KSheet visible={visible} onClose={onClose} title="New session">
 			<View style={{ flexDirection: "row", gap: 8 }} accessibilityRole="radiogroup">
 				<Button title="Teach me" size="sm" variant={kind === "teach" ? "default" : "secondary"} accessibilityState={{ selected: kind === "teach" }} onPress={() => setKind("teach")} />
 				<Button title="Practise" size="sm" variant={kind === "practice" ? "default" : "secondary"} accessibilityState={{ selected: kind === "practice" }} onPress={() => setKind("practice")} />
@@ -64,10 +66,11 @@ function NewSession({ scope, trackTitle }: { scope: SessionScope; trackTitle: st
 					<Text variant="small" tone="muted">
 						A free session goes under Free study, not in this track. To learn or practise a section of it, open the track.
 					</Text>
-					<Button title={trackTitle ? `Open ${trackTitle}` : "Open the track"} variant="link" onPress={() => router.push(`/track/${scope.id}`)} />
+					<Button title={trackTitle ? `Open ${trackTitle}` : "Open the track"} variant="link" onPress={() => (onClose(), router.push(`/track/${scope.id}`))} />
 				</View>
 			) : null}
-		</Card>
+			<Button title="Cancel" variant="ghost" disabled={busy !== null} onPress={onClose} />
+		</KSheet>
 	);
 }
 
@@ -145,10 +148,11 @@ export default function SessionsScreen() {
 	const [query, setQuery] = useState("");
 	const [filter, setFilter] = useState<SessionFilter>("all");
 	const [scope, setScope] = useState<SessionScope>(ALL_SESSIONS);
+	const [creating, setCreating] = useState(false);
 	const word = useDebounced(query.trim());
 	const list = useEndpoint("chats", { query: { limit: 100, ...(word ? { q: word } : {}) } }, { placeholderData: (previous) => previous });
 	const tracks = useEndpoint("tracks");
-	const options = scopeOptions(tracks.data, list.data ?? []);
+	const options = scopeOptions(tracks.data, list.data ?? [], scope.kind === "track" ? scope.id : undefined);
 	// A track that is gone (deleted elsewhere) falls back to all sessions.
 	const current = options.some((o) => o.value === scopeKey(scope)) ? scope : ALL_SESSIONS;
 	const trackTitle = current.kind === "track" ? (options.find((o) => o.value === scopeKey(current))?.label ?? null) : null;
@@ -157,11 +161,13 @@ export default function SessionsScreen() {
 	return (
 		<Screen tabs>
 			<View style={{ gap: 16 }}>
-				<Text variant="title" accessibilityRole="header">
-					Sessions
-				</Text>
+				<View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+					<Text variant="title" accessibilityRole="header">
+						Sessions
+					</Text>
+					<Button title="New session" onPress={() => setCreating(true)} />
+				</View>
 				<Chips label="Show sessions from" options={options} value={scopeKey(current)} onChange={(v) => setScope(scopeFromKey(v))} />
-				<NewSession scope={current} trackTitle={trackTitle} />
 				<Input label="Search sessions" placeholder="Search sessions" value={query} onChangeText={setQuery} autoCapitalize="none" returnKeyType="search" />
 				<View style={{ flexDirection: "row", gap: 8 }}>
 					{SESSION_FILTERS.map((f) => (
@@ -187,6 +193,7 @@ export default function SessionsScreen() {
 					<Row title="Background agents" detail="Research, figures and demonstrations the tutor is working on" last onPress={() => router.push("/background")} right={<ChevronRight size={20} color={colors.mutedForeground} />} />
 				</Card>
 			</View>
+			<NewSession visible={creating} onClose={() => setCreating(false)} scope={current} trackTitle={trackTitle} />
 		</Screen>
 	);
 }

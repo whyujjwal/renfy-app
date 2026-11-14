@@ -39,6 +39,8 @@ test("the choices are All, the learner's tracks, then Free study; an archived tr
 		{ value: "free", label: "Free study" },
 	]);
 	assert.deepEqual(scopeOptions(undefined, []).map((o) => o.label), ["All", "Free study"]);
+	// The picked archived track stays a choice while a search hides its sessions.
+	assert.ok(scopeOptions(tracks, [], "t3").some((o) => o.value === "track:t3"));
 });
 
 test("a scope round-trips through its chip value", () => {
@@ -49,7 +51,7 @@ test("a scope round-trips through its chip value", () => {
 test("an empty list names the track or Free study", () => {
 	assert.equal(emptyLine(mixed, "all", { kind: "track", id: "nope" }, false), "No sessions in this track yet.");
 	assert.equal(emptyLine([], "all", { kind: "free" }, false), "No free sessions yet.");
-	assert.equal(emptyLine([], "all", ALL_SESSIONS, false), "No sessions yet. Start one above.");
+	assert.equal(emptyLine([], "all", ALL_SESSIONS, false), "No sessions yet. Press New session to start one.");
 	assert.equal(emptyLine(mixed, "all", ALL_SESSIONS, true), "No sessions match.");
 	assert.equal(emptyLine(mixed, "practice", ALL_SESSIONS, false), "No practice sessions yet.");
 });

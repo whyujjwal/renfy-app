@@ -25,13 +25,16 @@ export function scopeFromKey(key: string): SessionScope {
 
 /**
  * The choices over the list: All, then each of the learner's tracks in their order, then Free study.
- * A track the learner archived shows only while it still has sessions in the list.
+ * A track the learner archived shows only while it still has sessions in the list, or while it is the
+ * one picked (so a search that hides its sessions does not drop the choice).
  */
 export function scopeOptions(
 	tracks: { active: readonly { id: string; title: string }[]; archived: readonly { id: string; title: string }[] } | undefined,
 	sessions: readonly Pick<ChatSummary, "trackId">[],
+	picked?: string,
 ): Array<{ value: string; label: string }> {
 	const used = new Set(sessions.map((c) => c.trackId).filter((id): id is string => id !== null));
+	if (picked) used.add(picked);
 	const shown = [...(tracks?.active ?? []), ...(tracks?.archived ?? []).filter((t) => used.has(t.id))];
 	return [{ value: "all", label: "All" }, ...shown.map((t) => ({ value: `track:${t.id}`, label: t.title })), { value: "free", label: "Free study" }];
 }
@@ -47,7 +50,7 @@ export function emptyLine(chats: readonly ChatSummary[], filter: SessionFilter, 
 	if (!searching && total === 0) {
 		if (scope.kind === "track") return "No sessions in this track yet.";
 		if (scope.kind === "free") return "No free sessions yet.";
-		return "No sessions yet. Start one above.";
+		return "No sessions yet. Press New session to start one.";
 	}
 	return sessionsEmptyLine(total, filter, searching);
 }

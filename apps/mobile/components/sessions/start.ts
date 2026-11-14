@@ -35,15 +35,18 @@ export function useStartChat() {
 	);
 
 	const start = useCallback(
-		async (key: string, body: StartChatBody) => {
+		/** Resolves true once the chat is open, false when it could not start (`problem` says why). */
+		async (key: string, body: StartChatBody): Promise<boolean> => {
 			setBusy(key);
 			setProblem(null);
 			try {
 				const { chatId } = await api.call("startChat", { body });
 				await qc.invalidateQueries({ queryKey: ["chats"] });
 				open(chatId);
+				return true;
 			} catch (err) {
 				setProblem(problemFrom(err));
+				return false;
 			} finally {
 				setBusy(null);
 			}
