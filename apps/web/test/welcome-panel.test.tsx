@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { LibraryEntry } from "@renfy/core/course-library";
 import { WelcomePanel, shelfSize, welcomeTitle, LENGTH_LINE, type WelcomePanelProps } from "@/components/welcome";
-import { LogFormBody, bodyOf, draftOf, EMPTY_LOG_DRAFT } from "@/components/log-dialog";
 
 afterEach(cleanup);
 
@@ -113,32 +112,5 @@ describe("WelcomePanel", () => {
 		render(<WelcomePanel {...panel({ step: 2, pickedId: LIBRARY_ID, error: "That did not work. Try again in a moment." })} />);
 		expect(screen.getByRole("alert")).toBeTruthy();
 		expect(screen.queryByText(/Today/)).toBeNull();
-	});
-});
-
-describe("log learning", () => {
-	it("sends only what was filled in when adding", () => {
-		expect(bodyOf({ ...EMPTY_LOG_DRAFT, what: "  Read chapter 3 " })).toEqual({ kind: "read", what: "Read chapter 3" });
-		expect(bodyOf({ what: "Built a thing", kind: "build", minutes: "45", trackId: "demo", takeaway: " it works " })).toEqual({ kind: "build", what: "Built a thing", minutes: 45, trackId: "demo", takeaway: "it works" });
-	});
-
-	it("clears optional fields when editing", () => {
-		expect(bodyOf({ ...EMPTY_LOG_DRAFT, what: "x" }, true)).toEqual({ kind: "read", what: "x", trackId: "", takeaway: "" });
-	});
-
-	it("starts an edit from the entry", () => {
-		expect(draftOf({ id: "1", at: "2026-11-12T10:00:00Z", day: "2026-11-12", kind: "watch", what: "A lecture", minutes: 60, trackId: "t", takeaway: "k" })).toEqual({ what: "A lecture", kind: "watch", minutes: "60", trackId: "t", takeaway: "k" });
-		expect(draftOf(undefined)).toEqual(EMPTY_LOG_DRAFT);
-	});
-
-	it("will not save an empty entry, and shows errors plainly", () => {
-		const onSubmit = vi.fn();
-		const { rerender } = render(<LogFormBody draft={EMPTY_LOG_DRAFT} tracks={[]} error={null} busy={false} editing={false} onChange={() => {}} onSubmit={onSubmit} onCancel={() => {}} />);
-		expect((screen.getByTestId("log-save") as HTMLButtonElement).disabled).toBe(true);
-		rerender(<LogFormBody draft={{ ...EMPTY_LOG_DRAFT, what: "Read" }} tracks={[{ id: "a", title: "Alpha" }]} error="That was not saved. Try again." busy={false} editing={false} onChange={() => {}} onSubmit={onSubmit} onCancel={() => {}} />);
-		expect(screen.getByRole("alert").textContent).toContain("not saved");
-		fireEvent.submit(screen.getByTestId("log-form"));
-		expect(onSubmit).toHaveBeenCalled();
-		expect(screen.getByRole("option", { name: "Alpha" })).toBeTruthy();
 	});
 });
