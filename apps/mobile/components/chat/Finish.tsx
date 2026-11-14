@@ -4,8 +4,7 @@ import { ApiError } from "@renfy/client";
 import { useApi } from "@renfy/client/react";
 import type { ChatView, ReviewResultView } from "@renfy/core/contract";
 import { Button, Input, Text } from "@/components/ui";
-import { KSheet } from "@/components/today/KSheet";
-import { whenPhrase } from "@/components/set-complete/words";
+import { KSheet } from "@/components/ui";
 import { VERDICT_LABEL, VERDICT_LINE } from "./words";
 
 /** "Finish section": an optional takeaway, then the section is ticked. */
@@ -29,13 +28,13 @@ export function FinishSectionSheet({ visible, title, problem, busy, error, onClo
 }
 
 /** "Finish review": the tutor judges how it went; shows Got it, Shaky or Lost, and why. */
-export function FinishReviewSheet({ visible, chatId, saved, today, onClose, onDone }: { visible: boolean; chatId: string; saved: ChatView["review"]; today: string; onClose: () => void; onDone: () => void }) {
+export function FinishReviewSheet({ visible, chatId, saved, onClose, onDone }: { visible: boolean; chatId: string; saved: ChatView["review"]; onClose: () => void; onDone: () => void }) {
 	const api = useApi();
 	const [result, setResult] = useState<ReviewResultView | null>(null);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
-	const shown: { verdict: ReviewResultView["verdict"]; why: string | null; nextDue: string | null } | null = result ?? (saved?.verdict ? { verdict: saved.verdict, why: saved.why, nextDue: null } : null);
+	const shown: { verdict: ReviewResultView["verdict"]; why: string | null } | null = result ?? (saved?.verdict ? { verdict: saved.verdict, why: saved.why } : null);
 
 	const judge = async () => {
 		setBusy(true);
@@ -55,7 +54,6 @@ export function FinishReviewSheet({ visible, chatId, saved, today, onClose, onDo
 				<View style={{ gap: 8 }}>
 					<Text variant="title">{VERDICT_LABEL[shown.verdict]}</Text>
 					<Text variant="body">{shown.why ?? VERDICT_LINE[shown.verdict]}</Text>
-					{shown.nextDue ? <Text variant="muted">It comes back {whenPhrase(shown.nextDue, today)}.</Text> : null}
 					<Button title="Done" size="lg" onPress={onDone} style={{ marginTop: 6 }} />
 				</View>
 			) : (

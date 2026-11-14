@@ -4,19 +4,18 @@ import { useRouter } from "expo-router";
 import { useMutation } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react-native";
 import { useEndpoint, useMutate } from "@renfy/client/react";
-import { Button, Card, Screen, Text } from "@/components/ui";
+import { Button, Card, Screen, Text, TrackCover } from "@/components/ui";
 import { QueryGate } from "@/components/tracks/QueryGate";
-import { designUrl, libraryCard, trackLook } from "@/components/tracks/logic";
+import { designUrl, libraryCard } from "@/components/tracks/logic";
 import { Shelf } from "@/components/tracks/Shelf";
 import { CommunityBlock } from "@/components/tracks/Community";
-import { Equipment } from "@/components/ui";
 import { useTheme } from "@/lib/theme";
 
 export default function AddTrack() {
 	const router = useRouter();
-	const { scheme, colors } = useTheme();
+	const { colors } = useTheme();
 	const library = useEndpoint("library");
-	const add = useMutation(useMutate("addTrack", { invalidates: ["tracks", "today", "progress"] }));
+	const add = useMutation(useMutate("addTrack", { invalidates: ["tracks"] }));
 	const [busyId, setBusyId] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
 
@@ -61,7 +60,7 @@ export default function AddTrack() {
 											style={{ gap: 10 }}
 										>
 											<View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
-												<Equipment kind={e.unit === "problem" ? "cube" : trackLook(e.id, scheme).picture} size={48} />
+												<TrackCover id={e.id} variant="thumb" width={48} height={62} />
 												<View style={{ flex: 1 }}>
 													<Text variant="body" style={{ fontWeight: "600" }}>
 														{e.title}

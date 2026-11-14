@@ -3,15 +3,15 @@ import { Linking, Pressable, ScrollView, View } from "react-native";
 import { useMutation } from "@tanstack/react-query";
 import { useEndpoint, useMutate } from "@renfy/client/react";
 import { COMMUNITY_PAGE_SIZE } from "@renfy/core/community";
-import { Button, Card, EmptyState, Equipment, Sheet, Text } from "@/components/ui";
+import { Button, Card, EmptyState, Sheet, Text, TrackCover } from "@/components/ui";
 import { useTheme } from "@/lib/theme";
 import { QueryGate } from "./QueryGate";
-import { SHARING_NOTE, communityCard, trackLook, webLink } from "./logic";
+import { SHARING_NOTE, communityCard, webLink } from "./logic";
 
 /** The preview of one community track: its sections with their links, then a way to add it. */
 function Preview({ id, onClose, onOpen }: { id: string; onClose: () => void; onOpen: (trackId: string) => void }) {
 	const detail = useEndpoint("communityTrack", { params: { id } });
-	const add = useMutation(useMutate("addCommunityTrack", { invalidates: ["tracks", "today", "progress", "community"] }));
+	const add = useMutation(useMutate("addCommunityTrack", { invalidates: ["tracks", "community"] }));
 	const [error, setError] = useState<string | null>(null);
 	const { colors } = useTheme();
 	const d = detail.data;
@@ -70,11 +70,10 @@ function Preview({ id, onClose, onOpen }: { id: string; onClose: () => void; onO
 
 /** "Community tracks" on the add-a-track screen: browse, preview, add. Sharing is on the web. */
 export function CommunityBlock({ onOpen }: { onOpen: (trackId: string) => void }) {
-	const { scheme } = useTheme();
 	const [pages, setPages] = useState(1);
 	const [previewId, setPreviewId] = useState<string | null>(null);
 	const list = useEndpoint("community", { query: { limit: COMMUNITY_PAGE_SIZE * pages } });
-	const add = useMutation(useMutate("addCommunityTrack", { invalidates: ["tracks", "today", "progress", "community"] }));
+	const add = useMutation(useMutate("addCommunityTrack", { invalidates: ["tracks", "community"] }));
 	const [busyId, setBusyId] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	async function addIt(id: string) {
@@ -113,7 +112,7 @@ export function CommunityBlock({ onOpen }: { onOpen: (trackId: string) => void }
 								return (
 									<Card key={t.id} style={{ gap: 10 }}>
 										<View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
-											<Equipment kind={t.unit === "problem" ? "cube" : trackLook(t.id, scheme).picture} size={48} />
+											<TrackCover id={t.id} variant="thumb" width={48} height={62} />
 											<View style={{ flex: 1 }}>
 												<Text variant="body" style={{ fontWeight: "600" }}>
 													{t.title}

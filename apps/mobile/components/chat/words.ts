@@ -33,12 +33,6 @@ export function isCheckStage(item: Extract<TranscriptItem, { type: "question" }>
 	return item.tool === "quiz" && item.stage === "check";
 }
 
-/** "Set 2 of 3" from the Today route param, or null. */
-export function setLabel(param: string | undefined): string | null {
-	const n = Number(param);
-	return n === 1 || n === 2 || n === 3 ? `Set ${n} of 3` : null;
-}
-
 /** The text on the lesson bar's finish button, by what the chat is for. */
 export function finishLabel(purpose: ChatPurpose, problem: boolean): string | null {
 	if (purpose === "lesson") return problem ? "Finish problem" : "Finish section";

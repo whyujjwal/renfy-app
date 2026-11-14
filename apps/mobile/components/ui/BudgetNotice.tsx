@@ -12,12 +12,10 @@ export function BudgetNotice({ notice }: { notice: Notice }) {
 		<Card style={{ gap: 10 }} accessibilityRole="alert">
 			<Text variant="heading">{notice.title}</Text>
 			<Text variant="muted">{notice.body}</Text>
-			<Text variant="body">A good use of today: go back over your takeaways. Recalling them is practice too, and needs no tutor.</Text>
+			<Text variant="body">A good use of today: look back over your tracks and your knowledge graph. Going over what you learned needs no tutor.</Text>
 			<View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-				<Button title="Recall" size="sm" variant="secondary" onPress={() => router.push("/recall")} />
-				<Button title="Notebook" size="sm" variant="secondary" onPress={() => router.push("/notebook")} />
-				<Button title="Progress" size="sm" variant="secondary" onPress={() => router.push("/progress")} />
-				<Button title="Tracks" size="sm" variant="secondary" onPress={() => router.push("/tracks")} />
+				<Button title="Tracks" size="sm" variant="secondary" onPress={() => router.navigate("/")} />
+				<Button title="Knowledge graph" size="sm" variant="secondary" onPress={() => router.navigate("/graph")} />
 			</View>
 			{notice.ask ? <Text variant="small">{notice.ask}</Text> : null}
 		</Card>

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { View } from "react-native";
 import type { LibraryEntry } from "@renfy/core/course-library";
 import { Text } from "@/components/ui";
-import { Chips } from "@/components/today/Sheets";
+import { Chips } from "@/components/ui";
 import { shelfFilterOptions, shelfSections, type ShelfFilter } from "./logic";
 
 /**

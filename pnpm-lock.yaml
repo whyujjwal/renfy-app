@@ -164,6 +164,9 @@ importers:
       '@better-auth/expo':
         specifier: 1.7.21
         version: 1.7.21(23a6807b0223ac0987fe37a3098fd91f)
+      '@renfy/art':
+        specifier: workspace:*
+        version: link:../../packages/art
       '@renfy/client':
         specifier: workspace:*
         version: link:../../packages/client

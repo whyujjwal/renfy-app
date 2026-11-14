@@ -1,8 +1,6 @@
 import type { PublicBudget } from "@renfy/core/budget";
 import type { BillingView, StudySettingsDto } from "@renfy/core/contract";
 
-export const WORKOUT_MINUTES = [15, 30, 45, 60] as const;
-export const WEEKLY_HOURS = [2, 3, 5, 7, 10, 15] as const;
 export const THEMES = [
 	{ value: "system", label: "Match my phone" },
 	{ value: "light", label: "Light" },

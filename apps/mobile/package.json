@@ -14,6 +14,7 @@
 	},
 	"dependencies": {
 		"@better-auth/expo": "1.7.21",
+		"@renfy/art": "workspace:*",
 		"@renfy/client": "workspace:*",
 		"@renfy/core": "workspace:*",
 		"@renfy/tokens": "workspace:*",

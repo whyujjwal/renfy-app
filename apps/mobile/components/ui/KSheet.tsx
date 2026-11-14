@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Text } from "@/components/ui";
+import { Text } from "./Text";
 import { useTheme } from "@/lib/theme";
 
 /** A bottom sheet that lifts above the keyboard and scrolls when it is taller than the screen. */

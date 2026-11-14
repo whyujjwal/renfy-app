@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { TranscriptItem } from "@renfy/core/contract";
-import { applyEvent, canAskNext, checkTally, fromView, pendingItem, visibleItems, withAnswer, withLearnerText } from "../components/chat/transcript.ts";
-import { isGraded, mathToText, prepareMarkdown, finishLabel, setLabel, labelsFor } from "../components/chat/words.ts";
+import { applyEvent, canAskNext, fromView, pendingItem, visibleItems, withAnswer, withLearnerText } from "../components/chat/transcript.ts";
+import { isGraded, mathToText, prepareMarkdown, finishLabel, labelsFor } from "../components/chat/words.ts";
 
 const at = "2026-11-12T10:00:00Z";
 const question: TranscriptItem = {
@@ -74,12 +74,6 @@ test("next problem is offered only after a conclusion with nothing open", () => 
 	assert.equal(canAskNext({ items: [], pending: null, running: false }), false);
 });
 
-test("check tally counts graded answers only", () => {
-	const graded = (id: string, correct: boolean): TranscriptItem => ({ ...question, id, answered: { answer: "a", correct } }) as TranscriptItem;
-	const free: TranscriptItem = { ...question, id: "f", tool: "ask", answered: { answer: "x" } } as TranscriptItem;
-	assert.deepEqual(checkTally([graded("a", true), graded("b", false), free, question]), { checks: 2, rightFirst: 1 });
-});
-
 test("math is shown as readable text, and fenced code is left alone", () => {
 	assert.equal(prepareMarkdown("Take $x^2$ now."), "Take x² now.");
 	assert.equal(prepareMarkdown("Length is $\\sqrt{3^2 + 4^2} = 5$."), "Length is √(3² + 4²) = 5.");
@@ -94,8 +88,6 @@ test("math is shown as readable text, and fenced code is left alone", () => {
 test("small word helpers", () => {
 	assert.equal(isGraded("quiz"), true);
 	assert.equal(isGraded("explain"), false);
-	assert.equal(setLabel("2"), "Set 2 of 3");
-	assert.equal(setLabel(undefined), null);
 	assert.equal(finishLabel("lesson", false), "Finish section");
 	assert.equal(finishLabel("review", false), "Finish review");
 	assert.equal(finishLabel("free", false), null);

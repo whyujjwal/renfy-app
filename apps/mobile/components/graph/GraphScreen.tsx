@@ -8,7 +8,7 @@ import type { GraphSnapshot } from "@renfy/core/graph";
 import { BudgetNotice, Button, Card, EmptyState, Equipment, Input, Row, Screen, Sheet, Stage, Text } from "@/components/ui";
 import { Chip, ChipRow } from "@/components/settings/parts";
 import { QueryGate } from "@/components/tracks/QueryGate";
-import { useStartChat } from "@/components/today/start";
+import { useStartChat } from "@/components/sessions/start";
 import { useTheme } from "@/lib/theme";
 import { ArgumentCard } from "./ArgumentCard";
 import { GRAPH_EMPTY, GRAPH_INTRO, NO_IDEAS_TO_PICK, argumentRows, canStart, ideaSections, noMatchLine, pickLine, startLabel, togglePick, workLine } from "./logic";
@@ -164,7 +164,7 @@ function Body({ data }: { data: NonNullable<ReturnType<typeof useEndpoint<"graph
 export function GraphScreen() {
 	const query = useEndpoint("graph", {}, { staleTime: 0, refetchInterval: (q) => ((q.state.data?.work.pending ?? 0) > 0 ? 4000 : false) });
 	return (
-		<Screen back title="Knowledge graph">
+		<Screen tabs>
 			<QueryGate query={query}>{(data) => <Body data={data} />}</QueryGate>
 		</Screen>
 	);

@@ -11,7 +11,7 @@ export const TOPIC_MAX = 500;
 export function kindLabel(chat: Pick<ChatSummary, "purpose" | "agent">): string {
 	if (chat.purpose === "lesson") return "Lesson";
 	if (chat.purpose === "review") return "Review";
-	if (chat.purpose === "workout") return "Practice set";
+	if (chat.purpose === "workout") return "Practice";
 	return chat.agent === "practitioner" ? "Practice" : "Teach";
 }
 

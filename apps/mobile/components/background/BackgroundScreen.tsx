@@ -6,7 +6,7 @@ import { useEndpoint, useMutate } from "@renfy/client/react";
 import { Button, Card, EmptyState, Equipment, Markdown, Screen, Sheet, Stage, Text } from "@/components/ui";
 import { QueryGate } from "@/components/tracks/QueryGate";
 import { designUrl } from "@/components/tracks/logic";
-import { useStartChat } from "@/components/today/start";
+import { useStartChat } from "@/components/sessions/start";
 import { useTheme } from "@/lib/theme";
 import { BACKGROUND_EMPTY, BACKGROUND_INTRO, STOP_BODY, jobRows, pollMs, type JobRow } from "./logic";
 
@@ -68,7 +68,7 @@ function Body({ jobs }: { jobs: Parameters<typeof jobRows>[0] }) {
 		<>
 			<Stage title="Background agents" body={BACKGROUND_INTRO} equipment={<Equipment kind="stopwatch" size={72} />} />
 			{rows.length === 0 ? (
-				<EmptyState picture="notebook" title="Nothing is running" body={BACKGROUND_EMPTY} action="Back to Today" onAction={() => router.replace("/")} />
+				<EmptyState picture="notebook" title="Nothing is running" body={BACKGROUND_EMPTY} action="Back to sessions" onAction={() => (router.canGoBack() ? router.back() : router.replace("/sessions"))} />
 			) : (
 				<Card accessibilityLabel="Background work">
 					{rows.map((r, i) => (

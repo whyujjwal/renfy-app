@@ -5,11 +5,10 @@ import { useMutation } from "@tanstack/react-query";
 import { useEndpoint, useMutate } from "@renfy/client/react";
 import type { ProfilePage } from "@renfy/core/contract";
 import { TOPIC_LABELS } from "@renfy/core/profile";
-import { Button, Card, EmptyState, Input, ProgressBar, Row, Screen, Stage, Text } from "@/components/ui";
+import { relativeDay } from "@renfy/core/study";
+import { Button, Card, EmptyState, Input, ProgressBar, Screen, Stage, Text } from "@/components/ui";
 import { ConfirmSheet, SectionTitle, SwitchRow } from "@/components/settings/parts";
 import { QueryGate } from "@/components/tracks/QueryGate";
-import { Calendar } from "@/components/progress/Calendar";
-import { gridFromDays } from "@/components/progress/logic";
 import { BLOCKS, formFrom, handleError, profilePatch, sinceLine, toggleBlock, type ProfileForm } from "@/components/profile/logic";
 
 function EditSheet({ page, visible, onClose }: { page: ProfilePage; visible: boolean; onClose: () => void }) {
@@ -55,18 +54,21 @@ function EditSheet({ page, visible, onClose }: { page: ProfilePage; visible: boo
 	);
 }
 
+/**
+ * The learner's own view of what they know: topics and how sure they were, and their own words.
+ * Streaks, the calendar and track progress are not shown here (the public page settings are unchanged).
+ */
 function ProfileBody({ page }: { page: ProfilePage }) {
 	const router = useRouter();
 	const [editing, setEditing] = useState(false);
 	const v = page.view;
 	const name = page.settings.name.trim();
-	const empty = v.topics.length === 0 && v.tracks.length === 0 && v.takeaways.length === 0;
+	const empty = v.topics.length === 0 && v.takeaways.length === 0;
 	return (
 		<>
 			<Stage
-				eyebrow="Profile"
 				title={name || "Your profile"}
-				body={[page.settings.bio, sinceLine(v.since)].filter(Boolean).join(" ") || "What you know, built from what you have done."}
+				body={[page.settings.bio, sinceLine(v.since)].filter(Boolean).join(" ") || "What you know and how well it has stuck."}
 				action={
 					<View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
 						<Button title="Edit profile" size="sm" onPress={() => setEditing(true)} />
@@ -77,7 +79,7 @@ function ProfileBody({ page }: { page: ProfilePage }) {
 			<Text variant="muted">{page.settings.public && page.url ? `Your page is public at ${page.url}.` : "Only you can see this. Turn on the public page when you want to share it."}</Text>
 
 			{empty ? (
-				<EmptyState picture="book" title="Nothing to show yet" body="Your profile fills in as you finish sections and review them." action="Go to your tracks" onAction={() => router.push("/tracks")} />
+				<EmptyState picture="book" title="Nothing to show yet" body="Finish a section or two and your topics and takeaways appear here." action="Go to your tracks" onAction={() => router.navigate("/")} />
 			) : (
 				<>
 					{v.topics.length > 0 ? (
@@ -105,34 +107,26 @@ function ProfileBody({ page }: { page: ProfilePage }) {
 							<Text variant="heading">How well you know what you know</Text>
 							<Text variant="muted">{v.calibration.sentence}</Text>
 						</Card>
-					) : v.calibrationHint ? (
-						<Text variant="muted">{v.calibrationHint}</Text>
 					) : null}
-					{v.tracks.length > 0 ? (
+					{v.takeaways.length > 0 ? (
 						<>
-							<SectionTitle>Tracks</SectionTitle>
-							<Card>
-								{v.tracks.map((t, i) => (
-									<Row key={t.id} title={t.title} detail={t.line} last={i === v.tracks.length - 1} onPress={() => router.push(`/track/${t.id}`)} />
-								))}
+							<SectionTitle>In your own words</SectionTitle>
+							<Card style={{ gap: 12 }}>
+								{v.takeaways.slice(0, 8).map((t) => {
+									const meta = [t.section, t.on ? relativeDay(t.on, v.builtOn) : ""].filter(Boolean).join(", ");
+									return (
+										<View key={t.id} style={{ gap: 2 }}>
+											<Text variant="body">{t.text}</Text>
+											{meta ? <Text variant="small" tone="muted">{meta}</Text> : null}
+										</View>
+									);
+								})}
 							</Card>
 						</>
 					) : null}
-					<SectionTitle>Showing up</SectionTitle>
-					<Card>
-						<Calendar weeks={gridFromDays(v.days, v.builtOn)} label="Days you studied over the last 26 weeks" />
-					</Card>
-					{v.takeaways.length > 0 ? (
-						<Text variant="muted">{v.takeaways.length === 1 ? "1 takeaway is in your notebook." : `${v.takeaways.length} takeaways are in your notebook.`}</Text>
-					) : null}
 				</>
 			)}
-			<Button
-				title="Settings"
-				variant="secondary"
-				onPress={() => router.push("/settings")}
-				accessibilityLabel="Open settings"
-			/>
+			<Button title="Settings" variant="secondary" onPress={() => router.push("/settings")} accessibilityLabel="Open settings" />
 			<EditSheet key={String(editing)} page={page} visible={editing} onClose={() => setEditing(false)} />
 		</>
 	);

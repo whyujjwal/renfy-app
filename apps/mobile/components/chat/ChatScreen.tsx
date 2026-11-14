@@ -7,22 +7,21 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ApiError } from "@renfy/client";
 import { useApi, useEndpoint } from "@renfy/client/react";
 import type { TranscriptItem, TurnInput } from "@renfy/core/contract";
-import { localDay } from "@renfy/core/study";
 import { BudgetNotice, Button, Card, Text } from "@/components/ui";
-import { tick } from "@/components/today/haptics";
-import { COLUMN } from "@/components/today/layout";
+import { tick } from "@/components/common/haptics";
+import { COLUMN } from "@/components/common/layout";
 import { useTheme } from "@/lib/theme";
 import { Composer, ProblemDock, QuestionDock, WorkingDock } from "./Docks";
 import { FinishReviewSheet, FinishSectionSheet } from "./Finish";
 import { renderItem } from "./Items";
 import { SideQuestions } from "./SideQuestions";
 import { applyEvent, canAskNext, fromView, pendingItem, visibleItems, withAnswer, withLearnerText, type LiveChat } from "./transcript";
-import { finishLabel, setLabel } from "./words";
+import { finishLabel } from "./words";
 
 const NONE: LiveChat = { items: [], pending: null, running: false, status: null, error: null };
 
 export function ChatScreen() {
-	const { id, set } = useLocalSearchParams<{ id: string; set?: string }>();
+	const { id } = useLocalSearchParams<{ id: string }>();
 	const chatId = String(id);
 	const api = useApi();
 	const qc = useQueryClient();
@@ -132,9 +131,12 @@ export function ChatScreen() {
 	const finish = finishLabel(purpose, problem);
 	const showFinish = finish !== null && !working && (purpose !== "lesson" || (section ? !section.done : false));
 
-	const toSetComplete = () => {
+	/** Back to the track this session belongs to (the one in the history if it is there), else back. */
+	const toTrack = () => {
 		setFinishOpen(null);
-		router.push({ pathname: "/chat/set-complete", params: { chatId } });
+		if (section) router.dismissTo({ pathname: "/track/[id]", params: { id: section.trackId } });
+		else if (router.canGoBack()) router.back();
+		else router.replace("/");
 	};
 
 	const finishSection = async (takeaway: string) => {
@@ -144,8 +146,9 @@ export function ChatScreen() {
 		try {
 			await api.call("updateSection", { params: { id: section.trackId, key: section.key }, body: { done: true, ...(takeaway ? { takeaway } : {}) } });
 			tick();
-			await Promise.all(["today", "tracks", "track", "progress", "notebook", "recall", "week", "chat"].map((k) => qc.invalidateQueries({ queryKey: [k] })));
-			toSetComplete();
+			await Promise.all(["tracks", "track", "chat", "chats"].map((k) => qc.invalidateQueries({ queryKey: [k] })));
+			// Finishing stays in the session; the bar then offers the way back to the track.
+			setFinishOpen(null);
 		} catch (err) {
 			setFinishError(err instanceof ApiError ? err.message : "That was not saved. Check your connection and try again.");
 		} finally {
@@ -156,7 +159,7 @@ export function ChatScreen() {
 	const onFinishPress = () => {
 		if (purpose === "review") setFinishOpen("review");
 		else if (purpose === "lesson") setFinishOpen("section");
-		else toSetComplete();
+		else toTrack();
 	};
 
 	const frame = { flex: 1, backgroundColor: colors.background } as const;
@@ -166,9 +169,9 @@ export function ChatScreen() {
 			<View style={[frame, { alignItems: "center", justifyContent: "center", gap: 12, padding: 24 }]}>
 				<Text variant="heading">{gone ? "This lesson is not here" : "The lesson did not load"}</Text>
 				<Text variant="muted" style={{ textAlign: "center" }}>
-					{gone ? "It may have been deleted. Today has your next one." : "Check your connection and try again."}
+					{gone ? "It may have been deleted. Your tracks have the next one." : "Check your connection and try again."}
 				</Text>
-				<Button title={gone ? "Back to today" : "Try again"} onPress={() => (gone ? router.replace("/") : void chat.refetch())} />
+				<Button title={gone ? "Back to tracks" : "Try again"} onPress={() => (gone ? router.replace("/") : void chat.refetch())} />
 			</View>
 		);
 	}
@@ -181,7 +184,7 @@ export function ChatScreen() {
 	}
 
 	const barTitle = section ? section.title : view.title;
-	const barSub = [section?.trackTitle, setLabel(set)].filter(Boolean).join(", ");
+	const barSub = section?.trackTitle ?? "";
 	const bottomPad = keyboard ? 8 : insets.bottom + 8;
 	const dock = open && open.type === "question" ? (
 		working ? null : <QuestionDock key={open.id} item={open} onAnswer={(a, x) => sendAnswer(open, a, x)} />
@@ -208,7 +211,11 @@ export function ChatScreen() {
 				<Pressable accessibilityRole="button" accessibilityLabel="Ask a side question" onPress={() => setSideOpen(true)} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
 					<MessageCircleQuestion size={22} color={colors.mutedForeground} />
 				</Pressable>
-				{showFinish ? <Button title={purpose === "review" && view.review?.verdict ? "See result" : finish!} size="sm" variant="secondary" onPress={onFinishPress} /> : null}
+				{showFinish ? (
+					<Button title={purpose === "review" && view.review?.verdict ? "See result" : finish!} size="sm" variant="secondary" onPress={onFinishPress} />
+				) : purpose === "lesson" && section?.done ? (
+					<Button title="Back to track" size="sm" variant="secondary" accessibilityLabel={`${problem ? "Solved" : "Finished"}. Back to ${section.trackTitle}`} onPress={toTrack} />
+				) : null}
 			</View>
 			</View>
 
@@ -270,7 +277,7 @@ export function ChatScreen() {
 
 			<SideQuestions chatId={chatId} visible={sideOpen} onClose={() => setSideOpen(false)} />
 			<FinishSectionSheet visible={finishOpen === "section"} title={section ? `${section.trackTitle}: ${section.title}` : view.title} problem={problem} busy={finishBusy} error={finishError} onClose={() => setFinishOpen(null)} onFinish={(t) => void finishSection(t)} />
-			<FinishReviewSheet visible={finishOpen === "review"} chatId={chatId} saved={view.review} today={localDay(new Date())} onClose={() => setFinishOpen(null)} onDone={toSetComplete} />
+			<FinishReviewSheet visible={finishOpen === "review"} chatId={chatId} saved={view.review} onClose={() => setFinishOpen(null)} onDone={() => setFinishOpen(null)} />
 		</KeyboardAvoidingView>
 	);
 }
