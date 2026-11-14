@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react-native";
 import { useApi, useEndpoint } from "@renfy/client/react";
-import { BudgetNotice, Button, Card, Equipment, Input, Screen, Sheet, Text } from "@/components/ui";
+import { BudgetNotice, Button, Card, Equipment, Input, Screen, Sheet, Text, TrackCover } from "@/components/ui";
 import { timeZone } from "@/lib/session";
 import { useTheme } from "@/lib/theme";
 import { COLUMN } from "@/components/common/layout";
@@ -11,7 +11,7 @@ import { Shelf } from "@/components/tracks/Shelf";
 import { CuratedPreview } from "@/components/tracks/Curated";
 import { libraryCard } from "@/components/tracks/logic";
 import { problemFrom, type StartProblem } from "@/components/sessions/start";
-import { shelfSize, trackPicture, welcomeTitle } from "./words";
+import { shelfSize, welcomeTitle } from "./words";
 
 /** What the onboarding call has always defaulted to; the welcome no longer asks. */
 const DEFAULT_WORKOUT_MINUTES = 30 as const;
@@ -69,7 +69,7 @@ export function Welcome() {
 	const lead =
 		step === 1
 			? "Pick something to learn. A patient tutor teaches it section by section, and you practise it until it is yours."
-			: "Start with one. You can add more, or plan your own, on Tracks.";
+			: "Start with one. You can add more from Tracks, or plan your own on the web.";
 
 	return (
 		<Screen>
@@ -77,9 +77,9 @@ export function Welcome() {
 			<StepMarks step={step} />
 			{step === 1 ? (
 				<View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "center", gap: 6 }}>
-					<Equipment kind="cards" size={80} />
+					<Equipment kind="book-closed-cobalt" size={80} />
 					<Equipment kind="book" size={112} />
-					<Equipment kind="dumbbell" size={80} />
+					<Equipment kind="book-closed-coral" size={80} />
 				</View>
 			) : null}
 			<View style={{ gap: 8 }}>
@@ -120,7 +120,7 @@ export function Welcome() {
 										onPress={() => setPickedId(e.id)}
 										style={{ flexDirection: "row", gap: 12, alignItems: "center", minHeight: 80, padding: 12 }}
 									>
-										<Equipment kind={trackPicture(e)} size={56} />
+										<TrackCover id={e.id} variant="thumb" width={48} height={62} />
 										<View style={{ flex: 1, gap: 2 }}>
 											<Text variant="body" style={{ fontWeight: "700" }}>
 												{e.title}

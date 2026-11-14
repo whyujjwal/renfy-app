@@ -15,3 +15,4 @@ export { Screen } from "./Screen";
 export { StubScreen } from "./StubScreen";
 export { KSheet } from "./KSheet";
 export { Chips } from "./Chips";
+export { Art, TrackCover } from "./Art";

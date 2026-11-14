@@ -3,20 +3,18 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useEndpoint } from "@renfy/client/react";
 import type { CourseSummary } from "@renfy/core/course";
-import { Button, Card, EmptyState, ProgressBar, Row, Screen, Stage, Text } from "@/components/ui";
-import { Equipment } from "@/components/ui";
+import { Button, Card, EmptyState, ProgressBar, Row, Screen, Stage, Text, TrackCover } from "@/components/ui";
 import { QueryGate } from "@/components/tracks/QueryGate";
-import { nextLine, progressLine, trackLook } from "@/components/tracks/logic";
+import { nextLine, progressLine } from "@/components/tracks/logic";
 import { useTheme } from "@/lib/theme";
 
 function TrackCard({ t, onPress }: { t: CourseSummary; onPress: () => void }) {
-	const { scheme } = useTheme();
-	const look = trackLook(t.id, scheme);
+	const { colors } = useTheme();
 	return (
 		<Pressable accessibilityRole="button" accessibilityLabel={`${t.title}. ${progressLine(t)}. ${nextLine(t)}`} onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}>
 			<Card style={{ gap: 12 }}>
 				<View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-					<Equipment kind={t.unit === "problem" ? "cube" : look.picture} size={48} />
+					<TrackCover id={t.id} variant="thumb" width={48} height={62} />
 					<View style={{ flex: 1 }}>
 						<Text variant="body" style={{ fontWeight: "600" }} numberOfLines={2}>
 							{t.title}
@@ -27,7 +25,7 @@ function TrackCard({ t, onPress }: { t: CourseSummary; onPress: () => void }) {
 					</View>
 				</View>
 				<View style={{ gap: 6 }}>
-					<ProgressBar value={t.total ? t.done / t.total : 0} color={look.fill} />
+					<ProgressBar value={t.total ? t.done / t.total : 0} color={colors.primary} />
 					<Text variant="small" tone="muted">
 						{progressLine(t)}
 					</Text>

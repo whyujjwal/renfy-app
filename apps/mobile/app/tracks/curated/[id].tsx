@@ -5,16 +5,13 @@ import { ApiError } from "@renfy/client";
 import { useEndpoint, useMutate } from "@renfy/client/react";
 import type { BudgetNotice as Notice } from "@renfy/core/budget";
 import { copyOfLibrary, type LibraryTrackView } from "@renfy/core/course-library";
-import { BudgetNotice, Button, EmptyState, Equipment, Screen, Stage, Text } from "@/components/ui";
+import { BudgetNotice, Button, EmptyState, Screen, Stage, Text, TrackCover } from "@/components/ui";
 import { QueryGate } from "@/components/tracks/QueryGate";
 import { CuratedContents, CuratedFacts } from "@/components/tracks/Curated";
 import { curatedAction, curatedHeader } from "@/components/tracks/curated-logic";
-import { trackLook } from "@/components/tracks/logic";
-import { useTheme } from "@/lib/theme";
 
 function CuratedBody({ view }: { view: LibraryTrackView }) {
 	const router = useRouter();
-	const { scheme } = useTheme();
 	const mine = useEndpoint("tracks");
 	const add = useMutation(useMutate("addTrack", { invalidates: ["tracks"] }));
 	const [error, setError] = useState<string | null>(null);
@@ -48,7 +45,7 @@ function CuratedBody({ view }: { view: LibraryTrackView }) {
 			<Stage
 				title={head.title}
 				body={head.summary || undefined}
-				equipment={<Equipment kind={entry.unit === "problem" ? "cube" : trackLook(entry.id, scheme).picture} size={64} />}
+				equipment={<TrackCover id={entry.id} variant="thumb" width={56} height={72} />}
 				action={<Button title={action.label} size="md" loading={adding} disabled={action.disabled} onPress={() => void onPress()} />}
 			/>
 			<CuratedFacts entry={entry} />

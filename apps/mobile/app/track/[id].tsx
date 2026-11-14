@@ -7,7 +7,7 @@ import { ApiError } from "@renfy/client";
 import { useEndpoint, useMutate } from "@renfy/client/react";
 import type { BudgetNotice as Notice } from "@renfy/core/budget";
 import { sectionLabel, type CourseMaterial, type CourseSectionView, type CourseView } from "@renfy/core/course";
-import { BudgetNotice, Button, Card, EmptyState, Equipment, Input, ProgressBar, Screen, Sheet, Text } from "@/components/ui";
+import { BudgetNotice, Button, Card, EmptyState, Input, ProgressBar, Screen, Sheet, Text, TrackCover } from "@/components/ui";
 import { QueryGate } from "@/components/tracks/QueryGate";
 import { ConfirmSheet, SectionTitle } from "@/components/settings/parts";
 import {
@@ -26,7 +26,6 @@ import {
 	resumeChatId,
 	sectionActions,
 	sectionTimeLine,
-	trackLook,
 	trackProgressLine,
 	webLink,
 	type TrackSegment,
@@ -104,15 +103,14 @@ function StartProblem({ notice, error }: { notice: Notice | null; error: string 
 // ------------------------------------------------------------------ Overview
 
 function Overview({ track, busy, notice, error, onStart, onCurriculum, onOptions }: { track: CourseView; busy: string | null; notice: Notice | null; error: string | null; onStart: (purpose: Purpose, s: CourseSectionView) => void; onCurriculum: () => void; onOptions: () => void }) {
-	const { colors, radii, scheme } = useTheme();
-	const look = trackLook(track.id, scheme);
+	const { colors, radii } = useTheme();
 	const practice = isPracticeTrack(track);
 	const next = track.next;
 	const { outcome, about } = outcomeLines(track);
 	return (
 		<>
-			<View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ height: 140, borderRadius: radii[4], borderWidth: 1, borderColor: colors.border, backgroundColor: colors.brandSoft, alignItems: "center", justifyContent: "center" }}>
-				<Equipment kind={practice ? "cube" : look.picture} size={96} />
+			<View style={{ height: 160, borderRadius: radii[4], borderWidth: 1, borderColor: colors.border, overflow: "hidden" }}>
+				<TrackCover id={track.id} variant="shelf" />
 			</View>
 			<View style={{ gap: 8 }}>
 				{track.archived ? (
@@ -123,7 +121,7 @@ function Overview({ track, busy, notice, error, onStart, onCurriculum, onOptions
 				<Text variant="title" accessibilityRole="header">
 					{track.title}
 				</Text>
-				<ProgressBar value={track.total ? track.done / track.total : 0} color={colors.brand} />
+				<ProgressBar value={track.total ? track.done / track.total : 0} color={colors.primary} />
 				<Text variant="muted">{trackProgressLine(track)}</Text>
 			</View>
 
@@ -138,8 +136,8 @@ function Overview({ track, busy, notice, error, onStart, onCurriculum, onOptions
 					{next.minutes ? <Text variant="muted">{sectionTimeLine(next.minutes)}</Text> : null}
 					{next.objectives?.length ? (
 						<View style={{ gap: 4 }}>
-							{next.objectives.map((o) => (
-								<Text key={o} variant="body">
+							{next.objectives.map((o, i) => (
+								<Text key={i} variant="body">
 									{`• ${o}`}
 								</Text>
 							))}
@@ -197,8 +195,8 @@ function SectionDetails({ track, s }: { track: CourseView; s: CourseSectionView 
 					<Text variant="small" style={{ fontWeight: "600" }}>
 						You will be able to
 					</Text>
-					{s.objectives.map((o) => (
-						<Text key={o} variant="muted">
+					{s.objectives.map((o, i) => (
+						<Text key={i} variant="muted">
 							{o}
 						</Text>
 					))}
