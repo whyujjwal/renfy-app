@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { INK, coverFor } from "@renfy/art";
 import { Art } from "@/components/ui/art";
 import { cn } from "@/lib/cn";
@@ -73,12 +72,7 @@ export function TrackCard({ page, sub, className }: { page: LearnPage; sub?: str
 				sub={sub}
 				outcomes={TRACK_OUTCOMES[page.id] ?? []}
 				size={`${plural(page.count, page.unit)}, about ${page.hours} h`}
-				end={
-					<>
-						Open
-						<ArrowRight className="tc-arrow" aria-hidden="true" />
-					</>
-				}
+				end="Open"
 			/>
 		</Link>
 	);

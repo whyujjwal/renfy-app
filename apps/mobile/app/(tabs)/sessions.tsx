@@ -39,7 +39,7 @@ function NewSession({ visible, onClose, scope, trackTitle }: { visible: boolean;
 		<KSheet visible={visible} onClose={onClose} title="New session">
 			<View style={{ flexDirection: "row", gap: 8 }} accessibilityRole="radiogroup">
 				<Button title="Teach me" size="sm" variant={kind === "teach" ? "default" : "secondary"} accessibilityState={{ selected: kind === "teach" }} onPress={() => setKind("teach")} />
-				<Button title="Practise" size="sm" variant={kind === "practice" ? "default" : "secondary"} accessibilityState={{ selected: kind === "practice" }} onPress={() => setKind("practice")} />
+				<Button title="Practice" size="sm" variant={kind === "practice" ? "default" : "secondary"} accessibilityState={{ selected: kind === "practice" }} onPress={() => setKind("practice")} />
 			</View>
 			<Input
 				label="What do you want to work on?"

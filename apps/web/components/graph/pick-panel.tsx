@@ -25,7 +25,7 @@ export function PickPanel({ graph, onStart, busy, error }: { graph: GraphSnapsho
 				{(
 					[
 						["teach", "Teach me"],
-						["practice", "Practise"],
+						["practice", "Practice"],
 					] as const
 				).map(([value, label]) => (
 					<label key={value} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-input px-4 text-base has-[:checked]:border-primary has-[:checked]:bg-brand-soft has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary">

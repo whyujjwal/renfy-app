@@ -6,13 +6,86 @@
  * and the track's own options and sharing. OverviewBody is props in, markup out.
  */
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
-import { ArrowRight, Check, ExternalLink } from "lucide-react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Check, ExternalLink, MoreHorizontal } from "lucide-react";
 import type { CourseChatRef, CourseView } from "@renfy/core/course";
 import { agoLabel } from "@renfy/core/sessions";
 import { BudgetNotice, Button, Chip, Input, LinkButton, ProgressBar, Stage, TrackCover } from "@/components/ui";
 import { DIFFICULTY, TakeawayField, practiceKey, sectionTitle, type TrackBodyBase, type TrackEdit } from "./track-parts";
 import { isPracticeTrack, safeUrl, sectionContext, sectionName, sectionSource, timeLeft } from "./track-utils";
+
+interface MoreItem {
+	label: string;
+	disabled?: boolean;
+	onSelect: () => void;
+}
+
+/** A small "More" button that opens a menu of secondary actions. Escape or a click outside closes it and focus goes back to the button. */
+function MoreMenu({ label, items }: { label: string; items: MoreItem[] }) {
+	const [open, setOpen] = useState(false);
+	const id = useId();
+	const root = useRef<HTMLDivElement>(null);
+	const button = useRef<HTMLButtonElement>(null);
+	const first = useRef<HTMLButtonElement>(null);
+
+	useEffect(() => {
+		if (!open) return;
+		first.current?.focus();
+		const onDown = (e: MouseEvent) => {
+			if (root.current && !root.current.contains(e.target as Node)) setOpen(false);
+		};
+		document.addEventListener("mousedown", onDown);
+		return () => document.removeEventListener("mousedown", onDown);
+	}, [open]);
+
+	function close() {
+		setOpen(false);
+		button.current?.focus();
+	}
+
+	function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+		if (e.key === "Escape") {
+			e.stopPropagation();
+			close();
+			return;
+		}
+		if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+		const els = [...(root.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? [])];
+		if (els.length === 0) return;
+		e.preventDefault();
+		const at = els.indexOf(document.activeElement as HTMLButtonElement);
+		const to = e.key === "ArrowDown" ? (at + 1) % els.length : (at - 1 + els.length) % els.length;
+		els[to]?.focus();
+	}
+
+	return (
+		<div ref={root} className="relative" onKeyDown={onKeyDown}>
+			<Button ref={button} size="xl" variant="ghost" className="px-3" aria-label={label} title={label} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen((o) => !o)}>
+				<MoreHorizontal className="!size-5" aria-hidden="true" />
+			</Button>
+			{open ? (
+				<div id={id} role="menu" aria-label={label} className="absolute left-0 top-full z-20 mt-1 min-w-48 rounded-xl border border-border bg-card p-1">
+					{items.map((item, i) => (
+						<button
+							key={item.label}
+							ref={i === 0 ? first : undefined}
+							type="button"
+							role="menuitem"
+							disabled={item.disabled}
+							className="flex min-h-10 w-full items-center rounded-lg px-3 text-left text-base hover:bg-accent focus-visible:bg-accent disabled:pointer-events-none disabled:opacity-50"
+							onClick={() => {
+								close();
+								item.onSelect();
+							}}
+						>
+							{item.label}
+						</button>
+					))}
+				</div>
+			) : null}
+		</div>
+	);
+}
 
 function TrackOptions({ view, busy, onEdit, onDelete }: { view: CourseView; busy: boolean; onEdit: (change: TrackEdit) => void; onDelete: () => void }) {
 	const [renaming, setRenaming] = useState(false);
@@ -153,12 +226,10 @@ export function OverviewBody({ view, busyId, error, notice, takeawayId, takeaway
 								{next.sessions.length > 0 ? (
 									<Button size="xl" onClick={() => onOpen(next)}>
 										{nextIsProblem ? "Continue" : "Continue lesson"}
-										<ArrowRight />
 									</Button>
 								) : (
 									<Button size="xl" disabled={busyId === next.id} onClick={() => onStart(next)}>
 										{busyId === next.id ? "Starting" : fresh ? (practice ? "Start the first problem" : "Start the first section") : nextIsProblem ? "Solve with the tutor" : "Start lesson"}
-										{busyId === next.id ? null : <ArrowRight />}
 									</Button>
 								)}
 								{nextIsProblem ? null : next.practiceSessions.length > 0 ? (
@@ -170,20 +241,19 @@ export function OverviewBody({ view, busyId, error, notice, takeawayId, takeaway
 										{busyId === practiceKey(next) ? "Starting" : "Practice"}
 									</Button>
 								)}
-								{next.sessions.length > 0 ? (
-									<Button size="xl" variant="ghost" disabled={busyId === next.id} onClick={() => onStart(next)}>
-										{nextIsProblem ? "Start a new session" : "Start a new lesson"}
-									</Button>
-								) : null}
 								{nextIsProblem && nextHref ? (
 									<a href={nextHref} target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center gap-2 rounded-2xl px-4 text-lg font-medium hover:bg-accent">
 										Open problem
 										<ExternalLink className="size-3.5" aria-hidden="true" />
 									</a>
 								) : null}
-								<Button size="xl" variant="ghost" disabled={busyId === next.id} onClick={() => onToggle(next, "stage")}>
-									{nextIsProblem ? "Mark as solved" : "Mark as done"}
-								</Button>
+								<MoreMenu
+									label="More for this section"
+									items={[
+										...(next.sessions.length > 0 ? [{ label: nextIsProblem ? "Start a new session" : "Start a new lesson", disabled: busyId === next.id, onSelect: () => onStart(next) }] : []),
+										{ label: nextIsProblem ? "Mark as solved" : "Mark as done", disabled: busyId === next.id, onSelect: () => onToggle(next, "stage") },
+									]}
+								/>
 							</div>
 						</>
 					) : view.total === 0 ? (

@@ -46,7 +46,7 @@ describe("parseLogInput", () => {
 	});
 
 	it("labels the kinds the way learners see them", () => {
-		assert.deepEqual(core.LOG_KINDS.map((k) => core.LOG_KIND_LABELS[k]), ["Read", "Watched", "Practised", "Built", "Other"]);
+		assert.deepEqual(core.LOG_KINDS.map((k) => core.LOG_KIND_LABELS[k]), ["Read", "Watched", "Practiced", "Built", "Other"]);
 	});
 });
 

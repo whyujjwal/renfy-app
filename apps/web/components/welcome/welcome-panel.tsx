@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useState, type Ref } from "react";
 import type { BudgetNotice } from "@renfy/core/budget";
 import type { LibraryEntry } from "@renfy/core/course-library";
@@ -194,7 +194,6 @@ export function WelcomePanel(p: WelcomePanelProps) {
 							<div className="mt-6 flex flex-wrap items-center gap-2">
 								<Button size="xl" data-testid="welcome-finish" disabled={p.busy || !picked} onClick={p.onFinish}>
 									{p.busy ? "Setting up" : "Add it to my tracks"}
-									{p.busy ? null : <ArrowRight />}
 								</Button>
 								{back}
 							</div>
@@ -217,7 +216,6 @@ export function WelcomePanel(p: WelcomePanelProps) {
 								</label>
 								<Button type="submit" size="xl" data-testid="welcome-continue">
 									Continue
-									<ArrowRight />
 								</Button>
 							</form>
 						</div>

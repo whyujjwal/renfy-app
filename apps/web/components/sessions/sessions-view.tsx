@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type MutableRefObje
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
-import { Pencil, Plus, Search, Trash2, Waypoints } from "lucide-react";
+import { Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useApi, useEndpoint, useMutate } from "@renfy/client/react";
 import type { BudgetNotice } from "@renfy/core/budget";
 import type { ChatSummary, FreeSessionKind } from "@renfy/core/contract";
@@ -19,13 +19,14 @@ import type { Scope } from "@/lib/current-track";
 
 type StartFailure = { message: string; notice: BudgetNotice | null };
 
-/** Start a free session: teach me something, or practise it with problems. `bare` drops the card and heading, for use inside a dialog that has its own. */
+/** Start a free session: teach me something, or practice it with problems. `bare` drops the card and heading, for use inside a dialog that has its own. */
 export function NewSession({
 	onStart,
 	busy,
 	error,
 	bare = false,
 	focus = bare,
+	onGraph,
 }: {
 	onStart: (kind: FreeSessionKind, topic: string) => void;
 	busy: boolean;
@@ -33,6 +34,8 @@ export function NewSession({
 	bare?: boolean;
 	/** Put the cursor in the topic box when it appears (on by default inside a dialog). */
 	focus?: boolean;
+	/** Start from ideas in the knowledge graph instead. The secondary button shows only when this is given. */
+	onGraph?: () => void;
 }) {
 	const [kind, setKind] = useState<FreeSessionKind>("teach");
 	const [topic, setTopic] = useState("");
@@ -57,7 +60,7 @@ export function NewSession({
 				{(
 					[
 						["teach", "Teach me"],
-						["practice", "Practise"],
+						["practice", "Practice"],
 					] as const
 				).map(([value, label]) => (
 					<label
@@ -95,6 +98,13 @@ export function NewSession({
 			<Button type="submit" size="lg" disabled={busy}>
 				{busy ? "Starting" : "Start session"}
 			</Button>
+			{onGraph ? (
+				<div className="border-t border-border pt-4">
+					<Button type="button" size="lg" variant="secondary" onClick={onGraph}>
+						Start from my graph
+					</Button>
+				</div>
+			) : null}
 		</form>
 	);
 }
@@ -223,7 +233,6 @@ export function SessionsList({
 	activeId,
 	now,
 	onNew,
-	onGraph,
 	onRename,
 	onDelete,
 	emptyLine,
@@ -237,8 +246,6 @@ export function SessionsList({
 	now: Date;
 	/** Opens the new-session form. The plus shows only when this is given (the sidebar has its own New session button). */
 	onNew?: () => void;
-	/** Start a session from ideas in the knowledge graph. The button shows only when this is given. */
-	onGraph?: () => void;
 	onRename: (id: string, title: string) => void;
 	onDelete: (id: string) => void;
 	/** Said instead of the usual line when there are no sessions at all and no search: it names the track or Other topics. */
@@ -256,11 +263,6 @@ export function SessionsList({
 					Sessions
 				</h2>
 				<div className="flex">
-					{onGraph ? (
-						<button type="button" aria-label="Start from your graph" title="Start from your graph" onClick={onGraph} className="flex size-9 items-center justify-center rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground max-md:size-10">
-							<Waypoints className="size-[18px]" aria-hidden="true" />
-						</button>
-					) : null}
 					{onNew ? (
 						<button type="button" aria-label="New session" title="New session" onClick={onNew} className="flex size-9 items-center justify-center rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground max-md:size-10">
 							<Plus className="size-[18px]" aria-hidden="true" />
@@ -534,6 +536,12 @@ export function SessionsPanel({
 		}
 	}
 
+	// Start from my graph: close the New session form, then open the graph picker.
+	function openGraph() {
+		setCreating(false);
+		setFromGraph(true);
+	}
+
 	// The forms open whether or not the list has loaded: New session never waits on the list.
 	const dialogs = (
 		<>
@@ -549,12 +557,12 @@ export function SessionsPanel({
 								<h3 className="text-lg font-medium">Or study something else</h3>
 								<p className="text-sm text-muted-foreground">It goes under Other topics in the track menu, not in this track.</p>
 							</div>
-							<NewSession bare focus={false} onStart={start} busy={starting} error={error} />
+							<NewSession bare focus={false} onStart={start} busy={starting} error={error} onGraph={openGraph} />
 						</div>
 					</div>
 				) : (
 					<div className="mt-4">
-						<NewSession bare onStart={start} busy={starting} error={error} />
+						<NewSession bare onStart={start} busy={starting} error={error} onGraph={openGraph} />
 					</div>
 				)}
 			</Dialog>
@@ -594,7 +602,6 @@ export function SessionsPanel({
 				activeId={activeId}
 				now={new Date()}
 				{...(plus ? { onNew: openForm } : {})}
-				onGraph={() => setFromGraph(true)}
 				onRename={(id, title) => rename.mutate({ params: { id }, body: { title } })}
 				onDelete={(id) => {
 					remove.mutate({ params: { id } });

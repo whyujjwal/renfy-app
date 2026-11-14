@@ -150,7 +150,7 @@ describe("PickPanel", () => {
 		fireEvent.click(screen.getByRole("checkbox", { name: "Mass" }));
 		fireEvent.click(screen.getByRole("button", { name: "Start session" }));
 		expect(onStart).toHaveBeenCalledWith("teach", ["n_1", "n_2"]);
-		fireEvent.click(screen.getByLabelText("Practise"));
+		fireEvent.click(screen.getByLabelText("Practice"));
 		fireEvent.click(screen.getByRole("button", { name: "Start session" }));
 		expect(onStart).toHaveBeenLastCalledWith("practice", ["n_1", "n_2"]);
 	});
@@ -207,13 +207,7 @@ describe("GraphEmpty", () => {
 });
 
 describe("the sessions block", () => {
-	it("has a button beside the plus that starts a session from the graph", () => {
-		const onGraph = vi.fn();
-		render(<SessionsList sessions={[]} filter="all" onFilter={() => {}} query="" onQuery={() => {}} activeId={null} now={new Date(NOW)} onNew={() => {}} onGraph={onGraph} onRename={() => {}} onDelete={() => {}} />);
-		fireEvent.click(screen.getByRole("button", { name: "Start from your graph" }));
-		expect(onGraph).toHaveBeenCalled();
-	});
-	it("shows no such button when the page does not offer it", () => {
+	it("has no unlabelled graph icon: starting from the graph is in the New session dialog", () => {
 		render(<SessionsList sessions={[]} filter="all" onFilter={() => {}} query="" onQuery={() => {}} activeId={null} now={new Date(NOW)} onNew={() => {}} onRename={() => {}} onDelete={() => {}} />);
 		expect(screen.queryByRole("button", { name: "Start from your graph" })).toBeNull();
 	});

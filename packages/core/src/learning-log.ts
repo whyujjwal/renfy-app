@@ -15,7 +15,7 @@ export const LOG_KINDS: readonly LogKind[] = ["read", "watch", "practice", "buil
 export const LOG_KIND_LABELS: Record<LogKind, string> = {
 	read: "Read",
 	watch: "Watched",
-	practice: "Practised",
+	practice: "Practiced",
 	build: "Built",
 	other: "Other",
 };

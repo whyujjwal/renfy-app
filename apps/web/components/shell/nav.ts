@@ -16,7 +16,7 @@ export interface NavItem {
  */
 export function navFor(scope: Scope): NavItem[] {
 	// Active on the catalogue itself, not on a track's own pages under it.
-	if (scope.kind !== "track") return [{ href: "/tracks", label: "Browse tracks", icon: Library, exact: true }];
+	if (scope.kind !== "track") return [{ href: "/tracks", label: "Browse all tracks", icon: Library, exact: true }];
 	const base = `/tracks/${encodeURIComponent(scope.id)}`;
 	return [
 		{ href: base, label: "Overview", icon: LayoutDashboard, exact: true },

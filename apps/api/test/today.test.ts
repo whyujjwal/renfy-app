@@ -103,7 +103,7 @@ describe("today", () => {
 		const t = await makeTestApp();
 		const me = await t.signUp();
 		await onboard(t, me.headers);
-		// A session the learner started from the sidebar with "Practise": no track, the practice tutor.
+		// A session the learner started from the sidebar with "Practice": no track, the practice tutor.
 		await t.db.insert(chats).values({
 			id: "free-practice",
 			userId: me.userId,

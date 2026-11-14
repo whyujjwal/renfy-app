@@ -65,7 +65,7 @@ export const HOW_STEPS: ReadonlyArray<{ name: string; what: string }> = [
 		what: "The tutor explains one step, then asks you to reason it out before going further. A mix-up gets sorted out before anything is built on it.",
 	},
 	{
-		name: "Practise until you can use it",
+		name: "Practice until you can use it",
 		what: "Separate practice sessions set problems that leave you to choose which idea fits. When you are stuck, the hints come one small step at a time.",
 	},
 ];

@@ -121,21 +121,21 @@ describe("the sidebar", () => {
 		expect(within(menu()).queryByRole("link", { name: /How a transistor works/ })).toBeNull();
 	});
 
-	it("in Other topics, shows Browse tracks and only the free sessions", async () => {
+	it("in Other topics, shows Browse all tracks and only the free sessions", async () => {
 		// Open on a session outside any track: the workspace is on Other topics.
 		nav.pathname = "/chat/a";
 		sidebar();
 		await within(menu()).findByRole("link", { name: /How a transistor works/ });
 		const main = within(menu()).getByRole("navigation", { name: "Main" });
-		expect(within(main).getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")])).toEqual([["Browse tracks", "/tracks"]]);
+		expect(within(main).getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")])).toEqual([["Browse all tracks", "/tracks"]]);
 		expect(within(menu()).queryByRole("link", { name: /OS 1.1: Processes/ })).toBeNull();
 	});
 
-	it("shows every session and Browse tracks with no track at all", async () => {
+	it("shows every session and Browse all tracks with no track at all", async () => {
 		sidebar({ tracks: { active: [], archived: [] } });
 		await within(menu()).findByRole("link", { name: /How a transistor works/ });
 		expect(within(menu()).getByRole("link", { name: /OS 1.1: Processes/ })).toBeTruthy();
-		expect(within(menu()).getByRole("link", { name: "Browse tracks" }).getAttribute("href")).toBe("/tracks");
+		expect(within(menu()).getByRole("link", { name: "Browse all tracks" }).getAttribute("href")).toBe("/tracks");
 	});
 
 	it("names the track when it has no sessions yet", async () => {

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from "react";
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, Ref } from "react";
 import { cn } from "@/lib/cn";
 
 export type ButtonVariant = "default" | "secondary" | "ghost" | "destructive" | "link" | "glass";
@@ -32,6 +32,7 @@ export function buttonClass(variant: ButtonVariant = "default", size: ButtonSize
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 	variant?: ButtonVariant;
 	size?: ButtonSize;
+	ref?: Ref<HTMLButtonElement>;
 }
 
 export function Button({ variant = "default", size = "md", className, type = "button", ...props }: ButtonProps) {

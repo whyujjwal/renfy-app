@@ -331,6 +331,37 @@ describe("a track's Overview", () => {
 		expect(props.onOpenPractice).toHaveBeenCalledTimes(1);
 	});
 
+	it("shows two main actions and keeps Start a new lesson and Mark as done in a More menu", () => {
+		const chats = [{ id: "lesson-1", title: "DM 1: Basics", updatedAt: "2026-11-10T08:00:00.000Z", kind: "teach" }];
+		const props = bodyProps({ view: buildCourseView(def, noProgress, chats, TODAY) });
+		render(<OverviewBody {...props} />);
+		const shown = screen.getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent);
+		expect(shown).toContain("Continue lesson");
+		expect(shown).toContain("Practice");
+		expect(screen.queryByRole("button", { name: "Start a new lesson" })).toBeNull();
+		expect(screen.queryByRole("button", { name: "Mark as done" })).toBeNull();
+		expect(screen.getByRole("button", { name: "Continue lesson" }).querySelector("svg")).toBeNull();
+		const more = screen.getByRole("button", { name: "More for this section" });
+		fireEvent.click(more);
+		const menu = screen.getByRole("menu");
+		fireEvent.click(within(menu).getByRole("menuitem", { name: "Start a new lesson" }));
+		expect(props.onStart).toHaveBeenCalledWith(props.view.next);
+		expect(screen.queryByRole("menu")).toBeNull();
+		fireEvent.click(more);
+		fireEvent.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: "Mark as done" }));
+		expect(props.onToggle).toHaveBeenCalledWith(props.view.next, "stage");
+	});
+
+	it("closes the More menu with Escape and puts focus back on its button", () => {
+		render(<OverviewBody {...bodyProps()} />);
+		const more = screen.getByRole("button", { name: "More for this section" });
+		fireEvent.click(more);
+		expect(screen.getByRole("menu")).toBeTruthy();
+		fireEvent.keyDown(screen.getByRole("menuitem", { name: "Mark as done" }), { key: "Escape" });
+		expect(screen.queryByRole("menu")).toBeNull();
+		expect(document.activeElement).toBe(more);
+	});
+
 	it("says what the track is for, what to know first, and lists up to three recent sessions", () => {
 		const chats = [1, 2, 3, 4].map((n) => ({ id: `c${n}`, title: `DM 1.1: Vectors (${n})`, updatedAt: `2026-11-0${n}T08:00:00.000Z`, kind: "teach" }));
 		const progress: CourseProgress = { version: 1, sections: { "1.1": { chatIds: chats.map((c) => c.id) } } };
@@ -373,7 +404,8 @@ describe("a track's Overview", () => {
 		render(<OverviewBody {...bodyProps({ view: started })} />);
 		expect(screen.getByText("Next problem")).toBeTruthy();
 		expect(screen.getByRole("button", { name: "Solve with the tutor" })).toBeTruthy();
-		expect(screen.getByRole("button", { name: "Mark as solved" })).toBeTruthy();
+		fireEvent.click(screen.getByRole("button", { name: "More for this section" }));
+		expect(screen.getByRole("menuitem", { name: "Mark as solved" })).toBeTruthy();
 		expect(screen.queryByRole("button", { name: "Practice" })).toBeNull();
 	});
 

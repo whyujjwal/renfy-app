@@ -157,7 +157,7 @@ describe("the track switcher", () => {
 		expect(switcher().textContent).toBe("Other topics");
 		await within(aside()).findByRole("link", { name: /Why the sky is blue/ });
 		expect(within(aside()).queryByRole("link", { name: /OS 1.1: Processes/ })).toBeNull();
-		expect(within(aside()).getByRole("link", { name: "Browse tracks" })).toBeTruthy();
+		expect(within(aside()).getByRole("link", { name: "Browse all tracks" })).toBeTruthy();
 	});
 
 	it("lets an Other topics pick go when the page changes, so a track's page shows its track again", async () => {

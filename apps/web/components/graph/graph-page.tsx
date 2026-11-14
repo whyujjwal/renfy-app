@@ -200,7 +200,7 @@ export function GraphPage() {
 									Clear
 								</Button>
 								<Button variant="secondary" disabled={starter.busy} onClick={() => void starter.start("practice", [...picked])}>
-									{starter.busy ? "Starting" : "Practise these"}
+									{starter.busy ? "Starting" : "Practice these"}
 								</Button>
 								<Button disabled={starter.busy} onClick={() => void starter.start("teach", [...picked])}>
 									{starter.busy ? "Starting" : "Teach me these"}

@@ -174,7 +174,7 @@ function StepArt({ step }: { step: number }) {
 			<path className="s-fill" d="M12 96H36V78H60V60H84V42H108V96Z" />
 			<circle className="s-ink" cx="72" cy="48" r="8" />
 		</g>,
-		// Practise: problems in a grid, one picked out.
+		// Practice: problems in a grid, one picked out.
 		<g key="3">
 			{[0, 1, 2].flatMap((r) =>
 				[0, 1, 2].map((c) => <rect key={`${r}-${c}`} className={r === 1 && c === 2 ? "s-ink" : "s-sky"} x={22 + c * 28} y={22 + r * 28} width="20" height="20" rx="4" />),

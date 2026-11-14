@@ -32,7 +32,7 @@ function StartFromGraph({ graph, visible, onClose }: { graph: GraphSnapshot; vis
 					<Text variant="muted">Pick the ideas you want to work on. The tutor starts from them.</Text>
 					<ChipRow>
 						<Chip label="Teach me" selected={kind === "teach"} onPress={() => setKind("teach")} />
-						<Chip label="Practise" selected={kind === "practice"} onPress={() => setKind("practice")} />
+						<Chip label="Practice" selected={kind === "practice"} onPress={() => setKind("practice")} />
 					</ChipRow>
 					<Input label="Search ideas" placeholder="Search ideas" value={query} onChangeText={setQuery} autoCapitalize="none" returnKeyType="search" />
 					<ScrollView style={{ maxHeight: 280 }} keyboardShouldPersistTaps="handled">

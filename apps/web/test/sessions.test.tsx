@@ -41,10 +41,10 @@ const rows = [
 ];
 
 describe("the menu", () => {
-	it("is the track's Overview, Curriculum and Library, or Browse tracks: sessions are a block in the sidebar, not a page of their own", () => {
+	it("is the track's Overview, Curriculum and Library, or Browse all tracks: sessions are a block in the sidebar, not a page of their own", () => {
 		expect(navFor({ kind: "track", id: "t1" }).map((n) => n.label)).toEqual(["Overview", "Curriculum", "Library"]);
-		expect(navFor({ kind: "free" }).map((n) => n.label)).toEqual(["Browse tracks"]);
-		expect(navFor({ kind: "none" }).map((n) => n.label)).toEqual(["Browse tracks"]);
+		expect(navFor({ kind: "free" }).map((n) => n.label)).toEqual(["Browse all tracks"]);
+		expect(navFor({ kind: "none" }).map((n) => n.label)).toEqual(["Browse all tracks"]);
 	});
 });
 
@@ -64,12 +64,21 @@ describe("starting a session", () => {
 		expect(onStart).toHaveBeenCalledWith("teach", "Why the sky is blue");
 	});
 
-	it("sets problems when the learner picks practise", () => {
+	it("sets problems when the learner picks practice", () => {
 		const onStart = form();
-		fireEvent.click(screen.getByLabelText("Practise"));
+		fireEvent.click(screen.getByLabelText("Practice"));
 		type("Bayes rule");
 		start();
 		expect(onStart).toHaveBeenCalledWith("practice", "Bayes rule");
+	});
+
+	it("says Practice, never Practise, and offers Start from my graph when the page gives it", () => {
+		const onGraph = vi.fn();
+		form({ onGraph });
+		expect(screen.getByLabelText("Practice")).toBeTruthy();
+		expect(document.body.textContent).not.toMatch(/Practis/);
+		fireEvent.click(screen.getByRole("button", { name: "Start from my graph" }));
+		expect(onGraph).toHaveBeenCalled();
 	});
 
 	it("asks for a topic before sending anything, and clears the ask once there is one", () => {
@@ -238,7 +247,7 @@ describe("the sidebar's sessions, with the server", () => {
 		fireEvent.click(screen.getByRole("button", { name: "New session" }));
 		const dialog = screen.getByRole("dialog");
 		expect(within(dialog).getAllByRole("heading", { name: "New session" })).toHaveLength(1);
-		fireEvent.click(within(dialog).getByLabelText("Practise"));
+		fireEvent.click(within(dialog).getByLabelText("Practice"));
 		fireEvent.change(within(dialog).getByLabelText("What do you want to work on?"), { target: { value: "Bayes rule" } });
 		fireEvent.click(within(dialog).getByRole("button", { name: "Start session" }));
 		await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/chat/new-1"));
