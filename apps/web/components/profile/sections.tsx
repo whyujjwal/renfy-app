@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { cn } from "@/lib/cn";
-import { activeTracks, calendarCells, dotSize, labelOn, relativeDay, TOPIC_LABELS, type ProfileData } from "./model";
+import { activeTracks, dotSize, labelOn, relativeDay, TOPIC_LABELS, type ProfileData } from "./model";
 
 const pct = (n: number): number => Math.round(Math.min(1, Math.max(0, n)) * 1000) / 10;
 
@@ -22,7 +22,6 @@ export function ProfileSections({ data, today }: { data: ProfileData; today: str
 			<MapSection data={data} today={today} />
 			<TracksSection data={data} today={today} />
 			<TakeawaysSection data={data} today={today} />
-			<CalendarSection data={data} today={today} />
 		</>
 	);
 }
@@ -98,7 +97,7 @@ export function TracksSection({ data, today }: { data: ProfileData; today: strin
 	const live = activeTracks(data, today);
 	if (live.length === 0) return null;
 	return (
-		<Section title="In the gym right now">
+		<Section title="Learning now">
 			<ul>
 				{live.map((t, i) => (
 					<li key={`${t.title}-${i}`} className="border-t border-border py-3 first:border-t-0 first:pt-0 last:pb-0">
@@ -130,22 +129,6 @@ export function TakeawaysSection({ data, today }: { data: ProfileData; today: st
 					);
 				})}
 			</ul>
-		</Section>
-	);
-}
-
-const CELL = ["bg-border", "bg-brand/45", "bg-brand"] as const;
-
-export function CalendarSection({ data, today }: { data: ProfileData; today: string }) {
-	if (!data.days) return null;
-	const cells = calendarCells(data.days, today);
-	return (
-		<Section title="Showing up">
-			<div role="img" aria-label="Calendar of the last 26 weeks" className="grid grid-flow-col grid-rows-7 gap-[3px]" style={{ gridTemplateColumns: "repeat(26, minmax(0, 1fr))" }}>
-				{cells.map((c) => (
-					<i key={c.day} title={c.level === null ? undefined : c.day} className={cn("block aspect-square rounded-[3px]", c.level === null ? "bg-transparent" : CELL[c.level])} />
-				))}
-			</div>
 		</Section>
 	);
 }
