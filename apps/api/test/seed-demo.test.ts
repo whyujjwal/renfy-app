@@ -196,6 +196,33 @@ describe("seed-demo: one learner's pages", () => {
 		expect(pub.status).toBe(200);
 	});
 
+	it("fills the public file, version 2: numbers, days, shelf, graph, an argument, and no ids", async () => {
+		const page = await read<ProfilePage>(t, me, "/api/v1/profile");
+		const show = page.show;
+		expect(show.version).toBe(2);
+		expect(show.avatar).toMatch(/^[a-z0-9]{6,16}$/);
+		expect(show.links).toEqual(["https://github.com/mayaok"]);
+		expect(show.numbers!.ideas).toBeGreaterThanOrEqual(30);
+		expect(show.numbers!.sessions).toBeGreaterThan(5);
+		expect(show.days!.length).toBeGreaterThan(5);
+		expect(show.shelf).toHaveLength(1);
+		expect(show.now?.title).toBe(show.shelf![0]!.title);
+		expect(show.graph!.nodes.length).toBe(show.graph!.ideas);
+		expect(show.graph!.edges.length).toBeGreaterThan(5);
+		expect(show.graph!.labels.length).toBeGreaterThan(0);
+		expect(show.argument!.premises.length).toBeGreaterThan(0);
+		// The demo learner has a tutor's note and shows it, so the block can be looked at without an AI key.
+		expect(page.note!.paragraphs).toHaveLength(2);
+		expect(page.settings.showNote).toBe(true);
+		expect(show.note!.paragraphs[1]).toMatch(/^Still building:/);
+		expect(show.note!.sessions).toBe(show.numbers!.sessions);
+		expect(show.areas!.length).toBeGreaterThan(0);
+		expect(show.takeaways!.length).toBeGreaterThan(0);
+		expect(page.arguments.length).toBe(show.graph!.arguments);
+		const text = JSON.stringify(show);
+		expect(text).not.toMatch(/n_[0-9a-f]{12}|arg_[0-9a-f]{12}/);
+	});
+
 	it("fills the Knowledge graph: ideas, arguments, notes, regions and saved positions", async () => {
 		const g = await read<GraphPage>(t, me, "/api/v1/graph");
 		const ideas = g.graph.propositions;

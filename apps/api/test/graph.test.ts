@@ -194,16 +194,22 @@ describe("privacy", () => {
 		expect(await t.db.select().from(graphNodes)).toHaveLength(2);
 	});
 
-	it("never appears on a public profile", async () => {
+	it("is on a public profile only as names and lines, never as statements, and not at all when the learner switches it off", async () => {
 		const t = await makeTestApp({ anthropic: fakeHelper(() => FINDINGS).client });
 		const me = await t.signUp();
 		await importNotes(t, me);
 		await runJobsOnce(t.deps);
 		const set = await t.request("/api/v1/profile", { method: "PATCH", headers: me.headers, json: { handle: "gina", displayName: "Gina", isPublic: true } });
 		expect(set.ok, await set.clone().text()).toBe(true);
+		const shown = await (await t.request("/api/v1/public/profiles/gina")).text();
+		// The ideas' short names are on the page; their statements and every id are not.
+		expect(shown).toContain("Force");
+		for (const secret of ["Force is mass times", "Mass resists", "F = ma", "n_", "arg_", "src_"]) expect(shown).not.toContain(secret);
+
+		const hidden = await t.request("/api/v1/profile", { method: "PATCH", headers: me.headers, json: { hiddenBlocks: ["graph", "topics"] } });
+		expect(hidden.ok).toBe(true);
 		const body = await (await t.request("/api/v1/public/profiles/gina")).text();
-		expect(body).not.toContain("Force");
-		expect(body).not.toContain("graph");
+		for (const secret of ["Force", "Mass", "graph", "areas"]) expect(body).not.toContain(secret);
 	});
 });
 

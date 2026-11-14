@@ -154,14 +154,14 @@ describe("the My computer settings section", () => {
 
 	it("tells the learner they can now pick the models in Connections, once a computer is online", async () => {
 		const { wrap } = harness({ connectDevices: () => [device()], connections: () => online() });
-		render(wrap(<MyComputerSection />));
+		render(wrap(<MyComputerSection site="http://localhost:3040" />));
 		expect(await screen.findByText(/Your computer is ready/)).toBeTruthy();
 		expect(screen.getByRole("link", { name: "Choose its models in Connections" }).getAttribute("href")).toBe("/settings/connections");
 	});
 
 	it("says the tutor will not use it on a plan without Your own AI", async () => {
 		const { wrap } = harness({ connectDevices: () => [device()], connections: () => online({ enabled: false }) });
-		render(wrap(<MyComputerSection />));
+		render(wrap(<MyComputerSection site="http://localhost:3040" />));
 		expect(await screen.findByText(/Your plan uses Renfy's Claude, so the tutor does not use this computer/)).toBeTruthy();
 		expect(screen.getByRole("link", { name: "See the plans" }).getAttribute("href")).toBe("/settings/billing");
 		expect(screen.queryByRole("link", { name: "Choose its models in Connections" })).toBeNull();
@@ -169,12 +169,12 @@ describe("the My computer settings section", () => {
 
 	it("shows neither message while the computer is offline, or when nothing is paired", async () => {
 		const a = harness({ connectDevices: () => [device({ online: false })], connections: () => offline() });
-		render(a.wrap(<MyComputerSection />));
+		render(a.wrap(<MyComputerSection site="http://localhost:3040" />));
 		await screen.findByText("Offline", { selector: "span" });
 		expect(screen.queryByText(/Your computer is ready/)).toBeNull();
 		cleanup();
 		const b = harness({ connectDevices: () => [], connections: () => view() });
-		render(b.wrap(<MyComputerSection />));
+		render(b.wrap(<MyComputerSection site="http://localhost:3040" />));
 		await screen.findByText("No computer paired");
 		expect(screen.queryByText(/Your computer is ready/)).toBeNull();
 	});
@@ -186,7 +186,7 @@ describe("the My computer settings section", () => {
 				throw new Error("boom");
 			},
 		});
-		render(wrap(<MyComputerSection />));
+		render(wrap(<MyComputerSection site="http://localhost:3040" />));
 		expect(await screen.findByText("GPT-5")).toBeTruthy();
 		expect(screen.queryByText(/Your computer is ready/)).toBeNull();
 	});

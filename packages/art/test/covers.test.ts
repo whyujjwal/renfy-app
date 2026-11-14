@@ -42,3 +42,14 @@ test("in a woven cover the pink thread goes over where the thread beside it goes
 		assert.deepEqual(pinkOver, besideOver.map((o) => !o), "the pink thread is over where the thread beside it is under");
 	}
 });
+
+test("a cover key draws the same cover without carrying a learner's track id", async () => {
+	const { coverKey } = await import("../src/index.ts");
+	for (const id of ["ostep", "sicp"]) assert.equal(coverKey(id), id);
+	for (const id of ["my-track-x9", "js-cgo0", "community-42"]) {
+		const key = coverKey(id);
+		assert.ok(!key.includes(id) && key.startsWith("~"), `${key} carries the id`);
+		assert.deepEqual(coverFor(key), coverFor(id));
+		assert.equal(coverKey(key), key);
+	}
+});

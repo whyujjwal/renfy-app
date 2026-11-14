@@ -1,97 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import type { BillingView } from "@renfy/core/contract";
-import type { PublicProfile } from "@renfy/core/profile";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { BillingView, ProfilePage } from "@renfy/core/contract";
 import { PLAN_FACTS } from "@renfy/core/pricing";
-import { ProfileSections } from "@/components/profile/sections";
-import { cleanHandle, handleProblem, headline, relativeDay, sinceLine } from "@/components/profile/model";
 import { confirmsDelete, passwordProblem, planSentence, priceLine, profileAddress, sectionOf } from "@/components/settings/helpers";
 import { SwitchRow } from "@/components/settings/switch";
+import { ProfileSection } from "@/components/settings/profile-section";
+import { SAMPLE_PROFILE } from "@/components/profile/sample";
+import { renderWithApi } from "./workspace-helpers";
 
 afterEach(cleanup);
-
-const TODAY = "2026-11-12";
-
-const profile: PublicProfile = {
-	version: 1,
-	builtOn: TODAY,
-	name: "Asha",
-	bio: "Learning slowly.",
-	since: "2026-03",
-	hoursPerWeek: 5,
-	topics: [
-		{ name: "Loops", strength: 0.8, marker: 0.66, label: "solid", fadesOn: null, track: 0, trackName: "Python", sections: 4 },
-		{ name: "Vectors", strength: 0.3, marker: null, label: "fading", fadesOn: "2026-11-01", track: 1, trackName: "Maths", sections: 2 },
-	],
-	moreTopics: 3,
-	calibration: "Fairly well calibrated: when I say I'm very sure, I'm right about 7 times in 10.",
-	tracks: [
-		{ title: "Python", done: 4, total: 40, line: "About 2 sections a week.", lastActiveOn: "2026-11-10" },
-		{ title: "Old track", done: 1, total: 10, line: "", lastActiveOn: "2026-01-01" },
-	],
-	map: true,
-	takeaways: [{ text: "A loop repeats a block.", section: "Loops", on: "2026-11-11" }],
-	days: [
-		{ day: "2026-11-12", level: 2 },
-		{ day: "2026-11-11", level: 1 },
-	],
-};
-
-describe("profile model", () => {
-	it("words the date lines plainly", () => {
-		expect(sinceLine("2026-03")).toBe("Learning on Renfy since March 2026.");
-		expect(sinceLine(null)).toBe("");
-		expect(relativeDay("2026-11-12", TODAY)).toBe("today");
-		expect(relativeDay("2026-11-11", TODAY)).toBe("yesterday");
-		expect(relativeDay("2026-11-05", TODAY)).toBe("7 days ago");
-		expect(relativeDay("2026-10-01", TODAY)).toBe("6 weeks ago");
-	});
-
-	it("words the hours a week, and drops stale hours", () => {
-		expect(headline(profile, TODAY)).toBe("About 5 hours a week.");
-		expect(headline({ ...profile, builtOn: "2026-09-01" }, TODAY)).toBe("");
-	});
-
-	it("checks the address", () => {
-		expect(cleanHandle("  @Asha-K ")).toBe("asha-k");
-		expect(handleProblem("")).toBeNull();
-		expect(handleProblem("asha-k")).toBeNull();
-		expect(handleProblem("a")).not.toBeNull();
-		expect(handleProblem("-bad-")).not.toBeNull();
-		expect(handleProblem("has space")).not.toBeNull();
-	});
-});
-
-describe("ProfileSections", () => {
-	it("draws every block with the old page's words", () => {
-		const { container } = render(<ProfileSections data={profile} today={TODAY} />);
-		for (const h of ["What I've covered", "My map", "Learning now", "In my own words"]) {
-			expect(screen.getByRole("heading", { name: h })).toBeTruthy();
-		}
-		expect(container.textContent).not.toMatch(/gym|showed up|showing up/i);
-		expect(screen.getByText("and 3 more")).toBeTruthy();
-		expect(screen.getByText("The thin dark tick is how sure I felt.")).toBeTruthy();
-		expect(screen.getByText("Loops")).toBeTruthy();
-		// Past its fade day, a topic reads Paused.
-		expect(screen.getAllByText("Paused").length).toBeGreaterThan(0);
-		// A track not touched in 30 days is not "right now".
-		expect(screen.queryByText("Old track")).toBeNull();
-		expect(screen.getByText("A loop repeats a block.")).toBeTruthy();
-		expect(screen.getByText("Loops, yesterday")).toBeTruthy();
-	});
-
-	it("draws nothing for blocks the owner hid", () => {
-		const { container } = render(<ProfileSections data={{ version: 1, builtOn: TODAY, name: "Asha", bio: "", since: null, hoursPerWeek: null }} today={TODAY} />);
-		expect(container.textContent).toBe("");
-	});
-
-	it("escapes text instead of treating it as markup", () => {
-		const evil: PublicProfile = { ...profile, takeaways: [{ text: "<img src=x onerror=alert(1)>", section: "", on: null }] };
-		const { container } = render(<ProfileSections data={evil} today={TODAY} />);
-		expect(container.querySelector("img")).toBeNull();
-		expect(container.textContent).toContain("<img src=x onerror=alert(1)>");
-	});
-});
 
 describe("settings helpers", () => {
 	it("maps the url to a section", () => {
@@ -116,8 +33,11 @@ describe("settings helpers", () => {
 	});
 
 	it("previews the address", () => {
-		expect(profileAddress("")).toBe("renfy.app/@your-name");
-		expect(profileAddress("@Asha")).toBe("renfy.app/@asha");
+		expect(profileAddress("", "https://renfy.org")).toBe("renfy.org/u/your-name");
+		expect(profileAddress("@Asha", "https://renfy.org")).toBe("renfy.org/u/asha");
+		expect(profileAddress("x", "http://localhost:3090")).toBe("localhost:3090/u/x");
+		// Never the old address.
+		expect(profileAddress("x", "https://renfy.org")).not.toMatch(/renfy\.app|@/);
 	});
 
 	it("prices plans monthly and yearly", () => {
@@ -152,5 +72,104 @@ describe("SwitchRow", () => {
 		expect(s.getAttribute("aria-checked")).toBe("false");
 		fireEvent.click(s);
 		expect(onChange).toHaveBeenCalledWith(true);
+	});
+});
+
+describe("Settings > Profile", () => {
+	const base: ProfilePage = {
+		view: { builtOn: "2026-11-14", since: "2026-01", topics: [], calibration: null, calibrationHint: null, tracks: [{ id: "t1", title: "Operating Systems", done: 3, total: 10, line: "", lastActiveOn: null }], takeaways: [], days: [], hoursPerWeek: 4 },
+		settings: { name: "Maya", bio: "", public: true, hide: ["lately"], hiddenTracks: [], sharedTakeaways: [], handle: "maya", avatar: "m4y4ok4f0r", links: [], argumentId: null, backdrop: "plain", showNote: false },
+		show: SAMPLE_PROFILE,
+		arguments: [
+			{ id: "arg1", conclusion: "Switching between processes costs more than switching between threads." },
+			{ id: "arg2", conclusion: "A lock needs the hardware under it." },
+		],
+		note: null,
+		preview: null,
+		url: "http://localhost:3040/u/maya",
+	};
+	const draw = (p: ProfilePage = base) => renderWithApi(<ProfileSection site="http://localhost:3040" />, (name) => (name === "profile" || name === "updateProfile" ? p : {}));
+
+	it("lists the ten blocks with the new names, and the learner's tracks", async () => {
+		draw();
+		await screen.findByRole("switch", { name: /The numbers/ });
+		for (const label of ["The numbers", "Days studied", "The shelf", "Knowledge graph", "Areas and topics", "In my own words", "Problems solved", "Papers read", "Tracks I wrote", "Lately"]) {
+			expect(screen.getByRole("switch", { name: new RegExp(label) })).toBeTruthy();
+		}
+		expect(screen.getByRole("switch", { name: /Lately/ }).getAttribute("aria-checked")).toBe("false");
+		expect(screen.getByRole("switch", { name: /Operating Systems/ })).toBeTruthy();
+		expect(screen.queryByText("What I've covered")).toBeNull();
+	});
+
+	it("is grouped in four parts, in order, under the real address", async () => {
+		draw();
+		await screen.findByRole("switch", { name: /The numbers/ });
+		const labels = [...document.querySelectorAll("[data-settings-group]")].map((g) => g.getAttribute("data-settings-group"));
+		expect(labels).toEqual(["Your page", "Look", "What it shows", "The tutor's note"]);
+		expect(document.body.textContent).toContain("localhost:3040/u/maya");
+		expect(document.body.textContent).not.toMatch(/renfy\.app/);
+		// Live: a way to the page at the top.
+		expect(screen.getByRole("link", { name: "View your page" }).getAttribute("href")).toBe(base.url);
+	});
+
+	it("has no way to the page while it is private", async () => {
+		draw({ ...base, url: null, settings: { ...base.settings, public: false } });
+		await screen.findByRole("switch", { name: /The numbers/ });
+		expect(screen.queryByRole("link", { name: "View your page" })).toBeNull();
+	});
+
+	it("lets the learner choose what their header sits on, saved at once", async () => {
+		const { client } = draw();
+		const group = await screen.findByRole("radiogroup", { name: "Header background" });
+		expect(within(group).getAllByRole("radio").map((o) => o.getAttribute("aria-label"))).toEqual(["Nothing", "Sky paper", "Blue", "Glass"]);
+		expect(within(group).getByRole("radio", { name: "Nothing" }).getAttribute("aria-checked")).toBe("true");
+		expect(within(group).getByRole("radio", { name: "Blue" }).getAttribute("aria-checked")).toBe("false");
+		fireEvent.click(within(group).getByRole("radio", { name: "Blue" }));
+		await waitFor(() => expect(client.call).toHaveBeenCalledWith("updateProfile", expect.objectContaining({ body: { backdrop: "sky" } })));
+	});
+
+	it("marks the background the learner already chose", async () => {
+		draw({ ...base, settings: { ...base.settings, backdrop: "glass" } });
+		const group = await screen.findByRole("radiogroup", { name: "Header background" });
+		expect(within(group).getByRole("radio", { name: "Glass" }).getAttribute("aria-checked")).toBe("true");
+		expect(within(group).getByRole("radio", { name: "Nothing" }).getAttribute("aria-checked")).toBe("false");
+	});
+
+	it("saves a link, cleaned, with the rest of the form", async () => {
+		const { client } = draw();
+		const first = await screen.findByLabelText("Link 1");
+		fireEvent.change(first, { target: { value: "github.com/maya" } });
+		fireEvent.click(screen.getByRole("button", { name: "Save" }));
+		await waitFor(() => expect(client.call).toHaveBeenCalledWith("updateProfile", expect.objectContaining({ body: expect.objectContaining({ links: ["https://github.com/maya"] }) })));
+	});
+
+	it("flags a link that is not a web address, and does not send it", async () => {
+		const { client } = draw();
+		const first = await screen.findByLabelText("Link 1");
+		fireEvent.change(first, { target: { value: "javascript:alert(1)" } });
+		expect(screen.getByText("Use a full web address, like github.com/you")).toBeTruthy();
+		expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
+		expect(client.call).not.toHaveBeenCalledWith("updateProfile", expect.anything());
+	});
+
+	it("picks the argument to show, or none", async () => {
+		const { client } = draw();
+		const select = await screen.findByLabelText("Argument to show");
+		expect(Array.from((select as HTMLSelectElement).options).map((o) => o.text)).toEqual(["None", "Switching between processes costs more than switching between threads.", "A lock needs the hardware under it."]);
+		fireEvent.change(select, { target: { value: "arg2" } });
+		await waitFor(() => expect(client.call).toHaveBeenCalledWith("updateProfile", expect.objectContaining({ body: { argumentId: "arg2" } })));
+	});
+
+	it("changes the picture from Settings too", async () => {
+		const { client } = draw();
+		fireEvent.click(await screen.findByRole("button", { name: "Change picture" }));
+		fireEvent.click(await screen.findByRole("button", { name: "Use picture 1" }));
+		await waitFor(() => expect(client.call).toHaveBeenCalledWith("updateProfile", expect.objectContaining({ body: { avatar: expect.stringMatching(/^[a-z0-9]{6,16}$/) } })));
+	});
+
+	it("turns a block off at once", async () => {
+		const { client } = draw();
+		fireEvent.click(await screen.findByRole("switch", { name: /Days studied/ }));
+		await waitFor(() => expect(client.call).toHaveBeenCalledWith("updateProfile", expect.objectContaining({ body: { hiddenBlocks: ["lately", "days"] } })));
 	});
 });

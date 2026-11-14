@@ -125,13 +125,29 @@ export const publicProfiles = pgTable("public_profiles", {
 	displayName: text("display_name").notNull().default(""),
 	bio: text("bio").notNull().default(""),
 	isPublic: boolean("is_public").notNull().default(false),
-	/** ProfileBlock[]: topics | calibration | tracks | map | takeaways | calendar */
+	/** ProfileBlock[]: numbers | days | shelf | graph | topics | takeaways | problems | papers | authored | lately (older rows may hold tracks | map | calendar | calibration; core maps them on read) */
 	hiddenBlocks: jsonb("hidden_blocks").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
 	hiddenTrackIds: jsonb("hidden_track_ids").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
 	/** `${trackId}:${sectionKey}` takeaways shared on the profile. */
 	sharedTakeaways: jsonb("shared_takeaways").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
 	/** Set by an admin; the page then reads "No profile here". */
 	blocked: boolean("blocked").notNull().default(false),
+	/** The key the profile picture is drawn from; "" until the first time the profile is built. */
+	avatar: text("avatar").notNull().default(""),
+	/** Up to three https addresses, each at most 200 characters. */
+	links: jsonb("links").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+	/** The one argument (graph chain id) the learner chose to show, or null. */
+	argumentId: text("argument_id"),
+	/** What the header sits on: plain | paper | sky | glass (core's ProfileBackdrop). */
+	backdrop: text("backdrop").notNull().default("plain"),
+	/** The tutor's note: paragraphs joined by a blank line; "" when none is written. */
+	note: text("note").notNull().default(""),
+	/** When the note was written, or null. */
+	noteAt: ts("note_at"),
+	/** How many sessions the learner had when it was written. */
+	noteSessions: integer("note_sessions").notNull().default(0),
+	/** The learner chose to show the note on their page. */
+	showNote: boolean("show_note").notNull().default(false),
 	updatedAt: updated(),
 });
 

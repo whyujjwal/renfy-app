@@ -370,17 +370,34 @@ export const ProfileBody = z
 		displayName: z.string().trim().max(60),
 		bio: z.string().trim().max(140),
 		isPublic: z.boolean(),
-		hiddenBlocks: z.array(z.enum(["topics", "calibration", "tracks", "map", "takeaways", "calendar"])).max(6),
+		hiddenBlocks: z.array(z.enum(["numbers", "days", "shelf", "graph", "topics", "takeaways", "problems", "papers", "authored", "lately"])).max(10),
 		hiddenTrackIds: z.array(z.string().max(80)).max(500),
 		sharedTakeaways: z.array(z.string().max(200)).max(500),
+		/** Up to three addresses; the server keeps the ones `cleanLink` accepts. */
+		links: z.array(z.string().trim().max(200)).max(3),
+		/** The key the profile picture is drawn from. */
+		avatar: z.string().regex(/^[a-z0-9]{6,16}$/),
+		/** The one argument (a graph chain id) to show, or null for none. */
+		argumentId: z.string().max(80).nullable(),
+		/** What the header sits on. */
+		backdrop: z.enum(["plain", "paper", "sky", "glass"]),
+		/** Show the tutor's note on the page. Stays off while there is no note. */
+		showNote: z.boolean(),
 	})
 	.partial();
 export type ProfileBody = z.infer<typeof ProfileBody>;
 
 export interface ProfilePage {
+	/** The older private view. The phone still draws it. */
 	view: ProfileView;
 	settings: ProfileSettings & { handle: string | null };
-	/** What the public page would show right now (null while private or nameless). */
+	/** The page as visitors see it, or would see it: built whether or not it is public. */
+	show: PublicProfile;
+	/** The learner's arguments, newest first, for choosing the one to show (at most 100). */
+	arguments: { id: string; conclusion: string }[];
+	/** The learner's own copy of the tutor's note, shown or not, or null when none is written. `at` is a real moment. */
+	note: { paragraphs: string[]; at: string | null; sessions: number } | null;
+	/** The same as `show` while the page is live, else null. */
 	preview: PublicProfile | null;
 	url: string | null;
 }
@@ -676,6 +693,8 @@ export const endpoints = {
 	// profile
 	profile: e({ method: "GET", path: "/api/v1/profile", res: res<ProfilePage>(), auth: "learner" }),
 	updateProfile: e({ method: "PATCH", path: "/api/v1/profile", body: ProfileBody, res: res<ProfilePage>(), auth: "learner" }),
+	writeProfileNote: e({ method: "POST", path: "/api/v1/profile/note", res: res<ProfilePage>(), auth: "learner" }),
+	removeProfileNote: e({ method: "DELETE", path: "/api/v1/profile/note", res: res<ProfilePage>(), auth: "learner" }),
 
 	// billing
 	billing: e({ method: "GET", path: "/api/v1/billing", res: res<BillingView>(), auth: "learner" }),

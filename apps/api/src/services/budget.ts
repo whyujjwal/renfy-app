@@ -17,7 +17,7 @@ import type { Env } from "../env.ts";
 import { track } from "../lib/events.ts";
 import { dayAndMonth, isValidTimeZone } from "../lib/time.ts";
 
-export type AdmitWork = "turn" | "design" | "judge" | "graph" | "cards";
+export type AdmitWork = "turn" | "design" | "judge" | "graph" | "cards" | "note";
 
 export interface Entitlement {
 	plan: Plan;

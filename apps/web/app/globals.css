@@ -335,3 +335,69 @@
 		}
 	}
 }
+
+/* ---- The profile page ---- */
+/* Days studied: five steps of sky, light then dark. Level 0 is a quiet tile, 4 the deepest. */
+:root {
+	--pf-day-0: var(--rf-accent);
+	--pf-day-1: #bfe6f5;
+	--pf-day-2: #6cc4e6;
+	--pf-day-3: var(--rf-brand);
+	--pf-day-4: #04618a;
+	/* The knowledge graph's tinted panel, as a solid colour so a name's halo can match it. */
+	--pf-graph: #e7f5fb;
+}
+.dark {
+	--pf-day-1: #0d3a4d;
+	--pf-day-2: #14698c;
+	--pf-day-3: #2aaee0;
+	--pf-day-4: #8fd3ee;
+	--pf-graph: #04161e;
+}
+@media (prefers-color-scheme: dark) {
+	:root:not(.light) {
+		--pf-day-1: #0d3a4d;
+		--pf-day-2: #14698c;
+		--pf-day-3: #2aaee0;
+		--pf-day-4: #8fd3ee;
+		--pf-graph: #04161e;
+	}
+}
+@layer components {
+	/* The header backgrounds in small, for choosing one in Settings. Ink is the type's colour on each. */
+	.pf-swatch { border: 1px solid var(--rf-border); --pf-swatch-ink: var(--rf-foreground); }
+	.pf-swatch-plain { background: var(--rf-background); }
+	.pf-swatch-paper { background: var(--pf-graph); }
+	.pf-swatch-sky { background: var(--rf-brand); border-color: transparent; --pf-swatch-ink: #fff; }
+	.pf-swatch-glass {
+		border-color: transparent;
+		--pf-swatch-ink: #fff;
+		background:
+			repeating-linear-gradient(90deg, rgb(255 255 255 / .2) 0 1px, rgb(255 255 255 / 0) 1px 5px, rgb(2 50 100 / .16) 5px 6px),
+			radial-gradient(ellipse 30% 80% at 70% 34%, color-mix(in srgb, var(--rf-now) 85%, transparent) 0%, transparent 100%),
+			var(--rf-field-base);
+	}
+	.pf-swatch-ink { background: var(--pf-swatch-ink); }
+	.pf-swatch-dot { background: var(--pf-swatch-ink); opacity: .9; }
+	.pf-day-1 { background: var(--pf-day-1); }
+	.pf-day-2 { background: var(--pf-day-2); }
+	.pf-day-3 { background: var(--pf-day-3); }
+	.pf-day-4 { background: var(--pf-day-4); }
+	/* Names on the graph: the panel colour is drawn behind the letters so they read over the lines. */
+	.pf-graph text {
+		font-family: var(--nf-ui), ui-sans-serif, system-ui, sans-serif;
+		fill: var(--rf-foreground);
+		paint-order: stroke;
+		stroke: var(--pf-graph);
+		stroke-linejoin: round;
+	}
+	.pf-graph .pf-idea { font-family: var(--nf-mono), ui-monospace, monospace; font-size: 15px; stroke-width: 7px; }
+	.pf-graph .pf-chapter { font-size: 18px; font-weight: 600; fill-opacity: .55; stroke-width: 7px; }
+	.pf-graph .pf-edge { stroke: var(--rf-foreground); stroke-opacity: .26; stroke-width: 1.4px; }
+	/* On a narrow screen the whole box is about a third of its size, so chapter names grow and idea names rest in the tooltips. */
+	@container (max-width: 639.98px) {
+		.pf-graph .pf-idea { display: none; }
+		.pf-graph .pf-chapter { font-size: 30px; stroke-width: 10px; }
+		.pf-graph .pf-edge { stroke-width: 2.6px; }
+	}
+}

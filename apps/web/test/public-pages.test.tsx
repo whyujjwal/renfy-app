@@ -9,7 +9,9 @@ import { LearnIndex, LearnTrack } from "@/components/marketing/learn";
 import { LEARN_PAGES } from "@/components/marketing/learn-data";
 import { LegalPage } from "@/components/marketing/legal";
 import { termsDoc } from "@/components/marketing/legal-data";
-import { ProfileBand, PublicShell } from "@/components/profile/public-shell";
+import { ProfileHero } from "@/components/profile/hero";
+import { PublicNav, PublicShell } from "@/components/profile/public-shell";
+import { SAMPLE_PROFILE } from "@/components/profile/sample";
 
 vi.mock("@/lib/auth-client", () => ({
 	useSession: () => ({ data: null }),
@@ -117,17 +119,28 @@ describe("/terms and /privacy", () => {
 });
 
 describe("the public profile", () => {
-	it("opens on a glass band with the name and handle", () => {
+	it("opens on a plain header, no glass behind it, with the name and handle, and the way in", () => {
 		const { container } = render(
 			<PublicShell>
-				<ProfileBand name="Asha" handle="asha" bio="Learning slowly." since="Learning since March" line="" />
+				<ProfileHero data={SAMPLE_PROFILE} handle="maya" today={SAMPLE_PROFILE.builtOn} nav={<PublicNav />} />
 			</PublicShell>,
 		);
-		const [top] = bands(container);
-		expect(within(top!).getByRole("heading", { level: 1, name: "Asha" })).toBeTruthy();
-		expect(within(top!).getByText("@asha")).toBeTruthy();
-		expect(within(top!).getByText("Learning slowly.")).toBeTruthy();
+		// The owner asked for nothing behind the header: no ribbed glass, no frosted parts.
+		expect(container.querySelector(".rf-glass")).toBeNull();
+		expect(container.querySelector(".rf-frost")).toBeNull();
+		expect(screen.getByRole("heading", { level: 1, name: "Maya Okafor" })).toBeTruthy();
+		expect(screen.getByText(/@maya/)).toBeTruthy();
+		expect(screen.getByRole("link", { name: "Renfy home" }).getAttribute("href")).toBe("/");
 		expect(screen.getByRole("link", { name: "Renfy" }).getAttribute("href")).toBe("/");
+		expect(screen.getByText("Learning now")).toBeTruthy();
+	});
+
+	it("can still be put on the glass, with white type and frosted parts", () => {
+		const { container } = render(<ProfileHero data={SAMPLE_PROFILE} handle="maya" today={SAMPLE_PROFILE.builtOn} backdrop="glass" nav={<PublicNav tone="glass" />} />);
+		const hero = container.querySelector(".rf-glass[data-field=hero]") as HTMLElement;
+		expect(hero).toBeTruthy();
+		expect(within(hero).getByRole("heading", { level: 1, name: "Maya Okafor" })).toBeTruthy();
+		expect(hero.querySelector(".rf-frost")).toBeTruthy();
 	});
 });
 

@@ -1,134 +1,86 @@
-import type { ReactNode } from "react";
-import { ProgressBar } from "@/components/ui/progress-bar";
+import type { PublicProfile } from "@renfy/core/profile";
 import { cn } from "@/lib/cn";
-import { activeTracks, dotSize, labelOn, relativeDay, TOPIC_LABELS, type ProfileData } from "./model";
+import { DaysSection } from "./days";
+import { GUTTER } from "./hero";
+import { KnowSection } from "./know";
+import { InviteCard } from "./invite";
+import { isEmptyProfile, num } from "./model";
+import { NoteSection } from "./note";
+import { ShelfSection } from "./shelf";
+import { LatelySection, TakeawaysSection, WorkSection } from "./work";
 
-const pct = (n: number): number => Math.round(Math.min(1, Math.max(0, n)) * 1000) / 10;
+export { isEmptyProfile };
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+/**
+ * The number row's figures, in the words under each. A figure that is still nothing is left out:
+ * "0 papers read" says nothing good about anyone.
+ */
+export function figures(n: NonNullable<PublicProfile["numbers"]>): { value: number; label: string }[] {
+	const word = (v: number, one: string, many: string) => (v === 1 ? one : many);
+	const all = [
+		{ value: n.ideas, label: word(n.ideas, "idea in the graph", "ideas in the graph") },
+		{ value: n.sessions, label: word(n.sessions, "session with the tutor", "sessions with the tutor") },
+		{ value: n.hours, label: word(n.hours, "hour this year", "hours this year") },
+		{ value: n.problems, label: word(n.problems, "problem solved", "problems solved") },
+		{ value: n.papers, label: word(n.papers, "paper read", "papers read") },
+		{ value: n.finished, label: word(n.finished, "track finished", "tracks finished") },
+	];
+	return all.filter((f) => Number.isFinite(f.value) && f.value > 0);
+}
+
+/** Up to six big figures between hairlines: three across on a phone, six on a wide screen. */
+export function NumbersRow({ numbers }: { numbers: NonNullable<PublicProfile["numbers"]> }) {
+	const shown = figures(numbers);
+	if (shown.length === 0) return null;
 	return (
-		<section className="rounded-[16px] border border-border bg-card p-5">
-			<h2 className="mb-3 text-xl font-medium">{title}</h2>
-			{children}
+		<section aria-label="The numbers" className={cn("border-b border-border", GUTTER)}>
+			<dl className="grid grid-cols-3 @min-[900px]:grid-cols-6">
+				{shown.map((f, i) => (
+					<div
+						key={i}
+						className={cn(
+							"flex min-w-0 flex-col-reverse justify-end border-border py-4 @min-[900px]:py-[26px]",
+							i % 3 === 0 ? "pl-0" : "border-l pl-3.5",
+							i >= 3 && "border-t @min-[900px]:border-t-0",
+							i === 0 ? "@min-[900px]:pl-0" : "@min-[900px]:border-l @min-[900px]:pl-6",
+						)}
+					>
+						<dt className="mt-[5px] text-[12.5px] text-muted-foreground @min-[900px]:mt-2 @min-[900px]:text-[13.5px]">{f.label}</dt>
+						<dd className="text-[30px] font-medium leading-none tracking-[-0.045em] [font-variant-numeric:tabular-nums] @min-[900px]:text-[42px]">{num(f.value)}</dd>
+					</div>
+				))}
+			</dl>
 		</section>
 	);
 }
 
-/** Server-safe: no hooks, so the public page can render it without any script. */
-export function ProfileSections({ data, today }: { data: ProfileData; today: string }) {
+/** Shown on the public page when the file holds only the header: one friendly line instead of empty sections. */
+export function NothingYet({ className }: { className?: string }) {
+	return <p className={cn("py-16 text-center text-[15px] text-muted-foreground", className)}>Nothing to show yet.</p>;
+}
+
+/**
+ * Everything under the hero, in the order a visitor wants it: the numbers, days studied, the shelf,
+ * what I know, my own words, work, lately. A block that is off or empty is simply not in the file, so
+ * it is not drawn. `handle` lets a finished book link to its record. `invite` is the visitor's card
+ * ("Learn what Maya is learning"): the public page sets it, the learner's own page does not.
+ * Server-safe: no hooks, no event handlers, so the public page ships no script of its own.
+ */
+export function ProfileSections({ data, today, handle, invite = false }: { data: PublicProfile; today: string; handle?: string | null; invite?: boolean }) {
+	if (isEmptyProfile(data)) return null;
+	const card = invite && data.now ? <InviteCard data={data} handle={handle} level={data.lately && data.lately.length > 0 ? 3 : 2} /> : null;
+	const hasLately = !!data.lately && data.lately.length > 0;
 	return (
-		<>
-			<TopicsSection data={data} today={today} />
-			<MapSection data={data} today={today} />
-			<TracksSection data={data} today={today} />
+		<div className="@container [overflow-wrap:anywhere]">
+			{data.numbers ? <NumbersRow numbers={data.numbers} /> : null}
+			<DaysSection data={data} />
+			<ShelfSection data={data} today={today} handle={handle} />
+			<KnowSection data={data} />
 			<TakeawaysSection data={data} today={today} />
-		</>
-	);
-}
-
-export function TopicsSection({ data, today }: { data: ProfileData; today: string }) {
-	const topics = data.topics;
-	if (!topics || topics.length === 0) return null;
-	return (
-		<Section title="What I've covered">
-			<ul>
-				{topics.map((t, i) => {
-					const label = labelOn(t, today);
-					return (
-						<li key={`${t.name}-${i}`} className="border-t border-border py-3 first:border-t-0 first:pt-0 last:pb-0">
-							<div className="flex items-baseline justify-between gap-3">
-								<span className="min-w-0 text-base">{t.name}</span>
-								<span className="shrink-0 text-sm text-muted-foreground">{TOPIC_LABELS[label]}</span>
-							</div>
-							<div className="relative mt-2">
-								<ProgressBar value={pct(t.strength)} label={`${t.name}: ${TOPIC_LABELS[label]}`} size="md" />
-								{t.marker !== null ? <span className="absolute -top-[3px] h-3.5 w-0.5 -translate-x-1/2 rounded-full bg-foreground" style={{ left: `${pct(t.marker)}%` }} title="How sure I felt" /> : null}
-							</div>
-						</li>
-					);
-				})}
-			</ul>
-			{data.moreTopics ? <p className="mt-2 text-sm text-muted-foreground">{`and ${data.moreTopics} more`}</p> : null}
-			{topics.some((t) => t.marker !== null) ? <p className="mt-2 text-sm text-muted-foreground">The thin dark tick is how sure I felt.</p> : null}
-			{data.calibration ? <p className="mt-3 text-base">{data.calibration}</p> : null}
-		</Section>
-	);
-}
-
-const DOT: Record<string, string> = {
-	solid: "bg-brand",
-	building: "bg-brand/50",
-	fading: "bg-warning",
-	"just-started": "bg-muted-foreground/60",
-};
-const DOT_SIZE = { s1: "size-2.5", s2: "size-4", s3: "size-6" } as const;
-
-export function MapSection({ data, today }: { data: ProfileData; today: string }) {
-	if (!data.map || !data.topics || data.topics.length === 0) return null;
-	const groups = new Map<number, NonNullable<ProfileData["topics"]>>();
-	for (const t of data.topics) groups.set(t.track, [...(groups.get(t.track) ?? []), t]);
-	return (
-		<Section title="My map">
-			<div className="space-y-3">
-				{[...groups.entries()]
-					.sort((a, b) => a[0] - b[0])
-					.map(([track, list]) => {
-						const name = list.find((t) => t.trackName)?.trackName;
-						return (
-							<div key={track}>
-								{name ? <p className="mb-1.5 text-sm text-muted-foreground">{name}</p> : null}
-								<div className="flex flex-wrap items-center gap-1.5">
-									{list.map((t, i) => {
-										const label = labelOn(t, today);
-										const tip = `${t.name}: ${TOPIC_LABELS[label]}`;
-										return <span key={`${t.name}-${i}`} role="img" title={tip} aria-label={tip} className={cn("block shrink-0 rounded-full", DOT_SIZE[dotSize(t.sections)], DOT[label])} />;
-									})}
-								</div>
-							</div>
-						);
-					})}
-			</div>
-			<p className="mt-3 text-sm text-muted-foreground">Bigger dots are bigger topics. Paler dots are still building. Amber dots are topics I haven't come back to in a while.</p>
-		</Section>
-	);
-}
-
-export function TracksSection({ data, today }: { data: ProfileData; today: string }) {
-	const live = activeTracks(data, today);
-	if (live.length === 0) return null;
-	return (
-		<Section title="Learning now">
-			<ul>
-				{live.map((t, i) => (
-					<li key={`${t.title}-${i}`} className="border-t border-border py-3 first:border-t-0 first:pt-0 last:pb-0">
-						<div className="flex items-baseline justify-between gap-3">
-							<span className="min-w-0 text-base">{t.title}</span>
-							<span className="shrink-0 font-mono text-xs text-muted-foreground">{`${t.done} of ${t.total}`}</span>
-						</div>
-						<ProgressBar className="mt-2" size="md" value={t.total > 0 ? (100 * t.done) / t.total : 0} label={`${t.title}: ${t.done} of ${t.total}`} />
-						{t.line ? <p className="mt-1.5 text-sm text-muted-foreground">{t.line}</p> : null}
-					</li>
-				))}
-			</ul>
-		</Section>
-	);
-}
-
-export function TakeawaysSection({ data, today }: { data: ProfileData; today: string }) {
-	if (!data.takeaways || data.takeaways.length === 0) return null;
-	return (
-		<Section title="In my own words">
-			<ul>
-				{data.takeaways.map((t, i) => {
-					const meta = [t.section, t.on ? relativeDay(t.on, today) : ""].filter(Boolean).join(", ");
-					return (
-						<li key={i} className="border-t border-border py-3 first:border-t-0 first:pt-0 last:pb-0">
-							<p className="text-base">{t.text}</p>
-							{meta ? <p className="mt-1 text-sm text-muted-foreground">{meta}</p> : null}
-						</li>
-					);
-				})}
-			</ul>
-		</Section>
+			<WorkSection data={data} today={today} />
+			<NoteSection data={data} />
+			<LatelySection data={data} today={today} aside={card} />
+			{card && !hasLately ? <div className={cn("pt-[30px] @min-[640px]:pt-[60px]", GUTTER)}><div className="max-w-[520px]">{card}</div></div> : null}
+		</div>
 	);
 }

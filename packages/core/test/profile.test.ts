@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import type { CourseSectionView, CourseView } from "../src/course.ts";
 import type { ProgressView } from "../src/progress.ts";
 import type { ReviewResult, ReviewState } from "../src/study.ts";
-import { buildProfile, calibration, hoursLine, labelOn, sectionOverdue, sectionStrength, showedUp, TOPIC_LABELS } from "../src/profile.ts";
+import { AVATAR_PATTERN, PROFILE_BACKDROPS, buildProfile, calibration, cleanLink, hoursLine, labelOn, sectionOverdue, sectionStrength, newAvatarKey, parseProfileSettings, showedUp, TOPIC_LABELS } from "../src/profile.ts";
 
 const st = (step: number, dueOn: string | null = null): ReviewState => ({ dueOn, due: false, step, total: 6, completed: step });
 
@@ -210,3 +210,65 @@ describe("buildProfile", () => {
 		assert.equal(p.hoursPerWeek, 1);
 	});
 });
+
+describe("parseProfileSettings (version 2)", () => {
+	it("reads the old block names into the new ones and drops the rest", () => {
+		assert.deepEqual(
+			parseProfileSettings({ hide: ["tracks", "map", "calendar", "calibration", "topics", "nope"] }).hide,
+			["shelf", "graph", "days", "topics"],
+		);
+	});
+	it("keeps an avatar only when it matches the pattern", () => {
+		assert.equal(parseProfileSettings({ avatar: "abc123xyz0" }).avatar, "abc123xyz0");
+		for (const bad of ["", "ABC123xyz0", "short", "a".repeat(17), "abc 123 xy", 5, null]) assert.equal(parseProfileSettings({ avatar: bad }).avatar, "");
+		assert.equal(parseProfileSettings({}).avatar, "");
+		assert.equal(parseProfileSettings("junk").avatar, "");
+	});
+	it("cleans links, drops the bad ones, de-duplicates and keeps at most three", () => {
+		const s = parseProfileSettings({ links: ["github.com/a", "http://github.com/a", "javascript:alert(1)", "https://b.com", "c.org", "d.net", 7] });
+		assert.deepEqual(s.links, ["https://github.com/a", "https://b.com", "https://c.org"]);
+		assert.deepEqual(parseProfileSettings({ links: "github.com/a" }).links, []);
+	});
+	it("reads argumentId and keeps it null otherwise", () => {
+		assert.equal(parseProfileSettings({ argumentId: "arg_1" }).argumentId, "arg_1");
+		assert.equal(parseProfileSettings({ argumentId: "" }).argumentId, null);
+		assert.equal(parseProfileSettings({ argumentId: 4 }).argumentId, null);
+		assert.equal(parseProfileSettings(null).argumentId, null);
+	});
+});
+
+describe("cleanLink", () => {
+	it("makes a web address https", () => {
+		assert.equal(cleanLink("github.com/maya"), "https://github.com/maya");
+		assert.equal(cleanLink("http://github.com/maya"), "https://github.com/maya");
+		assert.equal(cleanLink("  https://github.com/maya  "), "https://github.com/maya");
+	});
+	it("rejects anything else", () => {
+		for (const bad of ["javascript:alert(1)", "https://a@b.com", "https://x", "https://e.com/<b>", "", "   ", "data:text/html,hi", "ftp://e.com", "https://e.com/a b", 3, null])
+			assert.equal(cleanLink(bad), null, String(bad));
+	});
+	it("a 201-character address is rejected and a 200-character one is kept", () => {
+		const base = "https://e.com/";
+		assert.equal(cleanLink(base + "a".repeat(200 - base.length)), base + "a".repeat(200 - base.length));
+		assert.equal(cleanLink(base + "a".repeat(201 - base.length)), null);
+	});
+});
+
+describe("newAvatarKey", () => {
+	it("is ten lower-case characters and matches the pattern", () => {
+		assert.equal(newAvatarKey(() => 0), "aaaaaaaaaa");
+		assert.equal(newAvatarKey(() => 0.999999), "9999999999");
+		assert.match(newAvatarKey(), AVATAR_PATTERN);
+		assert.match(newAvatarKey(() => 0), AVATAR_PATTERN);
+	});
+});
+
+describe("the header background setting", () => {
+	it("is one of four, the plain page unless the learner chose another", () => {
+		assert.deepEqual([...PROFILE_BACKDROPS], ["plain", "paper", "sky", "glass"]);
+		assert.equal(parseProfileSettings({}).backdrop, "plain");
+		for (const b of PROFILE_BACKDROPS) assert.equal(parseProfileSettings({ backdrop: b }).backdrop, b);
+		for (const bad of ["neon", "", "GLASS", 3, null, ["sky"]]) assert.equal(parseProfileSettings({ backdrop: bad }).backdrop, "plain");
+	});
+});
+

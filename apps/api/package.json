@@ -17,6 +17,7 @@
 		"@anthropic-ai/sdk": "1.8.0",
 		"@hono/node-server": "2.1.7",
 		"@hono/zod-validator": "0.9.1",
+		"@renfy/art": "workspace:*",
 		"@renfy/content": "workspace:*",
 		"@renfy/core": "workspace:*",
 		"@renfy/db": "workspace:*",

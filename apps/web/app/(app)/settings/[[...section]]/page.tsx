@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { sectionOf } from "@/components/settings/helpers";
 import { fetchPublicConfig } from "@/components/marketing/config";
+import { siteUrl } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -15,5 +16,5 @@ export default async function Page({ params }: { params: Promise<{ section?: str
 	// The Study section is gone; an old link lands on Settings.
 	if (!id && section?.length === 1 && section[0] === "study") redirect("/settings");
 	if (!id) notFound();
-	return <SettingsPage section={id} pricing={pricing} />;
+	return <SettingsPage section={id} pricing={pricing} site={siteUrl()} />;
 }

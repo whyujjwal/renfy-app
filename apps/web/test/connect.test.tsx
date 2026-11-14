@@ -58,7 +58,7 @@ function mount(call: (name: string, o?: Record<string, unknown>) => unknown) {
 	render(
 		<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
 			<ApiProvider client={client as never}>
-				<MyComputerSection />
+				<MyComputerSection site="http://localhost:3040" />
 			</ApiProvider>
 		</QueryClientProvider>,
 	);

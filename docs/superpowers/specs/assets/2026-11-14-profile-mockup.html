@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Renfy profile: mockup 1</title>
+<style>
+@font-face { font-family: "Instrument Sans"; src: url("../../../../packages/tokens/assets/site/instrument.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("../../../../packages/tokens/assets/site/mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+:root {
+	--sky: #0593c6; --sky-deep: #047ba8; --sky-light: #8fd3ee; --sky-pale: #d9f0f9;
+	--white: #fcffff; --canvas: #f2f9fc; --navy: #062c40; --muted: #547080; --faint: #8aa3b1;
+	--line: #dbe9f0; --line-strong: #c3d9e3; --pink: #d83995; --pink-deep: #b32478; --pink-soft: #fce6f2;
+	--sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+	--mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+	--grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");
+	--s: 1;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #e6eef2; color: var(--navy); font-family: var(--sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; padding-bottom: 64px; }
+svg { display: block; }
+a { color: inherit; text-decoration: none; }
+
+/* ---------- the page around the mockups ---------- */
+.doc-head { max-width: 1280px; margin: 0 auto; padding: 28px 24px 8px; }
+.doc-head h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+.doc-head > p { color: var(--muted); max-width: 78ch; margin-top: 4px; }
+.doc-key { display: grid; grid-template-columns: repeat(auto-fill, minmax(272px, 1fr)); gap: 6px 22px; margin-top: 16px; list-style: none; background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; font-size: 13px; }
+.doc-key li { display: flex; align-items: baseline; gap: 8px; }
+.doc-key em { font-style: normal; margin-left: auto; font-size: 11.5px; font-weight: 600; border-radius: 999px; padding: 0 8px; white-space: nowrap; }
+.doc-key em.have { color: var(--sky-deep); background: var(--sky-pale); }
+.doc-key em.new { color: var(--pink-deep); background: var(--pink-soft); }
+.doc-label { max-width: 1280px; margin: 36px auto 10px; padding: 0 24px; display: flex; align-items: baseline; gap: 12px; }
+.doc-label h2 { font-size: 15px; font-weight: 600; }
+.doc-label span { color: var(--muted); font-size: 13px; }
+.board { width: 1280px; zoom: var(--s); margin: 0 auto; background: var(--white); border: 1px solid var(--line-strong); border-radius: 14px; overflow: hidden; }
+.n { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--navy); color: #fff; font: 600 11.5px/1 var(--sans); letter-spacing: 0; vertical-align: middle; flex: none; }
+
+/* ---------- shared parts ---------- */
+.ticks { display: inline-flex; gap: 3px; align-items: center; vertical-align: middle; }
+.ticks i { width: 3px; height: 14px; border-radius: 1px; background: var(--line-strong); }
+.ticks i.on { background: var(--sky); }
+.mono { font-family: var(--mono); font-size: 12px; letter-spacing: -0.01em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 36px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--line-strong); background: var(--white); font-size: 14px; font-weight: 500; white-space: nowrap; color: var(--navy); }
+.btn.blue { background: var(--sky-deep); border-color: var(--sky-deep); color: #fff; }
+.btn.sm { height: 32px; padding: 0 12px; font-size: 13.5px; }
+.btn.pill { border-radius: 999px; border-color: transparent; }
+.mark { display: inline-flex; align-items: center; gap: 9px; font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
+.chip { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12.5px; font-weight: 500; background: var(--canvas); border: 1px solid var(--line); color: var(--navy); white-space: nowrap; }
+.chip.blue { background: var(--sky-pale); border-color: transparent; color: var(--sky-deep); font-weight: 600; }
+.flute { position: absolute; inset: 0; overflow: hidden; background: var(--sky); }
+.flute i { position: absolute; top: 0; bottom: 0; background-image: var(--scene); background-repeat: no-repeat; }
+.flute::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(255,255,255,.2) 0%, rgba(255,255,255,0) 42%, rgba(2,50,100,.16) 100%) 0 0 / calc(100% / var(--ribs)) 100% repeat-x; }
+.glass { background: rgba(3,46,77,.5); border: 1px solid rgba(255,255,255,.3); -webkit-backdrop-filter: blur(22px) saturate(1.25); backdrop-filter: blur(22px) saturate(1.25); color: #fff; }
+.art { position: relative; overflow: hidden; }
+.art > svg { width: 100%; height: 100%; }
+.art::after { content: ""; position: absolute; inset: 0; background-image: var(--grain); mix-blend-mode: multiply; opacity: .22; pointer-events: none; }
+.art.quiet::after { opacity: .08; }
+.scene-a { --scene:
+	radial-gradient(ellipse 13% 22% at 61% 24%, rgba(255,176,128,.95) 0%, rgba(255,176,128,0) 100%),
+	radial-gradient(ellipse 20% 44% at 58% 36%, rgba(216,57,149,.92) 0%, rgba(216,57,149,0) 100%),
+	radial-gradient(ellipse 22% 34% at 47% 60%, rgba(216,57,149,.42) 0%, rgba(216,57,149,0) 100%),
+	radial-gradient(ellipse 12% 28% at 69% 15%, rgba(18,60,150,.75) 0%, rgba(18,60,150,0) 100%),
+	linear-gradient(180deg, rgba(3,80,134,.55) 0%, rgba(3,80,134,0) 30%),
+	radial-gradient(ellipse 26% 36% at 30% 30%, rgba(130,220,252,.55) 0%, rgba(130,220,252,0) 100%),
+	radial-gradient(ellipse 74% 90% at 12% 100%, rgba(3,80,134,.92) 0%, rgba(3,80,134,0) 100%),
+	radial-gradient(ellipse 50% 80% at 98% 84%, rgba(3,96,160,.8) 0%, rgba(3,96,160,0) 100%),
+	linear-gradient(160deg, #1aa6d8 0%, #0593c6 46%, #0479b4 100%); }
+
+/* ---------- 1 hero ---------- */
+.pf-hero { position: relative; height: 400px; color: #fff; }
+.pf-nav { position: relative; height: 72px; display: flex; align-items: center; padding: 0 56px; }
+.pf-nav .right { margin-left: auto; display: flex; align-items: center; gap: 22px; font-size: 14.5px; }
+.pf-id { position: absolute; left: 56px; bottom: 44px; display: flex; gap: 24px; align-items: flex-start; max-width: 700px; }
+.pf-avatar { flex: none; width: 84px; height: 84px; border-radius: 50%; background: var(--white); color: var(--navy); display: flex; align-items: center; justify-content: center; font-size: 38px; font-weight: 500; letter-spacing: -0.03em; box-shadow: 0 0 0 4px rgba(255,255,255,.28); margin-top: 6px; }
+.pf-id h1 { font-size: 60px; line-height: 1.02; font-weight: 500; letter-spacing: -0.045em; text-shadow: 0 2px 30px rgba(3,70,120,.35); }
+.pf-handle { font-size: 14.5px; color: rgba(255,255,255,.9); margin-top: 8px; }
+.pf-bio { font-size: 17.5px; line-height: 1.45; margin-top: 12px; max-width: 520px; }
+.pf-links { display: flex; gap: 8px; margin-top: 16px; }
+.pf-links span { display: inline-flex; align-items: center; height: 30px; padding: 0 13px; border-radius: 999px; font-size: 13px; }
+.pf-now { position: absolute; right: 56px; top: 104px; width: 352px; border-radius: 22px; padding: 16px; }
+.pf-now .head { display: flex; justify-content: space-between; align-items: center; padding: 2px 6px 12px; font-weight: 500; font-size: 15px; }
+.pf-now .head span:first-child { display: inline-flex; align-items: center; gap: 9px; }
+.pf-now .head .mono { color: #fff; }
+.live { width: 8px; height: 8px; border-radius: 50%; background: var(--pink); box-shadow: 0 0 0 3px rgba(255,255,255,.35); display: inline-block; }
+.pf-now .body { display: grid; grid-template-columns: 62px 1fr; gap: 14px; align-items: center; padding: 14px; border-radius: 13px; background: rgba(255,255,255,.14); }
+.pf-now .body .art { width: 62px; height: 82px; border-radius: 3px 6px 6px 3px; box-shadow: inset 4px 0 0 rgba(6,44,64,.14); }
+.pf-now .body b { display: block; font-size: 15.5px; font-weight: 600; letter-spacing: -0.012em; line-height: 1.25; }
+.pf-now .body .at { font-size: 13.5px; color: rgba(255,255,255,.88); margin-top: 3px; }
+.pf-now .body .prog { display: flex; align-items: center; gap: 10px; margin-top: 9px; }
+.pf-now .body .mono { color: #fff; }
+.pf-now .ticks i { background: rgba(255,255,255,.3); height: 12px; }
+.pf-now .ticks i.on { background: #fff; }
+.pf-now .also { display: flex; justify-content: space-between; padding: 12px 6px 2px; font-size: 13.5px; color: rgba(255,255,255,.9); }
+
+/* ---------- 2 numbers ---------- */
+.pf-nums { display: grid; grid-template-columns: repeat(6, 1fr); padding: 0 56px; border-bottom: 1px solid var(--line); }
+.pf-nums div { padding: 26px 0 24px 24px; }
+.pf-nums div + div { border-left: 1px solid var(--line); }
+.pf-nums div:first-child { padding-left: 0; }
+.pf-nums b { display: block; font-size: 42px; line-height: 1; font-weight: 500; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
+.pf-nums span { display: block; margin-top: 8px; color: var(--muted); font-size: 13.5px; }
+.pf-nums span.n { display: inline-flex; margin: 0 0 0 4px; color: #fff; font-size: 11.5px; }
+
+/* ---------- sections ---------- */
+.pf-sec { padding: 60px 56px 0; }
+.pf-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; margin-bottom: 24px; }
+.pf-head h2 { font-size: 30px; line-height: 1.1; font-weight: 500; letter-spacing: -0.035em; display: flex; align-items: center; gap: 12px; }
+.pf-head p { font-size: 15px; color: var(--muted); max-width: 460px; text-align: right; }
+.pf-sub { font-size: 13px; font-weight: 600; letter-spacing: -0.005em; color: var(--muted); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+
+/* ---------- 3 days studied ---------- */
+.days { display: grid; grid-template-columns: 34px 1fr; gap: 0 8px; }
+.days .months { grid-column: 2; position: relative; height: 20px; }
+.days .months span { position: absolute; top: 0; font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+.days .wd { display: grid; grid-template-rows: repeat(7, 17px); gap: 4px; font-family: var(--mono); font-size: 11px; color: var(--faint); line-height: 17px; }
+.days .cells { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 17px); grid-auto-columns: 17px; gap: 4px; }
+.days .cells i { border-radius: 4px; background: #eaf3f7; }
+.days .cells i.l1 { background: #bfe6f5; } .days .cells i.l2 { background: #6cc4e6; } .days .cells i.l3 { background: var(--sky); } .days .cells i.l4 { background: #04618a; }
+.days .cells i.none { background: transparent; }
+.days .cells i.today { background: transparent; box-shadow: inset 0 0 0 1.5px var(--pink); }
+.days-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; color: var(--muted); font-size: 13.5px; }
+.days-foot b { color: var(--navy); font-weight: 600; }
+.days-key { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; }
+.days-key i { width: 13px; height: 13px; border-radius: 3px; }
+
+/* ---------- 4 shelf ---------- */
+.shelf { display: grid; grid-template-columns: 3fr 2fr; gap: 0 44px; }
+.shelf > div + div { border-left: 1px solid var(--line); padding-left: 44px; }
+.books { display: grid; gap: 26px; }
+.books.c3 { grid-template-columns: repeat(3, 1fr); } .books.c2 { grid-template-columns: repeat(2, 1fr); }
+.book .art { aspect-ratio: 3 / 4; border-radius: 4px 9px 9px 4px; box-shadow: inset 8px 0 0 rgba(6,44,64,.1), 0 0 0 1px rgba(6,44,64,.06), 0 18px 26px -18px rgba(6,44,64,.45); }
+.book h3 { font-size: 15.5px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.25; margin-top: 14px; }
+.book .kind { margin-top: 3px; }
+.book .prog { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.book .when { color: var(--muted); font-size: 13px; margin-top: 6px; }
+.book .when a { color: var(--sky-deep); font-weight: 500; }
+
+/* ---------- 5, 6 what I know ---------- */
+.know { display: grid; grid-template-columns: 1.62fr 1fr; gap: 40px; }
+.graph { height: 470px; border-radius: 16px; background: #e7f5fb; box-shadow: inset 0 0 0 1px rgba(6,44,64,.06); }
+.graph text { font-family: var(--sans); }
+.graph .cl { font-size: 12.5px; font-weight: 600; fill: #062c40; fill-opacity: .55; letter-spacing: -0.005em; }
+.graph .lb { font-family: var(--mono); font-size: 10.5px; fill: #062c40; paint-order: stroke; stroke: #e7f5fb; stroke-width: 5px; stroke-linejoin: round; }
+.graph-foot { display: flex; justify-content: space-between; margin-top: 12px; color: var(--muted); font-size: 13.5px; }
+.graph-foot b { color: var(--navy); font-weight: 600; }
+.area { display: grid; grid-template-columns: 76px 1fr 64px; gap: 12px; align-items: center; padding: 9px 0; font-size: 14.5px; }
+.area + .area { border-top: 1px solid var(--line); }
+.area .bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.area .bar b { display: block; height: 100%; border-radius: 3px; background: var(--sky); }
+.area .mono { text-align: right; }
+.topics { display: flex; flex-wrap: wrap; gap: 6px; }
+.arg { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; font-size: 14px; }
+.arg ol { list-style: none; display: grid; gap: 8px; }
+.arg li { display: grid; grid-template-columns: 20px 1fr; gap: 8px; color: var(--muted); }
+.arg li .mono { color: var(--faint); padding-top: 2px; }
+.arg .so { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); display: grid; grid-template-columns: 20px 1fr; gap: 8px; font-weight: 500; color: var(--navy); font-size: 15px; line-height: 1.4; }
+.arg .so svg { margin-top: 3px; color: var(--sky); }
+.side-block + .side-block { margin-top: 28px; }
+
+/* ---------- 7 own words ---------- */
+.words { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.word { border: 1px solid var(--line); border-radius: 14px; padding: 22px 22px 18px; display: flex; flex-direction: column; }
+.word p { font-size: 16px; line-height: 1.5; letter-spacing: -0.006em; }
+.word footer { margin-top: auto; padding-top: 18px; color: var(--muted); font-size: 13px; }
+.word footer b { display: block; color: var(--navy); font-weight: 500; }
+
+/* ---------- 8, 9, 10 work ---------- */
+.work { display: grid; grid-template-columns: 1fr 1fr; gap: 44px; }
+.list { border-top: 1px solid var(--line); }
+.list .r { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; padding: 13px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+.list .r b { font-weight: 500; font-size: 15px; letter-spacing: -0.008em; }
+.list .r span.sub { grid-column: 1 / 3; color: var(--muted); font-size: 13px; margin-top: -2px; }
+.list .more { padding-top: 12px; color: var(--muted); font-size: 13.5px; }
+.wrote { margin-top: 36px; display: grid; grid-template-columns: 148px 1fr auto; gap: 24px; align-items: center; border: 1px solid var(--line); border-radius: 16px; padding: 18px 24px 18px 18px; }
+.wrote .art { width: 148px; height: 104px; border-radius: 10px; }
+.wrote h3 { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+.wrote p { color: var(--muted); max-width: 62ch; margin-top: 2px; }
+.wrote .facts { display: flex; gap: 14px; margin-top: 10px; align-items: center; }
+
+/* ---------- 11 the tutor's note ---------- */
+.note { display: grid; grid-template-columns: 250px 1fr; gap: 48px; background: var(--canvas); border-radius: 20px; padding: 38px 44px; }
+.note h2 { font-size: 24px; font-weight: 500; letter-spacing: -0.03em; line-height: 1.15; display: flex; align-items: center; gap: 10px; }
+.note .by { color: var(--muted); font-size: 13.5px; margin-top: 12px; }
+.note .text p { font-size: 19px; line-height: 1.55; letter-spacing: -0.012em; max-width: 64ch; }
+.note .text p + p { margin-top: 14px; }
+.note .text .next { color: var(--muted); }
+
+/* ---------- 12, 13 lately and learn alongside ---------- */
+.late { display: grid; grid-template-columns: 1.5fr 1fr; gap: 44px; align-items: start; }
+.feed { border-top: 1px solid var(--line); }
+.feed .r { display: grid; grid-template-columns: 92px 1fr; gap: 16px; padding: 13px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+.feed .r b { font-weight: 500; font-size: 15px; letter-spacing: -0.008em; }
+.feed .r span.sub { color: var(--muted); font-size: 13px; display: block; }
+.feed .r.big b { font-weight: 600; }
+.along { position: relative; border-radius: 20px; overflow: hidden; color: #fff; padding: 28px 28px 26px; min-height: 304px; display: flex; flex-direction: column; }
+.along > * { position: relative; }
+.along .flute { position: absolute; }
+.along h3 { font-size: 26px; line-height: 1.12; font-weight: 500; letter-spacing: -0.035em; max-width: 13ch; text-shadow: 0 2px 24px rgba(3,70,120,.3); }
+.along p { margin-top: 10px; font-size: 15px; max-width: 30ch; color: rgba(255,255,255,.94); }
+.along .go { margin-top: auto; display: flex; gap: 10px; align-items: center; }
+.pf-foot { margin-top: 64px; border-top: 1px solid var(--line); padding: 22px 56px; display: flex; justify-content: space-between; color: var(--muted); font-size: 13.5px; }
+
+/* ---------- 14, 15, 16 sharing ---------- */
+.shares { max-width: 1280px; margin: 0 auto; padding: 0 24px; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 0.92fr); gap: 20px; align-items: start; }
+.share { min-width: 0; background: var(--white); border: 1px solid var(--line-strong); border-radius: 14px; padding: 18px; }
+.share > h3 { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.share > p { color: var(--muted); font-size: 13px; margin: 3px 0 14px; }
+.og { position: relative; aspect-ratio: 1200 / 630; border-radius: 12px 12px 0 0; overflow: hidden; color: #fff; }
+.og .in { position: absolute; inset: 0; padding: 7% 7% 6%; display: flex; flex-direction: column; }
+.og h4 { font-size: 34px; font-weight: 500; letter-spacing: -0.04em; line-height: 1.05; text-shadow: 0 2px 20px rgba(3,70,120,.35); }
+.og .what { font-size: 14.5px; margin-top: 8px; max-width: 30ch; }
+.og .row { margin-top: auto; display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
+.og .figs { display: flex; gap: 22px; }
+.og .figs b { display: block; font-size: 24px; font-weight: 500; letter-spacing: -0.04em; line-height: 1; }
+.og .figs span { font-size: 11.5px; opacity: .9; }
+.mini { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, var(--c, 7px)); grid-auto-columns: var(--c, 7px); gap: 2px; }
+.mini i { border-radius: 2px; background: rgba(255,255,255,.2); }
+.mini i.l1 { background: rgba(255,255,255,.45); } .mini i.l2 { background: rgba(255,255,255,.65); } .mini i.l3 { background: rgba(255,255,255,.85); } .mini i.l4 { background: #fff; }
+.mini.ink i { background: #eaf3f7; } .mini.ink i.l1 { background: #bfe6f5; } .mini.ink i.l2 { background: #6cc4e6; } .mini.ink i.l3 { background: var(--sky); } .mini.ink i.l4 { background: #04618a; }
+.og-meta { border: 1px solid var(--line); border-top: 0; border-radius: 0 0 12px 12px; padding: 10px 14px; }
+.og-meta b { display: block; font-weight: 600; font-size: 14px; } .og-meta span { color: var(--muted); font-size: 12.5px; }
+.badge { border: 1px solid var(--line-strong); border-radius: 10px; padding: 14px 16px; display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: center; }
+.badge .mark { font-size: 13px; gap: 6px; color: var(--muted); font-weight: 500; }
+.badge b { display: block; font-size: 15px; font-weight: 600; letter-spacing: -0.015em; margin-top: 6px; line-height: 1.25; }
+.badge .mono { display: block; margin-top: 5px; font-size: 11px; }
+.code { margin-top: 12px; background: var(--canvas); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; font-family: var(--mono); font-size: 11px; color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.cert { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.cert .art { height: 132px; }
+.cert .in { padding: 14px 16px 16px; }
+.cert .in b { display: block; font-size: 17px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; margin-top: 8px; }
+.cert .in p { color: var(--muted); font-size: 13px; margin-top: 5px; }
+.cert .in .go { display: flex; gap: 8px; margin-top: 14px; }
+
+/* ---------- 17 your own view ---------- */
+.own-bar { display: flex; align-items: center; gap: 14px; padding: 14px 28px; border-bottom: 1px solid var(--line); }
+.own-bar strong { font-weight: 600; font-size: 15px; }
+.own-bar .addr { display: inline-flex; align-items: center; gap: 10px; height: 34px; padding: 0 6px 0 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--canvas); font-family: var(--mono); font-size: 12.5px; color: var(--navy); }
+.own-bar .addr span { font-family: var(--sans); font-size: 12.5px; font-weight: 500; color: var(--sky-deep); background: var(--white); border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; }
+.own-bar .right { margin-left: auto; display: flex; gap: 8px; }
+.own-blocks { padding: 18px 28px 22px; display: grid; grid-template-columns: 180px 1fr; gap: 20px; align-items: start; }
+.own-blocks h4 { font-size: 14px; font-weight: 600; } .own-blocks h4 + p { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.sw-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.sw { display: inline-flex; align-items: center; gap: 9px; height: 34px; padding: 0 12px 0 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 13.5px; font-weight: 500; }
+.sw i { width: 26px; height: 16px; border-radius: 999px; background: var(--sky-deep); position: relative; flex: none; }
+.sw i::after { content: ""; position: absolute; top: 2px; right: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; }
+.sw.off { color: var(--muted); } .sw.off i { background: var(--line-strong); } .sw.off i::after { right: auto; left: 2px; }
+.own-crop { position: relative; height: 150px; overflow: hidden; border-top: 1px solid var(--line); }
+.own-crop .pf-hero { height: 400px; }
+.own-crop::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(252,255,255,0) 30%, var(--white) 100%); }
+.pin { position: absolute; z-index: 2; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 999px; background: var(--white); color: var(--navy); font-size: 12.5px; font-weight: 500; box-shadow: 0 4px 14px -4px rgba(6,44,64,.4); }
+
+/* ---------- phone ---------- */
+.phones { max-width: 1280px; margin: 0 auto; padding: 0 24px; display: flex; gap: 24px; flex-wrap: wrap; }
+.phone { width: 390px; background: var(--white); border: 1px solid var(--line-strong); border-radius: 26px; overflow: hidden; }
+.phone .pf-hero { height: auto; padding-bottom: 20px; }
+.phone .pf-nav { padding: 0 18px; height: 60px; }
+.phone .pf-id { position: relative; left: auto; bottom: auto; padding: 8px 18px 0; display: block; }
+.phone .pf-avatar { width: 56px; height: 56px; font-size: 26px; margin: 0 0 12px; }
+.phone .pf-id h1 { font-size: 38px; }
+.phone .pf-bio { font-size: 15.5px; }
+.phone .pf-now { position: relative; right: auto; top: auto; width: auto; margin: 20px 18px 0; }
+.phone .pf-nums { grid-template-columns: repeat(3, 1fr); padding: 0 18px; }
+.phone .pf-nums div { padding: 16px 0 14px 14px; }
+.phone .pf-nums div:nth-child(3n+1) { padding-left: 0; border-left: 0; }
+.phone .pf-nums div:nth-child(n+4) { border-top: 1px solid var(--line); }
+.phone .pf-nums b { font-size: 30px; }
+.phone .pf-nums span { font-size: 12.5px; margin-top: 5px; }
+.phone .pf-sec { padding: 30px 18px 0; }
+.phone .pf-head { display: block; margin-bottom: 14px; }
+.phone .pf-head h2 { font-size: 23px; }
+.phone .pf-head p { text-align: left; font-size: 13.5px; margin-top: 4px; }
+.phone .days { grid-template-columns: 1fr; }
+.phone .days .wd { display: none; } .phone .days .months { grid-column: 1; }
+.phone .days .cells { grid-template-rows: repeat(7, 10.6px); grid-auto-columns: 10.6px; gap: 3px; }
+.phone .days .cells i { border-radius: 3px; }
+.phone .row-scroll { display: flex; gap: 16px; overflow: hidden; margin-right: -18px; }
+.phone .row-scroll .book { width: 132px; flex: none; }
+.phone .word p { font-size: 15px; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+	<symbol id="cv-ostep" viewBox="0 0 288 200"><rect width="288" height="200" fill="#d9f0f9"/><g id="os-flat"></g></symbol>
+	<symbol id="cv-distsys" viewBox="0 0 288 200"><rect width="288" height="200" fill="#0593c6"/><g transform="translate(0 10)"><g stroke="#fcffff" stroke-width="1.5" opacity=".6" fill="none"><path d="M144 38 203 81 180.4 150.2 107.6 150.2 85 81Z"/><path d="M144 38 180.4 150.2 85 81 203 81 107.6 150.2Z"/></g><g fill="#fcffff"><circle cx="203" cy="81" r="12"/><circle cx="180.4" cy="150.2" r="12"/><circle cx="107.6" cy="150.2" r="12"/><circle cx="85" cy="81" r="12"/></g><circle cx="144" cy="38" r="20" fill="none" stroke="#fcffff" stroke-width="2"/><circle cx="144" cy="38" r="13" fill="#d83995"/></g></symbol>
+	<symbol id="cv-dlpapers" viewBox="0 0 288 200"><rect width="288" height="200" fill="#bfe6f5"/><path id="dl-lines" stroke="#062c40" stroke-opacity=".22" stroke-width="1" fill="none"/><g fill="#062c40"><circle cx="70" cy="61" r="9"/><circle cx="70" cy="87" r="9"/><circle cx="70" cy="113" r="9"/><circle cx="70" cy="139" r="9"/><circle cx="218" cy="74" r="9"/><circle cx="218" cy="126" r="9"/></g><g fill="#0593c6"><circle cx="144" cy="35" r="9"/><circle cx="144" cy="61" r="9"/><circle cx="144" cy="87" r="9"/><circle cx="144" cy="113" r="9"/><circle cx="144" cy="139" r="9"/><circle cx="144" cy="165" r="9"/></g><circle cx="218" cy="100" r="10" fill="#d83995"/></symbol>
+	<symbol id="cv-fcla" viewBox="0 0 288 200"><rect width="288" height="200" fill="#04618a"/><g transform="translate(132 112) matrix(1 -0.22 0.5 1 0 0)"><path d="M-150-170V170M-120-170V170M-90-170V170M-60-170V170M-30-170V170M0-170V170M30-170V170M60-170V170M90-170V170M120-170V170M150-170V170M180-170V170M-240-150H240M-240-120H240M-240-90H240M-240-60H240M-240-30H240M-240 0H240M-240 30H240M-240 60H240M-240 90H240M-240 120H240" stroke="#fcffff" stroke-opacity=".4" stroke-width="1.2" fill="none"/><path d="M0 0H60V-60H0Z" fill="#8fd3ee"/><path d="M0 0H60M0 0V-60" stroke="#fcffff" stroke-width="4" stroke-linecap="round"/><circle cx="60" cy="-60" r="7" fill="#d83995"/></g></symbol>
+	<symbol id="cv-sicp" viewBox="0 0 288 200"><rect width="288" height="200" fill="#bfe6f5"/><g transform="translate(144 100)"><rect x="-75" y="-75" width="150" height="150" rx="5" fill="#062c40"/><rect x="-61" y="-61" width="122" height="122" rx="4" fill="#fcffff" transform="rotate(12)"/><rect x="-49.5" y="-49.5" width="99" height="99" rx="4" fill="#0593c6" transform="rotate(24)"/><rect x="-40" y="-40" width="80" height="80" rx="3" fill="#062c40" transform="rotate(36)"/><rect x="-32.5" y="-32.5" width="65" height="65" rx="3" fill="#fcffff" transform="rotate(48)"/><rect x="-26.5" y="-26.5" width="53" height="53" rx="2" fill="#d83995" transform="rotate(60)"/></g></symbol>
+	<symbol id="cv-raft" viewBox="0 0 288 200"><rect width="288" height="200" fill="#062c40"/><g fill="none" stroke-width="6" stroke-linecap="round"><path d="M54 34C54 100 162 100 162 166" stroke="#fcffff"/><path d="M126 34C126 100 198 100 198 166" stroke="#fcffff"/><path d="M198 34C198 100 234 100 234 166" stroke="#fcffff"/><path d="M90 34C90 100 54 100 54 166" stroke="#0593c6"/><path d="M234 34C234 100 126 100 126 166" stroke="#0593c6"/><path d="M162 34C162 100 90 100 90 166" stroke="#d83995"/></g><g fill="#fcffff"><circle cx="54" cy="34" r="7"/><circle cx="126" cy="34" r="7"/><circle cx="198" cy="34" r="7"/><circle cx="162" cy="166" r="7"/><circle cx="198" cy="166" r="7"/><circle cx="234" cy="166" r="7"/></g><g fill="#0593c6"><circle cx="90" cy="34" r="7"/><circle cx="234" cy="34" r="7"/><circle cx="54" cy="166" r="7"/><circle cx="126" cy="166" r="7"/></g><g fill="#d83995"><circle cx="162" cy="34" r="7"/><circle cx="90" cy="166" r="7"/></g></symbol>
+	<symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+	<symbol id="i-mark" viewBox="0 0 20 22"><rect x="1" y="5" width="7" height="17" rx="3.5" fill="currentColor"/><circle cx="14.5" cy="5.5" r="4.5" fill="currentColor"/></symbol>
+</svg>
+
+<header class="doc-head">
+	<h1>Renfy profile: mockup 1, the full version</h1>
+	<p>One long page that answers, in order: who is this and are they learning right now, how much, how steadily, what, what do they actually know, and what have they made. The person is made up. Every block has a number so you can say "drop 9" or "more of 5".</p>
+	<ul class="doc-key">
+		<li><span class="n">1</span> Who, and what they are on now <em class="have">data exists</em></li>
+		<li><span class="n">2</span> The numbers <em class="have">data exists</em></li>
+		<li><span class="n">3</span> Days studied <em class="have">data exists</em></li>
+		<li><span class="n">4</span> The shelf <em class="have">data exists</em></li>
+		<li><span class="n">5</span> Their knowledge graph <em class="have">data exists</em></li>
+		<li><span class="n">6</span> Areas, topics, one argument <em class="have">data exists</em></li>
+		<li><span class="n">7</span> In my own words <em class="have">data exists</em></li>
+		<li><span class="n">8</span> Problems solved <em class="have">data exists</em></li>
+		<li><span class="n">9</span> Papers read <em class="have">data exists</em></li>
+		<li><span class="n">10</span> Tracks I wrote <em class="have">data exists</em></li>
+		<li><span class="n">11</span> The tutor's note <em class="new">new</em></li>
+		<li><span class="n">12</span> Lately <em class="have">data exists</em></li>
+		<li><span class="n">13</span> Learn alongside <em class="new">new</em></li>
+		<li><span class="n">14</span> Link preview picture <em class="new">new</em></li>
+		<li><span class="n">15</span> Badge for a README or site <em class="new">new</em></li>
+		<li><span class="n">16</span> Finished-track page <em class="new">new</em></li>
+		<li><span class="n">17</span> Your own view <em class="have">rework</em></li>
+	</ul>
+</header>
+
+<div class="doc-label"><h2>The public page</h2><span>renfy.org/u/maya, desktop</span></div>
+<section class="board" aria-label="Public profile mockup">
+
+	<div class="pf-hero" id="hero">
+		<div class="flute scene-a" data-ribs="52"></div>
+		<div class="pf-nav">
+			<span class="mark"><svg width="20" height="22"><use href="#i-mark"/></svg>Renfy</span>
+			<div class="right"><span>Browse tracks</span><span class="btn pill">Start learning free</span></div>
+		</div>
+		<div class="pf-now glass">
+			<div class="head"><span><i class="live"></i>Learning now <span class="n" style="background:#fff;color:#062c40">1</span></span><span class="mono">studied 3 hours ago</span></div>
+			<div class="body">
+				<span class="art"><svg viewBox="0 0 288 200" preserveAspectRatio="xMidYMid slice"><use href="#cv-ostep"/></svg></span>
+				<div>
+					<b>Operating Systems: Three Easy Pieces</b>
+					<p class="at">Chapter 28: Locks</p>
+					<div class="prog"><span class="ticks" data-n="17" data-on="10"></span><span class="mono">31 of 51</span></div>
+				</div>
+			</div>
+			<div class="also"><span>Also on: Deep learning, paper by paper</span><span class="mono" style="color:#fff">11 of 24</span></div>
+		</div>
+		<div class="pf-id">
+			<span class="pf-avatar">M</span>
+			<div>
+				<h1>Maya Okafor</h1>
+				<p class="pf-handle">@maya · learning on Renfy since January 2026</p>
+				<p class="pf-bio">Backend engineer. Working through operating systems and the deep learning papers, one chapter at a time.</p>
+				<div class="pf-links"><span class="glass">github.com/mayaok</span><span class="glass">maya.dev</span></div>
+			</div>
+		</div>
+	</div>
+
+	<div class="pf-nums">
+		<div><b>212</b><span>ideas in the graph <span class="n">2</span></span></div>
+		<div><b>96</b><span>sessions with the tutor</span></div>
+		<div><b>131</b><span>hours studied</span></div>
+		<div><b>47</b><span>problems solved</span></div>
+		<div><b>11</b><span>papers read</span></div>
+		<div><b>2</b><span>tracks finished</span></div>
+	</div>
+
+	<div class="pf-sec">
+		<div class="pf-head"><h2><span class="n">3</span>Days studied</h2><p>Every day with a session on it, for the last year. No streak, no score.</p></div>
+		<div class="days"><div class="months" id="months"></div><div class="wd"><span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span></div><div class="cells" id="cells"></div></div>
+		<div class="days-foot"><span><b id="days-count"></b> in the last year, about <b>4 hours a week</b> lately.</span><span class="days-key">Less <i style="background:#eaf3f7"></i><i style="background:#bfe6f5"></i><i style="background:#6cc4e6"></i><i style="background:#0593c6"></i><i style="background:#04618a"></i> More</span></div>
+	</div>
+
+	<div class="pf-sec">
+		<div class="pf-head"><h2><span class="n">4</span>The shelf</h2><p>Each track opens its public page, where a visitor can start it too.</p></div>
+		<div class="shelf">
+			<div>
+				<p class="pf-sub">On the desk</p>
+				<div class="books c3">
+					<div class="book"><div class="art"><svg viewBox="0 0 288 200" preserveAspectRatio="xMidYMid slice"><use href="#cv-ostep"/></svg></div><h3>Operating Systems: Three Easy Pieces</h3><p class="mono kind">Systems · advanced</p><div class="prog"><span class="ticks" data-n="17" data-on="10"></span><span class="mono">31 of 51</span></div><p class="when">Studied today</p></div>
+					<div class="book"><div class="art"><svg viewBox="0 0 288 200" preserveAspectRatio="xMidYMid slice"><use href="#cv-dlpapers"/></svg></div><h3>Deep learning, paper by paper</h3><p class="mono kind">Machine learning · advanced</p><div class="prog"><span class="ticks" data-n="17" data-on="8"></span><span class="mono">11 of 24</span></div><p class="when">Studied 2 days ago</p></div>
+					<div class="book"><div class="art"><svg viewBox="0 0 288 200" preserveAspectRatio="xMidYMid slice"><use href="#cv-distsys"/></svg></div><h3>Distributed systems</h3><p class="mono kind">Systems · advanced</p><div class="prog"><span class="ticks" data-n="17" data-on="1"></span><span class="mono">2 of 38</span></div><p class="when">Started last week</p></div>
+				</div>
+			</div>
+			<div>
+				<p class="pf-sub">Finished</p>
+				<div class="books c2">
+					<div class="book"><div class="art"><svg viewBox="0 0 288 200" preserveAspectRatio="xMidYMid slice"><use href="#cv-fcla"/></svg></div><h3>A First Course in Linear Algebra</h3><p class="mono kind">Maths · 22 sections · 31 hours</p><p class="when">Finished 9 November · <a>See the record <span class="n" style="background:var(--sky-deep)">16</span></a></p></div>
+					<div class="book"><div class="art"><svg viewBox="0 0 288 200" preserveAspectRatio="xMidYMid slice"><use href="#cv-sicp"/></svg></div><h3>Structure and Interpretation of Computer Programs</h3><p class="mono kind">Theory · 34 sections · 52 hours</p><p class="when">Finished 2 August · <a>See the record</a></p></div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<div class="pf-sec">
+		<div class="pf-head"><h2><span class="n">5</span>What I know</h2><p>Maya's real knowledge graph. Each dot is one idea she learned in a session; lines join ideas that one argument uses together.</p></div>
+		<div class="know">
+			<div>
+				<div class="graph art quiet"><svg id="graph" viewBox="0 0 740 470"></svg></div>
+				<div class="graph-foot"><span><b>212 ideas</b> and <b>71 arguments</b>, from 96 sessions</span><span>Hover a dot for the idea's name</span></div>
+			</div>
+			<div>
+				<div class="side-block">
+					<p class="pf-sub"><span class="n">6</span>By area</p>
+					<div class="area"><span>Systems</span><span class="bar"><b style="width:100%"></b></span><span class="mono">96 ideas</span></div>
+					<div class="area"><span>Theory</span><span class="bar"><b style="width:60%"></b></span><span class="mono">58 ideas</span></div>
+					<div class="area"><span>Maths</span><span class="bar"><b style="width:43%"></b></span><span class="mono">41 ideas</span></div>
+					<div class="area"><span>ML</span><span class="bar"><b style="width:18%"></b></span><span class="mono">17 ideas</span></div>
+				</div>
+				<div class="side-block">
+					<p class="pf-sub">Covered most thoroughly</p>
+					<div class="topics"><span class="chip">Scheduling</span><span class="chip">Virtual memory</span><span class="chip">Paging</span><span class="chip">Recursion and iteration</span><span class="chip">Eigenvectors</span><span class="chip">Higher-order procedures</span><span class="chip">Locks</span></div>
+				</div>
+				<div class="side-block">
+					<p class="pf-sub">One argument from the graph</p>
+					<div class="arg">
+						<ol>
+							<li><span class="mono">1</span><span>A context switch has to save and restore the registers.</span></li>
+							<li><span class="mono">2</span><span>Processes have separate address spaces, so the cached translations go stale.</span></li>
+						</ol>
+						<p class="so"><svg width="16" height="16"><use href="#i-arrow"/></svg><span>Switching between processes costs more than switching between threads of one process.</span></p>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<div class="pf-sec">
+		<div class="pf-head"><h2><span class="n">7</span>In my own words</h2><p>Notes Maya wrote at the end of a section and chose to pin here.</p></div>
+		<div class="words">
+			<div class="word"><p>A lock is only as good as the instruction under it. Test-and-set works because the hardware does the read and the write as one step; everything above it is a policy for who waits and how.</p><footer><b>Locks</b>Operating Systems · 3 hours ago</footer></div>
+			<div class="word"><p>Attention is a lookup where every key answers at once, weighted by how well it matches. The model never loops over the sentence, which is why it trains in parallel.</p><footer><b>Attention Is All You Need</b>Deep learning, paper by paper · 11 days ago</footer></div>
+			<div class="word"><p>An eigenvector is a direction the map does not turn. Finding them means finding the axes along which the matrix is just scaling, so the hard matrix becomes an easy one.</p><footer><b>Eigenvalues and eigenvectors</b>Linear Algebra · 3 weeks ago</footer></div>
+		</div>
+	</div>
+
+	<div class="pf-sec">
+		<div class="pf-head"><h2>Work</h2><p>What came out of the practice sessions and the reading.</p></div>
+		<div class="work">
+			<div>
+				<p class="pf-sub"><span class="n">8</span>Problems solved</p>
+				<div class="list">
+					<div class="r"><b>Reader-writer lock without writer starvation</b><span class="chip">C</span><span class="sub">Solved yesterday</span></div>
+					<div class="r"><b>Implement an LRU cache</b><span class="chip">Python</span><span class="sub">Solved, then solved again from memory two weeks later</span></div>
+					<div class="r"><b>Detect a cycle in a wait-for graph</b><span class="chip">Python</span><span class="sub">Solved, then solved again from memory</span></div>
+					<div class="r"><b>Backpropagation through two layers, by hand</b><span class="chip">On paper</span><span class="sub">Solved 9 October</span></div>
+					<p class="more">47 solved, 29 of them solved again later from memory.</p>
+				</div>
+			</div>
+			<div>
+				<p class="pf-sub"><span class="n">9</span>Papers read</p>
+				<div class="list">
+					<div class="r"><b>Attention Is All You Need</b><span class="mono">3 Nov</span><span class="sub">Vaswani and others, 2017</span></div>
+					<div class="r"><b>Deep Residual Learning for Image Recognition</b><span class="mono">21 Oct</span><span class="sub">He and others, 2015</span></div>
+					<div class="r"><b>Adam: A Method for Stochastic Optimization</b><span class="mono">9 Oct</span><span class="sub">Kingma and Ba, 2014</span></div>
+					<div class="r"><b>Dropout: A Simple Way to Prevent Neural Networks from Overfitting</b><span class="mono">28 Sep</span><span class="sub">Srivastava and others, 2014</span></div>
+					<p class="more">and 7 more</p>
+				</div>
+			</div>
+		</div>
+		<div class="wrote">
+			<div class="art"><svg viewBox="0 0 288 200" preserveAspectRatio="xMidYMid slice"><use href="#cv-raft"/></svg></div>
+			<div>
+				<p class="pf-sub" style="margin-bottom:4px"><span class="n">10</span>A track Maya wrote</p>
+				<h3>Raft, from the paper up</h3>
+				<p>The Raft paper in reading order, with the leader election and log repair exercises from the MIT labs between the sections.</p>
+				<div class="facts"><span class="mono">14 sections · about 9 hours</span><span class="chip blue">34 learners added it</span></div>
+			</div>
+			<span class="btn">Open this track</span>
+		</div>
+	</div>
+
+	<div class="pf-sec">
+		<div class="note">
+			<div>
+				<h2><span class="n">11</span>The tutor's note</h2>
+				<p class="by">Written by Renfy's tutor from Maya's 96 sessions, and rewritten as she learns. She chose to show it. Updated 12 November 2026.</p>
+			</div>
+			<div class="text">
+				<p>Maya can explain how an operating system shares one processor among many programs, and why a scheduler has to trade a fast response against finishing work soon. She walks a page table by hand and can say exactly where a missed translation costs time.</p>
+				<p class="next">Still building: lock-free structures. She can state the ABA problem, and has not yet written code that avoids it.</p>
+			</div>
+		</div>
+	</div>
+
+	<div class="pf-sec">
+		<div class="late">
+			<div>
+				<div class="pf-head" style="margin-bottom:18px"><h2><span class="n">12</span>Lately</h2></div>
+				<div class="feed">
+					<div class="r"><span class="mono">Today</span><div><b>Finished Locks</b><span class="sub">Operating Systems · 6 new ideas</span></div></div>
+					<div class="r"><span class="mono">Yesterday</span><div><b>Solved Reader-writer lock without writer starvation</b><span class="sub">Practice</span></div></div>
+					<div class="r big"><span class="mono">9 Nov</span><div><b>Finished the track A First Course in Linear Algebra</b><span class="sub">22 sections over 11 weeks</span></div></div>
+					<div class="r"><span class="mono">3 Nov</span><div><b>Read Attention Is All You Need</b><span class="sub">Deep learning, paper by paper</span></div></div>
+					<div class="r big"><span class="mono">2 Nov</span><div><b>Raft, from the paper up was added to the community catalogue</b><span class="sub">Maya's first published track</span></div></div>
+					<div class="r"><span class="mono">28 Oct</span><div><b>200 ideas in the graph</b><span class="sub">The 200th was Translation lookaside buffer</span></div></div>
+				</div>
+			</div>
+			<div class="along">
+				<div class="flute scene-a" data-ribs="18"></div>
+				<span class="n" style="background:#fff;color:#062c40;align-self:flex-start;margin-bottom:14px">13</span>
+				<h3>Learn what Maya is learning.</h3>
+				<p>Start Operating Systems: Three Easy Pieces with your own tutor. Free.</p>
+				<div class="go"><span class="btn pill">Start this track</span><span style="font-size:14px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(255,255,255,.5)">Make your own page</span></div>
+			</div>
+		</div>
+	</div>
+
+	<div class="pf-foot"><span>Made with Renfy</span><span>Report this page</span></div>
+</section>
+
+<div class="doc-label"><h2>When the link is shared</h2><span>what other people see away from Renfy</span></div>
+<div class="shares">
+	<div class="share">
+		<h3><span class="n">14</span>Link preview picture</h3>
+		<p>What X, LinkedIn, Slack and iMessage show when the address is pasted. Today they show a bare link.</p>
+		<div class="og"><div class="flute scene-a" data-ribs="30"></div>
+			<div class="in">
+				<span class="mark" style="font-size:14px"><svg width="15" height="17"><use href="#i-mark"/></svg>Renfy</span>
+				<h4 style="margin-top:18px">Maya Okafor</h4>
+				<p class="what">Learning operating systems and the deep learning papers.</p>
+				<div class="row"><div class="figs"><div><b>212</b><span>ideas</span></div><div><b>131</b><span>hours</span></div><div><b>47</b><span>problems</span></div></div><div class="mini" data-weeks="26"></div></div>
+			</div>
+		</div>
+		<div class="og-meta"><b>Maya Okafor is learning on Renfy</b><span>renfy.org/u/maya</span></div>
+	</div>
+	<div class="share">
+		<h3><span class="n">15</span>Badge for a README or a site</h3>
+		<p>One line to paste. The picture stays current by itself.</p>
+		<div class="badge">
+			<div><span class="mark"><svg width="11" height="13" style="color:#0593c6"><use href="#i-mark"/></svg>Learning on Renfy</span><b>Operating Systems: Three Easy Pieces</b><span class="mono">31 of 51 · 212 ideas · 131 hours</span></div>
+			<div class="mini ink" data-weeks="20" style="--c:8px"></div>
+		</div>
+		<div class="code">[![Maya on Renfy](https://renfy.org/u/maya/badge.svg)](https://renfy.org/u/maya)</div>
+	</div>
+	<div class="share">
+		<h3><span class="n">16</span>Finished-track page</h3>
+		<p>A page of its own for each finished track, to link from a CV or LinkedIn.</p>
+		<div class="cert">
+			<div class="art"><svg viewBox="0 0 288 200" preserveAspectRatio="xMidYMid slice"><use href="#cv-fcla"/></svg></div>
+			<div class="in">
+				<span class="chip blue">Finished 9 November 2026</span>
+				<b>A First Course in Linear Algebra</b>
+				<p>Maya Okafor · 22 sections with the tutor · 31 hours · 18 problems solved</p>
+				<div class="go"><span class="btn sm blue">Add to LinkedIn</span><span class="btn sm">Copy link</span></div>
+			</div>
+		</div>
+	</div>
+</div>
+
+<div class="doc-label"><h2><span class="n">17</span> Your own view</h2><span>the same page inside the app, with the controls on it instead of in Settings</span></div>
+<section class="board" aria-label="Owner view mockup">
+	<div class="own-bar">
+		<strong>Your page, as others see it</strong><span class="chip blue">Public</span>
+		<span class="addr">renfy.org/u/maya <span>Copy</span></span>
+		<div class="right"><span class="btn sm">Share</span><span class="btn sm">Get the badge</span><span class="btn sm blue">Edit name and bio</span></div>
+	</div>
+	<div class="own-blocks">
+		<div><h4>What the page shows</h4><p>Switch a block off and it leaves the public page at once.</p></div>
+		<div class="sw-list">
+			<span class="sw"><i></i>Numbers</span><span class="sw"><i></i>Days studied</span><span class="sw"><i></i>The shelf</span><span class="sw"><i></i>Knowledge graph</span><span class="sw"><i></i>In my own words</span><span class="sw"><i></i>Problems solved</span><span class="sw"><i></i>Papers read</span><span class="sw"><i></i>Tracks I wrote</span><span class="sw off"><i></i>The tutor's note</span><span class="sw"><i></i>Lately</span>
+		</div>
+	</div>
+	<div class="own-crop">
+		<span class="pin" style="right:76px;top:22px">Hide a track</span>
+		<span class="pin" style="left:164px;top:86px">Change photo</span>
+		<div class="pf-hero"><div class="flute scene-a" data-ribs="52"></div>
+			<div class="pf-id" style="bottom:auto;top:40px"><span class="pf-avatar">M</span><div><h1>Maya Okafor</h1><p class="pf-handle">@maya · learning on Renfy since January 2026</p></div></div>
+		</div>
+	</div>
+</section>
+
+<div class="doc-label"><h2>On a phone</h2><span>the top of the same page at 390 wide</span></div>
+<div class="phones">
+	<section class="phone" aria-label="Phone mockup, top">
+		<div class="pf-hero"><div class="flute scene-a" data-ribs="16"></div>
+			<div class="pf-nav"><span class="mark"><svg width="18" height="20"><use href="#i-mark"/></svg>Renfy</span><div class="right"><span class="btn sm pill">Start free</span></div></div>
+			<div class="pf-id"><span class="pf-avatar">M</span><h1>Maya Okafor</h1><p class="pf-handle">@maya · since January 2026</p><p class="pf-bio">Backend engineer. Working through operating systems and the deep learning papers.</p></div>
+			<div class="pf-now glass">
+				<div class="head"><span><i class="live"></i>Learning now</span><span class="mono">3 hours ago</span></div>
+				<div class="body"><span class="art"><svg viewBox="0 0 288 200" preserveAspectRatio="xMidYMid slice"><use href="#cv-ostep"/></svg></span><div><b>Operating Systems: Three Easy Pieces</b><p class="at">Chapter 28: Locks</p><div class="prog"><span class="ticks" data-n="14" data-on="8"></span><span class="mono">31 of 51</span></div></div></div>
+			</div>
+		</div>
+		<div class="pf-nums"><div><b>212</b><span>ideas</span></div><div><b>96</b><span>sessions</span></div><div><b>131</b><span>hours</span></div><div><b>47</b><span>problems</span></div><div><b>11</b><span>papers</span></div><div><b>2</b><span>tracks finished</span></div></div>
+		<div class="pf-sec" style="padding-bottom:26px"><div class="pf-head"><h2>Days studied</h2><p>The last six months.</p></div><div class="days"><div class="months" id="months-ph"></div><div class="cells" id="cells-ph"></div></div></div>
+	</section>
+	<section class="phone" aria-label="Phone mockup, further down">
+		<div class="pf-sec"><div class="pf-head"><h2>The shelf</h2></div>
+			<div class="row-scroll">
+				<div class="book"><div class="art"><svg viewBox="0 0 288 200" preserveAspectRatio="xMidYMid slice"><use href="#cv-ostep"/></svg></div><h3>Operating Systems: Three Easy Pieces</h3><div class="prog"><span class="ticks" data-n="10" data-on="6"></span><span class="mono">31 of 51</span></div></div>
+				<div class="book"><div class="art"><svg viewBox="0 0 288 200" preserveAspectRatio="xMidYMid slice"><use href="#cv-dlpapers"/></svg></div><h3>Deep learning, paper by paper</h3><div class="prog"><span class="ticks" data-n="10" data-on="5"></span><span class="mono">11 of 24</span></div></div>
+				<div class="book"><div class="art"><svg viewBox="0 0 288 200" preserveAspectRatio="xMidYMid slice"><use href="#cv-fcla"/></svg></div><h3>Linear Algebra</h3><p class="when">Finished</p></div>
+			</div>
+		</div>
+		<div class="pf-sec"><div class="pf-head"><h2>What I know</h2></div><div class="graph art quiet" style="height:250px"><svg id="graph-ph" viewBox="0 0 740 470" preserveAspectRatio="xMidYMid slice"></svg></div><div class="graph-foot" style="font-size:13px"><span><b>212 ideas</b>, <b>71 arguments</b></span></div></div>
+		<div class="pf-sec" style="padding-bottom:26px"><div class="pf-head"><h2>In my own words</h2></div><div class="word"><p>A lock is only as good as the instruction under it. Test-and-set works because the hardware does the read and the write as one step.</p><footer><b>Locks</b>Operating Systems · 3 hours ago</footer></div></div>
+	</section>
+</div>
+
+<script>
+(function () {
+	var NS = "http://www.w3.org/2000/svg";
+	function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+	function el(name, attrs, parent) { var e = document.createElementNS(NS, name); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+
+	document.querySelectorAll(".ticks").forEach(function (t) {
+		var n = +t.dataset.n, on = +t.dataset.on, html = "";
+		for (var i = 0; i < n; i++) html += "<i" + (i < on ? ' class="on"' : "") + "></i>";
+		t.innerHTML = html;
+	});
+
+	// Ribbed glass: each rib shows a squeezed slice of the colour field behind it.
+	document.querySelectorAll(".flute").forEach(function (f) {
+		var n = +f.dataset.ribs, m = 0.5, html = "";
+		f.style.setProperty("--ribs", n);
+		for (var i = 0; i < n; i++) {
+			var p = ((i + 0.5) * m - 0.5) / (n * m - 1) * 100;
+			html += '<i style="left:' + (i * 100 / n) + "%;width:calc(" + (100 / n) + "% + .6px);background-size:" + (n * m * 100) + "% 100%;background-position:" + p.toFixed(3) + '% 0"></i>';
+		}
+		f.innerHTML = html;
+	});
+
+	// Covers.
+	var rows = [
+		[[28, 70, "#062c40"], [106, 38, "#0593c6"], [152, 108, "#fcffff"]],
+		[[28, 34, "#0593c6"], [70, 96, "#062c40"], [174, 50, "#d83995"], [232, 28, "#0593c6"]],
+		[[28, 120, "#fcffff"], [156, 44, "#062c40"], [208, 52, "#0593c6"]],
+		[[28, 52, "#062c40"], [88, 30, "#fcffff"], [126, 134, "#0593c6"]]
+	];
+	var g = document.getElementById("os-flat");
+	rows.forEach(function (row, r) { row.forEach(function (p) { el("rect", { x: p[0], y: 40 + r * 32, width: p[1], height: 24, rx: 12, fill: p[2] }, g); }); });
+	var a = [61, 87, 113, 139], b = [35, 61, 87, 113, 139, 165], c = [74, 100, 126], d = "";
+	a.forEach(function (y) { b.forEach(function (y2) { d += "M70 " + y + "L144 " + y2; }); });
+	b.forEach(function (y) { c.forEach(function (y2) { d += "M144 " + y + "L218 " + y2; }); });
+	document.getElementById("dl-lines").setAttribute("d", d);
+
+	// Days studied: one made-up year, the same every time the page loads.
+	var DAY = 86400000, today = Date.UTC(2026, 10, 14), began = Date.UTC(2026, 0, 12);
+	var monday = today - ((new Date(today).getUTCDay() + 6) % 7) * DAY;
+	var r = rng(41), level = {};
+	for (var t = began; t <= today; t += DAY) {
+		var wd = new Date(t).getUTCDay(), age = (t - began) / (today - began);
+		var p = [0.3, 0.6, 0.66, 0.6, 0.62, 0.4, 0.46][wd] * (0.72 + 0.4 * age);
+		if (t >= Date.UTC(2026, 6, 20) && t <= Date.UTC(2026, 7, 2)) p = 0;
+		if (t >= Date.UTC(2026, 3, 6) && t <= Date.UTC(2026, 3, 12)) p = 0.1;
+		var hit = r() < p, x = r();
+		if (hit) level[t] = x < 0.3 ? 1 : x < 0.62 ? 2 : x < 0.88 ? 3 : 4;
+	}
+	level[today] = 3;
+	var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+	function grid(cells, months, weeks, step, markToday) {
+		var html = "", labels = "", last = -1, count = 0;
+		for (var w = weeks - 1; w >= 0; w--) {
+			var col = weeks - 1 - w, first = monday - w * 7 * DAY, mo = new Date(first).getUTCMonth();
+			if (mo !== last && months) { if (col < weeks - 2) labels += '<span style="left:' + (col * step) + 'px">' + MONTHS[mo] + "</span>"; last = mo; }
+			for (var i = 0; i < 7; i++) {
+				var t = first + i * DAY;
+				if (t > today) { html += '<i class="none"></i>'; continue; }
+				if (level[t]) count++;
+				html += '<i class="' + (markToday && t === today ? "today" : level[t] ? "l" + level[t] : "") + '"></i>';
+			}
+		}
+		cells.innerHTML = html;
+		if (months) months.innerHTML = labels;
+		return count;
+	}
+	var studied = grid(document.getElementById("cells"), document.getElementById("months"), 53, 21, true);
+	document.getElementById("days-count").textContent = "Studied on " + studied + " days";
+	grid(document.getElementById("cells-ph"), document.getElementById("months-ph"), 26, 13.6, true);
+	document.querySelectorAll(".mini").forEach(function (m) { grid(m, null, +m.dataset.weeks, 0, false); });
+
+	// The knowledge graph: ideas grouped by the sessions that taught them.
+	var clusters = [
+		{ name: "Scheduling", x: 138, y: 150, n: 17, r: 84, top: "Context switch" },
+		{ name: "Virtual memory", x: 330, y: 282, n: 22, r: 98, top: "Page table walk" },
+		{ name: "Concurrency", x: 548, y: 158, n: 19, r: 90, top: "Mutual exclusion" },
+		{ name: "Linear maps", x: 128, y: 358, n: 12, r: 66, top: "Change of basis" },
+		{ name: "Attention", x: 600, y: 372, n: 13, r: 70, top: "Self-attention" },
+		{ name: "Procedures", x: 344, y: 92, n: 10, r: 58, top: "Lexical scope" }
+	];
+	function drawGraph(svg) {
+		var rr = rng(7), nodes = [], edges = [], gE = el("g", { stroke: "#062c40", "stroke-opacity": ".26", "stroke-width": "1.1" }, svg), gN = el("g", {}, svg), gT = el("g", {}, svg);
+		clusters.forEach(function (c, ci) {
+			var mine = [], tries = 0;
+			while (mine.length < c.n && tries++ < 4000) {
+				var ang = rr() * Math.PI * 2, rad = Math.sqrt(rr()) * c.r, x = c.x + Math.cos(ang) * rad * 1.12, y = c.y + Math.sin(ang) * rad * 0.9;
+				if (mine.every(function (o) { return Math.hypot(o.x - x, o.y - y) > 24; })) mine.push({ x: x, y: y, c: ci, deg: 0 });
+			}
+			mine.forEach(function (n, i) {
+				var near = mine.map(function (o, j) { return { j: j, d: Math.hypot(o.x - n.x, o.y - n.y) }; }).filter(function (o) { return o.j !== i; }).sort(function (p, q) { return p.d - q.d; });
+				var k = rr() < 0.5 ? 1 : 2;
+				for (var e = 0; e < k && e < near.length; e++) { var o = mine[near[e].j]; if (!edges.some(function (ed) { return (ed[0] === n && ed[1] === o) || (ed[0] === o && ed[1] === n); })) { edges.push([n, o]); n.deg++; o.deg++; } }
+			});
+			c.nodes = mine; nodes = nodes.concat(mine);
+		});
+		[[0, 1], [1, 2], [0, 5], [5, 2], [1, 3], [2, 4], [1, 4], [0, 3]].forEach(function (pair) {
+			var best = null;
+			clusters[pair[0]].nodes.forEach(function (p) { clusters[pair[1]].nodes.forEach(function (q) { var dd = Math.hypot(p.x - q.x, p.y - q.y); if (!best || dd < best.d) best = { p: p, q: q, d: dd }; }); });
+			edges.push([best.p, best.q]); best.p.deg++; best.q.deg++;
+		});
+		edges.forEach(function (e) { el("line", { x1: e[0].x.toFixed(1), y1: e[0].y.toFixed(1), x2: e[1].x.toFixed(1), y2: e[1].y.toFixed(1) }, gE); });
+		clusters.forEach(function (c, ci) {
+			var top = c.nodes.slice().sort(function (p, q) { return q.deg - p.deg; })[0];
+			c.nodes.forEach(function (n) {
+				var rad = Math.min(9.5, 3.4 + n.deg * 1.25), fill = n === top ? "#062c40" : n.deg >= 3 ? "#0593c6" : n.deg === 2 ? "#5fbfe2" : "#fcffff";
+				var dot = el("circle", { cx: n.x.toFixed(1), cy: n.y.toFixed(1), r: rad.toFixed(1), fill: fill, stroke: fill === "#fcffff" ? "#0593c6" : "none", "stroke-width": "1.4" }, gN);
+				el("title", {}, dot).textContent = n === top ? c.top : c.name;
+			});
+			var left = top.x > 540;
+			var lab = el("text", { x: (top.x + (left ? -13 : 13)).toFixed(1), y: (top.y + 3.5).toFixed(1), "text-anchor": left ? "end" : "start", class: "lb" }, gT); lab.textContent = c.top;
+			var minY = Math.min.apply(null, c.nodes.map(function (n) { return n.y; }));
+			var name = el("text", { x: c.x, y: (minY - 16).toFixed(1), "text-anchor": "middle", class: "cl" }, gT); name.textContent = c.name;
+		});
+		// The newest idea is the one pink thing.
+		var newest = clusters[2].nodes.slice().sort(function (p, q) { return p.deg - q.deg; })[0];
+		el("circle", { cx: newest.x.toFixed(1), cy: newest.y.toFixed(1), r: 12, fill: "none", stroke: "#d83995", "stroke-width": "1.5", "stroke-opacity": ".55" }, gN);
+		el("circle", { cx: newest.x.toFixed(1), cy: newest.y.toFixed(1), r: 6.5, fill: "#d83995" }, gN);
+		var nl = el("text", { x: (newest.x + 17).toFixed(1), y: (newest.y + 3.5).toFixed(1), class: "lb" }, gT); nl.textContent = "Test-and-set, learned today";
+	}
+	drawGraph(document.getElementById("graph"));
+	drawGraph(document.getElementById("graph-ph"));
+
+	function fit() { document.documentElement.style.setProperty("--s", Math.min(1, (document.documentElement.clientWidth - 32) / 1280).toFixed(4)); }
+	fit();
+	window.addEventListener("resize", fit);
+})();
+</script>
+</body>
+</html>

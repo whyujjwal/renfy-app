@@ -154,6 +154,12 @@ function assertFigureAndPage(): void {
 	for (const m of DEMO_HTML.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)) new vm.Script(m[1] ?? "", { filename: "demo-page.js" });
 }
 
+/** The demo learner's note, in the two parts the tutor is asked for. */
+const DEMO_NOTE = [
+	"Maya can trace how a JavaScript function finds its variables through lexical scope, and explain why a closure keeps them alive after the outer call returns. She uses map, filter and reduce to say what should happen to a collection, and can show why a loop variable declared with var is shared by every callback.",
+	"Still building: asynchronous code. She can say that then returns a promise and that microtasks run before timers, and has not yet written a program that depends on that order.",
+];
+
 const readyBody = (notes: string) => `It is ready and is now shown to the learner in the lesson. Notes from the builder: ${notes} Build on it; do not describe it again at length.`;
 
 function resultOf(job: BuiltJob): { result: Record<string, unknown>; payload: Record<string, unknown>; body: string } {
@@ -473,6 +479,7 @@ async function fill(db: Db, options: SeedOptions, ctx: Ctx): Promise<SeedResult>
 			hiddenBlocks: [],
 			hiddenTrackIds: [],
 			sharedTakeaways: shared,
+			links: ["https://github.com/mayaok"],
 			updatedAt: now,
 		})
 		.where(eq(publicProfiles.userId, userId));
@@ -549,6 +556,16 @@ async function fill(db: Db, options: SeedOptions, ctx: Ctx): Promise<SeedResult>
 	counts.ideas = graphState.nodes.length;
 	counts.arguments = graphState.chains.length;
 	counts.notes = NOTES.length;
+	// The one argument the demo learner shows on the page: the one with the most premises.
+	const showcase = [...graphState.chains].sort((a, b) => b.premises.length - a.premises.length || (a.id < b.id ? -1 : 1))[0];
+	if (showcase) await db.update(publicProfiles).set({ argumentId: showcase.id }).where(eq(publicProfiles.userId, userId));
+
+	// The tutor's note, written and shown, so the block can be looked at without an AI key. It says only what the seeded sessions cover.
+	const [seen] = await db.select({ n: sql<number>`count(*)::int` }).from(chats).where(eq(chats.userId, userId));
+	await db
+		.update(publicProfiles)
+		.set({ note: DEMO_NOTE.join("\n\n"), noteAt: clock.at(1, 19, 30), noteSessions: seen?.n ?? 0, showNote: true })
+		.where(eq(publicProfiles.userId, userId));
 
 	// ---------------------------------------------------------------- Settings: Your own AI, one fake connection, one computer
 	if (options.ownAi) {

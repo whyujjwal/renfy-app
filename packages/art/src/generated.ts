@@ -10,14 +10,14 @@ import { INK, PAPERS, type Paper } from "./inks.ts";
 import type { Scene, Shape } from "./scene.ts";
 
 /** The same string hash as `trackColor` in @renfy/tokens (copied: tokens keeps it private). */
-function hash(text: string): number {
+export function hash(text: string): number {
 	let h = 0;
 	for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) >>> 0;
 	return h;
 }
 
 /** A tiny seeded generator (mulberry32): numbers in [0, 1), the same ones for the same seed. */
-function seeded(seed: number): () => number {
+export function seeded(seed: number): () => number {
 	let a = seed >>> 0;
 	return () => {
 		a = (a + 0x6d2b79f5) >>> 0;
@@ -29,7 +29,7 @@ function seeded(seed: number): () => number {
 }
 
 /** The two inks that read on each paper: `ink` for lines and small marks, `ink2` for the rest. */
-const INKS_ON: Record<Paper, { ink: string; ink2: string }> = {
+export const INKS_ON: Record<Paper, { ink: string; ink2: string }> = {
 	[INK.palerSky]: { ink: INK.navy, ink2: INK.sky },
 	[INK.paleSky]: { ink: INK.navy, ink2: INK.sky },
 	[INK.sky]: { ink: INK.navy, ink2: INK.white },
@@ -38,24 +38,24 @@ const INKS_ON: Record<Paper, { ink: string; ink2: string }> = {
 	[INK.navy]: { ink: INK.white, ink2: INK.sky },
 };
 
-interface Kit {
+export interface Kit {
 	rand: () => number;
 	ink: string;
 	ink2: string;
 }
-interface Drawing {
+export interface Drawing {
 	shapes: Shape[];
 	accent: Shape;
 }
 
 /** Rounds to one decimal, which keeps scenes small and easy to read. */
-const r1 = (n: number) => Math.round(n * 10) / 10;
+export const r1 = (n: number) => Math.round(n * 10) / 10;
 /** A whole number from `lo` to `hi`, both included. */
-const int = (rand: () => number, lo: number, hi: number) => lo + Math.floor(rand() * (hi - lo + 1));
+export const int = (rand: () => number, lo: number, hi: number) => lo + Math.floor(rand() * (hi - lo + 1));
 /** A number between `lo` and `hi`, to one decimal. */
-const between = (rand: () => number, lo: number, hi: number) => r1(lo + rand() * (hi - lo));
+export const between = (rand: () => number, lo: number, hi: number) => r1(lo + rand() * (hi - lo));
 /** The point `r` from (cx, cy) at `deg` degrees (0 is to the right, 90 is down). */
-const polar = (cx: number, cy: number, r: number, deg: number) => {
+export const polar = (cx: number, cy: number, r: number, deg: number) => {
 	const a = (deg * Math.PI) / 180;
 	return { x: r1(cx + r * Math.cos(a)), y: r1(cy + r * Math.sin(a)) };
 };
@@ -288,7 +288,8 @@ const MOTIFS = [rings, steps, grid, wave, stack, fan, dots, weave] as const;
 
 /** A cover for any track id: the same id always gives the same cover. */
 export function generatedCover(id: string): Scene {
-	const h = hash(id);
+	// A key from `coverKey` ("~" and the hash in base 36) draws what the id it came from draws.
+	const h = id.startsWith("~") ? parseInt(id.slice(1), 36) >>> 0 : hash(id);
 	const rand = seeded(h);
 	const paper = PAPERS[Math.floor(rand() * PAPERS.length)]!;
 	const motif = MOTIFS[h % MOTIFS.length]!;

@@ -13,7 +13,8 @@ import { CommandBlock } from "./command-block";
 import { lastSeenText, summarize } from "@renfy/core/connect-status";
 import { setupCommands, tokenProblem } from "./model";
 
-export function MyComputerSection() {
+/** `site` is this site's own address: the pairing command names it when the page is drawn on the server. */
+export function MyComputerSection({ site }: { site: string }) {
 	const devices = useEndpoint("connectDevices", {}, { refetchInterval: 15_000 });
 	// Only to say whether the tutor can use the computer on this plan; the section works without it.
 	const plan = useEndpoint("connections");
@@ -36,7 +37,7 @@ export function MyComputerSection() {
 	}
 	const list = devices.data;
 	const summary = summarize(list);
-	const origin = typeof window === "undefined" ? "https://renfy.app" : window.location.origin;
+	const origin = typeof window === "undefined" ? site : window.location.origin;
 	const cmd = setupCommands(origin);
 
 	return (

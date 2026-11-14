@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import { coverFor, type Scene, type Shape } from "@renfy/art";
+import { avatarScene, coverFor, type Scene, type Shape } from "@renfy/art";
 import { cn } from "@/lib/cn";
 
 /**
@@ -92,4 +92,15 @@ export function TrackCover({
 			className={cn("rounded-[5px] shadow-[0_0_0_1px_rgb(6_44_64/0.08)]", className)}
 		/>
 	);
+}
+
+/**
+ * A person's picture: generated art from their key, in a circle. An empty key (no picture chosen
+ * yet) is a plain paper disc, never a letter or a stock face.
+ */
+export function Avatar({ avatar, size, className, title }: { avatar: string; size: number; className?: string; title?: string }) {
+	if (avatar === "") {
+		return <span aria-hidden={title ? undefined : true} role={title ? "img" : undefined} aria-label={title} className={cn("inline-block shrink-0 rounded-full bg-accent", className)} style={{ width: size, height: size }} />;
+	}
+	return <Art scene={avatarScene(avatar)} size={size} crop title={title} className={cn("rounded-full", className)} />;
 }

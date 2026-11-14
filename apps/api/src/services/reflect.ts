@@ -16,9 +16,8 @@ import { parseLogInput, type LogEntry } from "@renfy/core/learning-log";
 import { buildNotebook, filterNotebook, notebookDay, type NotebookItem, type NotebookView } from "@renfy/core/notebook";
 import {
 	buildProfile,
-	calibrationInputs,
+	newAvatarKey,
 	parseProfileSettings,
-	publicProfile,
 	type ProfileBlock,
 	type ProfileSettings,
 	type ProfileView,
@@ -54,6 +53,9 @@ import {
 import { track } from "../lib/events.ts";
 import { dayInZone, wallClockIso } from "../lib/time.ts";
 import { ensureLearnerRows, loadLearner, logEntryOf, type LearnerState } from "./learner.ts";
+import { loadGraph } from "./graph/store.ts";
+import { showOf } from "./profile-show.ts";
+import { noteParagraphs } from "@renfy/core/profile-note";
 
 // ---------------------------------------------------------------- the learner's clock
 
@@ -413,29 +415,61 @@ export function profileSettingsOf(row: typeof publicProfiles.$inferSelect): Prof
 		hide: row.hiddenBlocks,
 		hiddenTracks: row.hiddenTrackIds,
 		sharedTakeaways: row.sharedTakeaways,
+		avatar: row.avatar,
+		links: row.links,
+		argumentId: row.argumentId,
+		backdrop: row.backdrop,
+		showNote: row.showNote,
 	});
 }
 
-function profileViewOf(ctx: StudyContext): ProfileView {
+/** The learner's own copy of the note, or null when none is written (or what is stored cleans to nothing). */
+function noteOfRow(row: typeof publicProfiles.$inferSelect): ProfilePage["note"] {
+	const paragraphs = noteParagraphs(row.note);
+	return paragraphs.length === 0 ? null : { paragraphs, at: row.noteAt ? row.noteAt.toISOString() : null, sessions: row.noteSessions };
+}
+
+/**
+ * The key the learner's picture is drawn from. A row made before pictures existed has none: one is
+ * made and saved the first time the profile is built, and kept after that. Safe when two requests race.
+ */
+async function ensureAvatar(db: Db, row: typeof publicProfiles.$inferSelect): Promise<typeof publicProfiles.$inferSelect> {
+	if (row.avatar !== "") return row;
+	const key = newAvatarKey();
+	const [set] = await db
+		.update(publicProfiles)
+		.set({ avatar: key })
+		.where(and(eq(publicProfiles.userId, row.userId), eq(publicProfiles.avatar, "")))
+		.returning({ avatar: publicProfiles.avatar });
+	if (set) return { ...row, avatar: set.avatar };
+	const [fresh] = await db.select().from(publicProfiles).where(eq(publicProfiles.userId, row.userId)).limit(1);
+	return fresh ?? { ...row, avatar: key };
+}
+
+export function profileViewOf(ctx: StudyContext): ProfileView {
 	return buildProfile({ courses: ctx.courses, progress: progressViewOf(ctx), today: ctx.state.today, firstDay: ctx.firstDay });
 }
 
-function pageOf(ctx: StudyContext, webOrigin: string): ProfilePage {
-	const row = ctx.state.profile;
+export async function pageOf(db: Db, ctx: StudyContext, webOrigin: string): Promise<ProfilePage> {
+	const row = await ensureAvatar(db, ctx.state.profile);
 	const settings = profileSettingsOf(row);
 	const view = profileViewOf(ctx);
+	const { show, arguments: arguments_ } = await showOf(db, ctx, settings, view);
 	const live = settings.public && settings.name !== "" && row.handle != null && !row.blocked;
 	return {
 		view,
 		settings: { ...settings, handle: row.handle },
-		preview: live ? publicProfile(view, settings, calibrationInputs(ctx.courses)) : null,
+		show,
+		arguments: arguments_,
+		note: noteOfRow(row),
+		preview: live ? show : null,
 		url: live ? `${webOrigin}/u/${row.handle}` : null,
 	};
 }
 
 export async function profilePage(db: Db, userId: string, now: Date, webOrigin: string): Promise<ProfilePage> {
 	await ensureLearnerRows(db, userId, now);
-	return pageOf(await studyContext(db, userId, now), webOrigin);
+	return pageOf(db, await studyContext(db, userId, now), webOrigin);
 }
 
 export type ProfileResult = { ok: true; page: ProfilePage } | { ok: false; status: 400 | 409; error: string };
@@ -478,11 +512,30 @@ export async function updateProfile(
 		hide: body.hiddenBlocks ?? row.hiddenBlocks,
 		hiddenTracks: body.hiddenTrackIds ?? row.hiddenTrackIds,
 		sharedTakeaways: body.sharedTakeaways ?? row.sharedTakeaways,
+		avatar: body.avatar ?? row.avatar,
+		links: body.links ?? row.links,
+		argumentId: body.argumentId !== undefined ? body.argumentId : row.argumentId,
+		backdrop: body.backdrop ?? row.backdrop,
+		showNote: body.showNote ?? row.showNote,
 	});
 	const ownTracks = new Set(ctx.state.tracks.map((t) => t.row.id));
 	const takeawayIds = new Set(view.takeaways.map((t) => t.id));
 	merged.hiddenTracks = merged.hiddenTracks.filter((id) => ownTracks.has(id));
+	// The note may name the subject of a track that was hidden or shown after it was written: once the
+	// set of hidden tracks changes, it stops being shown until the learner switches it on again.
+	if (body.hiddenTrackIds !== undefined && body.showNote === undefined) {
+		const before = new Set(row.hiddenTrackIds.filter((id) => ownTracks.has(id)));
+		const changed = before.size !== merged.hiddenTracks.length || merged.hiddenTracks.some((id) => !before.has(id));
+		if (changed) merged.showNote = false;
+	}
+	// There is nothing to show without a note.
+	if (noteOfRow(row) === null) merged.showNote = false;
 	merged.sharedTakeaways = merged.sharedTakeaways.filter((id) => takeawayIds.has(id));
+	// The argument to show must be one of the learner's own chains.
+	if (merged.argumentId !== null && body.argumentId !== undefined) {
+		const chains = new Set((await loadGraph(db, userId)).chains.map((c) => c.id));
+		if (!chains.has(merged.argumentId)) merged.argumentId = null;
+	}
 
 	const turningOn = merged.public && !row.isPublic;
 	if (turningOn) {
@@ -503,6 +556,11 @@ export async function updateProfile(
 				hiddenBlocks: merged.hide as ProfileBlock[],
 				hiddenTrackIds: merged.hiddenTracks,
 				sharedTakeaways: merged.sharedTakeaways,
+				avatar: merged.avatar,
+				links: merged.links,
+				argumentId: merged.argumentId,
+				backdrop: merged.backdrop,
+				showNote: merged.showNote,
 				updatedAt: now,
 			})
 			.where(eq(publicProfiles.userId, userId));
@@ -513,7 +571,7 @@ export async function updateProfile(
 	if (turningOn && merged.public) await track(db, { userId, name: "profile_published", platform });
 
 	const fresh = await studyContext(db, userId, now);
-	return { ok: true, page: pageOf(fresh, webOrigin) };
+	return { ok: true, page: await pageOf(db, fresh, webOrigin) };
 }
 
 /**
@@ -532,6 +590,6 @@ export async function publicProfileFor(db: Db, handle: string, now: Date): Promi
 	if (!profile.isPublic || profile.blocked || !profile.displayName) return null;
 	if (found.banned === true && (!found.banExpires || found.banExpires > now)) return null;
 	const ctx = await studyContext(db, profile.userId, now);
-	const settings = profileSettingsOf(profile);
-	return publicProfile(profileViewOf(ctx), settings, calibrationInputs(ctx.courses));
+	const settings = profileSettingsOf(await ensureAvatar(db, profile));
+	return (await showOf(db, ctx, settings, profileViewOf(ctx))).show;
 }

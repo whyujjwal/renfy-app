@@ -20,6 +20,20 @@ export const SECTIONS = [
 ] as const;
 export type SectionId = (typeof SECTIONS)[number]["id"];
 
+/** The headings the section list is grouped under, in order. */
+export const SECTION_GROUPS: readonly { label: string; ids: readonly SectionId[] }[] = [
+	{ label: "You", ids: ["account", "profile"] },
+	{ label: "The app", ids: ["appearance", "keyboard", "dictation"] },
+	{ label: "The tutor and AI", ids: ["tutor", "connections", "computer"] },
+	{ label: "Your records", ids: ["billing", "data"] },
+];
+
+/** The section list as groups, without the sections that are off (billing while Renfy is free). No group is left empty. */
+export function groupedSections(pricing: boolean): { label: string; sections: { id: SectionId; label: string }[] }[] {
+	const shown = sectionsFor(pricing);
+	return SECTION_GROUPS.map((g) => ({ label: g.label, sections: shown.filter((s) => g.ids.includes(s.id)).map((s) => ({ id: s.id, label: s.label })) })).filter((g) => g.sections.length > 0);
+}
+
 /** The sections to list. With pricing off (Renfy is free) there is no Plan and billing section. */
 export function sectionsFor(pricing: boolean): readonly (typeof SECTIONS)[number][] {
 	return SECTIONS.filter((s) => pricing || s.id !== "billing");
@@ -49,9 +63,11 @@ export function passwordProblem(current: string, next: string): string | null {
 }
 
 /** What the address will look like. */
-export function profileAddress(handle: string): string {
+/** Where a public page lives, as a person reads it: "renfy.org/u/maya". `site` is this site's own address (`siteUrl()`). */
+export function profileAddress(handle: string, site: string): string {
 	const h = handle.trim().replace(/^@/, "").toLowerCase();
-	return `renfy.app/@${h === "" ? "your-name" : h}`;
+	const host = site.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+	return `${host}/u/${h === "" ? "your-name" : h}`;
 }
 
 export function priceLine(plan: PlanFact, interval: "month" | "year"): { main: string; note: string | null } {
