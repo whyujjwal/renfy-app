@@ -67,7 +67,7 @@ export default function ArtSheet() {
 				))}
 			</Section>
 
-			<Section title="Not yet the learner's turn" note="A set still to come: its equipment grey at half strength.">
+			<Section title="Dimmed" note="Equipment grey at half strength, for something not yet available.">
 				{(["cards", "book", "dumbbell"] as const).map((kind) => (
 					<figure key={kind} className="flex items-end gap-4 rounded-2xl border border-border bg-card p-4">
 						<Equipment kind={kind} size={48} />
@@ -85,12 +85,12 @@ export default function ArtSheet() {
 						<Glass key={field} field={field} className="rounded-2xl">
 							<div className="p-6 sm:p-8">
 								<Frost className="max-w-md p-5">
-									<h3 className="text-xl font-medium">{field === "hero" ? "Three sets a day." : "Today"}</h3>
+									<h3 className="text-xl font-medium">{field === "hero" ? "Learn anything." : "Tracks"}</h3>
 									<p className="mb-4 mt-1 text-sm">White text on the {field} field.</p>
-									<p className="text-sm">Set 2 of 3</p>
-									<Ticks tone="glass" total={12} done={5} label="5 of 12 reps" className="mt-2" />
+									<p className="text-sm">Section 2 of 3</p>
+									<Ticks tone="glass" total={12} done={5} label="5 of 12 sections" className="mt-2" />
 									<div className="mt-4">
-										<Button variant="glass">Start the set</Button>
+										<Button variant="glass">Start a session</Button>
 									</div>
 								</Frost>
 							</div>
