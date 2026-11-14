@@ -13,7 +13,7 @@ import { useTheme } from "@/lib/theme";
 
 const FILTER_LABEL: Record<SessionFilter, string> = { teaching: "Teaching", practice: "Practice", all: "All" };
 
-/** Start a free session: teach me something, or practise it with problems. It goes under Other topics. Opens as a sheet. */
+/** Start a free session: teach me something, or practise it with problems. It goes under Off track. Opens as a sheet. */
 function NewSession({ visible, onClose, scope, trackTitle }: { visible: boolean; onClose: () => void; scope: SessionScope; trackTitle: string | null }) {
 	const router = useRouter();
 	const { start, busy, problem } = useStartChat();
@@ -64,7 +64,7 @@ function NewSession({ visible, onClose, scope, trackTitle }: { visible: boolean;
 			{scope.kind === "track" ? (
 				<View style={{ gap: 4 }}>
 					<Text variant="small" tone="muted">
-						It goes under Other topics, not in this track. To learn or practise a section of it, open the track.
+						It goes under Off track, not in this track. To learn or practice a section of it, open the track.
 					</Text>
 					<Button title={trackTitle ? `Open ${trackTitle}` : "Open the track"} variant="link" onPress={() => (onClose(), router.push(`/track/${scope.id}`))} />
 				</View>
@@ -140,7 +140,7 @@ function useDebounced<T>(value: T, ms = 300): T {
 	return v;
 }
 
-/** The Sessions tab: the learner's sessions, narrowed to one track or Other topics, and a new free session. */
+/** The Sessions tab: the learner's sessions, narrowed to one track or Off track, and a new free session. */
 export default function SessionsScreen() {
 	const router = useRouter();
 	const { colors } = useTheme();

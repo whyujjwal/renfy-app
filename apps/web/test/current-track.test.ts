@@ -31,7 +31,7 @@ describe("which track is current", () => {
 		}
 	});
 
-	it("follows the open session: its track, or Other topics when it has none", () => {
+	it("follows the open session: its track, or Off track when it has none", () => {
 		expect(resolveScope({ pathname: "/chat/c1", chatTrackId: "la", remembered: track("os"), trackIds: ids })).toEqual(track("la"));
 		expect(resolveScope({ pathname: "/chat/c1", chatTrackId: null, remembered: track("os"), trackIds: ids })).toEqual({ kind: "free" });
 		// While the session's track is not known yet, the remembered scope holds.
@@ -52,7 +52,7 @@ describe("which track is current", () => {
 		}
 	});
 
-	it("never remembers Other topics: away from a session outside a track, the first track shows", () => {
+	it("never remembers Off track: away from a session outside a track, the first track shows", () => {
 		expect(parseScope("free")).toBeNull();
 		expect(resolveScope({ pathname: "/tracks", remembered: parseScope("free"), trackIds: ids })).toEqual(track("os"));
 	});
@@ -78,7 +78,7 @@ describe("remembering the scope", () => {
 		writeRemembered(track("la"), store);
 		expect(store.map.get(SCOPE_KEY)).toBe("track:la");
 		expect(readRemembered(store)).toEqual(track("la"));
-		// Other topics and "none" are never remembered: the last track stays.
+		// Off track and "none" are never remembered: the last track stays.
 		writeRemembered({ kind: "free" }, store);
 		expect(readRemembered(store)).toEqual(track("la"));
 		writeRemembered({ kind: "none" }, store);

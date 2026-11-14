@@ -121,8 +121,8 @@ describe("the sidebar", () => {
 		expect(within(menu()).queryByRole("link", { name: /How a transistor works/ })).toBeNull();
 	});
 
-	it("in Other topics, shows Browse all tracks and only the free sessions", async () => {
-		// Open on a session outside any track: the workspace is on Other topics.
+	it("in Off track, shows Browse all tracks and only the free sessions", async () => {
+		// Open on a session outside any track: the workspace is on Off track.
 		nav.pathname = "/chat/a";
 		sidebar();
 		await within(menu()).findByRole("link", { name: /How a transistor works/ });
@@ -153,7 +153,7 @@ describe("the sidebar", () => {
 		expect(button.className).toContain("bg-primary");
 	});
 
-	it("starts a free session from New session in Other topics, the same way the sessions plus did", async () => {
+	it("starts a free session from New session in Off track, the same way the sessions plus did", async () => {
 		nav.pathname = "/chat/a";
 		const { client } = sidebar();
 		await within(menu()).findByRole("link", { name: /How a transistor works/ });
@@ -175,7 +175,7 @@ describe("the sidebar", () => {
 		const learn = await within(dialog).findByRole("button", { name: "Learn Processes" });
 		expect(within(dialog).getByRole("button", { name: "Practice Processes" })).toBeTruthy();
 		expect(within(dialog).getByText("Or study something else")).toBeTruthy();
-		expect(within(dialog).getByText(/It goes under Other topics/)).toBeTruthy();
+		expect(within(dialog).getByText(/It goes under Off track/)).toBeTruthy();
 		expect(within(dialog).getByLabelText("What do you want to work on?")).toBeTruthy();
 		// Once the track has loaded, its first button takes focus.
 		await waitFor(() => expect(document.activeElement).toBe(learn));

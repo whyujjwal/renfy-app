@@ -42,9 +42,9 @@ export interface ScopeInput {
 }
 
 /**
- * In order: the track the page belongs to; the open session's track (Other topics when it has none, or
+ * In order: the track the page belongs to; the open session's track (Off track when it has none, or
  * one the learner no longer has); the remembered track while it is still one of the learner's; the
- * first track; otherwise none. Other topics is never remembered: it holds only while you are on it, so
+ * first track; otherwise none. Off track is never remembered: it holds only while you are on it, so
  * Browse all tracks, Plan a track and every other page go back to your track.
  */
 export function resolveScope({ pathname, chatTrackId, remembered, trackIds, knownTrackIds = trackIds }: ScopeInput): Scope {
@@ -92,7 +92,7 @@ export function readRemembered(storage?: Pick<Storage, "getItem" | "setItem">): 
 	}
 }
 
-/** Remembers a track; quietly does nothing when storage is blocked. Other topics and "none" are never remembered. */
+/** Remembers a track; quietly does nothing when storage is blocked. Off track and "none" are never remembered. */
 export function writeRemembered(scope: Scope, storage?: Pick<Storage, "getItem" | "setItem">): void {
 	const value = serialize(scope);
 	if (!value) return;

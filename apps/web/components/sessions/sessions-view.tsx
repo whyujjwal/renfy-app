@@ -248,7 +248,7 @@ export function SessionsList({
 	onNew?: () => void;
 	onRename: (id: string, title: string) => void;
 	onDelete: (id: string) => void;
-	/** Said instead of the usual line when there are no sessions at all and no search: it names the track or Other topics. */
+	/** Said instead of the usual line when there are no sessions at all and no search: it names the track or Off track. */
 	emptyLine?: string;
 }) {
 	const [doomed, setDoomed] = useState<ChatSummary | null>(null);
@@ -328,7 +328,7 @@ export function trackQueryOf(scope: Scope): string | undefined {
 /** The empty line for a scope with no sessions at all. */
 export function scopeEmptyLine(scope: Scope): string | undefined {
 	if (scope.kind === "track") return "No sessions in this track yet.";
-	if (scope.kind === "free") return "No sessions on other topics yet.";
+	if (scope.kind === "free") return "No off-track sessions yet.";
 	return undefined;
 }
 
@@ -555,7 +555,7 @@ export function SessionsPanel({
 						<div className="space-y-3 border-t border-border pt-4">
 							<div>
 								<h3 className="text-lg font-medium">Or study something else</h3>
-								<p className="text-sm text-muted-foreground">It goes under Other topics in the track menu, not in this track.</p>
+								<p className="text-sm text-muted-foreground">It goes under Off track in the track menu, not in this track.</p>
 							</div>
 							<NewSession bare focus={false} onStart={start} busy={starting} error={error} onGraph={openGraph} />
 						</div>

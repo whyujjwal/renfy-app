@@ -2,8 +2,8 @@
 
 /**
  * The top bar's track switcher: it names the current track and opens "Your tracks", one row per
- * track with its progress, Other topics, then Browse all tracks and Plan a track. Picking a track opens
- * its Overview; picking Other topics keeps the page and scopes the sidebar to sessions on anything outside your tracks.
+ * track with its progress, Off track, then Browse all tracks and Plan a track. Picking a track opens
+ * its Overview; picking Off track keeps the page and scopes the sidebar to sessions on anything outside your tracks.
  */
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
@@ -21,7 +21,7 @@ export function progressLine(t: Pick<CourseSummary, "done" | "total" | "unit">):
 
 /** What the switcher's button reads. */
 export function scopeLabel(scope: Scope, track: Pick<CourseSummary, "title"> | null, ready: boolean): string {
-	if (scope.kind === "free") return "Other topics";
+	if (scope.kind === "free") return "Off track";
 	if (scope.kind === "track") return track?.title ?? (ready ? "Track" : "Your tracks");
 	return ready ? "Pick a track" : "Your tracks";
 }
@@ -162,7 +162,7 @@ export function TrackSwitcher() {
 									<MessagesSquare className="size-4" />
 								</span>
 								<span className="min-w-0 flex-1">
-									<span className="block font-medium leading-snug">Other topics</span>
+									<span className="block font-medium leading-snug">Off track</span>
 									<span className="block text-sm text-muted-foreground">Sessions on anything outside your tracks</span>
 								</span>
 								{free ? <Check className="size-4 shrink-0 text-primary" aria-hidden="true" /> : null}
