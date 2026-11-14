@@ -132,7 +132,7 @@ function CheckInbox({ email, onStartAgain }: { email: string; onStartAgain: () =
 	return (
 		<AuthCard
 			title="Check your inbox"
-			intro={`We sent a link to ${email}. Open it to confirm your address and start your first set.`}
+			intro={`We sent a link to ${email}. Open it to confirm your address and start your first session.`}
 			footer={
 				<>
 					Wrong address?{" "}

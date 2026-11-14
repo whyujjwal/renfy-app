@@ -152,7 +152,7 @@ export function ImportBody({ text, name, kind, busy, error, onText, onName, onKi
 
 export function ImportPage() {
 	const router = useRouter();
-	const create = useMutation(useMutate("importTrack", { invalidates: ["tracks", "today"] }));
+	const create = useMutation(useMutate("importTrack", { invalidates: ["tracks"] }));
 	const [text, setText] = useState("");
 	const [name, setName] = useState("");
 	const [nameTouched, setNameTouched] = useState(false);

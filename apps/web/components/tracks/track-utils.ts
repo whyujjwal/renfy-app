@@ -6,7 +6,6 @@ import { ApiError } from "@renfy/client";
 import type { BudgetNotice } from "@renfy/core/budget";
 import type { DesignBody, DesignView } from "@renfy/core/contract";
 import type { CourseSectionView, CourseView } from "@renfy/core/course";
-import { relativeDay } from "@renfy/core/study";
 import { TRACK_COLOR_NAMES, trackColor, type TrackColorName } from "@renfy/tokens";
 import type { EquipmentKind } from "@/components/ui/equipment";
 
@@ -51,14 +50,6 @@ export function sectionSource(view: Pick<CourseView, "materials">, s: Pick<Cours
 	const m = view.materials.find((x) => x.id === s.materialId) ?? (view.materials.length === 1 ? view.materials[0] : undefined);
 	const name = m ? `${m.title}${m.author ? ` by ${m.author}` : ""}` : "";
 	return [s.where, name].filter(Boolean).join(", in ");
-}
-
-/** "Due 3 days ago. Review 1 of 6." */
-export function reviewLine(s: CourseSectionView, today: string): string {
-	const r = s.review;
-	if (!r) return "";
-	const when = r.dueOn ? `Due ${relativeDay(r.dueOn, today)}. ` : "";
-	return `${when}Review ${Math.min(r.completed + 1, r.total)} of ${r.total}.`;
 }
 
 /** A track whose sections are mostly problems to solve reads as a practice track. */

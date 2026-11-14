@@ -378,7 +378,7 @@ export function Designer() {
 
 	const start = useMutation(useMutate("startDesign"));
 	const reviseDesign = useMutation(useMutate("reviseDesign"));
-	const accept = useMutation(useMutate("acceptDesign", { invalidates: ["tracks", "today", "track"] }));
+	const accept = useMutation(useMutate("acceptDesign", { invalidates: ["tracks", "track"] }));
 	const cancel = useMutation(useMutate("cancelDesign"));
 
 	const [form, setForm] = useState<DesignForm>(EMPTY_FORM);

@@ -41,7 +41,7 @@ export function privacyDoc(facts: LegalFacts, config: Pick<PublicConfig, "pricin
 		updated: LEGAL_UPDATED,
 		lede: "What Renfy keeps about you, why, where it goes, and how to take it with you or delete it.",
 		short: [
-			"Renfy keeps your account, what you and the tutor write, and your progress, so it can teach you and bring things back at the right time.",
+			"Renfy keeps your account, what you and the tutor write, and your progress, so it can teach you.",
 			"Your sessions are sent to an AI provider to get the tutor's replies. That is Anthropic, unless you connect your own AI.",
 			"There is no advertising and no tracking by other companies, and your data is not sold.",
 			"You can download everything, or delete your account and everything in it, from Settings.",
@@ -195,7 +195,7 @@ export function termsDoc(facts: LegalFacts, config: Pick<PublicConfig, "pricing"
 				id: "yours",
 				title: "What you write",
 				body: [
-					"Your sessions, notes, cards and files are yours. You give Renfy permission to store them and to send them to the AI provider, only so that Renfy can work for you. The privacy page says where they go.",
+					"Your sessions, notes and files are yours. You give Renfy permission to store them and to send them to the AI provider, only so that Renfy can work for you. The privacy page says where they go.",
 					"If you publish your profile, what you chose to show is public.",
 					"Only add material you have the right to use.",
 				],

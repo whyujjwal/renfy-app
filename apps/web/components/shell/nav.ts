@@ -11,8 +11,7 @@ export interface NavItem {
 
 /**
  * The main menu belongs to the current track, as in fanout's learning spaces: a track's Overview,
- * Curriculum and Library; in Free study (or with no track) one way to the tracks. Today, Progress,
- * Notebook, Recall and Cards are hidden (their routes redirect to Tracks); Profile is the avatar in
+ * Curriculum and Library; in Free study (or with no track) one way to the tracks. Profile is the avatar in
  * the top bar; the knowledge graph sits in the footer.
  */
 export function navFor(scope: Scope): NavItem[] {
@@ -34,15 +33,9 @@ export const SETTINGS_NAV: NavItem = { href: "/settings", label: "Settings", ico
 
 /** Page titles for the top bar, by first path segment. */
 const TITLES: Record<string, string> = {
-	today: "Today",
 	welcome: "Welcome",
 	tracks: "Tracks",
 	chat: "Session",
-	recall: "Recall",
-	cards: "Cards",
-	notebook: "Notebook",
-	progress: "Progress",
-	week: "This week in review",
 	profile: "Profile",
 	graph: "Knowledge graph",
 	settings: "Settings",

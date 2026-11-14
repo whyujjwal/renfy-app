@@ -32,7 +32,7 @@ const stretchedRow =
 
 /**
  * One of the learner's tracks as a row: cover, title and where it came from, a thin bar with the
- * count (sections done of total), what is next and Continue. No review counts: reviews are hidden. The title's link covers the row, so the whole row
+ * count (sections done of total), what is next and Continue. The title's link covers the row, so the whole row
  * opens the track; Continue (or Bring back, for an archived track) is its own control above it.
  */
 function TrackRow({ track, busy, onRestore }: { track: CourseSummary; busy?: boolean; onRestore?: () => void }) {
@@ -210,8 +210,8 @@ export function TracksPage() {
 	const router = useRouter();
 	const tracks = useEndpoint("tracks");
 	const library = useEndpoint("library");
-	const add = useMutation(useMutate("addTrack", { invalidates: ["tracks", "today", "library"] }));
-	const patch = useMutation(useMutate("patchTrack", { invalidates: ["tracks", "today", "track"] }));
+	const add = useMutation(useMutate("addTrack", { invalidates: ["tracks", "library"] }));
+	const patch = useMutation(useMutate("patchTrack", { invalidates: ["tracks", "track"] }));
 	const [busyId, setBusyId] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
 

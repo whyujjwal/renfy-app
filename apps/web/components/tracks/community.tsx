@@ -196,7 +196,7 @@ export function ReportForm({ busy, error, onSend, onCancel }: { busy: boolean; e
 /** The preview dialog of one community track, with adding and reporting. */
 export function CommunityPreview({ id, onClose, onAdded }: { id: string; onClose: () => void; onAdded: (trackId: string) => void }) {
 	const detail = useEndpoint("communityTrack", { params: { id } });
-	const add = useMutation(useMutate("addCommunityTrack", { invalidates: ["tracks", "today", "community", "communityTrack"] }));
+	const add = useMutation(useMutate("addCommunityTrack", { invalidates: ["tracks", "community", "communityTrack"] }));
 	const report = useMutation(useMutate("reportCommunityTrack", { invalidates: ["communityTrack"] }));
 	const [mode, setMode] = useState<"preview" | "report" | "reported">("preview");
 	const [error, setError] = useState<string | null>(null);
@@ -338,7 +338,7 @@ export function SharedList() {
 
 /** Add a community track and open it, or open the copy the learner already has. */
 function useAddAndOpen(onOpen: (trackId: string) => void) {
-	const add = useMutation(useMutate("addCommunityTrack", { invalidates: ["tracks", "today", "community"] }));
+	const add = useMutation(useMutate("addCommunityTrack", { invalidates: ["tracks", "community"] }));
 	const [busyId, setBusyId] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const run = async (id: string) => {

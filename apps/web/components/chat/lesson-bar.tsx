@@ -17,8 +17,8 @@ const TAKEAWAY_MAX = 500;
 /**
  * The strip under the top bar that names where this session sits and closes it: the track's cover,
  * the section, and Finish section (with an optional takeaway). Finishing stays in the session and
- * offers Back to the track; it no longer opens Set complete. Practice finishes back on the track's
- * page. Reviews (from before they were hidden) still finish in place. Chats with no section have no strip.
+ * offers Back to the track. Practice finishes back on the track's
+ * page. Review sessions (started from the phone app, or before reviews left the web) still finish in place. Chats with no section have no strip.
  */
 export function LessonBar({ chat, busy }: { chat: ChatView; busy: boolean }) {
 	const api = useApi();

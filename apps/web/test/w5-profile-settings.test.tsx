@@ -4,7 +4,7 @@ import type { BillingView } from "@renfy/core/contract";
 import type { PublicProfile } from "@renfy/core/profile";
 import { PLAN_FACTS } from "@renfy/core/pricing";
 import { ProfileSections } from "@/components/profile/sections";
-import { calendarCells, cleanHandle, handleProblem, headline, relativeDay, sinceLine } from "@/components/profile/model";
+import { cleanHandle, handleProblem, headline, relativeDay, sinceLine } from "@/components/profile/model";
 import { confirmsDelete, passwordProblem, planSentence, priceLine, profileAddress, sectionOf } from "@/components/settings/helpers";
 import { SwitchRow } from "@/components/settings/switch";
 
@@ -39,7 +39,7 @@ const profile: PublicProfile = {
 
 describe("profile model", () => {
 	it("words the date lines plainly", () => {
-		expect(sinceLine("2026-03")).toBe("Training here since March 2026.");
+		expect(sinceLine("2026-03")).toBe("Learning on Renfy since March 2026.");
 		expect(sinceLine(null)).toBe("");
 		expect(relativeDay("2026-11-12", TODAY)).toBe("today");
 		expect(relativeDay("2026-11-11", TODAY)).toBe("yesterday");
@@ -47,16 +47,9 @@ describe("profile model", () => {
 		expect(relativeDay("2026-10-01", TODAY)).toBe("6 weeks ago");
 	});
 
-	it("counts days shown up in the last 21, and drops stale hours", () => {
-		expect(headline(profile, TODAY)).toBe("Showed up 2 of the last 21 days. About 5 hours a week.");
-		expect(headline({ ...profile, builtOn: "2026-09-01" }, TODAY)).toBe("Showed up 2 of the last 21 days.");
-	});
-
-	it("lays the calendar out as 26 weeks with future days blank", () => {
-		const cells = calendarCells(profile.days!, TODAY);
-		expect(cells).toHaveLength(182);
-		expect(cells.find((c) => c.day === TODAY)?.level).toBe(2);
-		expect(cells.filter((c) => c.level === null).every((c) => c.day > TODAY)).toBe(true);
+	it("words the hours a week, and drops stale hours", () => {
+		expect(headline(profile, TODAY)).toBe("About 5 hours a week.");
+		expect(headline({ ...profile, builtOn: "2026-09-01" }, TODAY)).toBe("");
 	});
 
 	it("checks the address", () => {
@@ -71,10 +64,11 @@ describe("profile model", () => {
 
 describe("ProfileSections", () => {
 	it("draws every block with the old page's words", () => {
-		render(<ProfileSections data={profile} today={TODAY} />);
-		for (const h of ["What I know, and how well it has stuck", "My map", "In the gym right now", "In my own words", "Showing up"]) {
+		const { container } = render(<ProfileSections data={profile} today={TODAY} />);
+		for (const h of ["What I know, and how well it has stuck", "My map", "Learning now", "In my own words"]) {
 			expect(screen.getByRole("heading", { name: h })).toBeTruthy();
 		}
+		expect(container.textContent).not.toMatch(/gym|showed up|showing up/i);
 		expect(screen.getByText("and 3 more")).toBeTruthy();
 		expect(screen.getByText("The thin dark tick is how sure I felt.")).toBeTruthy();
 		expect(screen.getByText("Loops")).toBeTruthy();

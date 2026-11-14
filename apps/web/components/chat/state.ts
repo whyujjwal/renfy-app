@@ -1,9 +1,9 @@
 /**
  * The lesson's transcript rules, kept pure so they can be tested without a
  * browser: how a streamed event changes the list, what an answer looks like
- * before the server confirms it, and which set of the day a chat belongs to.
+ * before the server confirms it.
  */
-import type { ChatView, TodayViewLike, TranscriptItem, TurnInput, TutorStreamEvent } from "./types";
+import type { ChatView, TranscriptItem, TurnInput, TutorStreamEvent } from "./types";
 
 export type QuestionItem = Extract<TranscriptItem, { type: "question" }>;
 export type ProblemItem = Extract<TranscriptItem, { type: "problem" }>;
@@ -90,17 +90,6 @@ export function betweenProblems(items: TranscriptItem[]): boolean {
 		if (it.type === "conclusion") conclusion = i;
 	});
 	return conclusion !== -1 && conclusion > problem;
-}
-
-/** Today's three sets are warm-up, main set, practice. Which one is this chat, if it came from Today? */
-export function setPosition(chat: Pick<ChatView, "purpose" | "section">, today: TodayViewLike | undefined): 1 | 2 | 3 | null {
-	const s = chat.section;
-	if (!s || !today) return null;
-	const same = (x: { courseId?: string; section: { id: string } } | null | undefined) => !!x && x.section.id === s.key && (x.courseId === undefined || x.courseId === s.trackId);
-	if (chat.purpose === "review") return today.workout.warmup.items.some(same) ? 1 : null;
-	if (chat.purpose === "lesson") return same(today.workout.main) ? 2 : null;
-	if (chat.purpose === "workout") return same(today.workout.cooldown) ? 3 : null;
-	return null;
 }
 
 /** The first line of the page title for a chat: the section when there is one. */

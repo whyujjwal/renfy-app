@@ -47,7 +47,7 @@ describe("the profile page", () => {
 
 		// No streak, showing-up line, hours a week, weekly goal, calendar or track progress panel.
 		expect(screen.queryByRole("heading", { name: "Showing up" })).toBeNull();
-		expect(screen.queryByRole("heading", { name: "In the gym right now" })).toBeNull();
+		expect(screen.queryByRole("heading", { name: "Learning now" })).toBeNull();
 		expect(screen.queryByRole("img", { name: /Calendar/ })).toBeNull();
 		expect(container.textContent).not.toMatch(/streak|showed up|a week|weekly goal|this week|in a row/i);
 		expect(screen.queryByRole("link", { name: /Today/ })).toBeNull();

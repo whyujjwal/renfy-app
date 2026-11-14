@@ -21,7 +21,7 @@ export function DataSection() {
 				downloadText("renfy-data.json", JSON.stringify(data, null, 2), "application/json");
 			} else {
 				const text = await api.call("notebookMarkdown");
-				downloadText("renfy-notebook.md", typeof text === "string" ? text : String(text), "text/markdown");
+				downloadText("renfy-takeaways.md", typeof text === "string" ? text : String(text), "text/markdown");
 			}
 		} catch (e) {
 			setError(errorText(e, "The download did not work. Please try again."));
@@ -36,17 +36,17 @@ export function DataSection() {
 				<div>
 					<h3 className="text-lg font-medium">Everything, as one file</h3>
 					<p className="mt-1 text-base text-muted-foreground">
-						Your tracks, progress, sessions, takeaways, cards, knowledge graph and settings, as a JSON file. Pictures and PDFs you attached are listed by name; the files themselves are not in it.
+						Your tracks, sessions, takeaways, knowledge graph and settings, as a JSON file. Pictures and PDFs you attached are listed by name; the files themselves are not in it.
 					</p>
 					<Button variant="secondary" className="mt-3" disabled={busy !== null} onClick={() => void run("json")}>
 						<Download /> {busy === "json" ? "Preparing" : "Download my data"}
 					</Button>
 				</div>
 				<div className="border-t border-border pt-5">
-					<h3 className="text-lg font-medium">Your notebook</h3>
+					<h3 className="text-lg font-medium">Your takeaways</h3>
 					<p className="mt-1 text-base text-muted-foreground">Every takeaway you have written, as a Markdown file you can open anywhere.</p>
 					<Button variant="secondary" className="mt-3" disabled={busy !== null} onClick={() => void run("notes")}>
-						<Download /> {busy === "notes" ? "Preparing" : "Download my notebook"}
+						<Download /> {busy === "notes" ? "Preparing" : "Download my takeaways"}
 					</Button>
 				</div>
 				{error ? (

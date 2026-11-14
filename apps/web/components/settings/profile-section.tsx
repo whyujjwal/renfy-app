@@ -14,10 +14,9 @@ import { Panel, Status } from "./ui";
 const BLOCKS: Array<{ id: ProfileBlock; label: string; hint: string }> = [
 	{ id: "topics", label: "What I know", hint: "Topics and how well they have stuck." },
 	{ id: "calibration", label: "How sure I am", hint: "One sentence on how your confidence matches your results." },
-	{ id: "tracks", label: "In the gym right now", hint: "Tracks you worked on in the last 30 days." },
+	{ id: "tracks", label: "Learning now", hint: "Tracks you worked on in the last 30 days." },
 	{ id: "map", label: "My map", hint: "The dots, one per topic." },
-	{ id: "takeaways", label: "In my own words", hint: "Only takeaways you share from the Notebook." },
-	{ id: "calendar", label: "Showing up", hint: "The calendar of days you studied." },
+	{ id: "takeaways", label: "In my own words", hint: "Only takeaways you choose to share." },
 ];
 
 export function ProfileSection() {

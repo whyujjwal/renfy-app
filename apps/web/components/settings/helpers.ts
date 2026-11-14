@@ -5,7 +5,6 @@ import { MIN_PASSWORD } from "@/lib/auth-errors";
 export const SECTIONS = [
 	// You
 	{ id: "account", label: "Account" },
-	{ id: "study", label: "Study" },
 	{ id: "profile", label: "Profile" },
 	// How the app works for you
 	{ id: "appearance", label: "Appearance" },
@@ -21,15 +20,9 @@ export const SECTIONS = [
 ] as const;
 export type SectionId = (typeof SECTIONS)[number]["id"];
 
-/**
- * Sections kept on disk but not offered: Study only set the daily plan, the weekly goal, the focus track
- * for Today and reviews, which are hidden while the app centres on tracks and sessions. The saved values stay.
- */
-export const HIDDEN_SECTIONS: readonly SectionId[] = ["study"];
-
 /** The sections to list. With pricing off (Renfy is free) there is no Plan and billing section. */
 export function sectionsFor(pricing: boolean): readonly (typeof SECTIONS)[number][] {
-	return SECTIONS.filter((s) => !HIDDEN_SECTIONS.includes(s.id) && (pricing || s.id !== "billing"));
+	return SECTIONS.filter((s) => pricing || s.id !== "billing");
 }
 
 /** `/settings` is Account; an unknown name, or billing while pricing is off, is not a section. */

@@ -8,12 +8,12 @@ export type ProfileData = PublicProfile;
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
-/** "2026-11" -> "Training here since November 2026." */
+/** "2026-11" -> "Learning on Renfy since November 2026." */
 export function sinceLine(since: string | null): string {
 	if (!since) return "";
 	const [y, m] = since.split("-");
 	const name = MONTHS[Number(m) - 1];
-	return name && y ? `Training here since ${name} ${y}.` : "";
+	return name && y ? `Learning on Renfy since ${name} ${y}.` : "";
 }
 
 export function hoursLine(hours: number): string {
@@ -30,13 +30,6 @@ function addDays(day: string, n: number): string {
 
 const daysBetween = (from: string, to: string): number => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 
-/** "Showed up 12 of the last 21 days." */
-export function showedUpLine(days: readonly { day: string }[], today: string): string {
-	const from = addDays(today, -20);
-	const n = new Set(days.filter((d) => d.day >= from && d.day <= today).map((d) => d.day)).size;
-	return `Showed up ${n} of the last 21 days.`;
-}
-
 /** "today", "yesterday", "3 days ago", "2 weeks ago", "4 months ago". */
 export function relativeDay(on: string, today: string): string {
 	const n = daysBetween(on, today);
@@ -49,35 +42,16 @@ export function relativeDay(on: string, today: string): string {
 	return y === 1 ? "a year ago" : `${y} years ago`;
 }
 
-/** The sentence under the name: showing up, then hours (hours only while the numbers are fresh). */
+/** The sentence under the name: hours a week, only while the numbers are fresh. */
 export function headline(p: ProfileData, today: string): string {
 	const age = daysBetween(p.builtOn, today);
 	const hours = p.hoursPerWeek !== null && age <= 28 ? hoursLine(p.hoursPerWeek) : "";
-	const showed = p.days ? showedUpLine(p.days, today) : "";
-	return [showed, hours].filter(Boolean).join(" ");
+	return hours;
 }
 
 /** Dot size for the map by how many sections a topic holds. */
 export function dotSize(sections: number): "s1" | "s2" | "s3" {
 	return sections >= 6 ? "s3" : sections >= 3 ? "s2" : "s1";
-}
-
-/** The 26 weeks (Monday first) ending with the week that holds today; days after today are blank. */
-export function calendarCells(days: readonly { day: string; level: number }[], today: string): Array<{ day: string; level: 0 | 1 | 2 | null }> {
-	const levels = new Map(days.map((d) => [d.day, d.level]));
-	const dow = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7;
-	const first = addDays(today, -(dow + 25 * 7));
-	const cells: Array<{ day: string; level: 0 | 1 | 2 | null }> = [];
-	for (let i = 0; i < 26 * 7; i++) {
-		const day = addDays(first, i);
-		if (day > today) {
-			cells.push({ day, level: null });
-			continue;
-		}
-		const l = levels.get(day) ?? 0;
-		cells.push({ day, level: l >= 2 ? 2 : l === 1 ? 1 : 0 });
-	}
-	return cells;
 }
 
 /** The learner's own full view, shaped like the public one (nothing hidden, no limits on topics). */
